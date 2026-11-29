@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.76.1 | 2026-11-29 | Fix: pick-from-a-list boxes in the Web Awesome kit now carry their combobox role and state on the real input. |
 | 2.76.0 | 2026-11-29 | Notes can sit in folders (nested with a slash). The Notes list is a tree: folders first, then notes with no folder. A folder menu renames the folder or starts a note in it, and a note can be dragged onto a folder. |
 | 2.75.0 | 2026-11-29 | Task Project and tracker Labels are pick-from-a-list boxes. Typing a name that is not in use asks whether to add it to the list or keep it on this record only. |
 | 2.74.0 | 2026-11-29 | Messages widget with clear, snooze and mute similar; mute rules and snooze in the message history. |

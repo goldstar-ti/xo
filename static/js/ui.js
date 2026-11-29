@@ -117,10 +117,18 @@ export function combo(label, { id, value, options = [], multi = false, onchange,
   let shown = [];
   let active = -1;
   let asking = false;
-  const ctl = input({
-    id, role: 'combobox', 'aria-label': label, 'aria-expanded': 'false', 'aria-controls': listId,
-    'aria-autocomplete': 'list', autocomplete: 'off', placeholder, value: multi ? '' : chosen,
-  });
+  const ctl = input({ id, autocomplete: 'off', placeholder, value: multi ? '' : chosen });
+  // The role and aria attributes belong on the real input: in Web Awesome that sits inside the host's shadow root, which
+  // is not there until the host has rendered, so they are kept and applied then.
+  const aria = { role: 'combobox', 'aria-label': label, 'aria-expanded': 'false', 'aria-controls': listId, 'aria-autocomplete': 'list' };
+  const paint = () => {
+    if (ctl.localName === 'wa-input' && !ctl.shadowRoot?.querySelector('input')) return;
+    const nf = nativeField(ctl);
+    for (const [k, v] of Object.entries(aria)) { if (v == null) nf.removeAttribute(k); else nf.setAttribute(k, v); }
+  };
+  const setAria = (k, v) => { aria[k] = v; paint(); };
+  if (ctl.updateComplete) ctl.updateComplete.then(paint);
+  else paint();
   const list = h('ul', { id: listId, role: 'listbox', class: 'combo-list', 'aria-label': label, hidden: true });
   const chips = multi ? h('div', { class: 'combo-chips' }) : null;
   const node = h('div', { class: 'combo' }, chips, ctl, list);
@@ -132,8 +140,8 @@ export function combo(label, { id, value, options = [], multi = false, onchange,
   };
   const setOpen = (on) => {
     list.hidden = !on;
-    ctl.setAttribute('aria-expanded', String(on));
-    if (!on || active < 0) ctl.removeAttribute('aria-activedescendant');
+    setAria('aria-expanded', String(on));
+    if (!on || active < 0) setAria('aria-activedescendant', null);
   };
   const draw = () => {
     const q = lower(ctl.value.trim());
@@ -147,7 +155,7 @@ export function combo(label, { id, value, options = [], multi = false, onchange,
       return li;
     }));
     if (!shown.length && q && onNew) put(list, h('li', { role: 'presentation', class: 'combo-none' }, t('common.labels.none')));
-    if (active >= 0) ctl.setAttribute('aria-activedescendant', `${listId}-${active}`);
+    if (active >= 0) setAria('aria-activedescendant', `${listId}-${active}`);
     setOpen(shown.length > 0 || (!!q && !!onNew));
   };
   function take(o) {

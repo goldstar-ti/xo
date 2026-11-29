@@ -16,7 +16,7 @@ import { setScreenKeys } from '../palette.js';
 import { screenName } from '../names.js';
 import { t } from '../text.js';
 import { iconButton } from '../icons.js';
-import { button, combo, foldAllButton, input, menu } from '../ui.js';
+import { button, combo, focusControl, foldAllButton, input, menu } from '../ui.js';
 import { tree } from '../tree.js';
 import { h, openForm, uid } from '../util.js';
 
@@ -150,7 +150,7 @@ export function mount(root, refParam, { embedded = false } = {}) {
     if (!embedded && location.hash !== target) history.replaceState(null, '', target);
     drawList(true);
     drawDetail();
-    if (focus) detailEl.querySelector('[data-focus="note-title"]')?.focus();
+    if (focus) { const ti = detailEl.querySelector('[data-focus="note-title"]'); if (ti) focusControl(ti); }
   }
 
   // Folders first (by name), each holding its sub-folders then its notes; notes with no folder follow at the top level.
