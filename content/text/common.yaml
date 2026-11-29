@@ -11,6 +11,8 @@
 # - If a file has a mistake, the app keeps the last good version of that file and logs a note.
 #
 common:
+  expand_all: Expand all
+  collapse_all: Collapse all
   save: Save
   cancel: Cancel
   close: Close

@@ -90,7 +90,7 @@
   // Colour tokens by group, in the order Appearance shows them: [groupKey, [token, ...]]. The first two groups are the
   // base colours; the rest are component colours (static/app.css) that start as a base colour. Names live in appearance.yaml.
   const COLOUR_GROUPS = [
-    ['page', ['paper', 'surface', 'ink', 'muted', 'line']],
+    ['page', ['paper', 'surface', 'ink', 'muted', 'faint', 'line']],
     ['accent', ['leaf', 'leaf-ink', 'leaf-soft', 'ochre', 'ochre-soft', 'danger']],
     ['bars', ['c-top-bg', 'c-top-ink', 'c-side-bg', 'c-side-ink', 'c-side-on', 'c-tabs-bg', 'c-tabs-ink', 'c-tabs-on']],
     ['buttons', ['c-primary-bg', 'c-primary-ink', 'c-ghost-ink', 'c-ghost-border', 'c-danger-ink']],

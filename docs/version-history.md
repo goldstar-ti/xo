@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.55.0 | 2026-11-29 | Segmented toggles keep one width per button in every kit, the Theme accent button matches the colour circles, theme dots are one split disc, hints use a lighter colour (Hints, under Page colours), and a fold-all helper exists for sections. |
 | 2.54.1 | 2026-11-29 | Devices that kept the old default spacing move onto the tighter 0.8 once. |
 | 2.54.0 | 2026-11-29 | Padding, margins and gaps follow the Spacing setting, and the presets are tighter: Compact 0.65, Regular 0.8, Comfortable 1, Large 1.2. A chosen chip in the daisyUI kit shows its label. |
 | 2.53.0 | 2026-11-29 | The Appearance preview shows every styleable part in five sections (Text, Buttons and fields, Rows and status, Today, Frames and bars), built with the same controls as the screens so the Kit choice restyles it. Jump chips and the open tab move the preview column to a section. Text styles shows its table from 36rem up, with each kind's name on its own line and the four steppers under it; the value boxes no longer cut off numbers. |

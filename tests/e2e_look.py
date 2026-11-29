@@ -256,7 +256,7 @@ with sync_playwright() as p:
     pg.wait_for_selector("h1")
     pg.evaluate("XOLook.change((s, lk) => { lk.mode = 'light'; })")
     assert pg.evaluate("XOLook.COLOUR_GROUPS.length") == 13
-    assert pg.evaluate("new Set(XOLook.COLOUR_TOKENS).size") == pg.evaluate("XOLook.COLOUR_TOKENS.length") == 68
+    assert pg.evaluate("new Set(XOLook.COLOUR_TOKENS).size") == pg.evaluate("XOLook.COLOUR_TOKENS.length") == 69
     leaf = pg.evaluate(css + "('--leaf')").strip()
     assert leaf and pg.evaluate(css + "('--c-primary-bg')").strip() == leaf
     pg.evaluate(
@@ -440,6 +440,33 @@ with sync_playwright() as p:
     cols = pg.evaluate("getComputedStyle(document.querySelector('.look-cols')).gridTemplateColumns.split(' ').length")
     assert cols == 3, cols
     pg.screenshot(path=SHOTS / "look-theme-desktop.png", full_page=True)
+    # segmented toggles: one width per button, the group no wider than its buttons
+    segs = pg.locator(".look-screen .xo-seg:visible")
+    assert segs.count() >= 2, "Mode and Clock toggles"
+    for i in range(segs.count()):
+        g = segs.nth(i)
+        widths = g.evaluate(
+            "(e) => [e.getBoundingClientRect().width, e.parentElement.getBoundingClientRect().width,"
+            " ...[...e.children].map((c) => c.getBoundingClientRect().width)]"
+        )
+        assert widths[0] <= sum(widths[2:]) + 8, f"segmented group is wider than its buttons: {widths}"
+        assert max(widths[2:]) - min(widths[2:]) <= 1, f"segmented buttons differ in width: {widths}"
+    # the Theme accent button is as tall as a colour circle's disc, and theme dots are one split disc
+    saved_look = None
+    if pg.locator(".hue.auto").count() == 0:  # the open look is not a built-in theme: use one for the check
+        saved_look = pg.evaluate("(() => { const o = {}; XOLook.change((s, l) => { o.theme = l.theme; o.c = JSON.parse(JSON.stringify(l.c)); }, { quiet: true }); return o; })()")
+        pg.evaluate("XOLook.change((s, l) => { l.theme = Object.keys(XOLook.THEMES).find((k) => XOLook.THEMES[k].ah !== undefined); })")
+        fresh()
+        pg.wait_for_selector(".hue.auto")
+    pill_h = pg.locator(".hue.auto").bounding_box()["height"]
+    circle_h = pg.locator(".hue:not(.auto)").first.bounding_box()["height"]
+    assert abs(pill_h - (circle_h - 6)) <= 2, (pill_h, circle_h)
+    assert pg.locator(".swatch-dot").count() > 0
+    dot_shadow = pg.locator(".swatch-dot").first.evaluate("(e) => getComputedStyle(e).boxShadow")
+    assert "0.53rem" not in dot_shadow and "0px 0px 0px 1px" in dot_shadow, dot_shadow
+    if saved_look:
+        pg.evaluate("(o) => XOLook.change((s, l) => { l.theme = o.theme; l.c = o.c; })", saved_look)
+        fresh()
     # the preview: a node for each section, built with the kit's own controls, adding nothing to the page body
     for key in ("text", "controls", "rows", "today", "frames"):
         expect(pg.locator(f'aside.look-preview [data-pv="{key}"]')).to_have_count(1)

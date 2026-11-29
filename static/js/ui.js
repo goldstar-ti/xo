@@ -6,7 +6,7 @@
 // Tailwind compiles only the classes it finds written out in full under static/, so every
 // daisyUI class below is a complete literal string. Never build one from pieces.
 import { t } from './text.js';
-import { icon, iconButton } from './icons.js';
+import { icon, iconButton, setIcon, setLabel } from './icons.js';
 import { h } from './util.js';
 
 export const kit = () => document.documentElement.dataset.kit || 'xo';
@@ -237,11 +237,12 @@ function withValue(el, api) {
 }
 
 // A short choice drawn as one joined row of buttons. options: [[value, label], ...].
-export function segmented(label, options, { value, onchange, ...attrs } = {}) {
+// bare: draw no visible label (the label stays as the accessible name). size: 'sm' for a compact row.
+export function segmented(label, options, { value, onchange, bare = false, size = '', ...attrs } = {}) {
   const k = kit();
   if (k === 'wa') {
-    const g = h('wa-radio-group', { ...attrs, label, orientation: 'horizontal', class: join('xo-seg-wa', attrs.class) },
-      options.map(([v, l]) => h('wa-radio', { value: v, appearance: 'button' }, l)));
+    const g = h('wa-radio-group', { ...attrs, ...(bare ? { 'aria-label': label } : { label }), orientation: 'horizontal', class: join('xo-seg-wa', attrs.class) },
+      options.map(([v, l]) => h('wa-radio', { value: v, appearance: 'button', size: size === 'sm' ? 'small' : null }, l)));
     if (value != null) g.setAttribute('value', value);
     g.addEventListener('change', () => onchange?.(g.value));
     return g;
@@ -252,10 +253,10 @@ export function segmented(label, options, { value, onchange, ...attrs } = {}) {
     items: options.map(([v, l]) => ({ value: v, content: l })),
     value,
     onchange,
-    groupClass: daisy ? 'xo-seg tw:join' : 'xo-seg',
+    groupClass: join(daisy ? 'xo-seg tw:join' : 'xo-seg', size === 'sm' ? 'sm' : null),
     btnClass: (on) => (daisy ? (on ? 'tw:btn tw:join-item tw:btn-primary' : 'tw:btn tw:join-item tw:btn-outline') : on ? 'on' : ''),
   });
-  return withValue(labelled(label, r.group), r);
+  return withValue(labelled(bare ? null : label, r.group), r);
 }
 
 // An on/off switch with its own label.
@@ -733,4 +734,31 @@ export function numStep({ value, min, max, step = 1, format = String, inherited 
   el.input = box;
   el.set = (v, inh = false) => { cur = v; paint(inh); };
   return withValue(el, { get: () => cur, set: (v) => { cur = v; paint(el.classList.contains('inherited')); } });
+}
+
+// A button that opens or closes every section in a scope. scope: an Element (its details and wa-details),
+// or { all(): boolean, set(open), onChange(cb) } for a tree. Hidden while fewer than two sections exist.
+export function foldAllButton(scope, opts = {}) {
+  const isEl = scope instanceof Element;
+  const items = () => (isEl ? [...scope.querySelectorAll('details.xo-disc, wa-details.xo-disc, details')] : []);
+  const allOpen = () => (isEl ? items().every((el) => el.open) : scope.all());
+  const btn = iconButton('tabler/fold-down', t('common.expand_all'), { class: join('xo-fold', opts.class), type: 'button' });
+  const sync = () => {
+    const many = isEl ? items().length >= 2 : true;
+    btn.hidden = !many;
+    const open = many && allOpen();
+    setLabel(btn, open ? t('common.collapse_all') : t('common.expand_all'));
+    setIcon(btn, open ? 'tabler/fold-up' : 'tabler/fold-down');
+  };
+  btn.addEventListener('click', () => {
+    const open = !allOpen();
+    if (isEl) items().forEach((el) => { el.open = open; });
+    else scope.set(open);
+    sync();
+  });
+  if (isEl) for (const ev of ['toggle', 'wa-show', 'wa-hide']) scope.addEventListener(ev, () => queueMicrotask(sync), true);
+  else scope.onChange?.(sync);
+  sync();
+  queueMicrotask(sync);
+  return btn;
 }

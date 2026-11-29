@@ -236,6 +236,13 @@ with sync_playwright() as p:
         assert page.evaluate("window.__seg") == "b", "segmented click"
         page.keyboard.press("ArrowRight")
         assert page.evaluate("window.__seg") == "c", "segmented arrow key"
+        seg_w = page.evaluate(
+            "() => { const g = document.querySelector('#cmp-seg .xo-seg, #cmp-seg wa-radio-group');"
+            " const r = [...g.querySelectorAll('[role=radio], wa-radio')].map((c) => c.getBoundingClientRect().width);"
+            " return [g.getBoundingClientRect().width, g.parentElement.getBoundingClientRect().width, ...r]; }"
+        )
+        assert seg_w[0] <= sum(seg_w[2:]) + 8, f"{kit} segmented group is wider than its buttons: {seg_w}"
+        assert max(seg_w[2:]) - min(seg_w[2:]) <= 1, f"{kit} segmented buttons differ in width: {seg_w}"
         if kit == "daisy":
             bgs = cmp.get_by_role("radio").evaluate_all("(els) => els.map((e) => getComputedStyle(e).backgroundColor)")
             assert len(set(bgs)) > 1, f"daisy chosen segment looks like the others: {bgs}"

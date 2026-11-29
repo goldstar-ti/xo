@@ -372,6 +372,7 @@ appearance:
       surface: Fields and cards
       ink: Text
       muted: Quiet text
+      faint: Hints
       line: Lines
       leaf: Accent
       leaf-ink: Text on accent

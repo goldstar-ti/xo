@@ -41,6 +41,7 @@
   --surface: oklch(clamp(0, calc(var(--pl) + 0.03), 0.995) calc(var(--nc) * 0.4) var(--nh));
   --ink: oklch(0.22 calc(var(--nc) * 1.5 + 0.004) var(--nh));
   --muted: oklch(calc(var(--pl) - 0.5) calc(var(--nc) * 1.5 + 0.006) var(--nh));
+  --faint: color-mix(in oklab, var(--muted) 70%, var(--paper));
   --line: oklch(calc(var(--pl) - 0.105) calc(var(--nc) * 1.3 + 0.004) var(--nh));
   --leaf: oklch(var(--al) var(--ac) var(--ah));
   --leaf-ink: #ffffff;
@@ -76,6 +77,7 @@
   --surface: oklch(0.235 calc(var(--nc) * 1.1) var(--nh));
   --ink: oklch(0.93 calc(var(--nc) * 0.8) var(--nh));
   --muted: oklch(0.73 calc(var(--nc) * 1.2 + 0.006) var(--nh));
+  --faint: color-mix(in oklab, var(--muted) 70%, var(--paper));
   --line: oklch(0.33 calc(var(--nc) * 1.3 + 0.004) var(--nh));
   --leaf: oklch(var(--ad) calc(var(--ac) * 0.85) var(--ah));
   --leaf-ink: oklch(0.17 0.02 var(--ah));
@@ -586,14 +588,15 @@ dialog.sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55%, t
   background: var(--paper); color: var(--ink);
   border: 2px solid var(--line); border-radius: 0.6rem; font-size: var(--fs-nav, 0.8125rem); font-weight: var(--fw-nav, 500); line-height: var(--lh-nav, 1.5); letter-spacing: var(--ls-nav, 0em);
 }
-.swatch-dot, .theme-dot::before { flex: none; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--leaf); box-shadow: 0.53rem 0 0 -0.24rem var(--ochre); }
-.swatch-dot { margin-right: calc(0.3rem * var(--d, 0.8)); }
+.swatch-dot, .theme-dot::before { flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: linear-gradient(135deg, var(--leaf) 50%, var(--ochre) 50%); box-shadow: 0 0 0 1px var(--line); }
+.swatch-dot { margin-right: calc(0.1rem * var(--d, 0.8)); }
 .theme-dot::before { content: ""; }
 .swatch.on { border-color: var(--ink); }
 .hues { display: flex; flex-wrap: wrap; gap: calc(0.45rem * var(--d, 0.8)); }
 .hue { width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 3px solid var(--paper); box-shadow: 0 0 0 1.5px var(--line); padding: 0; }
 .hue.on { box-shadow: 0 0 0 3px var(--ink); }
-.hue.auto { background: var(--paper); font-size: var(--fs-tiny, 0.6875rem); font-weight: var(--fw-tiny, 600); line-height: var(--lh-tiny, 1.5); letter-spacing: var(--ls-tiny, 0em); color: var(--ink); width: auto; padding: 0 calc(0.7rem * var(--d, 0.8)); border-radius: var(--pill); }
+.hue.auto.on { box-shadow: 0 0 0 3px var(--ink); }
+.hue.auto { height: calc(2.5rem - 6px); margin-block: 3px; border: 0; background: var(--surface); box-shadow: 0 0 0 1.5px var(--line); font-size: var(--fs-tiny, 0.6875rem); font-weight: var(--fw-tiny, 600); line-height: var(--lh-tiny, 1.5); letter-spacing: var(--ls-tiny, 0em); color: var(--ink); width: auto; padding: 0 calc(0.7rem * var(--d, 0.8)); border-radius: var(--pill); }
 
 .dial { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: calc(0.5rem * var(--d, 0.8)) calc(0.75rem * var(--d, 0.8)); min-height: 2.75rem; }
 .dial .xo-ctl { min-width: 0; }
@@ -656,18 +659,20 @@ kbd { border: var(--rule) solid var(--line); border-radius: var(--radius); font-
 /* ---- Appearance components (static/js/ui.js: segmented, toggle, badge, disclosure, optionCards,
    searchBox, fontPicker, colourField, sortList, stat). The xo kit draws these here; daisyUI and
    Web Awesome add their own classes on top. ---- */
-.xo-ctl { display: flex; flex-direction: column; gap: calc(0.3rem * var(--d, 0.8)); min-width: 0; }
+.xo-ctl { display: flex; flex-direction: column; align-items: flex-start; gap: calc(0.3rem * var(--d, 0.8)); min-width: 0; }
 .xo-ctl-label { font-size: var(--fs-label, 0.9375rem); font-weight: var(--fw-label, 600); line-height: var(--lh-label, 1.5); letter-spacing: var(--ls-label, 0em); }
 
-.xo-seg { display: inline-flex; max-width: 100%; overflow: hidden; border: calc(var(--rule) + 0.5px) solid var(--line); border-radius: var(--pill); background: var(--surface); }
-.xo-seg > button:not(.tw\:btn) { flex: 0 1 auto; white-space: nowrap; min-height: 2.5rem; padding: calc(0.3rem * var(--d, 0.8)) calc(0.9rem * var(--d, 0.8)); background: transparent; border: 0; border-radius: var(--pill); font-weight: var(--fw-semibold); color: var(--muted); }
+.xo-seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: max-content; max-width: 100%; overflow: hidden; border: calc(var(--rule) + 0.5px) solid var(--line); border-radius: var(--pill); background: var(--surface); }
+.xo-seg > button:not(.tw\:btn) { min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: center; white-space: nowrap; min-height: 2.5rem; padding: calc(0.3rem * var(--d, 0.8)) calc(0.9rem * var(--d, 0.8)); background: transparent; border: 0; border-radius: var(--pill); font-weight: var(--fw-semibold); color: var(--muted); }
 .xo-seg > button:not(.tw\:btn) + button:not(.tw\:btn) { border-left: var(--rule) solid var(--line); border-radius: 0; }
 .xo-seg > button:not(.tw\:btn):first-child { border-radius: var(--pill) 0 0 var(--pill); }
 .xo-seg > button:not(.tw\:btn):last-child { border-radius: 0 var(--pill) var(--pill) 0; }
 .xo-seg > button.on:not(.tw\:btn) { background: var(--leaf); color: var(--leaf-ink); }
-.xo-seg.tw\:join { border: 0; background: none; border-radius: 0; }
+.xo-seg.tw\:join { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: max-content; max-width: 100%; border: 0; background: none; border-radius: 0; }
 .xo-seg.tw\:join > button { border-left: 0; }
 .xo-seg.tw\:join > .tw\:btn { min-height: 2.5rem; }
+.xo-seg.sm > button:not(.tw\:btn), .xo-seg.sm > .tw\:btn { min-height: 2rem; height: 2rem; padding-block: 0; font-size: var(--fs-small-btn, 0.875rem); }
+.look-acc > .xo-ctl, .look-acc > wa-radio-group { justify-self: start; }
 wa-radio-group.xo-seg-wa::part(form-control-label) { font-size: var(--fs-label, 0.875rem); font-weight: var(--fw-semibold); }
 
 .xo-toggle { display: inline-flex; align-items: center; gap: calc(0.6rem * var(--d, 0.8)); min-height: 2.5rem; cursor: pointer; }
@@ -697,7 +702,13 @@ input.xo-switch:checked::after { transform: translateX(1.25rem); }
 .xo-opt-card { display: block; width: 100%; --spacing: 0.5rem; }
 .xo-opt-sample { display: block; width: 100%; min-height: 2.25rem; }
 .xo-opt-title { font-weight: var(--fw-bold); }
-.xo-opt-hint { font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-small, 400); line-height: var(--lh-small, 1.5); letter-spacing: var(--ls-small, 0em); color: var(--muted); }
+.xo-opt-hint { font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-small, 400); line-height: var(--lh-small, 1.5); letter-spacing: var(--ls-small, 0em); color: var(--faint); }
+.field > small, fieldset.field > small, .hint { color: var(--faint); }
+
+/* A row with a fold-all button at its end. */
+.fold-row { display: flex; align-items: flex-end; gap: calc(0.5rem * var(--d, 0.8)); }
+.fold-row > :first-child { flex: 1 1 auto; min-width: 0; }
+.fold-row > .xo-fold { margin-left: auto; flex: none; }
 
 .xo-search { position: relative; }
 .xo-search input[type="search"] { width: 100%; min-height: 2.9rem; padding: calc(0.6rem * var(--d, 0.8)) calc(2.75rem * var(--d, 0.8)) calc(0.6rem * var(--d, 0.8)) calc(0.75rem * var(--d, 0.8)); background: var(--surface); border: calc(var(--rule) + 0.5px) solid var(--line); border-radius: var(--radius); }

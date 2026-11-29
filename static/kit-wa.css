@@ -119,3 +119,9 @@ wa-checkbox.xo-tick-wa { --checked-icon-color: var(--paper); }
 .xo-scale-wa .xo-step.on .xo-step-bar { background: var(--wa-color-brand-fill-loud); }
 .xo-menu-wa { background: var(--wa-color-surface-raised); border-color: var(--wa-color-surface-border); border-radius: var(--wa-border-radius-m); }
 .xo-link-wa { color: var(--wa-color-text-link); font-family: var(--wa-font-family-body); }
+
+/* Segmented toggles: one width per button, the group no wider than its buttons. */
+wa-radio-group.xo-seg-wa { align-self: flex-start; width: max-content; max-width: 100%; }
+wa-radio-group.xo-seg-wa::part(form-control-input) { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+/* Field hints use the fainter hint colour. */
+:is(wa-input, wa-textarea, wa-select, wa-checkbox, wa-switch, wa-radio-group)::part(hint) { color: var(--faint); }
