@@ -288,8 +288,37 @@ function pvFrames() {
     h('div', { class: 'pv-modules' }, mods.map((k) => h('div', { class: 'pv-module', 'data-module': k }, icon(DEFAULT_ICONS[k]), h('span', {}, NAV[k])))));
 }
 
+// The live widget tab: one real widget, drawn by previewWidget (canvas.js, loaded when the tab is first built so
+// appearance.js does not import it at load: canvas.js reaches this module through widgets.js).
+function pvWidgets() {
+  const store_ = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* storage may be blocked */ } return null; };
+  const ids = Object.keys(WIDGETS);
+  let pick = store_('xo-pv-widget');
+  if (!ids.includes(pick)) pick = ids.includes('clock') ? 'clock' : ids[0];
+  const host = h('div', { class: 'pv-live-host' });
+  let stop = () => {};
+  let preview = null;
+  const draw = async () => {
+    stop();
+    stop = () => {};
+    if (!host.isConnected) return;
+    try {
+      preview ||= (await import('../canvas.js')).previewWidget;
+      stop = preview(host, pick);
+    } catch (err) { console.error('widget preview failed', err); }
+  };
+  const sel = select(ids.map((id) => [id, t(WIDGETS[id].title)]), { id: 'pv-widget', 'data-fk': 'pv-widget', 'aria-label': t('appearance.preview.pick_widget') });
+  sel.value = pick;
+  sel.addEventListener('change', (e) => { pick = e.target.value; store_('xo-pv-widget', pick); draw(); });
+  const onLook = () => { if (!host.isConnected) { window.removeEventListener('xo:look', onLook); stop(); return; } draw(); };
+  window.addEventListener('xo:look', onLook);
+  // Draw once the section is in the page; a later look change redraws it.
+  queueMicrotask(() => setTimeout(draw, 0));
+  return pvSection('widgets', field(t('appearance.preview.pick_widget'), sel), host);
+}
+
 function preview() {
-  return h('div', { class: 'preview', 'aria-label': t('appearance.preview.aria') }, pvText(), pvControls(), pvRows(), pvToday(), pvFrames());
+  return h('div', { class: 'preview', 'aria-label': t('appearance.preview.aria') }, pvText(), pvControls(), pvRows(), pvToday(), pvFrames(), pvWidgets());
 }
 
 // The font catalogue is fetched once, the first time Advanced is open, and kept here.
@@ -936,6 +965,7 @@ const PV_TABS = [
   { key: 'rows', icon: 'tabler/list-details' },
   { key: 'today', icon: 'tabler/sun' },
   { key: 'frames', icon: 'tabler/layout-dashboard' },
+  { key: 'widgets', icon: 'tabler/squares-four' },
 ];
 let pvDialog = null; // the popped-out preview, while it is open
 let pvTab = (() => { try { return localStorage.getItem('xo-pv-tab'); } catch { return null; } })();

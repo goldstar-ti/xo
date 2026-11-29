@@ -496,18 +496,34 @@ with sync_playwright() as p:
     tools = pg.locator("aside.look-preview .pv-tools")
     expect(tools.locator('[role="tablist"]')).to_have_attribute("aria-label", "Preview sections")
     secs = tools.locator('[data-fk^="pv-tab-"]')
-    assert secs.count() == 5
-    for key in ("text", "controls", "rows", "today", "frames"):
+    assert secs.count() == 6
+    for key in ("text", "controls", "rows", "today", "frames", "widgets"):
         pg.locator(f'aside.look-preview [data-fk="pv-tab-{key}"]').click()
         expect(pg.locator(f'aside.look-preview .pv-sec[data-pv="{key}"]')).to_be_visible()
         assert pg.locator("aside.look-preview .pv-sec:visible").count() == 1
         expect(pg.locator(f'aside.look-preview [data-fk="pv-tab-{key}"]')).to_have_attribute("aria-selected", "true")
-    assert pg.evaluate("localStorage.getItem('xo-pv-tab')") == "frames"
+    assert pg.evaluate("localStorage.getItem('xo-pv-tab')") == "widgets"
+    # the Widgets tab shows a live card; Bills renders its title, and the widget frame look restyles it
+    expect(pg.locator("aside.look-preview .pv-live")).to_have_count(1)
+    expect(pg.locator("aside.look-preview .pv-live .xo-w-title")).to_have_text("Clock")
+    pg.locator("aside.look-preview #pv-widget").select_option("bills")
+    expect(pg.locator("aside.look-preview .pv-live .xo-w-title")).to_have_text("Bills")
+    assert pg.evaluate("localStorage.getItem('xo-pv-widget')") == "bills"
+    stripe = lambda: pg.evaluate("getComputedStyle(document.querySelector('aside.look-preview .pv-live')).borderLeftWidth")
+    before = stripe()
+    pg.evaluate("XOLook.change((s, l) => { l.wChrome = 'stripe'; })")
+    expect(pg.locator("aside.look-preview .pv-live .xo-w-title")).to_have_text("Bills")
+    assert stripe() != before, (before, stripe())
+    pg.evaluate("XOLook.change((s, l) => { l.wChrome = 'card'; })")
+    pg.locator('aside.look-preview [data-fk="pv-tab-frames"]').click()
     pg.locator('aside.look-preview [data-fk="pv-tab-frames"]').focus()
+    pg.keyboard.press("ArrowRight")
+    expect(pg.locator('aside.look-preview .pv-sec[data-pv="widgets"]')).to_be_visible()
     pg.keyboard.press("ArrowRight")
     expect(pg.locator('aside.look-preview .pv-sec[data-pv="text"]')).to_be_visible()
     pg.keyboard.press("ArrowLeft")
-    expect(pg.locator('aside.look-preview .pv-sec[data-pv="frames"]')).to_be_visible()
+    expect(pg.locator('aside.look-preview .pv-sec[data-pv="widgets"]')).to_be_visible()
+    pg.locator('aside.look-preview [data-fk="pv-tab-frames"]').click()
     pg.locator('aside.look-preview [data-fk="pv-tab-controls"]').click()
     # the docked preview resizes by its grip, and keeps the width over a reload
     grip = pg.locator("aside.look-preview .pv-grip")

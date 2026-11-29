@@ -257,6 +257,25 @@ function renderWidget(id, body, ctx) {
   }
 }
 
+// Draws one widget of the given registry type into host as a card like a canvas card (title bar with its icon and
+// name, no tools), for the Appearance preview. Nothing is saved and no copy is placed. Returns a function that stops it.
+export function previewWidget(host, type) {
+  const def = WIDGETS[type];
+  if (!def) { host.replaceChildren(); return () => {}; }
+  const title = t(def.title);
+  const mod = moduleOfWidget(type);
+  const body = h('div', { class: 'xo-w-body' });
+  const card = h('section', { class: 'xo-w pv-live', 'aria-label': title, ...(mod ? { 'data-module': mod } : {}) },
+    h('div', { class: 'xo-w-head' },
+      mod && DEFAULT_ICONS[mod] && h('span', { class: 'xo-w-ico', 'aria-hidden': 'true' }, icon(DEFAULT_ICONS[mod])),
+      h('h2', { class: 'xo-w-title' }, title)),
+    body);
+  host.replaceChildren(card);
+  const ctx = { id: type, type, canvasId: null, opts: optsFor(type, {}), state: {}, redraw: () => {} };
+  const done = renderWidget(type, body, ctx);
+  return () => { if (done) { try { done(); } catch { /* the card is going away */ } } };
+}
+
 // Mounts the canvas tabs, board and side pane into root.
 // Resolves to { destroy(), activeId(), canvases(), undo(), redo() }.
 export async function mountCanvas(root) {
