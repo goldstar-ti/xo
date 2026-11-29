@@ -455,6 +455,43 @@ with sync_playwright() as p:
     expect(pg.locator("aside.look-preview")).to_be_visible()
     cols = pg.evaluate("getComputedStyle(document.querySelector('.look-cols')).gridTemplateColumns.split(' ').length")
     assert cols == 3, cols
+    # accordion: every cluster starts closed, and the fold button sits in the Accent row and opens them all
+    pg.reload()
+    pg.wait_for_selector(".look-screen")
+    tab("theme")
+    assert pg.evaluate("[...document.querySelectorAll('.xo-accordion > .xo-disc')].every((d) => !d.open)")
+    fold = pg.locator(".look-panel .xo-fold")
+    expect(fold).to_be_visible()
+    fb = fold.bounding_box()
+    ab = pg.locator(".look-panel .opt:has(.hues)").bounding_box()
+    assert ab["y"] - 2 <= fb["y"] <= ab["y"] + ab["height"], (fb, ab)
+    fold.click()
+    assert pg.evaluate("[...document.querySelectorAll('.xo-accordion > .xo-disc')].every((d) => d.open)")
+    fold.click()
+    assert pg.evaluate("[...document.querySelectorAll('.xo-accordion > .xo-disc')].every((d) => !d.open)")
+    # preview toolbar: five icon buttons with no text, named by aria-label
+    tools = pg.locator("aside.look-preview .pv-tools")
+    expect(tools).to_have_attribute("role", "toolbar")
+    expect(tools).to_have_attribute("aria-label", "Jump to a part of the preview")
+    secs = tools.locator('[data-fk^="pv-jump-"]')
+    assert secs.count() == 5
+    assert all(secs.nth(i).inner_text().strip() == "" for i in range(5))
+    expect(secs.nth(0)).to_have_attribute("aria-label", "Text")
+    # pop out: a window holds the preview, the aside goes, an accent change repaints it, closing restores
+    pg.locator('[data-fk="pv-pop-out"]').click()
+    pop = pg.locator("dialog.xo-pop[open]")
+    expect(pop.locator(".look-preview-body")).to_have_count(1)
+    expect(pg.locator("aside.look-preview")).to_have_count(0)
+    cols2 = pg.evaluate("getComputedStyle(document.querySelector('.look-cols')).gridTemplateColumns.split(' ').length")
+    assert cols2 == 2, cols2
+    pbtn = "document.querySelector('dialog.xo-pop .pv-sec[data-pv=controls] button')"
+    before = pg.evaluate(f"getComputedStyle({pbtn}).backgroundColor")
+    pg.evaluate("XOLook.change((s, l) => { l.c = { ...l.c, ah: (l.c.ah + 120) % 360 }; })")
+    pg.wait_for_function(f"(b) => getComputedStyle({pbtn}).backgroundColor !== b", arg=before)
+    pg.locator('dialog.xo-pop [data-fk="pv-pop-in"]').click()
+    expect(pg.locator("dialog.xo-pop[open]")).to_have_count(0)
+    expect(pg.locator("aside.look-preview")).to_be_visible()
+    pg.evaluate("XOLook.undo()")
     pg.screenshot(path=SHOTS / "look-theme-desktop.png", full_page=True)
     # segmented toggles: one width per button, the group no wider than its buttons
     segs = pg.locator(".look-screen .xo-seg:visible")

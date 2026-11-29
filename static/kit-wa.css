@@ -95,6 +95,8 @@ wa-button.row-main::part(label) { display: flex; flex-direction: column; align-i
 wa-details.xo-disc { border: var(--rule) solid var(--line); border-radius: var(--radius); }
 wa-details.xo-disc + wa-details.xo-disc { margin-top: calc(0.6rem * var(--d)); }
 wa-details.xo-disc::part(base) { background: var(--surface); }
+.xo-accordion > wa-details.xo-disc:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+.xo-accordion > wa-details.xo-disc:last-child { border-radius: 0 0 var(--radius) var(--radius); }
 wa-card.xo-opt-card { --spacing: 0.5rem; border: 0; background: transparent; }
 /* The card's body is a plain slot, so the sample, title and hint would run together on one line. */
 wa-card.xo-opt-card :is(.xo-opt-title, .xo-opt-hint) { display: block; }

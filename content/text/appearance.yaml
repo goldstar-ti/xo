@@ -28,6 +28,9 @@ appearance:
   device_only: Your look is kept on this device only. Each device has its own.
   preview:
     aria: Preview
+    pop_out: Open the preview in its own window
+    pop_in: Put the preview back
+    popped: The preview is open in its own window.
     next_head: Get ready in 40 min
     next_title: Sample appointment
     next_sub: '{time}, somewhere nearby'

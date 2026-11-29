@@ -1,13 +1,14 @@
 // Appearance: the quick "Look" panel and the full Appearance screen.
 // All of it is stored on this device only (see boot.js).
 import { t, text } from '../text.js';
-import { badge, button, callout, checkbox, chip, numStep, colourField, disclosure, field, focusControl, fontPicker, input, kit, linkRow, notice, optionCards, menu, playRing, plainLink, progress, searchBox, segmented, select, sortList, stat, stepScale, tag, textarea, tickBox, toggle } from '../ui.js';
+import { badge, button, callout, checkbox, chip, numStep, colourField, disclosure, field, focusControl, foldAllButton, fontPicker, input, kit, linkRow, notice, optionCards, menu, playRing, plainLink, progress, searchBox, segmented, select, sortList, stat, stepScale, tag, textarea, tickBox, toggle } from '../ui.js';
 import { renderMarkdown } from '../markdown.js';
 import { tabStrip } from '../tabs.js';
 import * as store from '../store.js';
 import { MODULES, functionsOf, isOn, setSwitch } from '../modules.js';
 import { WIDGETS } from '../widgets.js';
 import { DEFAULT_ICONS, icon, iconButton, paintIcon } from '../icons.js';
+import { openPopover } from '../popover.js';
 import { pickScreenIcon } from '../iconpicker.js';
 import { previewPattern } from '../pattern.js';
 import { fmtTime, h, kvSet, openDialog, put, toast, uid } from '../util.js';
@@ -857,10 +858,15 @@ function groupBody(g, view) {
       body.push(i.node);
     });
     if (def.reset) body.push(h('div', { class: 'look-reset' }, button(t('appearance.acc.reset_one', { name: def.title }), { class: 'small', 'data-fk': `reset-${k}`, onclick: def.reset })));
-    return disclosure(def.title, h('div', { class: 'look-acc' }, body), { id: `acc-${k.replace(':', '-')}`, open: accOpen.has(k) ? accOpen.get(k) : !!def.open,
+    return disclosure(def.title, h('div', { class: 'look-acc' }, body), { id: `acc-${k.replace(':', '-')}`, open: accOpen.get(k) === true,
       badge: n ? badge(t('appearance.acc.changed', { n }), 'accent') : null, onToggle: (o) => accOpen.set(k, o) });
   });
-  return [h('div', { class: 'look-acc' }, mine.filter((i) => !i.acc).map((i) => i.node)), accs];
+  const always = mine.filter((i) => !i.acc).map((i) => i.node);
+  if (accs.length < 2) return [h('div', { class: 'look-acc' }, always), accs];
+  const accordion = h('div', { class: 'xo-accordion' }, accs);
+  const fold = foldAllButton(accordion);
+  if (always.length) always.push(h('div', { class: 'fold-row' }, always.pop(), fold));
+  return [h('div', { class: 'look-acc' }, always), !always.length && h('div', { class: 'fold-row' }, fold), accordion];
 }
 
 function resultsBody(q) {
@@ -872,12 +878,37 @@ function resultsBody(q) {
       h('div', { class: 'look-acc' }, hits.filter((i) => i.group === g).map((i) => i.node))))];
 }
 
-function previewBody(box = null) {
+const PV_ICONS = { text: 'tabler/typography', controls: 'tabler/forms', rows: 'tabler/list-details', today: 'tabler/sun', frames: 'tabler/layout-dashboard' };
+let pvDialog = null; // the popped-out preview, while it is open
+
+// The preview with its toolbar. `box` finds the scrolling column; `popped` marks the copy inside the pop-out window.
+function previewBody(box = null, popped = false, root = null) {
   const body = h('div', { class: 'look-preview-body' });
-  if (box) body.append(h('div', { class: 'pv-jump', role: 'group', 'aria-label': t('appearance.preview.jump_aria') },
-    PV_SECTIONS.map((k) => chip(t(`appearance.preview.sections.${k}`), { 'data-fk': `pv-jump-${k}`, onclick: () => pvScroll(box(), k) }))));
+  if (box) {
+    const tools = h('div', { class: 'pv-tools pv-jump', role: 'toolbar', 'aria-label': t('appearance.preview.jump_aria') },
+      PV_SECTIONS.map((k) => iconButton(PV_ICONS[k], t(`appearance.preview.sections.${k}`), { 'data-fk': `pv-jump-${k}`, onclick: () => pvScroll(box(), k) })));
+    const out = iconButton(popped ? 'tabler/arrow-back-up' : 'tabler/picture-in-picture', t(popped ? 'appearance.preview.pop_in' : 'appearance.preview.pop_out'),
+      { class: 'pv-out-btn', 'data-fk': popped ? 'pv-pop-in' : 'pv-pop-out', onclick: () => (popped ? pvDialog?.close() : popOut(out, root)) });
+    tools.append(out);
+    body.append(tools);
+  }
   body.append(preview());
   return body;
+}
+
+function popOut(btn, root) {
+  if (pvDialog) return;
+  const box = () => pvDialog?.querySelector('.look-preview-body');
+  const redrawPop = () => { const b = box(); if (b) b.replaceChildren(...previewBody(box, true).childNodes); };
+  const dlg = openPopover({ title: t('appearance.preview_label'), body: previewBody(box, true), anchor: btn, form: false, wide: true, pinKey: 'xo-look-preview-pinned',
+    onClose: () => {
+      window.removeEventListener('xo:look', redrawPop);
+      pvDialog = null;
+      if (root?.isConnected) { root.replaceChildren(); render(root); }
+    } });
+  pvDialog = dlg;
+  window.addEventListener('xo:look', redrawPop);
+  if (root?.isConnected) { root.replaceChildren(); render(root); }
 }
 
 // The three-part layout (group nav, controls, preview) follows the width of the screen's own box, not the
@@ -930,10 +961,10 @@ export function render(root) {
   panel = h('div', { class: 'look-panel', id: 'look-panel', role: 'tabpanel' });
   const views = [['standard', t('appearance.view.standard')], ['advanced', advChanged > 0 ? t('appearance.view.advanced_changed', { n: advChanged }) : t('appearance.view.advanced')]];
   const viewSeg = fkAll(segmented(t('appearance.view.label'), views, { value: view, onchange: (v) => setPrefs({ view: v }) }), 'view');
-  const undo = button(t('appearance.quick.undo'), { disabled: !L.canUndo, 'data-fk': 'undo', onclick: () => L.undo() });
+  const undo = iconButton('tabler/arrow-back-up', t('appearance.quick.undo'), { disabled: !L.canUndo, 'data-fk': 'undo', onclick: () => L.undo() });
   paint();
   const previewKey = 'preview';
-  const previewDisc = wide ? null : disclosure(t('appearance.preview_label'), previewBody(), { id: 'acc-preview', open: accOpen.get(previewKey) === true, onToggle: (o) => accOpen.set(previewKey, o) });
+  const previewDisc = wide ? null : pvDialog ? h('p', { class: 'hint' }, t('appearance.preview.popped')) : disclosure(t('appearance.preview_label'), previewBody(), { id: 'acc-preview', open: accOpen.get(previewKey) === true, onToggle: (o) => accOpen.set(previewKey, o) });
   put(root, h('div', { class: 'look-screen', 'data-fonts': catalogue ? 'ready' : 'loading' },
     h('header', { class: 'page-head' }, h('h1', {}, t('appearance.heading'))),
     a.item && h('div', { class: 'banner' },
@@ -943,5 +974,5 @@ export function render(root) {
     h('div', { class: 'look-bar' }, viewSeg, search, undo),
     h('p', { class: 'hint' }, t('appearance.view.hint')),
     previewDisc,
-    h('div', { class: wide ? 'look-cols look-wide' : 'look-cols' }, tabs.el, panel, wide && h('aside', { class: 'look-preview', 'aria-label': t('appearance.preview_label') }, h('h2', {}, t('appearance.preview_label')), previewBody(() => root.querySelector('.look-preview'))))));
+    h('div', { class: wide ? `look-cols look-wide${pvDialog ? ' pv-out' : ''}` : 'look-cols' }, tabs.el, panel, wide && !pvDialog && h('aside', { class: 'look-preview', 'aria-label': t('appearance.preview_label') }, h('h2', {}, t('appearance.preview_label')), previewBody(() => root.querySelector('.look-preview'), false, root)))));
 }
