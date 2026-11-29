@@ -12,6 +12,14 @@ from playwright.sync_api import expect, sync_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010"
 errs = []
+
+
+def strip_ok(loc):
+    """True when the element is 3.25rem wide (the root font size varies with the window)."""
+    rem = loc.page.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)")
+    return abs(loc.bounding_box()["width"] - 3.25 * rem) < 2
+
+
 with sync_playwright() as p:
     b = p.chromium.launch(
         executable_path=os.environ.get("XO_CHROME", "/usr/bin/google-chrome") or None, args=["--no-sandbox"]
@@ -26,7 +34,10 @@ with sync_playwright() as p:
     pg.get_by_role("button", name="Sign in").click()
     pg.wait_for_selector(".dayline", timeout=20000)
     tabs = pg.locator(".pane-tab")
-    expect(pg.locator(".pane")).to_be_hidden()
+    # With no tabs the split is a 3.25rem strip on a wide window, with launchers for Settings and Appearance
+    expect(pg.locator(".pane")).to_be_visible()
+    assert strip_ok(pg.locator(".pane"))
+    expect(pg.locator(".pane-launchers")).to_be_visible()
 
     # Settings opens as a tab and Today stays the main screen
     pg.goto(BASE + "/#/settings")
@@ -97,6 +108,44 @@ with sync_playwright() as p:
     w3 = pg.locator(".pane").bounding_box()["width"]
     assert abs(w3 - w2) < 2, (w2, w3)
     assert pg.evaluate("JSON.parse(localStorage.getItem('xo-pane')).width") == kept
+
+    # Minimise and maximise at 1600 wide
+    pg.set_viewport_size({"width": 1600, "height": 900})
+    pane = pg.locator(".pane")
+    assert pane.bounding_box()["width"] > 300
+    pg.get_by_role("button", name="Minimise the side split").click()
+    assert strip_ok(pane)
+    expect(pg.locator(".pane-tab")).to_have_count(1)
+    expect(pg.locator(".pane-body")).to_be_hidden()
+    # Minimised is kept on this device across a reload; a launcher then opens a tab and restores the split
+    assert pg.evaluate("JSON.parse(localStorage.getItem('xo-pane')).min") is True
+    pg.reload()
+    pg.wait_for_selector(".dayline", timeout=20000)
+    assert strip_ok(pane)
+    assert pg.evaluate("JSON.parse(localStorage.getItem('xo-pane')).min") is True
+    pg.get_by_role("button", name="Open Settings in the side split").click()
+    expect(pg.locator(".pane-tab")).to_have_count(1)
+    assert pane.bounding_box()["width"] > 300
+    pg.get_by_role("button", name="Maximise the side split").click()
+    expect(pg.locator(".main")).to_be_hidden()
+    assert pane.bounding_box()["width"] > 1200
+    pg.get_by_role("button", name="Restore the main screen").click()
+    expect(pg.locator(".main")).to_be_visible()
+    # Keys: ` minimises and restores, a maximises and restores
+    pg.locator("body").click(position={"x": 5, "y": 5})
+    pg.keyboard.press("`")
+    assert strip_ok(pane)
+    pg.keyboard.press("`")
+    assert pane.bounding_box()["width"] > 300
+    pg.keyboard.press("a")
+    expect(pg.locator(".main")).to_be_hidden()
+    pg.keyboard.press("a")
+    expect(pg.locator(".main")).to_be_visible()
+    # Launchers show in the strip and open a tab
+    pg.keyboard.press("`")
+    pg.get_by_role("button", name="Open Appearance in the side split").click()
+    expect(pg.locator(".pane-tab[aria-selected=true]")).to_have_text("Appearance")
+    assert pane.bounding_box()["width"] > 300
 
     # A phone-width window has no pane: Settings is a full screen
     pg.set_viewport_size({"width": 412, "height": 900})

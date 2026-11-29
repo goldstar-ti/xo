@@ -15,3 +15,5 @@ tips:
   reset_layout: Put the widgets back where they started.
   arrange: Move and hide widgets on the phone.
   fold: Opens or closes every section here.
+  pane_min: Keep a narrow strip of tab icons.
+  pane_max: Hide the main screen and give the split the room.

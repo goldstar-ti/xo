@@ -8,6 +8,7 @@ import { screenName } from './names.js';
 import { fuzzyScore } from './tasks.js';
 import { t, text } from './text.js';
 import { DEFAULT_ICONS, icon } from './icons.js';
+import { closeActiveTab, paneOn, toggleMax, togglePane } from './pane.js';
 import { openPopover } from './popover.js';
 import { focusControl, input, nativeField } from './ui.js';
 import { dialogOpen, h, openDialog, toast } from './util.js';
@@ -149,6 +150,15 @@ function onKey(e) {
     const next = id === 'global.zoom_reset' ? L.DEFAULT_LOOK.zoom : now + (id === 'global.zoom_in' ? 10 : -10);
     L.change((s, look) => { look.zoom = next; });
     toast(t('palette.zoom_now', { zoom: L.active().look.zoom }));
+  } else if (id === 'global.pane_toggle') {
+    if (!paneOn()) return;
+    togglePane();
+  } else if (id === 'global.pane_max') {
+    if (!paneOn()) return;
+    toggleMax();
+  } else if (id === 'global.pane_close') {
+    if (!paneOn()) return;
+    closeActiveTab();
   } else if (id.startsWith('global.go_')) {
     const screen = id.slice('global.go_'.length);
     if (!isOn(screen)) return;

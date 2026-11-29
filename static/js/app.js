@@ -22,7 +22,7 @@ import { CHROME, DEFAULT_ICONS, icon, iconButton, paintIcon } from './icons.js';
 import { pickScreenIcon } from './iconpicker.js';
 import { namesSignature, screenName } from './names.js';
 import { isOn } from './modules.js';
-import { openTab, paneElement, paneOn, redrawPages } from './pane.js';
+import { openTab, paneElement, paneOn, redrawPages, setLauncher } from './pane.js';
 
 const NAV = Object.entries(text('app.nav')); // [key, label] in the order the sidebar lists them
 const L = window.XOLook;
@@ -170,6 +170,10 @@ function toPane({ name, params }) {
   if (document.body.dataset.view) history.replaceState(null, '', mainHash);
   return true;
 }
+
+// The pinned Settings and Appearance buttons in the minimised split open their page as a tab, like the rail does.
+export function openInPane(key) { toPane({ name: key, params: [] }); }
+setLauncher(openInPane);
 
 function draw({ keepScroll = false, keepFocus = false } = {}) {
   const root = document.getElementById('view');

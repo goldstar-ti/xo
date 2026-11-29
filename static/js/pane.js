@@ -4,7 +4,7 @@
 // The pane's width is kept on this device (localStorage xo-pane), like the look.
 import { t } from './text.js';
 import { focusControl } from './ui.js';
-import { icon } from './icons.js';
+import { icon, iconButton, setIcon, setLabel } from './icons.js';
 import { h } from './util.js';
 
 const WIDE = window.matchMedia('(min-width: 60rem)');
@@ -16,6 +16,11 @@ let strip = null;
 let bodies = null;
 const tabs = []; // { key, title, body, kind: 'page' | 'form', redraw?, events }
 let active = null;
+let minBtn = null;
+let maxBtn = null;
+let launchers = null;
+let openLauncher = null; // set by app.js: (key) => opens Settings or Appearance as a tab
+let max = false; // not saved: the split always starts at its normal size
 
 const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
 const store = (v) => { try { localStorage.setItem(KEY, JSON.stringify({ ...saved(), ...v })); } catch { /* storage off: width is not kept */ } };
@@ -28,12 +33,18 @@ export const paneOn = () => WIDE.matches && !!pane?.isConnected && !saved().off;
 export function paneElement() {
   if (pane) return pane;
   strip = h('div', { class: 'pane-tabs', role: 'tablist', 'aria-label': t('pane.label') });
+  minBtn = iconButton('tabler/layout-sidebar-right-collapse', t('pane.min'), { class: 'pane-min', tip: t('tips.pane_min'), onclick: () => setMin(!isMin()) });
+  maxBtn = iconButton('tabler/arrows-maximize', t('pane.max'), { class: 'pane-max', tip: t('tips.pane_max'), 'aria-pressed': 'false', onclick: () => toggleMax() });
+  const head = h('div', { class: 'pane-head' }, strip, h('div', { class: 'pane-tools' }, minBtn, maxBtn));
+  launchers = h('div', { class: 'pane-launchers', role: 'group', 'aria-label': t('pane.launchers') },
+    ['settings', 'appearance'].map((k) => iconButton(k === 'settings' ? 'tabler/settings' : 'tabler/palette', t(`pane.open_${k}`), { class: 'pane-launch', onclick: () => openLauncher?.(k) })));
   bodies = h('div', { class: 'pane-bodies' });
   const grip = h('div', { class: 'pane-grip', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': t('pane.resize'), tabindex: '0' });
-  pane = h('aside', { class: 'pane', hidden: true, 'aria-label': t('pane.label') }, grip, strip, bodies);
+  pane = h('aside', { class: 'pane', hidden: true, 'aria-label': t('pane.label') }, grip, head, launchers, bodies);
   const w = Number(saved().width);
   if (w >= 18 && w <= 90) pane.style.setProperty('--pane-w', `${w}rem`);
   dragToResize(grip);
+  refresh();
   pane.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented || !active || active.kind !== 'form') return;
     e.preventDefault();
@@ -89,9 +100,66 @@ function show(tab) {
     x.button.tabIndex = on ? 0 : -1;
     x.body.hidden = !on;
   }
-  pane.hidden = tabs.length === 0;
   document.documentElement.toggleAttribute('data-pane', tabs.length > 0);
+  refresh();
 }
+
+const isMin = () => !!saved().min;
+
+// Sets the pane's visibility and the attributes the CSS reads from the saved state.
+// A device with { off: true } has no pane at all; otherwise a wide window always shows at least the strip.
+function refresh() {
+  if (!pane) return;
+  const root = document.documentElement;
+  const empty = tabs.length === 0;
+  if (empty) max = false;
+  pane.hidden = !WIDE.matches || !!saved().off;
+  root.toggleAttribute('data-pane-empty', empty);
+  root.toggleAttribute('data-pane-min', !max && isMin());
+  root.toggleAttribute('data-pane-max', max);
+  const minimised = empty || (!max && isMin());
+  setIcon(minBtn, isMin() ? 'tabler/layout-sidebar-right-expand' : 'tabler/layout-sidebar-right-collapse');
+  setLabel(minBtn, isMin() ? t('pane.restore') : t('pane.min'));
+  setIcon(maxBtn, max ? 'tabler/arrows-minimize' : 'tabler/arrows-maximize');
+  setLabel(maxBtn, max ? t('pane.unmax') : t('pane.max'));
+  maxBtn.setAttribute('aria-pressed', String(max));
+  maxBtn.disabled = empty;
+  launchers.hidden = !minimised;
+  window.dispatchEvent(new Event('resize'));
+}
+
+/** Minimises the split to its strip of tab icons (saved on this device), or restores it. Clears maximise. */
+export function setMin(on) {
+  max = false;
+  store({ min: !!on });
+  refresh();
+}
+
+/** Maximises the split over the main screen (not saved), or restores it. Clears minimise. */
+export function setMax(on) {
+  if (on && tabs.length === 0) return;
+  max = !!on;
+  if (max) store({ min: false });
+  refresh();
+}
+
+export const toggleMax = () => setMax(!max);
+
+/** Restores the split when it is minimised, maximised or has no tabs, and minimises it when it is open. */
+export function togglePane() {
+  if (!paneOn()) return;
+  if (max) setMax(false);
+  else if (tabs.length === 0) setMin(false);
+  else setMin(!isMin());
+}
+
+/** Closes the tab that is showing. */
+export function closeActiveTab() {
+  if (paneOn() && active) closeTab(active);
+}
+
+/** app.js gives the split the function that opens Settings or Appearance as a tab. */
+export function setLauncher(fn) { openLauncher = fn; }
 
 export function closeTab(tab) {
   const i = tabs.indexOf(tab);
@@ -107,6 +175,16 @@ export function closeTab(tab) {
   window.dispatchEvent(new Event('resize'));
 }
 
+// The icon on a tab: by key for the known pages, a pencil for forms and a page for anything else.
+function defaultIcon(key = '', kind) {
+  const k = String(key).replace(/^page:/, '');
+  if (k === 'look' || k === 'appearance') return 'tabler/palette';
+  if (k === 'plan-card') return 'tabler/lifebuoy';
+  if (k === 'settings') return 'tabler/settings';
+  if (k.startsWith('checkin')) return 'tabler/heart';
+  return kind === 'page' ? 'tabler/file' : 'tabler/pencil';
+}
+
 /**
  * Opens (or brings forward) a tab.
  * key: a tab with the same key is reused and redrawn. title: the tab label.
@@ -114,16 +192,16 @@ export function closeTab(tab) {
  * kind: 'page' for a screen (Settings, Appearance, a check-in), 'form' for an add/edit form.
  * Returns a handle with close(), redraw() and addEventListener('close', fn), so callers can treat it like a dialog.
  */
-export function openTab({ key, title, fill, kind = 'form' }) {
+export function openTab({ key, title, fill, kind = 'form', icon: iconValue }) {
   let tab = key && tabs.find((x) => x.key === key);
   if (!tab) {
     const events = new EventTarget();
     const body = h('div', { class: 'pane-body', role: 'tabpanel' });
     const label = h('span', { class: 'pane-tab-label' }, title);
-    const button = h('button', { class: 'pane-tab', type: 'button', role: 'tab' }, label);
+    const button = h('button', { class: 'pane-tab', type: 'button', role: 'tab', title }, icon(iconValue || defaultIcon(key, kind)), label);
     const close = h('button', { class: 'pane-tab-close', type: 'button', 'aria-label': t('pane.close_tab', { title }), title: t('pane.close_tab', { title }) }, icon('tabler/x'));
     tab = { key: key || `form-${Math.random().toString(36).slice(2)}`, title, kind, body, button, label, events };
-    button.addEventListener('click', () => show(tab));
+    button.addEventListener('click', () => { if (isMin() || max) setMin(false); show(tab); });
     button.addEventListener('keydown', (e) => {
       const i = tabs.indexOf(tab);
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -153,8 +231,11 @@ export function openTab({ key, title, fill, kind = 'form' }) {
     if (el) focusControl(el).catch(() => {});
   };
   tab.label.textContent = title;
+  tab.button.title = title;
   tab.title = title;
   tab.redraw();
+  max = false;
+  store({ min: false }); // opening a tab brings the split back from its strip
   show(tab);
   window.dispatchEvent(new Event('resize'));
   return tab;
@@ -168,7 +249,7 @@ export function redrawPages(filter = () => true) {
 export const openTabs = () => tabs.slice();
 
 // A narrow window has no pane: close it and leave the tabs for when the window widens again.
-WIDE.addEventListener('change', () => { if (pane) pane.hidden = !WIDE.matches || tabs.length === 0; });
+WIDE.addEventListener('change', () => refresh());
 
 // Closes the tab that holds el. Returns false when el is not in the pane (a full screen), so the
 // caller can do what it does on a phone instead.

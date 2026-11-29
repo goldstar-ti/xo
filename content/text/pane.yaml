@@ -14,3 +14,10 @@ pane:
   label: Side pane
   resize: Drag to change the width of the side pane. Arrow keys work too.
   close_tab: 'Close {title}'
+  min: Minimise the side split
+  restore: Restore the side split
+  max: Maximise the side split
+  unmax: Restore the main screen
+  launchers: Open in the side split
+  open_settings: Open Settings in the side split
+  open_appearance: Open Appearance in the side split

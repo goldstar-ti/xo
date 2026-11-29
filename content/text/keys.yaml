@@ -33,6 +33,9 @@ keys:
     global_zoom_in: Zoom in
     global_zoom_out: Zoom out
     global_zoom_reset: Reset zoom
+    global_pane_toggle: Show or minimise the side split
+    global_pane_max: Maximise or restore the side split
+    global_pane_close: Close the side split's tab
     global_go: 'Go to {screen}'
     tasks_new: Add a task
     tasks_next: Next task
