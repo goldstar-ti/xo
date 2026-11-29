@@ -56,7 +56,7 @@ export function openIconPicker(anchor, { value, def, title, onpick, onclose, top
     if (words.length) names = names.filter((n) => words.every((w) => n.includes(w) || (set.tags[n] || []).some((tag) => tag.includes(w))));
     const shown = names.slice(0, MAX_SHOWN);
     grid.replaceChildren(...shown.map((n, i) => {
-      const v = iconValue(p.tabler, n, p.fill);
+      const v = iconValue(p.tabler, n, p.fill, p.stroke);
       const on = n === p.name;
       return h('button', { type: 'button', class: 'ip-cell', role: 'option', 'data-name': n, 'aria-selected': String(on), 'aria-label': label(n), title: label(n), tabindex: on || (i === 0 && !shown.includes(p.name)) ? '0' : '-1', onclick: () => pick(v) }, icon(v));
     }));
@@ -82,12 +82,26 @@ export function openIconPicker(anchor, { value, def, title, onpick, onclose, top
 
   const setSeg = segmented(t('icons.set'), [['phosphor', t('icons.phosphor')], ['tabler', t('icons.tabler')]], {
     value: p.tabler ? 'tabler' : 'phosphor',
-    onchange: (v) => { p = { ...p, tabler: v === 'tabler', set: parseIcon(iconValue(v === 'tabler', p.name, p.fill)).set }; cat = ''; drawCats(); drawGrid(); },
+    onchange: (v) => { p = { ...p, tabler: v === 'tabler', set: parseIcon(iconValue(v === 'tabler', p.name, p.fill)).set }; cat = ''; syncStroke(); drawCats(); drawGrid(); },
   });
   const weightSeg = segmented(t('icons.weight'), [['regular', t('icons.regular')], ['fill', t('icons.fill')]], {
     value: p.fill ? 'fill' : 'regular',
-    onchange: (v) => { p = { ...p, fill: v === 'fill', set: parseIcon(iconValue(p.tabler, p.name, v === 'fill')).set }; drawGrid(); },
+    onchange: (v) => { p = { ...p, fill: v === 'fill', set: parseIcon(iconValue(p.tabler, p.name, v === 'fill')).set }; syncStroke(); drawGrid(); },
   });
+  // The line weight row: Tabler outline only. Theme means no suffix, so the Appearance dial rules.
+  const strokeSeg = segmented(t('icons.stroke'), [['', t('icons.stroke_theme')], ['1', '1'], ['1.5', '1.5'], ['2', '2'], ['2.5', '2.5']], {
+    value: p.stroke ? String(p.stroke) : '',
+    onchange: (v) => {
+      p = { ...p, stroke: v ? Number(v) : null };
+      const nv = iconValue(p.tabler, p.name, p.fill, p.stroke);
+      paintIcon(preview, nv);
+      onpick(nv);
+      drawGrid();
+    },
+  });
+  const strokeRow = h('div', { class: 'ip-controls' }, strokeSeg);
+  function syncStroke() { strokeRow.hidden = !(p.tabler && !p.fill); }
+  syncStroke();
   const search = input({ type: 'text', enterkeyhint: 'search', id: 'ip-search', placeholder: t('icons.search'), 'aria-label': t('icons.search'), autocomplete: 'off' });
   let timer = 0;
   search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { q = search.value; drawGrid(); }, 150); });
@@ -97,6 +111,7 @@ export function openIconPicker(anchor, { value, def, title, onpick, onclose, top
     h('div', { class: 'ip-head' }, preview, h('div', { class: 'ip-title' }, h('strong', {}, title), name),
       button(t('icons.default'), { class: 'small', onclick: () => pick(def, true) })),
     h('div', { class: 'ip-controls' }, setSeg, weightSeg),
+    strokeRow,
     h('div', { class: 'ip-controls' }, search, catSel),
     grid, status);
   pop.addEventListener('toggle', (e) => {

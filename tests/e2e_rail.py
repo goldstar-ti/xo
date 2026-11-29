@@ -134,6 +134,19 @@ with sync_playwright() as p:
     expect(today.locator(".ico")).to_have_attribute("data-icon", "tabler/rocket")
     expect(today.locator(".ico svg")).to_have_count(1)
     assert pg.evaluate("XOLook.prefs.icons.today") == "tabler/rocket"
+    # per-icon line weight: Tabler outline only, carried as an @ suffix
+    pop.get_by_role("radio", name="2.5", exact=True).click()
+    assert pg.evaluate("XOLook.prefs.icons.today") == "tabler/rocket@2.5"
+    assert today.locator(".ico svg").evaluate("e => getComputedStyle(e).strokeWidth") == "2.5px"
+    # the global dial changes an icon that has no weight of its own
+    pg.keyboard.press("Escape")
+    pg.evaluate("XOLook.change((s, l) => { l.icoStroke = 1; })")
+    assert side.locator('nav a[data-nav="diary"] .ico svg').evaluate("e => getComputedStyle(e).strokeWidth") == "1px"
+    assert today.locator(".ico svg").evaluate("e => getComputedStyle(e).strokeWidth") == "2.5px"
+    pg.evaluate("XOLook.change((s, l) => { l.icoStroke = 1.75; })")
+    pg.locator('[data-fk="icon-today"]').click()
+    pop.get_by_role("radio", name="Theme", exact=True).click()
+    assert pg.evaluate("XOLook.prefs.icons.today") == "tabler/rocket"
     pg.keyboard.press("Escape")
     expect(pop).to_have_count(0)
     pg.reload()

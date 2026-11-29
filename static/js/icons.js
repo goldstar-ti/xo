@@ -1,7 +1,7 @@
 // Phosphor and Tabler icons, as in NOBBIE.
 //
 // An icon value is `name` (Phosphor Regular), `name:fill` (Phosphor Fill), `tabler/name`
-// (Tabler outline, stroke 1.75) or `tabler/name:fill` (Tabler filled). The side bar's defaults
+// (Tabler outline, line weight from the look) or `tabler/name:fill` (Tabler filled). The side bar's defaults
 // are in icon-core.js and draw at once; any other icon loads its set's file from
 // static/vendor/icons/ the first time it is needed (the service worker keeps a copy).
 // scripts/build_icons.py (make icons) writes those files.
@@ -19,7 +19,7 @@ export const DEFAULT_ICONS = {
 // Icons on the side bar's own buttons.
 export const CHROME = { collapse: 'caret-double-left', expand: 'caret-double-right', look: 'tabler/palette', plan_card: 'tabler/lifebuoy' };
 
-export const VALUE_RE = /^(tabler\/)?[a-z0-9-]{1,60}(:fill)?$/;
+export const VALUE_RE = /^(tabler\/)?[a-z0-9-]{1,60}(:fill)?(@(1|1\.25|1\.5|1\.75|2|2\.25|2\.5))?$/;
 
 const SETS = ['phosphor-regular', 'phosphor-fill', 'tabler-outline', 'tabler-filled'];
 const maps = {}; // set key -> { name: inner markup }
@@ -28,14 +28,16 @@ const loading = {};
 // Splits a value into its set file key and icon name.
 export function parseIcon(value) {
   const v = VALUE_RE.test(value || '') ? value : DEFAULT_ICONS.today;
-  const tabler = v.startsWith('tabler/');
-  const [name, weight] = (tabler ? v.slice(7) : v).split(':');
+  const [base, w] = v.split('@'); // an optional `@1.5` line weight, Tabler outline only
+  const tabler = base.startsWith('tabler/');
+  const [name, weight] = (tabler ? base.slice(7) : base).split(':');
   const fill = weight === 'fill';
-  return { tabler, name, fill, set: tabler ? (fill ? 'tabler-filled' : 'tabler-outline') : (fill ? 'phosphor-fill' : 'phosphor-regular') };
+  const stroke = tabler && !fill && w ? Number(w) : null;
+  return { tabler, name, stroke, fill, set: tabler ? (fill ? 'tabler-filled' : 'tabler-outline') : (fill ? 'phosphor-fill' : 'phosphor-regular') };
 }
 
-export function iconValue(tabler, name, fill) {
-  return `${tabler ? 'tabler/' : ''}${name}${fill ? ':fill' : ''}`;
+export function iconValue(tabler, name, fill, stroke = null) {
+  return `${tabler ? 'tabler/' : ''}${name}${fill ? ':fill' : ''}${tabler && !fill && stroke ? `@${stroke}` : ''}`;
 }
 
 // Loads one set's file once. Resolves to its map, or an empty one when offline with no copy.
@@ -59,7 +61,7 @@ export function loadCatalogue() {
 function svg(p, body) {
   if (!body) return '';
   const attrs = p.tabler && !p.fill
-    ? 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"'
+    ? `viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"${p.stroke ? ` style="stroke-width:${p.stroke}"` : ''}`
     : `viewBox="${p.tabler ? '0 0 24 24' : '0 0 256 256'}" fill="currentColor"`;
   return `<svg xmlns="http://www.w3.org/2000/svg" ${attrs} aria-hidden="true" focusable="false">${body}</svg>`;
 }

@@ -144,7 +144,7 @@
     glassAlpha: 0, glassBlur: 14, figure: 'plain', ident: { widgets: {}, tabs: {} },
     corners: 'round', density: 'regular', rule: 'fine', texture: 'none',
     hero: 'plain', dayline: 'line', loud: 'regular', line: 'plain', kit: 'xo', axes: {}, motion: 'system', fluid: 'off', todayColour: 'module',
-    wChrome: 'card', wHead: 'full', wTitleFont: 'head', wInner: 'hide', wScale: 100, wGap: 8,
+    wChrome: 'card', wHead: 'full', wTitleFont: 'head', wInner: 'hide', wScale: 100, wGap: 8, icoStroke: 1.75,
     // Colourful mode: parts of the screen take their module's colour. mix is how much colour, op how solid.
     colourful: false,
     cf: { head: { on: true, mix: 100, op: 100 }, border: { on: false, mix: 60, op: 100 }, stroke: { on: false, mix: 100, op: 100 }, text: { on: false, mix: 100, op: 100 }, bg: { on: false, mix: 10, op: 100 } },
@@ -158,7 +158,7 @@
   const TOAST_AT = ['bottom', 'bottom-right', 'top-right', 'top']; // Where toasts sit (device only)
   const START_CHOICES = ['auto', 'canvas', 'today']; // Which screen opens when the address has none
   const ICON_KEYS = SECTIONS.concat(['more']); // screens whose icon the owner can change
-  const ICON_RE = /^(tabler\/)?[a-z0-9-]{1,60}(:fill)?$/;
+  const ICON_RE = /^(tabler\/)?[a-z0-9-]{1,60}(:fill)?(@(1|1\.25|1\.5|1\.75|2|2\.25|2\.5))?$/;
 
   const clamp = (n, lo, hi, fallback) => { n = Number(n); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback; };
   const text = (v, max, fallback) => (typeof v === 'string' ? v.slice(0, max) : fallback);
@@ -238,6 +238,7 @@
     out.zoom = clamp(raw.zoom, 25, 175, 100);
     out.wScale = Math.round(clamp(raw.wScale, 60, 150, 100));
     out.wGap = Math.round(clamp(raw.wGap, 0, 24, 8));
+    out.icoStroke = Math.round(clamp(raw.icoStroke, 1, 2.5, 1.75) * 4) / 4;
     out.glassAlpha = clamp(raw.glassAlpha, 0, 60, 0);
     out.glassBlur = clamp(raw.glassBlur, 0, 30, 14);
     out.rCard = raw.rCard === null || raw.rCard === undefined ? null : clamp(raw.rCard, 0, 32, null);
@@ -422,6 +423,7 @@
     if (look.rPill !== null) set('--pill', look.rPill >= 40 ? '999px' : look.rPill + 'px');
     set('--radius-dialog', look.rDialog !== null ? look.rDialog + 'px' : DIALOG_RADIUS[look.corners]);
     set('--d', look.space); set('--chrome', look.chrome); set('--zoom', look.zoom / 100);
+    set('--ico-stroke', look.icoStroke);
     set('--glass-alpha', look.glassAlpha / 100); set('--glass-blur', look.glassBlur + 'px');
     root.dataset.glass = look.glassAlpha > 0 ? 'on' : 'off';
     // Every text style sets four variables (static/app.css reads them): size, weight (plus the shift), line height (times the

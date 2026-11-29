@@ -897,6 +897,7 @@ textarea.md-text { width: 100%; box-sizing: border-box; padding: calc(0.6rem * v
 /* ---- icons (Phosphor and Tabler, static/js/icons.js) ---- */
 .ico { display: inline-flex; flex: none; width: 1.25rem; height: 1.25rem; }
 .ico svg { width: 100%; height: 100%; display: block; }
+.ico svg[stroke] { stroke-width: var(--ico-stroke, 1.75); } /* Tabler outline only; Phosphor and filled icons have no stroke */
 .xo-icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; min-height: 2.5rem; padding: 0; border: 0; border-radius: var(--pill); background: transparent; color: var(--muted); cursor: pointer; }
 .xo-icon-btn .ico { width: 1.25rem; height: 1.25rem; }
 @media (hover: hover) { .xo-icon-btn:hover:not(:disabled) { color: var(--ink); background: var(--leaf-soft); } }
@@ -918,10 +919,11 @@ textarea.md-text { width: 100%; box-sizing: border-box; padding: calc(0.6rem * v
 .ip-preview { width: 2.25rem; height: 2.25rem; padding: calc(0.35rem * var(--d, 0.8)); border-radius: var(--radius); background: var(--leaf-soft); }
 .ip-title { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
 .ip-name { font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-small, 400); line-height: var(--lh-small, 1.4); letter-spacing: var(--ls-small, 0em); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ip-controls { display: flex; flex-wrap: wrap; gap: calc(0.5rem * var(--d, 0.8)); align-items: center; }
+.ip-controls { flex: none; display: flex; flex-wrap: wrap; gap: calc(0.5rem * var(--d, 0.8)); align-items: center; }
+.ip-controls[hidden] { display: none; }
 .ip-controls > * { flex: 1 1 auto; min-width: 0; }
 .ip-controls > input { flex-basis: 9rem; }
-.ip-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); gap: calc(0.25rem * var(--d, 0.8)); align-content: start; }
+.ip-grid { flex: 1; min-height: 6rem; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); gap: calc(0.25rem * var(--d, 0.8)); align-content: start; }
 .ip-cell { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0; background: transparent; border: var(--rule) solid transparent; border-radius: var(--radius); color: var(--ink); }
 .ip-cell .ico { width: 1.4rem; height: 1.4rem; }
 .ip-cell:hover { background: var(--leaf-soft); }

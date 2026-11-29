@@ -18,6 +18,8 @@ icons:
   tabler: Tabler
   weight: Style
   regular: Regular
+  stroke: Line weight
+  stroke_theme: Theme
   fill: Fill
   search: Search icons
   category: Category
