@@ -141,7 +141,7 @@
     body: 'gsflex', head: 'intertight', sub: 'same', num: 'same', base: null, wShift: 0, lhMul: 1, lsShift: 0,
     space: 0.8, chrome: 1, zoom: 100, mono: 'mono',
     fs: {}, colours: { light: {}, dark: {} }, rCard: null, rPill: null, rDialog: null,
-    glassAlpha: 0, glassBlur: 14, pop: { bg: '', ink: '', op: 100 }, figure: 'plain', ident: { widgets: {}, tabs: {} },
+    glassAlpha: 0, glassBlur: 14, pop: { bg: '', ink: '', op: 100 }, figure: 'plain', fig: { radius: null, pad: 100, bg: '', ink: '', border: 0, align: 'start', label: 'below', size: 100 }, ident: { widgets: {}, tabs: {} },
     corners: 'round', density: 'regular', rule: 'fine', texture: 'none',
     hero: 'plain', dayline: 'line', loud: 'regular', line: 'plain', kit: 'xo', axes: {}, motion: 'system', fluid: 'off', todayColour: 'module',
     wChrome: 'card', wHead: 'full', wTitleFont: 'head', wInner: 'hide', wScale: 100, wGap: 8, icoStroke: 1.75,
@@ -244,6 +244,12 @@
     const rp = raw.pop && typeof raw.pop === 'object' ? raw.pop : {};
     const popHex = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v) ? v.toLowerCase() : '');
     out.pop = { bg: popHex(rp.bg), ink: popHex(rp.ink), op: Math.round(clamp(rp.op, 40, 100, 100) / 5) * 5 };
+    const rfg = raw.fig && typeof raw.fig === 'object' ? raw.fig : {};
+    out.fig = {
+      radius: rfg.radius === null || rfg.radius === undefined ? null : clamp(rfg.radius, 0, 32, null), pad: Math.round(clamp(rfg.pad, 0, 200, 100) / 5) * 5,
+      bg: popHex(rfg.bg), ink: popHex(rfg.ink), border: clamp(rfg.border, 0, 4, 0), align: ['start', 'center', 'end'].includes(rfg.align) ? rfg.align : 'start',
+      label: rfg.label === 'above' ? 'above' : 'below', size: Math.round(clamp(rfg.size, 60, 200, 100) / 5) * 5,
+    };
     out.rCard = raw.rCard === null || raw.rCard === undefined ? null : clamp(raw.rCard, 0, 32, null);
     out.rPill = raw.rPill === null || raw.rPill === undefined ? null : clamp(raw.rPill, 0, 40, null);
     out.rDialog = raw.rDialog === null || raw.rDialog === undefined ? null : clamp(raw.rDialog, 0, 32, null);
@@ -452,6 +458,19 @@
     root.dataset.line = look.line;
     root.dataset.kit = look.kit;
     root.dataset.figure = look.figure;
+    // Figure options: a variable and a data flag are set only when the option differs from its default, so the default look is untouched.
+    const fg = look.fig;
+    const figOpt = (flag, on, vars) => {
+      if (on) { root.dataset[flag] = 'on'; Object.keys(vars).forEach((k) => set(k, vars[k])); } else { delete root.dataset[flag]; Object.keys(vars).forEach((k) => root.style.removeProperty(k)); }
+    };
+    figOpt('figRadius', fg.radius !== null, { '--fig-radius': fg.radius + 'px' });
+    figOpt('figPad', fg.pad !== 100, { '--fig-pad': fg.pad / 100 });
+    figOpt('figBg', !!fg.bg, { '--fig-bg': fg.bg });
+    figOpt('figInk', !!fg.ink, { '--fig-ink': fg.ink });
+    figOpt('figBorder', fg.border > 0, { '--fig-border': fg.border + 'px' });
+    figOpt('figAlign', fg.align !== 'start', { '--fig-align': fg.align });
+    figOpt('figSize', fg.size !== 100, { '--fig-scale': fg.size / 100 });
+    root.dataset.figLabel = fg.label;
     root.dataset.fluid = look.fluid;
     root.dataset.todayColour = look.todayColour;
     root.dataset.colourful = look.colourful ? 'on' : 'off';

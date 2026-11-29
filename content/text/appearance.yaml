@@ -244,6 +244,7 @@ appearance:
     attention_hue: Attention hue
     attention_hint: Attention is the colour used for Now, overdue and leave-now. Text stays readable wherever the scales sit.
   presets_scale:
+    theme: Theme
     smaller: Smaller
     standard: Standard
     larger: Larger
@@ -540,6 +541,19 @@ appearance:
   figure:
     heading: Figures
     label: Figure style
+    size: Figure size
+    corners: Corners
+    pad: Padding
+    border: Outline
+    bg: Background
+    ink: Text colour
+    align: Line up
+    label_pos: Label
+    theme: The theme
+    clear: Use the theme colour
+    options:
+      align: {start: Start, center: Centre, end: End}
+      label: {below: Below, above: Above}
   modules:
     hint: A module that is switched off is hidden everywhere and sends no reminders. Its data is kept, and switching it on brings everything back. This applies on every device.
     core: Always on.

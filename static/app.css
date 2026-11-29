@@ -341,10 +341,17 @@ section > h2, .group > h2 { margin-bottom: calc(0.5rem * var(--d, 0.8)); display
 .empty { color: var(--muted); padding: calc(0.75rem * var(--d, 0.8)) 0; border-top: var(--rule) solid var(--line); max-width: 38rem; }
 .nudge { padding: calc(0.9rem * var(--d, 0.8)) calc(1rem * var(--d, 0.8)); background: var(--c-nudge-bg); border-radius: var(--radius); max-width: 38rem; }
 .guard { padding: calc(0.75rem * var(--d, 0.8)) calc(1rem * var(--d, 0.8)); background: var(--c-guard-bg); border-left: 4px solid var(--c-guard-rule); max-width: 38rem; font-size: var(--fs-body, 1rem); font-weight: var(--fw-body, 400); line-height: var(--lh-body, 1.5); letter-spacing: var(--ls-body, 0em); }
-.figure strong { font-size: var(--fs-figure, 1.5rem); font-weight: var(--fw-figure, 700); line-height: var(--lh-figure, 1.1); letter-spacing: var(--ls-figure, -0.01em); font-family: var(--font-num); }
+.figure strong { font-size: calc(var(--fs-figure, 1.5rem) * var(--fig-scale, 1)); font-weight: var(--fw-figure, 700); line-height: var(--lh-figure, 1.1); letter-spacing: var(--ls-figure, -0.01em); font-family: var(--font-num); }
 :root[data-figure="tint"] .figure { background: var(--leaf-soft); padding: calc(0.75rem * var(--d)) calc(1rem * var(--d, 0.8)); border-radius: var(--radius); }
 :root[data-figure="accent"] .figure { background: var(--leaf); color: var(--leaf-ink); padding: calc(0.75rem * var(--d)) calc(1rem * var(--d, 0.8)); border-radius: var(--radius); }
 :root[data-figure="inset"] .figure { background: var(--surface); box-shadow: inset 0 0 0 var(--rule) var(--line); padding: calc(0.75rem * var(--d)) calc(1rem * var(--d, 0.8)); border-radius: var(--radius); }
+:root[data-fig-radius] .figure { border-radius: var(--fig-radius); }
+:root[data-fig-pad] .figure { padding: calc(0.75rem * var(--d, 0.8) * var(--fig-pad)) calc(1rem * var(--d, 0.8) * var(--fig-pad)); }
+:root[data-fig-bg] .figure { background: var(--fig-bg); }
+:root[data-fig-ink] .figure { color: var(--fig-ink); }
+:root[data-fig-border] .figure { border: var(--fig-border) solid var(--line); }
+:root[data-fig-align] .figure { text-align: var(--fig-align); }
+:root[data-fig-label="above"] .figure { display: flex; flex-direction: column-reverse; }
 :root[data-glass="on"] :is(.top, .side, .tabs, dialog.sheet) { backdrop-filter: blur(var(--glass-blur)); }
 .num { font-family: var(--font-num); }
 .row { display: flex; flex-wrap: wrap; gap: calc(0.6rem * var(--d, 0.8)); }
@@ -465,7 +472,7 @@ details > summary { cursor: pointer; padding: calc(0.6rem * var(--d, 0.8)) 0; co
 .list.bills li > .link-row { min-width: 0; }
 .list.bills .amount { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: var(--fw-semibold); text-align: right; }
 .list.bills li.late .amount { color: var(--c-late); }
-body[data-view="bills"] .figure strong { font-size: 2.12rem; }
+body[data-view="bills"] .figure strong { font-size: calc(2.12rem * var(--fig-scale, 1)); }
 .group > h2 { font-size: var(--fs-brand, 0.9375rem); font-weight: var(--fw-brand, 700); line-height: var(--lh-brand, 1.5); letter-spacing: var(--ls-brand, -0.01em); }
 .group > h2 .meta { font-family: var(--font-body); font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-small, 400); line-height: var(--lh-small, 1.4); letter-spacing: var(--ls-small, 0em); }
 .add-btn { display: inline-flex; align-items: center; gap: calc(0.3rem * var(--d, 0.8)); }
@@ -750,6 +757,7 @@ input.xo-switch:checked::after { transform: translateX(1.25rem); }
 .xo-disc-body { padding: calc(0.25rem * var(--d, 0.8)) calc(0.9rem * var(--d, 0.8)) calc(0.9rem * var(--d)); }
 :root[data-xo-motion="still"] .xo-disc > summary::after { transition: none; }
 
+.fig-opts .xo-opts { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
 .xo-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: calc(0.6rem * var(--d, 0.8)); }
 .xo-opt { display: flex; flex-direction: column; align-items: flex-start; gap: calc(0.3rem * var(--d, 0.8)); min-height: 2.5rem; padding: calc(0.7rem * var(--d, 0.8)); text-align: left; background: var(--surface); border: calc(var(--rule) + 0.5px) solid var(--line); border-radius: var(--radius); }
 .xo-opt.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
@@ -831,10 +839,10 @@ input.xo-hex { width: 6.5rem; min-height: 2.5rem; padding: calc(0.3rem * var(--d
 .tex-sample-ruled { background-image: linear-gradient(var(--line) 1px, transparent 1px); background-size: 100% 10px; }
 .tex-sample-diagonal { background-image: repeating-linear-gradient(45deg, var(--line) 0 1px, transparent 1px 9px); }
 .pat-sample { display: block; width: 100%; height: 2.25rem; border: 1px solid var(--line); background-color: var(--paper); background-repeat: repeat; }
-.fig-sample { display: block; width: 100%; padding: calc(0.4rem * var(--d, 0.8)) calc(0.6rem * var(--d, 0.8)); border-radius: var(--radius); font-weight: var(--fw-bold); font-family: var(--font-num); font-size: 1.25rem; }
-.fig-sample-tint { background: var(--leaf-soft); }
-.fig-sample-accent { background: var(--leaf); color: var(--leaf-ink); }
-.fig-sample-inset { background: var(--surface); box-shadow: inset 0 0 0 var(--rule) var(--line); }
+.fig-sample { display: block; width: 100%; padding: calc(0.4rem * var(--d, 0.8) * var(--fig-pad, 1)) calc(0.6rem * var(--d, 0.8) * var(--fig-pad, 1)); border-radius: var(--fig-radius, var(--radius)); text-align: var(--fig-align, start); border: var(--fig-border, 0px) solid var(--line); color: var(--fig-ink, inherit); font-weight: var(--fw-bold); font-family: var(--font-num); font-size: 1.25rem; }
+.fig-sample-tint { background: var(--fig-bg, var(--leaf-soft)); }
+.fig-sample-accent { background: var(--fig-bg, var(--leaf)); color: var(--fig-ink, var(--leaf-ink)); }
+.fig-sample-inset { background: var(--fig-bg, var(--surface)); box-shadow: inset 0 0 0 var(--rule) var(--line); }
 
 /* ---- Notes: Markdown text (static/js/markdown.js) and the editor (static/js/mdeditor.js) ---- */
 .md { overflow-wrap: anywhere; max-width: 46rem; }

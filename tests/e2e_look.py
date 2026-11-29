@@ -228,6 +228,14 @@ with sync_playwright() as p:
     m = re.search(r"/\s*([0-9.]+)\)", popbg)
     assert m and float(m.group(1)) < 0.5, popbg
     pg.evaluate("XOLook.change((s, lk) => { lk.pop = { bg: '', ink: '', op: 100 }; })")
+    # figure options: square corners and right-aligned text reach a Bills figure
+    pg.evaluate("XOLook.change((s, lk) => { lk.fig.radius = 0; lk.fig.align = 'end'; lk.figure = 'tint'; })")
+    pg.goto(BASE + "/#/bills")
+    pg.wait_for_selector(".figure")
+    figs = pg.evaluate("(() => { const c = getComputedStyle(document.querySelector('.figure')); return [c.borderRadius, c.textAlign]; })()")
+    assert figs[0] == "0px" and figs[1] == "end", figs
+    pg.evaluate("XOLook.change((s, lk) => { lk.fig = { radius: null, pad: 100, bg: '', ink: '', border: 0, align: 'start', label: 'below', size: 100 }; lk.figure = 'plain'; })")
+    fresh()
     same = pg.evaluate(
         "(() => { const l = XOLook.active().look;"
         " return JSON.stringify(XOLook.decode(XOLook.encode(l))) === JSON.stringify(l); })()"

@@ -774,8 +774,40 @@ function build(lk, d) {
   reg('effects', 'popovers', t('appearance.pop.bg'), popColour('bg', 'paper'), { adv: true, changed: !!lk.pop.bg });
   reg('effects', 'popovers', t('appearance.pop.ink'), popColour('ink', 'ink'), { adv: true, changed: !!lk.pop.ink });
   reg('effects', 'popovers', t('appearance.pop.op'), dial(t('appearance.pop.op'), { id: 'd-popop', min: 40, max: 100, step: 5, value: lk.pop.op, def: d.pop.op, unit: '%', apply: (v, o) => L.change((s, l) => { l.pop.op = v; }, o) }), { adv: true, changed: lk.pop.op !== d.pop.op });
-  defAcc('figures', 'effects', A('figures'), { reset: () => setLook({ figure: d.figure }) });
-  reg('effects', 'figures', t('appearance.figure.label'), cards(t('appearance.figure.label'), 'figure', (o) => drawn('fig-sample', o, '12')), { adv: true, changed: chg('figure') });
+  defAcc('figures', 'effects', A('figures'), { reset: () => L.change((s, l) => { l.figure = d.figure; l.fig = { ...d.fig }; }) });
+  reg('effects', 'figures', t('appearance.figure.label'), h('div', { class: 'fig-opts' }, cards(t('appearance.figure.label'), 'figure', (o) => drawn('fig-sample', o, '12'))), { adv: true, changed: chg('figure') });
+  const fg = lk.fig;
+  const figSet = (patch, o) => L.change((s, l) => { Object.assign(l.fig, patch); }, o);
+  const figDial = (key, id, min, max, step, unit, extra = {}) => {
+    const label = t(`appearance.figure.${key}`);
+    reg('effects', 'figures', label, dial(label, { id, min, max, step, value: fg[extra.field || key], def: d.fig[extra.field || key], unit, ...extra.dial,
+      apply: (v, o) => figSet({ [extra.field || key]: v }, o) }), { adv: true, changed: fg[extra.field || key] !== d.fig[extra.field || key] });
+  };
+  figDial('size', 'd-figsize', 60, 200, 5, '%');
+  const themeR = CORNER_PX[lk.corners][0];
+  reg('effects', 'figures', t('appearance.figure.corners'), dial(t('appearance.figure.corners'), { id: 'd-figradius', min: 0, max: 32, step: 1, value: fg.radius ?? themeR, def: themeR, unit: 'px',
+    presets: [['theme', themeR]], apply: (v, o) => figSet({ radius: v === themeR ? null : v }, o) }), { adv: true, changed: fg.radius !== null });
+  figDial('pad', 'd-figpad', 0, 200, 5, '%');
+  figDial('border', 'd-figborder', 0, 4, 0.5, 'px');
+  const figColour = (key, token) => {
+    const label = t(`appearance.figure.${key}`);
+    const pick = colourField({ value: fg[key] || now.light[token] || '#808080', label, onchange: (v) => figSet({ [key]: v }) });
+    pick.dataset.fk = `fig-${key}`;
+    const clear = h('button', { type: 'button', class: 'dial-btn', title: t('appearance.figure.clear'), 'aria-label': `${t('appearance.figure.clear')}: ${label}`, 'data-fk': `fig-${key}-reset`,
+      onclick: () => figSet({ [key]: '' }) }, '↺');
+    clear.hidden = !fg[key];
+    return h('div', { class: 'colour-row' }, h('span', { class: 'colour-name' }, label), h('span', { class: 'colour-cell' }, pick, clear),
+      !fg[key] && h('small', { class: 'colour-mode' }, t('appearance.figure.theme')));
+  };
+  reg('effects', 'figures', t('appearance.figure.bg'), figColour('bg', 'surface'), { adv: true, changed: !!fg.bg });
+  reg('effects', 'figures', t('appearance.figure.ink'), figColour('ink', 'ink'), { adv: true, changed: !!fg.ink });
+  const figSeg = (key, options) => {
+    const label = t(`appearance.figure.${key}`);
+    const el = segmented(label, options.map((o) => [o, text('appearance.figure.options')[key][o]]), { value: fg[key], onchange: (v) => figSet({ [key]: v }) });
+    return fkAll(el, `fig-${key}`);
+  };
+  reg('effects', 'figures', t('appearance.figure.align'), figSeg('align', ['start', 'center', 'end']), { adv: true, changed: fg.align !== d.fig.align });
+  reg('effects', 'figures', t('appearance.figure.label_pos'), figSeg('label', ['below', 'above']), { adv: true, changed: fg.label !== d.fig.label });
 
   // 5. Modules: each screen switched on or off for every device, and its colour on this device
   const moduleNames = text('app.nav');
