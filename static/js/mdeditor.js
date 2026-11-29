@@ -63,6 +63,21 @@ const TOOLS = [
   ['redo', 'arrow-forward-up', 'redo', (E) => E.redo],
 ];
 
+const live = new Set();
+
+/** Puts every Markdown box on the page into preview, or out of it when all are already there. Returns how many boxes it acted on. */
+export function toggleAllPreviews() {
+  const eds = [];
+  for (const entry of [...live]) {
+    if (!entry.node.isConnected) { live.delete(entry); continue; }
+    if (entry.ed()) eds.push(entry.ed());
+  }
+  if (!eds.length) return 0;
+  const want = eds.some((ed) => !ed.isPreviewActive());
+  for (const ed of eds) if (ed.isPreviewActive() !== want) window.EasyMDE.togglePreview(ed);
+  return eds.length;
+}
+
 export function mdEditor({ value = '', label = '', rows = 8, onInput, id } = {}) {
   const n = ++seq;
   const ta = h('textarea', { id: id || `md-${n}`, rows, class: 'md-text', 'aria-label': label || t('notes.editor.write') });
@@ -137,6 +152,7 @@ export function mdEditor({ value = '', label = '', rows = 8, onInput, id } = {})
     if (ed && combo && combo === keyFor('notes.preview')) { e.preventDefault(); window.EasyMDE.togglePreview(ed); }
   });
 
+  live.add({ node, ed: () => ed });
   node.focus = () => api.focus();
   const api = {
     node,

@@ -321,6 +321,20 @@ with sync_playwright() as p:
     expect(pg.locator(".md")).to_contain_text("<b>x</b>")
     expect(pg.locator(".md b")).to_have_count(0)
 
+    # The global P key toggles every Markdown preview; typing P in the editor only types it.
+    md_preview(pg, False)
+    pg.locator(".CodeMirror").click()
+    pg.keyboard.press("Control+End")
+    pg.keyboard.type("p")
+    assert pg.locator(".CodeMirror").evaluate("e => e.CodeMirror.getValue()").endswith("p")
+    expect(pg.locator(".editor-preview-active")).to_have_count(0)
+    pg.evaluate("document.activeElement.blur()")
+    pg.keyboard.press("p")
+    expect(pg.locator(".editor-preview-active")).to_have_count(1)
+    pg.keyboard.press("p")
+    expect(pg.locator(".editor-preview-active")).to_have_count(0)
+    set_md(pg, "- eggs")
+
     # Desktop: the Notes screen uses the width, and the editor toolbar is compact with an icon-only mic.
     pg.set_viewport_size({"width": 1280, "height": 900})
     assert pg.locator(".EasyMDEContainer").bounding_box()["width"] > 600

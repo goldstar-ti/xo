@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.79.0 | 2026-11-30 | A global P key switches every Markdown box on the page between writing and preview. Tasks keeps P for priority. |
 | 2.78.0 | 2026-11-30 | The task form's Priority, Categories and Where chips carry icons: chevrons for priority, the category and place icons from the filters. |
 | 2.77.1 | 2026-11-30 | Fix: popover focus rings are no longer cropped, daisyUI and Web Awesome toggles draw as switches, Web Awesome button and tag icons line up with their text, option rows have even spacing, and reset buttons sit at the right. |
 | 2.77.0 | 2026-11-29 | Tasks has a Projects view (key 4): a tree with one parent per project and its open tasks. On a wide screen the Tracker lists its projects in a tree beside the view, with archived projects under an Archived parent. |

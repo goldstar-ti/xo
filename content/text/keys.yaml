@@ -33,6 +33,7 @@ keys:
     global_zoom_in: Zoom in
     global_zoom_out: Zoom out
     global_zoom_reset: Reset zoom
+    global_md_preview: Preview every Markdown box on this page
     global_pane_toggle: Show or minimise the side split
     global_pane_max: Maximise or restore the side split
     global_pane_close: Close the side split's tab

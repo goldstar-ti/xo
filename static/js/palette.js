@@ -2,6 +2,7 @@
 // A screen may register shortcuts with setScreenKeys(fn, scope); fn(event) returns true when it used the key.
 import { editTask } from './forms.js';
 import { allTasks, quickTask } from './taskdata.js';
+import { toggleAllPreviews } from './mdeditor.js';
 import { actionLabel, activeScopes, actions, boundInActive, comboOf, keyFor, keyLabel, matchKey, setScope } from './keymap.js';
 import { isOn } from './modules.js';
 import { screenName } from './names.js';
@@ -150,6 +151,8 @@ function onKey(e) {
     const next = id === 'global.zoom_reset' ? L.DEFAULT_LOOK.zoom : now + (id === 'global.zoom_in' ? 10 : -10);
     L.change((s, look) => { look.zoom = next; });
     toast(t('palette.zoom_now', { zoom: L.active().look.zoom }));
+  } else if (id === 'global.md_preview') {
+    if (!toggleAllPreviews()) return;
   } else if (id === 'global.pane_toggle') {
     if (!paneOn()) return;
     togglePane();

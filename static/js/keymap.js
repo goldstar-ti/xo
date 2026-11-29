@@ -20,6 +20,7 @@ const ACTIONS = [
   { id: 'global.zoom_in', scope: 'global', key: '.' },
   { id: 'global.zoom_out', scope: 'global', key: ',' },
   { id: 'global.zoom_reset', scope: 'global', key: 'm' },
+  { id: 'global.md_preview', scope: 'global', key: 'p' },
   { id: 'global.pane_toggle', scope: 'global', key: '`' },
   { id: 'global.pane_max', scope: 'global', key: 'a' },
   { id: 'global.pane_close', scope: 'global', key: '' },
