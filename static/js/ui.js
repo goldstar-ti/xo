@@ -739,6 +739,53 @@ export function stepScale({ label, steps, value, onchange, ...attrs } = {}) {
   return withValue(el, { get: () => (at >= 0 ? list[at].value : null), set: (v) => { at = list.findIndex((s) => s.value === v); paint(); } });
 }
 
+// A numeric slider row: a range, a reset icon (kept in layout, hidden at the default), minus and plus buttons and a number box.
+// value, min, max and step are stored units; factor turns them into what is shown (0.05 -> 5 with factor 100) and unit follows
+// the number box. format(v) gives the spoken value text. onInput fires while dragging, onChange on release, a button or a typed
+// number. A blank or non-numeric box reverts. Returns { node, set(v) } (set draws without firing).
+export function rangeDial({ id, label, min, max, step = 1, value, def, unit = '', factor = 1, format, onInput, onChange, ...attrs } = {}) {
+  const k = kit();
+  const dec = (String(step).split('.')[1] || '').length;
+  const snap = (v) => Number(Math.min(max, Math.max(min, min + Math.round((v - min) / step) * step)).toFixed(dec + 2));
+  const shown = (v) => Number((v * factor).toFixed(3));
+  const say = format || ((v) => `${shown(v)}${unit}`);
+  let cur = snap(value);
+  const range = h('input', { ...attrs, type: 'range', id, class: join('xo-range-in', k === 'daisy' && 'tw:range tw:range-xs'), min: String(min), max: String(max), step: String(step), 'aria-label': label });
+  const box = h('input', { type: 'number', inputmode: 'decimal', min: String(shown(min)), max: String(shown(max)), step: String(shown(step)), 'aria-label': t('appearance.slider.value', { name: label }), autocomplete: 'off', 'data-fk': id ? `${id}-num` : null });
+  const reset = iconButton('arrow-counter-clockwise', t('appearance.slider.reset'), { class: 'xo-range-reset', 'data-fk': id ? `${id}-reset` : null });
+  const less = iconButton('tabler/minus', t('appearance.slider.decrease', { name: label }), { class: 'xo-range-step', 'data-fk': id ? `${id}-less` : null });
+  const more = iconButton('tabler/plus', t('appearance.slider.increase', { name: label }), { class: 'xo-range-step', 'data-fk': id ? `${id}-more` : null });
+  const numWrap = h('span', { class: 'xo-range-num' }, box, unit ? h('span', { class: 'xo-range-unit', 'aria-hidden': 'true' }, unit) : null);
+  function paint() {
+    range.value = String(cur);
+    range.setAttribute('aria-valuetext', say(cur));
+    if (document.activeElement !== box) box.value = String(shown(cur));
+    reset.toggleAttribute('data-default', Math.abs(cur - def) < 1e-9);
+    reset.tabIndex = Math.abs(cur - def) < 1e-9 ? -1 : 0;
+    less.disabled = cur <= min;
+    more.disabled = cur >= max;
+  }
+  function commit(v) {
+    cur = snap(v);
+    paint();
+    onInput?.(cur);
+    onChange?.(cur);
+  }
+  range.addEventListener('input', () => { cur = snap(Number(range.value)); paint(); onInput?.(cur); });
+  range.addEventListener('change', () => { onChange?.(cur); });
+  reset.addEventListener('click', () => commit(def));
+  less.addEventListener('click', () => commit(cur - step));
+  more.addEventListener('click', () => commit(cur + step));
+  box.addEventListener('change', () => {
+    const n = box.value.trim() === '' ? NaN : Number(box.value);
+    if (Number.isFinite(n)) commit(n / factor); else box.value = String(shown(cur));
+  });
+  box.addEventListener('keydown', (e) => { if (e.key === 'Enter') box.blur(); });
+  paint();
+  const node = labelled(label, h('div', { class: 'xo-range' }, range, reset, less, more, numWrap));
+  return { node, range, set: (v) => { cur = snap(v); paint(); } };
+}
+
 // A three-dot button that opens a small list of secondary actions. items: [{ label, icon, run }].
 // Up and Down (and Home, End) move through the items, Enter or Space runs one, Escape closes and
 // returns focus to the button, a press outside closes. Returns the button, with .close().

@@ -55,8 +55,10 @@ with sync_playwright() as p:
         pg.wait_for_selector(".look-screen")
 
     def step_to(sel, value):
-        """Click one step of a stepped scale (the step carries its value)."""
-        pg.locator(f'{sel} .xo-step[data-value="{value}"]').click()
+        """Type a value into a slider row's number box (the box is shown in the units the row displays)."""
+        box = pg.locator(f"div.xo-range:has({sel}) .xo-range-num input")
+        box.fill(str(value))
+        box.blur()
 
     pg.locator(".top .look-btn").click()
     d = pg.locator("dialog[open]")

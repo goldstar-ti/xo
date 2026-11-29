@@ -248,8 +248,11 @@ appearance:
     larger: Larger
     largest: Largest
   slider:
-    reset: Reset
+    reset: Reset to the default
     reset_label: Reset {label}
+    decrease: 'Decrease {name}'
+    increase: 'Increase {name}'
+    value: '{name} value'
   type:
     heading: Type
     body: Body

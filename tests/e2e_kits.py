@@ -120,7 +120,7 @@ with sync_playwright() as p:
       const { tabStrip } = await import('/js/tabs.js');
       const w = window;
       w.__seg = null; w.__tog = null; w.__card = null; w.__font = null; w.__q = null; w.__moved = null;
-      w.__tab = null; w.__col = null; w.__scale = null; w.__ran = null; w.__tick = null; w.__play = 0;
+      w.__tab = null; w.__col = null; w.__scale = null; w.__range = null; w.__ran = null; w.__tick = null; w.__play = 0;
       const host = document.createElement('div');
       host.id = 'cmp-host';
       const fonts = [
@@ -152,6 +152,8 @@ with sync_playwright() as p:
         one('cmp-scale', ui.stepScale({ label: 'Size', value: 1, onchange: (v) => { w.__scale = v; },
           steps: [{ value: 1, label: 'Tiny' }, { value: 2, label: 'Small' }, { value: 3, label: 'Medium' },
             { value: 4, label: 'Large' }, { value: 5, label: 'Huge' }] })),
+        one('cmp-range', ui.rangeDial({ id: 'cmp-range-in', label: 'Zoom', min: 50, max: 150, step: 5, value: 100, def: 100, unit: '%',
+          onInput: (v) => { w.__range = v; } }).node),
         one('cmp-menu', ui.menu({ label: 'More', items: [
           { label: 'First', run: () => { w.__ran = 'first'; } },
           { label: 'Second', run: () => { w.__ran = 'second'; } },
@@ -355,6 +357,21 @@ with sync_playwright() as p:
         assert scale.locator(".xo-step.on").count() == 5, "scale fills up to the value"
         page.keyboard.press("Home")
         assert page.evaluate("window.__scale") == 1 and scale.locator(".xo-step.on").count() == 1
+        zoom = cmp.get_by_role("slider", name="Zoom")
+        expect(zoom).to_have_attribute("aria-valuetext", "100%")
+        expect(cmp.locator("[aria-label='Reset to the default']")).to_be_hidden()
+        cmp.get_by_role("button", name="Increase Zoom").click()
+        assert page.evaluate("window.__range") == 105, "rangeDial plus"
+        expect(zoom).to_have_attribute("aria-valuetext", "105%")
+        cmp.locator(".xo-range-num input").fill("70")
+        cmp.locator(".xo-range-num input").blur()
+        assert page.evaluate("window.__range") == 70, "rangeDial number box"
+        expect(zoom).to_have_attribute("aria-valuetext", "70%")
+        cmp.locator(".xo-range-num input").fill("")
+        cmp.locator(".xo-range-num input").blur()
+        expect(zoom).to_have_attribute("aria-valuetext", "70%")
+        cmp.locator(".xo-range-reset").click()
+        assert page.evaluate("window.__range") == 100, "rangeDial reset"
         opener = cmp.get_by_role("button", name="More")
         opener.click()
         expect(opener).to_have_attribute("aria-expanded", "true")

@@ -150,3 +150,6 @@ wa-switch::part(label) { margin-inline-start: 0.5rem; }
 /* Icon and name in a button or tag sit on one centred line with a gap. */
 wa-button::part(label) { display: inline-flex; align-items: center; gap: 0.35em; }
 wa-tag { display: inline-flex; align-items: center; gap: 0.3rem; }
+
+/* ui.js rangeDial: a plain range input on every kit (no wa-slider); it takes the Web Awesome brand colour. */
+:root[data-kit="wa"] .xo-range-in { accent-color: var(--wa-color-brand-fill-loud); }

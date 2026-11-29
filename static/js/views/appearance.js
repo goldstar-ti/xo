@@ -2,7 +2,7 @@
 // All of it is stored on this device only (see boot.js).
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
-import { badge, button, callout, checkbox, chip, numStep, colourField, disclosure, field, focusControl, foldAllButton, fontPicker, input, kit, linkRow, notice, optionCards, menu, playRing, plainLink, progress, searchBox, segmented, select, sortList, stat, stepScale, tag, textarea, tickBox, toggle } from '../ui.js';
+import { badge, button, callout, checkbox, chip, numStep, colourField, disclosure, field, focusControl, foldAllButton, fontPicker, input, kit, linkRow, notice, optionCards, menu, playRing, plainLink, progress, rangeDial, searchBox, segmented, select, sortList, stat, stepScale, tag, textarea, tickBox, toggle } from '../ui.js';
 import { renderMarkdown } from '../markdown.js';
 import { tabStrip } from '../tabs.js';
 import * as store from '../store.js';
@@ -39,33 +39,26 @@ function cards(label, key, sample = null, labels = text(`appearance.choices.${ke
     { value: look()[key], onchange: (v) => setLook({ [key]: v }) }), key);
 }
 
-// A stepped scale with a reset link and, where the dial has them, preset chips (Smaller, Standard, Larger).
-// `scale` and `unit` turn the stored value into what a step shows (for example 0.05 -> 100%). The stored
-// value keeps its range; one that sits between two steps shows the nearest step and its exact figure.
-// Every choice is one undo step and rebuilds the screen, so the changed marks and counts stay true.
+// A numeric dial: slider, reset icon, minus, plus and a number box, and where the dial has them, preset chips (Smaller, Standard, Larger).
+// `scale` and `unit` turn the stored value into what the number box shows (for example 0.05 -> 5%). Dragging applies the look without
+// rebuilding the screen, as one undo step; letting go, a button or a typed number rebuilds it so the changed marks and counts stay true.
 function dial(label, { id, min, max, step, value, def, scale = 1, unit = '', maxLabel = '', presets = null, apply }) {
-  const dec = scale === 1 && step < 1 ? 2 : 0;
   const snap = (v) => Number(Math.min(max, Math.max(min, v)).toFixed(6));
-  const show = (v) => (maxLabel && v >= max ? maxLabel : `${Number((v * scale).toFixed(dec))}${unit}`);
-  const grid = Math.max(1, Math.round((max - min) / step));
-  const count = Math.min(grid + 1, 9);
-  const values = new Set();
-  for (let i = 0; i < count; i += 1) values.add(snap(min + Math.round((grid * i) / (count - 1 || 1)) * step));
-  if (def >= min && def <= max && !values.has(snap(def))) {
-    const near = [...values].reduce((a, b) => (Math.abs(b - def) < Math.abs(a - def) ? b : a));
-    values.delete(near);
-    values.add(snap(def));
-  }
-  const steps = [...values].sort((a, b) => a - b).map((v) => ({ value: v, label: show(v) }));
-  const nearest = steps.reduce((a, b) => (Math.abs(b.value - value) < Math.abs(a.value - value) ? b : a)).value;
-  const exact = Math.abs(nearest - value) > 1e-6;
-  const scaleEl = stepScale({ id, label, steps, value: nearest, 'data-fk': id, onchange: (v) => apply(snap(v), {}) });
-  const reset = plainLink(t('appearance.slider.reset'), { 'data-fk': `${id}-reset`, 'aria-label': t('appearance.slider.reset_label', { label }), onclick: () => apply(def, {}) });
-  reset.hidden = Math.abs(value - def) < 1e-9;
+  let dragging = false;
+  const settle = () => {
+    const keep = document.activeElement && document.activeElement.id === id;
+    redraw();
+    if (keep) document.getElementById(id)?.focus();
+  };
+  const range = rangeDial({
+    id, label, min, max, step, value, def, factor: scale, unit,
+    format: (v) => (maxLabel && v >= max ? maxLabel : `${Number((v * scale).toFixed(3))}${unit}`),
+    onInput: (v) => { apply(snap(v), { quiet: true, sameStep: dragging }); dragging = true; },
+    onChange: (v) => { apply(snap(v), { quiet: true, sameStep: dragging }); dragging = false; settle(); },
+  });
   const chips = presets && h('div', { class: 'dial-presets' }, presets.map(([key, v], i) => chip(t(`appearance.presets_scale.${key}`), {
     pressed: Math.abs(value - v) < 1e-6, 'data-fk': `${id}-preset-${i}`, onclick: () => apply(snap(v), {}) })));
-  return h('div', { class: 'dial' }, scaleEl,
-    h('span', { class: 'dial-ctl' }, exact && h('span', { class: 'dial-exact' }, show(value)), reset), chips);
+  return h('div', { class: 'dial' }, range.node, chips);
 }
 const colourDial = (label, key, scale, unit) => {
   const [min, max] = L.COLOUR_RANGE[key];
@@ -739,17 +732,14 @@ function build(lk, d) {
   defAcc('colourful', 'theme', A('colourful'), { reset: () => L.change((s, l) => { l.colourful = d.colourful; l.cf = JSON.parse(JSON.stringify(d.cf)); }) });
   const cfChg = lk.colourful !== d.colourful || !same(lk.cf, d.cf);
   reg('theme', 'colourful', t('appearance.colourful.on'), h('div', { class: 'opt' }, toggle(t('appearance.colourful.on'), { checked: lk.colourful, 'data-fk': 'cf-on', onchange: (on) => setLook({ colourful: on }) }), h('p', { class: 'hint' }, t('appearance.colourful.hint'))), { changed: cfChg });
-  const cfSteps = (lo, hi) => Array.from({ length: (hi - lo) / 10 + 1 }, (_, i) => ({ value: lo + i * 10, label: `${lo + i * 10}%` }));
-  const cfNear = (v, steps) => steps.reduce((a, b) => (Math.abs(b.value - v) < Math.abs(a.value - v) ? b : a)).value;
   const cfNames = text('appearance.colourful.parts');
   Object.keys(lk.cf).forEach((k) => {
     const c = lk.cf[k], dc = d.cf[k], off = !lk.colourful || null;
     const setCf = (patch) => L.change((s, l) => { l.cf[k] = { ...l.cf[k], ...patch }; });
-    const ms = cfSteps(0, 100), os = cfSteps(20, 100);
     reg('theme', 'colourful', cfNames[k], h('div', { class: 'opt cf-part' },
       toggle(cfNames[k], { checked: c.on, disabled: off, 'data-fk': `cf-${k}`, onchange: (on) => setCf({ on }) }),
-      stepScale({ label: `${cfNames[k]}: ${t('appearance.colourful.strength')}`, steps: ms, value: cfNear(c.mix, ms), 'data-fk': `cf-${k}-mix`, 'aria-disabled': off ? 'true' : null, onchange: (v) => lk.colourful && setCf({ mix: v }) }),
-      stepScale({ label: `${cfNames[k]}: ${t('appearance.colourful.opacity')}`, steps: os, value: cfNear(c.op, os), 'data-fk': `cf-${k}-op`, 'aria-disabled': off ? 'true' : null, onchange: (v) => lk.colourful && setCf({ op: v }) })),
+      rangeDial({ label: `${cfNames[k]}: ${t('appearance.colourful.strength')}`, min: 0, max: 100, step: 10, value: c.mix, def: dc.mix, unit: '%', 'data-fk': `cf-${k}-mix`, 'aria-disabled': off ? 'true' : null, onChange: (v) => lk.colourful && setCf({ mix: v }) }).node,
+      rangeDial({ label: `${cfNames[k]}: ${t('appearance.colourful.opacity')}`, min: 20, max: 100, step: 10, value: c.op, def: dc.op, unit: '%', 'data-fk': `cf-${k}-op`, 'aria-disabled': off ? 'true' : null, onChange: (v) => lk.colourful && setCf({ op: v }) }).node),
       { adv: true, changed: !same(c, dc) });
   });
 
