@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.66.1 | 2026-11-29 | A cleared or edited screen name now saves in every component kit, as you type. |
 | 2.66.0 | 2026-11-29 | Colourful mode (Appearance, Theme): widget title bars, borders, icons and lines, headings and backgrounds can each take their module's colour, with their own strength and opacity. Per device. |
 | 2.65.0 | 2026-11-29 | Any screen can be renamed (right-click it in the side bar, then Name), the name syncs across devices, and double-clicking a canvas tab opens its rename form. |
 | 2.64.0 | 2026-11-29 | My plan, Tasks, Check-in history and Bills flow into columns on wide screens, and pages with two or more folds get an expand all and collapse all button. |

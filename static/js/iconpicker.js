@@ -139,7 +139,10 @@ export function pickScreenIcon(anchor, k, after) {
   const title = screenName(k);
   const def = k === 'more' ? t('app.more') : text('app.nav')[k];
   const name = input({ type: 'text', id: 'ip-name', value: ownName(k), placeholder: def, autocomplete: 'off' });
-  name.addEventListener('change', () => setScreenName(k, name.value));
+  // Save as the owner types (a wa-input fires no change on a cleared value until its inner field blurs), and on change.
+  let nameTimer = 0;
+  name.addEventListener('input', () => { clearTimeout(nameTimer); nameTimer = setTimeout(() => setScreenName(k, name.value), 300); });
+  name.addEventListener('change', () => { clearTimeout(nameTimer); setScreenName(k, name.value); });
   let changed = false;
   openIconPicker(anchor, {
     value: L.prefs.icons[k], def: DEFAULT_ICONS[k], title, top: field(t('app.rename.label'), name, t('app.rename.hint')),
