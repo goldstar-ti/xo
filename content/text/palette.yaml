@@ -16,14 +16,17 @@ palette:
   heading: Commands
   placeholder: Type a command or a new task
   list_aria: Matching commands
-  add_task: 'Add task: {title}'
-  go: 'Go to {screen}'
-  open_task: 'Open task: {title}'
+  groups:
+    go: Go to
+    checkins: Check-ins
+    views: Show tasks as
+    tasks: Tasks
+    notes: Notes
+    add: Add a task
+  checkin_names:
+    morning: Morning check-in
+    evening: Evening check-in
+    weekly: Weekly review
   new_note: New note
-  open_note: 'Open note: {title}'
-  view: 'Show tasks as {view}'
-  checkin_morning: Start the morning check-in
-  checkin_evening: Start the evening check-in
-  checkin_weekly: Start the weekly review
   hint: '{palette} or {alt} opens this list. Up and Down choose, Enter runs it, Esc closes it.'
   shortcuts_heading: Keyboard shortcuts

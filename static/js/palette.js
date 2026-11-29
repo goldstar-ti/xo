@@ -7,7 +7,9 @@ import { isOn } from './modules.js';
 import { screenName } from './names.js';
 import { fuzzyScore } from './tasks.js';
 import { t, text } from './text.js';
-import { focusControl, input } from './ui.js';
+import { DEFAULT_ICONS, icon } from './icons.js';
+import { openPopover } from './popover.js';
+import { focusControl, input, nativeField } from './ui.js';
 import { dialogOpen, h, openDialog, toast } from './util.js';
 import { dictateInto, micButton, voiceEnabled } from './voice.js';
 import { allNotes, createNote } from './views/notes.js';
@@ -38,21 +40,25 @@ function setTasksView(view) {
   location.hash = `#/tasks/${view}`;
 }
 
+const screenIcon = (key) => window.XOLook?.prefs?.icons?.[key] || DEFAULT_ICONS[key] || 'tabler/circle';
+const item = (group, label, iconName, run) => ({ group, label, icon: iconName, run, search: `${t(`palette.groups.${group}`)} ${label}` });
+
 // Built each time the palette opens, so new screens and new tasks appear without a second list to keep.
 function COMMANDS() {
-  const go = Object.entries(text('app.nav')).filter(([key]) => isOn(key)).map(([key]) => ({ label: t('palette.go', { screen: screenName(key) }), run: () => { location.hash = `#/${key}`; } }));
-  const checkins = ['morning', 'evening', 'weekly'].filter(() => isOn('checkin')).map((type) => ({ label: t(`palette.checkin_${type}`), run: () => { location.hash = `#/checkin/${type}`; } }));
-  const views = ['list', 'board', 'table'].filter((v) => v === 'list' ? isOn('tasks') : isOn(`tasks.${v}`)).map((v) => ({ label: t('palette.view', { view: t(`lists.tasks.views.${v}`) }), run: () => setTasksView(v) }));
+  const go = Object.keys(text('app.nav')).filter((key) => isOn(key)).map((key) => item('go', screenName(key), screenIcon(key), () => { location.hash = `#/${key}`; }));
+  const checkins = ['morning', 'evening', 'weekly'].filter(() => isOn('checkin')).map((type) => item('checkins', t(`palette.checkin_names.${type}`), 'tabler/heart', () => { location.hash = `#/checkin/${type}`; }));
+  const viewIcons = { list: 'tabler/list', board: 'tabler/layout-kanban', table: 'tabler/table' };
+  const views = ['list', 'board', 'table'].filter((v) => v === 'list' ? isOn('tasks') : isOn(`tasks.${v}`)).map((v) => item('views', t(`lists.tasks.views.${v}`), viewIcons[v], () => setTasksView(v)));
   const open = allTasks()
     .filter((i) => isOn('tasks') && i.data.status !== 'done' && !i.data.archived)
-    .map((i) => ({ label: t('palette.open_task', { title: i.data.title }), run: () => editTask(i) }));
-  const newNote = { label: t('palette.new_note'), run: () => createNote().then((id) => { location.hash = `#/notes/${id}`; }).catch((err) => toast(err.message, 'bad')) };
-  const notes = allNotes().filter(() => isOn('notes')).map((n) => ({ label: t('palette.open_note', { title: n.title || t('notes.untitled') }), run: () => { location.hash = `#/notes/${n.id}`; } }));
-  return [...go, ...(isOn('notes') ? [newNote] : []), ...checkins, ...views, ...open, ...notes];
+    .map((i) => item('tasks', i.data.title, 'tabler/checkbox', () => editTask(i)));
+  const newNote = item('notes', t('palette.new_note'), 'tabler/plus', () => createNote().then((id) => { location.hash = `#/notes/${id}`; }).catch((err) => toast(err.message, 'bad')));
+  const notes = allNotes().filter(() => isOn('notes')).map((n) => item('notes', n.title || t('notes.untitled'), 'tabler/notes', () => { location.hash = `#/notes/${n.id}`; }));
+  return [...go, ...checkins, ...views, ...open, ...(isOn('notes') ? [newNote] : []), ...notes];
 }
 
 const addCommand = (raw) => ({
-  label: t('palette.add_task', { title: raw }),
+  group: 'add', label: raw, icon: 'tabler/plus', search: raw,
   run: () => quickTask(raw).catch((err) => toast(err.message, 'bad')),
 });
 
@@ -72,14 +78,25 @@ export function openPalette() {
   const draw = () => {
     const raw = (box.value || '').trim();
     shown = raw
-      ? all.map((c) => ({ c, s: fuzzyScore(raw, c.label) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, MAX).map((x) => x.c)
+      ? all.map((c) => ({ c, s: fuzzyScore(raw, c.search) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, MAX).map((x) => x.c)
       : all.slice(0, MAX);
     if (!shown.length && raw && isOn('tasks')) shown = [addCommand(raw)];
-    active = Math.min(active, shown.length - 1);
-    list.replaceChildren(...shown.map((c, n) => h('li', {
-      id: `pal-${n}`, role: 'option', 'aria-selected': String(n === active), class: n === active ? 'on' : '', onclick: () => run(c),
-    }, h('span', {}, c.label))));
-    box.setAttribute('aria-activedescendant', shown.length ? `pal-${active}` : '');
+    active = Math.max(0, Math.min(active, shown.length - 1));
+    const rows = [];
+    let last = null;
+    shown.forEach((c, n) => {
+      if (c.group !== last) {
+        last = c.group;
+        rows.push(h('li', { class: 'pal-group', role: 'presentation' }, t(`palette.groups.${c.group}`)));
+      }
+      rows.push(h('li', {
+        id: `pal-${n}`, role: 'option', 'aria-selected': String(n === active), class: n === active ? 'on' : '', onclick: () => run(c),
+      }, icon(c.icon), h('span', {}, c.label)));
+    });
+    list.replaceChildren(...rows);
+    const id = shown.length ? `pal-${active}` : '';
+    box.setAttribute('aria-activedescendant', id);
+    nativeField(box).setAttribute('aria-activedescendant', id);
     list.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
   };
   box.addEventListener('input', () => { active = 0; draw(); });
@@ -93,8 +110,8 @@ export function openPalette() {
       if (shown[active]) run(shown[active]);
     }
   });
-  current = openDialog(t('palette.heading'), h('div', {}, mic ? h('div', { class: 'tw:flex tw:gap-2 tw:items-center' }, box, mic) : box, list, h('p', { class: 'hint' }, t('palette.hint', { palette: keyLabel(keyFor('global.palette')), alt: keyLabel(keyFor('global.palette_alt')) }))));
-  current.addEventListener('close', () => { current = null; });
+  const body = h('div', {}, mic ? h('div', { class: 'tw:flex tw:gap-2 tw:items-center' }, box, mic) : box, list, h('p', { class: 'hint' }, t('palette.hint', { palette: keyLabel(keyFor('global.palette')), alt: keyLabel(keyFor('global.palette_alt')) })));
+  current = openPopover({ title: t('palette.heading'), body, form: false, place: 'top', wide: true, sizeKey: 'xo-pop-size:palette', onClose: () => { current = null; } });
   draw();
   focusControl(box);
 }

@@ -1322,3 +1322,10 @@ dialog.xo-pop:not(.sheet) > .xo-pop-head { flex: 0 0 auto; }
 :root[data-colourful="on"][data-cf-text="on"] body[data-view] #view .xo-disc-title { color: color-mix(in oklab, color-mix(in oklab, var(--m) calc(var(--cf-text-mix) * 1%), var(--ink)) calc(var(--cf-text-op) * 1%), transparent); }
 :root[data-colourful="on"][data-cf-bg="on"] [data-module] .xo-w-body,
 :root[data-colourful="on"][data-cf-bg="on"] body[data-view] #view .xo-disc { background: color-mix(in oklab, color-mix(in oklab, var(--m) calc(var(--cf-bg-mix) * 1%), var(--surface)) calc(var(--cf-bg-op) * 1%), transparent); }
+
+/* Command palette (a popover): grouped rows with a visible selection. */
+#pal-list li[role=option] { display: flex; align-items: center; gap: calc(0.6rem * var(--d, 0.8)); padding: calc(0.45rem * var(--d, 0.8)) calc(0.6rem * var(--d, 0.8)); border-radius: var(--radius); border: 0; cursor: pointer; }
+#pal-list li[aria-selected="true"] { background: var(--leaf-soft); color: var(--ink); }
+#pal-list li[role=option]:hover { background: color-mix(in oklab, var(--leaf-soft) 60%, transparent); }
+#pal-list .pal-group { font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-semibold); color: var(--muted); padding: calc(0.6rem * var(--d, 0.8)) calc(0.6rem * var(--d, 0.8)) calc(0.2rem * var(--d, 0.8)); border: 0; }
+#pal-list .ico { color: var(--muted); }

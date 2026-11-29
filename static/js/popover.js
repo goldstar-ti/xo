@@ -55,9 +55,10 @@ export function keepSize(el, key) {
  * Opens a popover under `anchor` and returns its dialog.
  * form: a form popover closes only on its X, Cancel, Save or Escape; a non-form one also closes on an outside press.
  * sizeKey: where the size is remembered after the corner is dragged (default: the pin key, else the title).
+ * place: 'top' sits it centred near the top of the window even when there is an anchor (the command palette).
  * pinKey: when set, a Pin button keeps the popover open through Escape and outside presses, remembered under that key.
  */
-export function openPopover({ title, body, anchor, form = true, pinKey = null, wide = false, sizeKey = null, onClose } = {}) {
+export function openPopover({ title, body, anchor, form = true, pinKey = null, wide = false, sizeKey = null, place: placement = 'anchor', onClose } = {}) {
   const phone = window.matchMedia(PHONE).matches;
   let pinned = pinKey ? readPin(pinKey) : false;
   let dragged = false;
@@ -87,6 +88,12 @@ export function openPopover({ title, body, anchor, form = true, pinKey = null, w
 
   function place() {
     if (phone) return;
+    if (placement === 'top') {
+      const w = dlg.offsetWidth;
+      dlg.style.left = `${Math.max((document.documentElement.clientWidth - w) / 2, EDGE)}px`;
+      dlg.style.top = 'max(12vh, 16px)';
+      return;
+    }
     if (!anchor || !anchor.isConnected) {
       // No button to sit beside: centre it, a little above the middle.
       const w = dlg.offsetWidth;

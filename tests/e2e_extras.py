@@ -342,7 +342,7 @@ with sync_playwright() as p:
     pg.wait_for_selector(".dayline", timeout=20000)
     pg.keyboard.press("Control+k")
     expect(pg.locator("dialog[open]").get_by_role("combobox")).to_be_visible()
-    pg.keyboard.type("Open note: Shopping")
+    pg.keyboard.type("Shopping")
     pg.keyboard.press("Enter")
     expect(pg.locator('[data-focus="note-title"]')).to_have_value("Shopping")
 
