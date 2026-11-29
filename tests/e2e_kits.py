@@ -262,6 +262,9 @@ with sync_playwright() as p:
             assert stroke[0] == stroke[1] == "1px", f"xo segmented stroke is uneven: {stroke}"
             assert stroke[2] in ("rgba(0, 0, 0, 0)", "transparent"), f"selected segment keeps its divider: {stroke}"
         sw = page.locator("#cmp-tog wa-switch") if kit == "wa" else cmp.get_by_role("switch")
+        box = sw.bounding_box()
+        assert box and box["width"] > box["height"] * 1.4, f"{kit} toggle is not a switch shape: {box}"
+        sw = page.locator("#cmp-tog wa-switch") if kit == "wa" else cmp.get_by_role("switch")
         sw.click()
         assert page.evaluate("window.__tog") is True, "toggle on"
         sw = page.locator("#cmp-tog wa-switch") if kit == "wa" else cmp.get_by_role("switch")

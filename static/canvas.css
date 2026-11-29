@@ -111,7 +111,7 @@
 /* ---- the Widgets popover ---- */
 .xo-widgets { display: grid; gap: calc(0.5rem * var(--d, 0.8)); }
 .xo-widgets .note { margin: 0; }
-.xo-wgroups { max-height: min(26rem, 55dvh); overflow: auto; }
+.xo-wgroups { max-height: min(26rem, 55dvh); overflow: auto; padding: 4px; margin-inline: -4px; }
 dialog.xo-pop:not(.sheet)[open] .xo-widgets { display: flex; flex-direction: column; min-height: 0; }
 dialog.xo-pop:not(.sheet)[open] .xo-wgroups { flex: 1 1 auto; max-height: none; min-height: 0; }
 .xo-find-row { margin-bottom: calc(0.5rem * var(--d, 0.8)); align-items: center; }

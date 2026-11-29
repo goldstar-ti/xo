@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.77.1 | 2026-11-30 | Fix: popover focus rings are no longer cropped, daisyUI and Web Awesome toggles draw as switches, Web Awesome button and tag icons line up with their text, option rows have even spacing, and reset buttons sit at the right. |
 | 2.77.0 | 2026-11-29 | Tasks has a Projects view (key 4): a tree with one parent per project and its open tasks. On a wide screen the Tracker lists its projects in a tree beside the view, with archived projects under an Archived parent. |
 | 2.76.1 | 2026-11-29 | Fix: pick-from-a-list boxes in the Web Awesome kit now carry their combobox role and state on the real input. |
 | 2.76.0 | 2026-11-29 | Notes can sit in folders (nested with a slash). The Notes list is a tree: folders first, then notes with no folder. A folder menu renames the folder or starts a note in it, and a note can be dragged onto a folder. |

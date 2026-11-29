@@ -19,6 +19,7 @@
   --wa-color-text-quiet: var(--muted);
   --wa-color-text-link: var(--c-link);
   --wa-color-focus: var(--leaf);
+  --wa-form-control-activated-color: var(--leaf);
   --wa-form-control-background-color: var(--c-field-bg);
   --wa-form-control-border-color: var(--c-field-border);
 
@@ -143,3 +144,9 @@ wa-radio-group.xo-seg-wa.stack wa-radio::part(base) { width: 100%; box-sizing: b
 
 /* The quick-add box shrinks to leave room for the mic and Add buttons on a narrow screen. */
 .quick wa-input { flex: 1 1 0; min-width: 0; }
+
+wa-switch { --width: 2.5rem; --height: 1.4rem; --thumb-size: 1rem; }
+wa-switch::part(label) { margin-inline-start: 0.5rem; }
+/* Icon and name in a button or tag sit on one centred line with a gap. */
+wa-button::part(label) { display: inline-flex; align-items: center; gap: 0.35em; }
+wa-tag { display: inline-flex; align-items: center; gap: 0.3rem; }

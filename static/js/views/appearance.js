@@ -879,7 +879,7 @@ function groupBody(g, view) {
       if (i.sub && i.sub !== sub) { sub = i.sub; body.push(h('h3', { class: 'look-sub' }, i.sub)); }
       body.push(i.node);
     });
-    if (def.reset) body.push(h('div', { class: 'look-reset' }, button(t('appearance.acc.reset_one', { name: def.title }), { class: 'small', 'data-fk': `reset-${k}`, onclick: def.reset })));
+    if (def.reset) body.push(h('div', { class: 'look-reset acc-reset' }, button(t('appearance.acc.reset_one', { name: def.title }), { class: 'small', 'data-fk': `reset-${k}`, onclick: def.reset })));
     return disclosure(def.title, h('div', { class: 'look-acc' }, body), { id: `acc-${k.replace(':', '-')}`, open: accOpen.get(k) === true,
       badge: n ? badge(t('appearance.acc.changed', { n }), 'accent') : null, onToggle: (o) => accOpen.set(k, o) });
   });
