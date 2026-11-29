@@ -73,17 +73,17 @@
     display: { size: 2.25, weight: 700, lh: 1.15, ls: -0.01 }, page: { size: 1.65, weight: 700, lh: 1.15, ls: -0.01 },
     quote: { size: 1.5, weight: 400, lh: 1.25, ls: 0 }, figure: { size: 1.5, weight: 700, lh: 1.1, ls: -0.01 },
     dialog: { size: 1.375, weight: 600, lh: 1.3, ls: 0 },
-    section: { size: 0.9375, weight: 600, lh: 1.3, ls: 0 }, lead: { size: 1.125, weight: 400, lh: 1.5, ls: 0 },
+    section: { size: 1.125, weight: 600, lh: 1.3, ls: 0 }, subhead: { size: 1.0625, weight: 600, lh: 1.35, ls: 0 }, lead: { size: 1.125, weight: 400, lh: 1.5, ls: 0 },
     brand: { size: 0.9375, weight: 700, lh: 1.5, ls: -0.01 }, sub: { size: 1, weight: 700, lh: 1.5, ls: 0 },
     body: { size: 1, weight: 400, lh: 1.5, ls: 0 }, large: { size: 1.0625, weight: 600, lh: 1.5, ls: 0 },
-    label: { size: 0.9375, weight: 600, lh: 1.5, ls: 0 }, control: { size: 1, weight: 600, lh: 1.2, ls: 0 },
-    small: { size: 0.75, weight: 400, lh: 1.5, ls: 0 }, small_btn: { size: 0.875, weight: 600, lh: 1.2, ls: 0 },
-    nav: { size: 0.8125, weight: 500, lh: 1.5, ls: 0 }, tag: { size: 0.75, weight: 700, lh: 1.2, ls: 0 },
-    tiny: { size: 0.6875, weight: 600, lh: 1.5, ls: 0 },
+    label: { size: 0.9375, weight: 600, lh: 1.3, ls: 0 }, control: { size: 1, weight: 600, lh: 1.2, ls: 0 },
+    small: { size: 0.75, weight: 400, lh: 1.4, ls: 0 }, small_btn: { size: 0.875, weight: 600, lh: 1.2, ls: 0 },
+    nav: { size: 0.8125, weight: 500, lh: 1.4, ls: 0 }, tag: { size: 0.75, weight: 700, lh: 1.2, ls: 0 },
+    tiny: { size: 0.6875, weight: 600, lh: 1.4, ls: 0 },
     code: { size: 1, weight: 400, lh: 1.5, ls: 0 }, // set in --font-mono
   };
   // The groups Appearance shows them in.
-  const TYPE_GROUPS = [['headlines', ['display', 'page', 'quote', 'figure', 'dialog']], ['headings', ['section', 'lead', 'brand', 'sub']],
+  const TYPE_GROUPS = [['headlines', ['display', 'page', 'quote', 'figure', 'dialog']], ['headings', ['section', 'subhead', 'lead', 'brand', 'sub']],
     ['body', ['body', 'large', 'label', 'control']], ['small', ['small', 'small_btn', 'nav', 'tag', 'tiny']], ['code', ['code']]];
   // The part ranges and steps: size in rem (Appearance shows whole px), weight, line height, letter spacing (em); then the three global dials.
   const TYPE_RANGE = { size: [0.4, 4.8], weight: [100, 900, 100], lh: [1, 2, 0.05], ls: [-0.05, 0.15, 0.01], wShift: [-200, 200, 50], lhMul: [0.8, 1.4, 0.05], lsShift: [-0.03, 0.05, 0.01] };
@@ -137,7 +137,7 @@
 
   const DEFAULT_LOOK = {
     mode: 'auto', theme: 'ink', c: colourOf('ink'), strength: 1,
-    body: 'gsflex', head: 'intertight', num: 'same', base: null, wShift: 0, lhMul: 1, lsShift: 0,
+    body: 'gsflex', head: 'intertight', sub: 'same', num: 'same', base: null, wShift: 0, lhMul: 1, lsShift: 0,
     space: 0.8, chrome: 1, zoom: 100, mono: 'mono',
     fs: {}, colours: { light: {}, dark: {} }, rCard: null, rPill: null, rDialog: null,
     glassAlpha: 0, glassBlur: 14, figure: 'plain', ident: { widgets: {}, tabs: {} },
@@ -202,6 +202,7 @@
     out.strength = clamp(raw.strength, 0.3, 1.7, 1);
     out.body = isFont(raw.body) ? raw.body : d.body;
     out.head = raw.head === 'same' || isFont(raw.head) ? raw.head : d.head;
+    out.sub = raw.sub === 'same' || isFont(raw.sub) ? raw.sub : d.sub;
     out.num = raw.num === 'same' || isFont(raw.num) ? raw.num : d.num;
     out.mono = isFont(raw.mono) ? raw.mono : d.mono;
     // Variation axes the owner set on a catalogue font, kept per font: { <slug>: { <tag>: number } }.
@@ -380,10 +381,11 @@
     set('--ah', c.ah); set('--ac', (c.ac * look.strength).toFixed(4));
     set('--wh', c.wh); set('--wc', (0.12 * Math.min(1.25, Math.max(0.6, look.strength))).toFixed(4));
     set('--al', c.al); set('--ad', c.ad); set('--pl', c.pl);
-    [look.body, look.head, look.num, look.mono].forEach(ensureFont);
+    [look.body, look.head, look.sub, look.num, look.mono].forEach(ensureFont);
     const body = stackOf(look.body);
     set('--font-body', body);
     set('--font-head', look.head === 'same' ? body : stackOf(look.head));
+    set('--font-sub', look.sub === 'same' ? body : stackOf(look.sub));
     set('--font-num', look.num === 'same' ? body : stackOf(look.num));
     set('--font-mono', stackOf(look.mono, true));
     // font-variation-settings for each role: the axes set on the font that role uses ('same' follows the body).
@@ -395,6 +397,7 @@
     };
     set('--fvs-body', fvs(look.body));
     set('--fvs-head', fvs(look.head === 'same' ? look.body : look.head));
+    set('--fvs-sub', fvs(look.sub === 'same' ? look.body : look.sub));
     set('--fvs-num', fvs(look.num === 'same' ? look.body : look.num));
     set('--fvs-mono', fvs(look.mono));
     // The base size is a px number; app.css turns it into the root size (and grows it with the window when fluid is on).
@@ -537,7 +540,7 @@
       const fonts = pick(PAIRS);
       Object.assign(look, {
         theme: chosen.id, c: { ...chosen.c }, strength: pick([0.8, 1, 1, 1.2, 1.4]),
-        body: fonts[0], head: fonts[1], num: fonts[2],
+        body: fonts[0], head: fonts[1], sub: 'same', num: fonts[2],
         corners: pick(CHOICES.corners), rule: pick(CHOICES.rule), texture: pick(CHOICES.texture),
         hero: pick(CHOICES.hero), dayline: pick(CHOICES.dayline), loud: pick(CHOICES.loud), line: pick(['plain', 'quote']),
       }); // size, weight, spacing, chrome, zoom, text styles, colours, identity colours and mode are left as you set them

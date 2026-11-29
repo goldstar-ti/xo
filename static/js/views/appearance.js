@@ -638,10 +638,10 @@ function build(lk, d) {
   const PRESETS = { zoom: [['smaller', 75], ['standard', 100], ['larger', 125], ['largest', 150]], space: [['smaller', 0.8], ['standard', 1], ['larger', 1.2], ['largest', 1.4]], chrome: [['smaller', 0.8], ['standard', 1], ['larger', 1.2], ['largest', 1.4]] };
   const pct = (label, id, key, min, max, step) => dl(label, id, key, { min, max, step, scale: key === 'zoom' ? 1 : 100, unit: '%', presets: PRESETS[key] || null });
   const chg = (key) => lk[key] !== d[key];
-  const fontItem = (label, key, allowSame) => {
+  const fontItem = (label, key, allowSame, hint = null) => {
     const current = lk[key];
     const picker = fontPicker({ value: current, fonts: fontOptions(key, allowSame, current), mono: key === 'mono', label, id: `f-${key}`, onchange: (v) => setLook({ [key]: v }) });
-    return h('div', { class: 'opt' }, kit() === 'wa' ? null : h('span', {}, label), picker, weightHint(current) && h('p', { class: 'hint' }, weightHint(current)), axisDials(key, current, lk));
+    return h('div', { class: 'opt' }, kit() === 'wa' ? null : h('span', {}, label), picker, hint && h('p', { class: 'hint' }, hint), weightHint(current) && h('p', { class: 'hint' }, weightHint(current)), axisDials(key, current, lk));
   };
 
   // 1. Colour
@@ -675,9 +675,9 @@ function build(lk, d) {
   reg('text', null, t('appearance.display.size'), sizePresets(), { changed: L.presetOf(lk) !== 'regular' });
   reg('text', null, t('appearance.fluid.label'), h('div', { class: 'opt' }, seg(t('appearance.fluid.label'), 'fluid'), h('p', { class: 'hint' }, t('appearance.fluid.hint'))), { changed: chg('fluid') });
   reg('text', null, t('appearance.type.body'), fontItem(t('appearance.type.body'), 'body', false), { changed: chg('body') });
-  defAcc('fonts', 'text', A('fonts'), { reset: () => L.change((s, l) => { ['head', 'num', 'mono'].forEach((k) => { l[k] = d[k]; }); }) });
-  [['headings', 'head', true], ['numerals', 'num', true], ['code', 'mono', false]].forEach(([k, key, allow]) => {
-    reg('text', 'fonts', t(`appearance.type.${k}`), fontItem(t(`appearance.type.${k}`), key, allow), { adv: true, changed: chg(key) });
+  defAcc('fonts', 'text', A('fonts'), { reset: () => L.change((s, l) => { ['head', 'sub', 'num', 'mono'].forEach((k) => { l[k] = d[k]; }); }) });
+  [['headings', 'head', true], ['subheadings', 'sub', true], ['numerals', 'num', true], ['code', 'mono', false]].forEach(([k, key, allow]) => {
+    reg('text', 'fonts', t(`appearance.type.${k}`), fontItem(t(`appearance.type.${k}`), key, allow, key === 'sub' ? t('appearance.type.subheadings_hint') : null), { adv: true, changed: chg(key) });
   });
   const typeChanged = Object.keys(lk.fs).length > 0 || lk.wShift !== d.wShift || lk.lhMul !== d.lhMul || lk.lsShift !== d.lsShift;
   defAcc('type', 'text', A('type'), { reset: () => L.change((s, l) => { l.fs = {}; l.wShift = d.wShift; l.lhMul = d.lhMul; l.lsShift = d.lsShift; }) });

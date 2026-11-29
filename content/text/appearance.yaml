@@ -251,6 +251,8 @@ appearance:
     heading: Type
     body: Body
     headings: Headings
+    subheadings: Subheading font
+    subheadings_hint: Accordion titles, section headings and group names. Starts as the body font.
     numerals: Numerals
     same: Same as body
     numerals_hint: Numerals covers the time column, the clock and amounts.
@@ -342,6 +344,7 @@ appearance:
       figure: Figures
       dialog: Dialog titles
       section: Section titles
+      subhead: Subheadings
       lead: Lead text
       brand: App name
       sub: Subheadings

@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.60.0 | 2026-11-29 | Section headings are larger than body text, a new Subheadings text style and Subheading font cover accordion titles, tree parents and group names, and labels and small text sit tighter. |
 | 2.59.0 | 2026-11-29 | Settings shows one section at a time from a tree (a list on a narrow screen), Notifications is last, Dictation sits on one row, and shortcut actions are icon buttons with Restore all shortcuts. |
 | 2.58.0 | 2026-11-29 | The Widgets list is a collapsible tree with a fold-all button: every widget sits under a heading (Screens, Today, Time and dates and so on), and a click anywhere on a row ticks it. |
 | 2.57.0 | 2026-11-29 | Popovers and the icon picker resize from their bottom-right corner and remember their size, and tooltips show the name in bold with a line of help and the key (Appearance, Effects, Tooltips switches back to plain). |

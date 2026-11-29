@@ -250,7 +250,23 @@ with sync_playwright() as p:
     assert pg.evaluate(css + "('--fs-section')") == "1.5rem"
     assert pg.evaluate(css + "('--leaf')").strip() == "#ff0000"
     pg.evaluate("XOLook.reset()")
-    assert pg.evaluate(css + "('--fs-section')") == "0.9375rem"
+    assert pg.evaluate(css + "('--fs-section')") == "1.125rem"
+    # subheadings: a Settings h2 beats body text, disc titles read --fs-subhead, --font-sub moves alone
+    pg.goto(BASE + "/#/settings")
+    pg.wait_for_selector("h1")
+    fsz = "parseFloat(getComputedStyle(%s).fontSize)"
+    assert pg.evaluate(fsz % "document.querySelector('h2')" + " > " + fsz % "document.body"), "h2 larger than body"
+    probe = "<span class=xo-disc-title id=disc-probe>x</span>"
+    pg.evaluate("(h) => document.body.insertAdjacentHTML('beforeend', h)", probe)
+    want = pg.evaluate(fsz % "document.documentElement" + " * parseFloat(" + css + "('--fs-subhead'))")
+    got = pg.evaluate(fsz % "document.getElementById('disc-probe')")
+    assert abs(got - want) < 0.01, "disc title follows --fs-subhead"
+    head_before = pg.evaluate(css + "('--font-head')")
+    sub_before = pg.evaluate(css + "('--font-sub')")
+    pg.evaluate("XOLook.change((s, lk) => { lk.sub = 'g:lora|Lora'; })")
+    assert pg.evaluate(css + "('--font-sub')") != sub_before and "Lora" in pg.evaluate(css + "('--font-sub')")
+    assert pg.evaluate(css + "('--font-head')") == head_before
+    pg.evaluate("document.getElementById('disc-probe').remove(); XOLook.reset()")
     # component colours: derived from the base tokens until overridden
     pg.goto(BASE + "/#/today")
     pg.wait_for_selector("h1")
@@ -285,10 +301,10 @@ with sync_playwright() as p:
     open_row("section")
     row = pg.locator("#ts-section")
     expect(row).to_be_visible()
-    # Size: base is 13 px, section is 0.9375 rem (12 px); one step up is 13 px and is stored as rem = px / base
+    # Size: base is 13 px, section is 1.125 rem (14.6 px); one step up is stored as rem = px / base
     expect(row.locator(".xo-num").first).to_have_class(re.compile("inherited"))
     row.get_by_role("button", name="Increase Section titles, Size").click()
-    assert pg.evaluate("XOLook.active().look.fs.section.size") == 1
+    assert pg.evaluate("XOLook.active().look.fs.section.size") > 1.125
     expect(pg.locator('[data-key="text"] .badge')).to_have_text("1")
     # Weight: Labels at 600, then a computed weight on a .xo-ctl-label
     open_row("label")
