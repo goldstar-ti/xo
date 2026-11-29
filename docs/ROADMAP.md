@@ -45,10 +45,12 @@ Build one at a time, with tests, and keep each first version small. Each section
 
 ## Parked from batch 3
 
-- P1: Synced message history across devices (D-63 keeps it on each device; syncing would need a new item kind and a retention rule).
-- P2: A key to toggle Colourful mode (NOBBIE uses `C`): add once the owner picks a key.
-- P3: Tracker items as tree children of their project (S17 builds the project level only; items stay in the list).
-- P4: Category lists for task Categories through the combo (they keep chips, edited in Settings).
+- **P1 Right split modes** (items 8, 28): port NOBBIE `frontend/src/noggin/pane.ts` `setMaxed()` (`html.pane-maxed`: main view hidden, rail plus pane only) and `setCollapsed()` (a permanent 52px strip of pinned tab icons, saved in `localStorage['xo-pane-collapsed']`) into `static/js/pane.js`, with two head buttons and keymap actions `global.pane_toggle` (`` ` ``), `global.pane_max` (`A`), `global.pane_min`. About one step.
+- **P2 Notification centre** (item 14): `toast(text, { kind, cat, action })` with a category icon (save, reminder, sync, error), a stack of up to 4, position choice (Appearance: bottom centre, bottom right, top right), a device-only history (IndexedDB, last 200) and a Notifications widget with Clear, Clear all, "Mute similar" for a time (15 minutes, 1 hour, today, always) as the snooze, after NOBBIE `notifications.ts`. Reminder pushes could join the history from the service worker. About two steps.
+- **P3 Label picker** (item 24): a `combo()` control in `ui.js` (input plus list of existing values, from task projects, `taskMeta().tags` and `M.labelsIn()`), and on a new value a small question popover "Add <name> to the list?" with Add and Just this once. Used by task Project and Tracker labels. About one step.
+- **P4 More trees** (item 16): Notes in folders, the Tracker's projects and items as a tree, Tasks grouped by project.
+
+Phase 2 of the batch 3 plan (S12 to S17 there) specifies P1 to P4 in full; it was added to the plan during this run and has not been run.
 
 ---
 
