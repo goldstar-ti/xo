@@ -1,4 +1,4 @@
-"""Phone test: the screens in pattern C at 390 px (lead card, chip ribbon, fold-ups, FAB and bottom sheet).
+"""Phone test: the screens in pattern C at 390 px (lead card, chip ribbon, fold-ups, FAB and bottom sheet; Tasks is design B).
 
 Run after tests/e2e.py, against the same database (it signs in as that test's account).
 Each phone screen adds a block below, built from the helpers here.
@@ -131,47 +131,60 @@ with sync_playwright() as p:
     add = pg.locator(".page-head .add-btn").bounding_box()
     assert add["y"] > seg["y"] + seg["height"] - 1, (add, seg)
 
-    # --- Tasks: view switch, filter ribbon, lead card, fold-ups, FAB and the two-tab New task sheet
+    # --- Tasks (design B): heading and view switch, add box, filters, task cards
     pg.goto(BASE + "/#/tasks")
-    pg.wait_for_selector(".tasks-lead")
-    expect(pg.locator(".tasks-lead")).to_be_visible()
-    expect(pg.locator(".tasks-lead")).to_contain_text("Do this now")
+    pg.wait_for_selector("article.task-card")
     for name in ("List", "Board", "Table"):
-        expect(pg.get_by_role("radio", name=name)).to_be_visible()
-    check_ribbon(pg)
-    expect(pg.locator(".ribbon")).to_contain_text("Focus I have now")
+        expect(pg.get_by_role("radio", name=name)).to_be_attached()
     expect(pg.locator("#view")).not_to_contain_text("lists.")  # no missing wording keys
-    expect(pg.locator('[data-focus="task"]')).to_have_count(0)  # the quick add lives in the sheet
-    assert pg.locator("details.tasks-fold").count() >= 2
-    assert pg.locator("details.tasks-fold[open]").count() == 1  # only the first fold-up starts open
-    pg.locator(".ribbon").get_by_role("button", name="Full").click()  # a filter chip is a toggle
-    expect(pg.locator(".ribbon").get_by_role("button", name="Full")).to_have_attribute("aria-pressed", "true")
-    pg.locator(".ribbon").get_by_role("button", name="Full").click()
-    expect(pg.locator(".ribbon").get_by_role("button", name="Full")).to_have_attribute("aria-pressed", "false")
-    pg.get_by_role("radio", name="Board").click()
-    expect(pg.locator("details.tasks-fold")).to_have_count(3)
-    pg.get_by_role("radio", name="Table").click()
+    # The add box is the first control under the heading, above the filters.
+    add_y = pg.locator('[data-focus="task"]').bounding_box()["y"]
+    head = pg.locator(".page-head").bounding_box()
+    assert add_y >= head["y"] + head["height"] - 1, (add_y, head)
+    assert add_y < pg.locator(".tf-phone").bounding_box()["y"]
+    # The category row scrolls sideways and starts with All and its count.
+    cats = pg.locator(".tf-scroll")
+    expect(cats).to_be_visible()
+    assert cats.evaluate("(el) => getComputedStyle(el).overflowX") in ("auto", "scroll")
+    expect(cats.get_by_role("button").first).to_contain_text("All")
+    assert cats.locator(".tf-count").count() >= 1
+    assert cats.evaluate("(el) => el.scrollWidth > el.clientWidth"), "categories should overflow sideways"
+    # Focus and Where are each one row of icon options.
+    for label, low, high in (("Focus", 4, 4), ("Where", 2, 6)):
+        row = pg.locator(f'.tf-phone-row[aria-label="{label}"]')
+        expect(row).to_be_visible()
+        opts = row.get_by_role("radio")
+        assert low <= opts.count() <= high, (label, opts.count())
+        ys = [opts.nth(i).bounding_box()["y"] for i in range(opts.count())]
+        assert max(ys) - min(ys) < 3, (label, ys)  # one row
+        assert row.locator(".ico").count() == opts.count()
+    row = pg.locator('.tf-phone-row[aria-label="Focus"]')
+    row.get_by_role("radio", name="Full").click()  # a filter is a toggle
+    expect(pg.locator('.tf-phone-row[aria-label="Focus"]').get_by_role("radio", name="Full")).to_be_checked()
+    pg.locator('.tf-phone-row[aria-label="Focus"]').get_by_role("radio", name="Any").click()
+    # A task is a card with a priority dot and a Pick button.
+    card = pg.locator("article.task-card").first
+    expect(card.locator(".prio-dot")).to_have_count(1)
+    expect(card.get_by_role("button", name="Pick", exact=False).first).to_be_visible()
+    # The old phone pieces are gone.
+    for gone in (".ribbon", ".tasks-lead", ".tasks-fold", ".fab", "dialog.fab-sheet"):
+        expect(pg.locator(gone)).to_have_count(0)
+    # Add a task from the add box.
+    pg.locator('[data-focus="task"]').fill("Phone box task")
+    pg.locator('[data-focus="task"]').press("Enter")
+    expect(pg.locator("article.task-card", has_text="Phone box task")).to_have_count(1)
+    pg.get_by_role("radio", name="Board").click(force=True)
+    expect(pg.locator(".task-board")).to_be_visible()
+    pg.get_by_role("radio", name="Table").click(force=True)
     expect(pg.locator(".task-table")).to_be_visible()
-    pg.get_by_role("radio", name="List").click()
-    pg.wait_for_selector(".tasks-lead")
-    check_sheet(pg, ["Category", "Right now"], "Right now", "form[data-tab='now']")
-    # Add a task from the sheet: a title, a category chip and the main button.
-    pg.locator(".fab").click()
-    sheet = pg.locator("dialog.fab-sheet")
-    sheet.locator("input[data-focus='task']").fill("Phone sheet task")
-    sheet.get_by_role("tab", name="Right now").click()
-    # The draft is shared by both tabs.
-    expect(sheet.locator("input[data-focus='task']")).to_have_value("Phone sheet task")
-    sheet.get_by_role("button", name="Some focus").click()
-    sheet.get_by_role("button", name="Add task").click()
-    expect(sheet).to_have_count(0)
-    expect(pg.locator("li[data-task-id]", has_text="Phone sheet task")).to_have_count(1)
+    pg.get_by_role("radio", name="List").click(force=True)
+    pg.wait_for_selector("article.task-card")
     pg.set_viewport_size({"width": 1280, "height": 900})
     expect(pg.locator(".fab")).to_have_count(0)
-    expect(pg.locator(".ribbon")).to_have_count(0)
+    expect(pg.locator("article.task-card")).to_have_count(0)
     expect(pg.locator('[data-focus="task"]')).to_be_visible()
     pg.set_viewport_size({"width": 390, "height": 844})
-    expect(pg.locator(".fab")).to_be_visible()
+    pg.wait_for_selector("article.task-card")
 
     # --- Duties: ribbon of sections, next court date as the lead card, fold-ups, three-tab sheet
     pg.goto(BASE + "/#/obligations")

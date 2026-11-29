@@ -1145,7 +1145,6 @@ dialog.fab-sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55
   .bills-totals li { display: flex; justify-content: space-between; align-items: baseline; gap: calc(1rem * var(--d, 0.8)); }
   .bills-totals strong { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
   .ribbon-sep { display: flex; align-items: center; padding: 0 calc(0.1rem * var(--d, 0.8)) 0 calc(0.35rem * var(--d, 0.8)); color: var(--muted); font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-small, 400); line-height: var(--lh-small, 1.4); letter-spacing: var(--ls-small, 0em); }
-  .tasks-lead { margin-top: calc(0.75rem * var(--d, 0.8)); padding: calc(0.75rem * var(--d, 0.8)) calc(1rem * var(--d, 0.8)); background: var(--m-soft); border-radius: var(--radius); }
   .tasks-lead-label { margin: 0 0 calc(0.25rem * var(--d, 0.8)); color: var(--muted); font-size: var(--fs-small-btn, 0.875rem); font-weight: var(--fw-small-btn, 600); line-height: var(--lh-small-btn, 1.2); letter-spacing: var(--ls-small-btn, 0em); }
   .tasks-lead-row { display: flex; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); }
   .tasks-lead-row .row-main {
@@ -1155,10 +1154,6 @@ dialog.fab-sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55
   .tasks-lead-row .row-main > span { overflow-wrap: anywhere; }
   .tasks-lead-row .row-main > small { margin-top: calc(2px * var(--d, 0.8)); font-size: var(--fs-nav, 0.8125rem); font-weight: var(--fw-nav, 500); line-height: var(--lh-nav, 1.4); letter-spacing: var(--ls-nav, 0em); }
   .tasks-lead-row .row-main > span { font-size: var(--fs-large, 1.0625rem); font-weight: var(--fw-large, 600); line-height: var(--lh-large, 1.5); letter-spacing: var(--ls-large, 0em); }
-  .tasks-fold { margin-top: calc(0.75rem * var(--d, 0.8)); background: var(--m-soft); border-color: transparent; scroll-margin-top: 4.5rem; }
-  .tasks-fold .list { margin: 0; }
-  .tasks-sheet { display: grid; gap: calc(0.9rem * var(--d, 0.8)); }
-  .tasks-sheet [role="group"] > .chips { margin-top: calc(0.35rem * var(--d, 0.8)); }
   .checkin-lead, .routine-lead, .plan-lead { margin-top: calc(0.75rem * var(--d, 0.8)); padding: calc(0.75rem * var(--d, 0.8)) calc(1rem * var(--d, 0.8)); background: var(--m-soft); border-radius: var(--radius); }
   .checkin-fold, .routine-fold, .plan-fold { margin-top: calc(0.75rem * var(--d, 0.8)); background: var(--m-soft); border-color: transparent; scroll-margin-top: 4.5rem; }
   .checkin-lead .checkin-start, .checkin-fold .checkin-start { font-size: var(--fs-lead, 1.125rem); font-weight: var(--fw-lead, 400); line-height: var(--lh-lead, 1.5); letter-spacing: var(--ls-lead, 0em); }
@@ -1365,3 +1360,36 @@ wa-tag[data-prio]::before { content: none; }
 :is(button, wa-tag)[data-prio="normal"][aria-pressed="true"] { background: var(--ochre); border-color: var(--ochre); color: var(--ink); }
 :is(button, wa-tag)[data-prio="low"][aria-pressed="true"] { background: var(--leaf); border-color: var(--leaf); color: var(--leaf-ink); }
 wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); border-color: var(--prio-c); color: inherit; }
+
+/* ---- Tasks on a phone (design B): scrolling category chips, stacked Focus and Where toggles, task cards ---- */
+@media (max-width: 39.99rem) {
+  .page-head .actions .xo-seg .ico { margin-inline-end: 0; }
+  .tf-phone { display: grid; gap: calc(0.75rem * var(--d, 0.8)); margin-block: calc(0.75rem * var(--d, 0.8)); }
+  .tf-scroll { overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; }
+  .tf-scroll::-webkit-scrollbar { display: none; }
+  .tf-scroll .chips { flex-wrap: nowrap; width: max-content; margin-top: 0; }
+  .tf-scroll .chips > * { flex: none; white-space: nowrap; min-height: 2.5rem; border-radius: var(--radius); }
+  .tf-phone-row { display: grid; gap: calc(0.25rem * var(--d, 0.8)); }
+  .tf-phone-row .xo-seg { width: 100%; }
+  .tf-phone-row wa-radio-group { width: 100%; }
+  .xo-seg.stack > button:not(.tw\:btn), .xo-seg.stack > .tw\:btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: auto; min-height: 3rem; padding-block: calc(0.3rem * var(--d, 0.8)); font-size: var(--fs-tiny, 0.6875rem); font-weight: var(--fw-semibold); }
+  .xo-seg.stack > button .ico, .xo-seg.stack > .tw\:btn .ico { margin-inline-end: 0; width: 1.25rem; height: 1.25rem; }
+  wa-radio-group.stack { width: 100%; }
+  wa-radio-group.stack wa-radio { flex: 1 1 0; }
+  wa-radio-group.stack wa-radio::part(label) { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: var(--fs-tiny, 0.6875rem); }
+  .tf-phone-ready { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .tf-phone-ready .xo-toggle { flex: 1; flex-direction: row-reverse; justify-content: space-between; }
+  .tf-phone-ready wa-switch { flex: 1; }
+  .task-section { margin-top: calc(1rem * var(--d, 0.8)); }
+  .task-section > h2 { display: flex; align-items: center; gap: 0.5rem; }
+  .task-card-list { display: grid; gap: calc(0.5rem * var(--d, 0.8)); }
+  .task-card { display: flex; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); padding: calc(0.5rem * var(--d, 0.8)) calc(0.75rem * var(--d, 0.8)); background: var(--surface); border: var(--rule) solid var(--line); border-radius: calc(var(--radius) * 1.3); }
+  .task-card .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; background: none; border: 0; padding: calc(0.15rem * var(--d, 0.8)) 0; color: inherit; font-weight: var(--fw-semibold); }
+  .task-card .row-main > span { overflow-wrap: anywhere; }
+  .task-card .row-main > small { font-weight: 400; color: var(--muted); }
+  .task-card.done .row-main > span { text-decoration: line-through; color: var(--muted); }
+  .task-card.late .row-main > small { color: var(--danger); }
+  .task-pick { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; border: var(--rule) solid var(--line); background: transparent; color: var(--muted); }
+  .task-pick[aria-pressed="true"] { background: var(--leaf); color: var(--leaf-ink); border-color: var(--leaf); }
+  .task-done-link { margin-top: calc(1rem * var(--d, 0.8)); }
+}

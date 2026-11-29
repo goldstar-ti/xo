@@ -4,8 +4,8 @@
 import { customMeta, defs, valueText } from '../customfields.js';
 import * as store from '../store.js';
 import { editTask } from '../forms.js';
-import { dropFab, fabSheet } from '../sheet.js';
-import { chipSet, prioDot } from '../taskfields.js';
+import { dropFab } from '../sheet.js';
+import { prioDot } from '../taskfields.js';
 import { matchKey } from '../keymap.js';
 import { isOn } from '../modules.js';
 import { openPalette, setScreenKeys } from '../palette.js';
@@ -14,9 +14,9 @@ import { ENERGIES, PRIORITIES, STATUSES, compareTasks, isBlocked, isStale, pace,
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { micButton } from '../voice.js';
-import { icon } from '../icons.js';
+import { icon, iconButton } from '../icons.js';
 import { ALL_ICON, focusIcon, placeIcon, tagIcon } from '../taskicons.js';
-import { button, checkbox, chip, disclosure, field, focusControl, foldAllButton, input, menu, plainLink, segmented, tickBox, toggle as switchControl } from '../ui.js';
+import { badge, button, chip, focusControl, foldAllButton, input, menu, plainLink, segmented, tickBox, toggle as switchControl } from '../ui.js';
 import { addDays, fmtDay, fmtDuration, h, openDialog, put, relDay, toast, today, uid } from '../util.js';
 
 export const live = true;
@@ -398,27 +398,42 @@ export function categoryChips(ctx, p, set) {
       { pressed: p.tags.includes(x.id), onclick: () => set({ tags: flip(p.tags, x.id) }) })));
 }
 
-/** The Focus segmented control: Any, Low, Some, Full, each with a battery icon. */
-export function focusSegment(p, set) {
-  return segmented(t('lists.tasks.filter.focus'), FOCUS_OPTIONS.map(([v, k]) => [v, withIcon(focusIcon(v), t(`lists.tasks.filter.focus_${k}`))]),
+// Puts the stacked look (icon above a small word, equal columns) on a segmented control.
+const stacked = (el) => { (el.matches?.('.xo-seg, wa-radio-group') ? el : el.querySelector?.('.xo-seg, wa-radio-group'))?.classList.add('stack'); return el; };
+
+/** The Focus segmented control: Any, Low, Some, Full, each with a battery icon. stack puts the icon above the word (phone). */
+export function focusSegment(p, set, { stack = false } = {}) {
+  const el = segmented(t('lists.tasks.filter.focus'), FOCUS_OPTIONS.map(([v, k]) => [v, withIcon(focusIcon(v), t(`lists.tasks.filter.focus_${k}`))]),
     { value: p.focus, bare: true, size: 'sm', onchange: (v) => set({ focus: v }) });
+  return stack ? stacked(el) : el;
 }
 
 /** The Where control: Anywhere plus each place as a segmented row, or multi-select chips past five places. */
-export function whereControl(ctx, p, set) {
+export function whereControl(ctx, p, set, { stack = false } = {}) {
   const places = ctx.meta.places;
   if (places.length > WHERE_MAX) {
     return h('div', { class: 'chips' }, places.map((x) => chip(withIcon(placeIcon(x.id), x.name),
       { pressed: p.places.includes(x.id), onclick: () => set({ places: flip(p.places, x.id) }) })));
   }
-  return segmented(t('lists.tasks.filter.places'), [['', withIcon('tabler/map-pin', t('lists.tasks.filter.anywhere'))], ...places.map((x) => [x.id, withIcon(placeIcon(x.id), x.name)])],
+  const el = segmented(t('lists.tasks.filter.places'), [['', withIcon('tabler/map-pin', t('lists.tasks.filter.anywhere'))], ...places.map((x) => [x.id, withIcon(placeIcon(x.id), x.name)])],
     { value: p.places[0] || '', bare: true, size: 'sm', onchange: (v) => set({ places: v ? [v] : [] }) });
+  return stack ? stacked(el) : el;
+}
+
+// Filter chips for the custom choice and yes/no fields, one row per field. Returns false when there are none.
+function customFilterRows(p, set) {
+  const customFilters = defs('task').filter((d) => d.show !== false && (d.type === 'choice' || d.type === 'yesno'));
+  return customFilters.length > 0 && h('div', { class: 'tw:grid tw:gap-2 tw:mt-2' }, customFilters.map((def) => h('div', { role: 'group', 'aria-label': def.name, class: 'tw:flex tw:flex-wrap tw:items-center tw:gap-2' },
+    h('small', { class: 'tw:text-muted' }, def.name),
+    h('div', { class: 'chips' }, (def.type === 'yesno' ? [['yes', t('fields.yes')], ['no', t('fields.no')]] : (def.options || []).map((o) => [o, o])).map(([value, label]) => {
+      const chosen = p.custom[def.id] || [];
+      return chip(label, { pressed: chosen.includes(value), onclick: () => set({ custom: { ...p.custom, [def.id]: flip(chosen, value) } }) });
+    })))));
 }
 
 function filterBar(p, ctx, redraw) {
   const set = (patch) => { savePrefs(patch); redraw(); };
   const group = (label, control, cls = '') => h('div', { class: `tf-group ${cls}`.trim(), role: 'group', 'aria-label': label }, h('small', { class: 'tf-label' }, label), control);
-  const customFilters = defs('task').filter((d) => d.show !== false && (d.type === 'choice' || d.type === 'yesno'));
   const ready = isOn('tasks.dependencies') && switchControl(t('lists.tasks.filter.ready_only'), { id: 'tf-ready', checked: p.readyOnly, onchange: (on) => set({ readyOnly: !!on }) });
   return h('div', { class: 'tasks-filters' },
     h('div', { class: 'task-filters' },
@@ -426,25 +441,18 @@ function filterBar(p, ctx, redraw) {
       group(t('lists.tasks.filter.focus'), focusSegment(p, set)),
       ctx.meta.places.length > 0 && group(t('lists.tasks.filter.places'), whereControl(ctx, p, set)),
       h('div', { class: 'tf-end' }, ready, anyFilter(p) && plainLink(t('lists.tasks.filter.clear'), { onclick: () => set({ tags: [], focus: '', places: [], readyOnly: false, custom: {} }) }))),
-    customFilters.length > 0 && h('div', { class: 'tw:grid tw:gap-2 tw:mt-2' }, customFilters.map((def) => h('div', { role: 'group', 'aria-label': def.name, class: 'tw:flex tw:flex-wrap tw:items-center tw:gap-2' },
-      h('small', { class: 'tw:text-muted' }, def.name),
-      h('div', { class: 'chips' }, (def.type === 'yesno' ? [['yes', t('fields.yes')], ['no', t('fields.no')]] : (def.options || []).map((o) => [o, o])).map(([value, label]) => {
-        const chosen = p.custom[def.id] || [];
-        return chip(label, { pressed: chosen.includes(value), onclick: () => set({ custom: { ...p.custom, [def.id]: flip(chosen, value) } }) });
-      }))))));
+    customFilterRows(p, set));
 }
 
-// ---- phone (pattern C) ----
+// ---- phone (design B) ----
 
-// Below 40rem the page is: a view switch, one ribbon of filter chips, the task to do now as the lead card,
-// the sections folded up (the first open) and a round Add button whose sheet has Category and Right now tabs.
+// Below 40rem the page is: the heading and an icon-only view switch, the add box, the filters (a scrolling row of
+// categories, Focus and Where as icon toggles, a Ready only switch), then the sections as task cards.
 // The Tasks, Task board and Task table widgets and the desktop page keep the layout above.
 const PHONE = '(max-width: 39.99rem)';
-const folds = {};
 let watching = null;
-// The new-task sheet's draft: kept across tab switches and redraws, cleared once the task is added.
-const fresh = () => ({ title: '', tags: [], energy: '', places: [], est: '' });
-let draft = fresh();
+// Whether the phone's Done section is open under its link.
+let showDone = false;
 
 function watchPhone(root, param, mq) {
   if (watching) watching.mq.removeEventListener('change', watching.fn);
@@ -453,123 +461,62 @@ function watchPhone(root, param, mq) {
   watching = { mq, fn };
 }
 
-/** Takes the FAB and the size watcher away when the screen goes. */
+/** Takes the size watcher away when the screen goes. */
 export function leave() {
   dropFab();
   if (watching) watching.mq.removeEventListener('change', watching.fn);
   watching = null;
 }
 
-function filterRibbon(p, ctx, redraw) {
+// The phone's filters: a scrolling row of categories, Focus and Where as icon toggles, then Ready only.
+function phoneFilters(p, ctx, redraw) {
   const set = (patch) => { savePrefs(patch); redraw(); };
-  const toggle = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
-  const sep = (label) => h('small', { class: 'ribbon-sep' }, label);
-  const customFilters = defs('task').filter((d) => d.show !== false && (d.type === 'choice' || d.type === 'yesno'));
-  return h('nav', { class: 'ribbon', 'aria-label': t('lists.tasks.phone.ribbon') },
-    ctx.meta.tags.length > 0 && [sep(t('lists.tasks.filter.tags')), ctx.meta.tags.map((x) =>
-      chip(x.name, { pressed: p.tags.includes(x.id), onclick: () => set({ tags: toggle(p.tags, x.id) }) }))],
-    sep(t('lists.tasks.filter.focus_ribbon')),
-    ['low', 'medium', 'high'].map((v) => chip(t(`lists.tasks.filter.focus_${v}`), { pressed: p.focus === v, onclick: () => set({ focus: p.focus === v ? '' : v }) })),
-    ctx.meta.places.length > 0 && [sep(t('lists.tasks.filter.places_ribbon')), ctx.meta.places.map((x) =>
-      chip(x.name, { pressed: p.places.includes(x.id), onclick: () => set({ places: toggle(p.places, x.id) }) }))],
-    customFilters.map((def) => [sep(def.name), (def.type === 'yesno' ? [['yes', t('fields.yes')], ['no', t('fields.no')]] : (def.options || []).map((o) => [o, o])).map(([value, label]) => {
-      const chosen = p.custom[def.id] || [];
-      return chip(label, { pressed: chosen.includes(value), onclick: () => set({ custom: { ...p.custom, [def.id]: toggle(chosen, value) } }) });
-    })]),
-    isOn('tasks.dependencies') && chip(t('lists.tasks.filter.ready_only'), { pressed: p.readyOnly, onclick: () => set({ readyOnly: !p.readyOnly }) }),
-    anyFilter(p) && chip(t('lists.tasks.filter.clear'), { onclick: () => set({ tags: [], focus: '', places: [], readyOnly: false, custom: {} }) }));
+  const row = (label, control) => h('div', { class: 'tf-phone-row', role: 'group', 'aria-label': label }, h('small', { class: 'tf-label' }, label), control);
+  const ready = isOn('tasks.dependencies') && switchControl(t('lists.tasks.filter.ready_only'), { id: 'tf-ready', checked: p.readyOnly, onchange: (on) => set({ readyOnly: !!on }) });
+  return h('div', { class: 'tasks-filters tf-phone' },
+    ctx.meta.tags.length > 0 && h('div', { class: 'tf-scroll', role: 'group', 'aria-label': t('lists.tasks.filter.tags') }, categoryChips(ctx, p, set)),
+    row(t('lists.tasks.filter.focus'), focusSegment(p, set, { stack: true })),
+    ctx.meta.places.length > 0 && row(t('lists.tasks.filter.places'), whereControl(ctx, p, set, { stack: true })),
+    (ready || anyFilter(p)) && h('div', { class: 'tf-phone-ready' }, ready, anyFilter(p) && plainLink(t('lists.tasks.filter.clear'), { onclick: () => set({ tags: [], focus: '', places: [], readyOnly: false, custom: {} }) })),
+    customFilterRows(p, set));
 }
 
-/** The task to do now: the first of Today's three that is open, else the top ready task. */
-function pickLead(parts) {
-  const three = parts.find((s) => s.id === 'three');
-  const inThree = three?.list.find((i) => i.data.status !== 'done');
-  if (inThree) return inThree;
-  const doing = parts.find((s) => s.id === 'doing')?.list[0];
-  return doing || parts.find((s) => s.id === 'ready')?.ready[0] || null;
-}
-
-function leadCard(item, ctx) {
-  const d = item.data;
-  const picked = d.today === today();
-  const meta = metaParts(d, ctx);
-  const action = d.status === 'todo' && (picked || !isOn('tasks.three'))
-    ? button(t('lists.tasks.move.start'), { variant: 'primary', class: 'small pill', onclick: () => setStatus(item, 'doing').catch(fail) })
-    : d.status === 'todo' ? pickChip(item, d) : null;
-  return h('section', { class: 'tasks-lead', 'aria-label': t('lists.tasks.phone.lead'), 'data-task-id': item.id, tabindex: '-1' },
-    h('p', { class: 'tasks-lead-label' }, t('lists.tasks.phone.lead')),
-    h('div', { class: 'tasks-lead-row' },
-      tickBox({ checked: d.done, label: t('lists.shared.done_aria', { title: d.title }), onchange: () => toggleTask(item).catch(fail) }),
-      button([
-        h('span', {}, d.title),
-        d.step && h('small', {}, t('lists.shared.start_with', { step: d.step })),
-        meta.length > 0 && h('small', {}, metaLine(meta)),
-      ], { variant: 'row', class: 'row-main', onclick: () => editTask(item) }),
-      action));
-}
-
-function fold(id, title, body, first, badge) {
-  const el = disclosure(title, body, {
-    id: `tasks-fold-${id}`, badge: badge == null ? null : h('span', { class: 'meta' }, String(badge)),
-    open: id in folds ? folds[id] : first, onToggle: (o) => { folds[id] = o; },
-  });
-  el.classList.add('tasks-fold');
-  return el;
-}
-
-function listFolds(parts, ctx, lead) {
-  const rows = rowsFor(ctx);
-  const shown = parts.map((s) => ({ ...s, list: s.list.filter((i) => i !== lead) })).filter((s) => s.list.length || s.id === 'three');
-  return shown.map((s, n) => fold(`list-${s.id}`, s.title,
-    [s.note && h('p', { class: 'note' }, s.note), s.list.length ? rows(s.list, s.opts) : h('p', { class: 'empty' }, s.empty)], n === 0, s.list.length));
-}
-
-function boardFolds(visible, ctx) {
+// One task as a card: tick box, title with its priority dot, a round Pick button and the meta line.
+function taskCard(task, { showPick = true, actions = [], ctx }) {
+  const d = ctx.byId.get(task.id) || task.data;
+  const item = { ...task, data: d };
   const day = today();
-  return STATUSES.map((status, n) => {
-    let mine = visible.filter((i) => i.data.status === status && (status !== 'done' || recentlyDone(i.data, day)));
-    mine = status === 'done' ? mine.sort(byDoneDesc).slice(0, BOARD_DONE_MAX) : mine.sort(bySort);
-    return fold(`board-${status}`, t(`lists.tasks.columns.${status}`),
-      mine.length ? h('div', { class: 'tw:grid tw:gap-2', 'data-status': status }, mine.map((i) => card(i, ctx))) : h('p', { class: 'empty' }, t('lists.tasks.column_empty')),
-      n === 0, mine.length);
-  });
+  const late = d.status !== 'done' && d.due && d.due < day;
+  const meta = metaParts(d, ctx);
+  const picked = d.today === day || d.today === addDays(day, 1);
+  return h('article', { class: `task-card${d.done ? ' done' : ''}${late ? ' late' : ''}`, 'data-task-id': task.id, tabindex: '-1' },
+    tickBox({ checked: d.done, label: t('lists.shared.done_aria', { title: d.title }), onchange: () => toggleTask(item).catch(fail) }),
+    button([
+      h('span', {}, prioDot(d.priority), d.title),
+      !d.done && d.step && h('small', {}, t('lists.shared.start_with', { step: d.step })),
+      meta.length > 0 && h('small', {}, metaLine(meta)),
+    ], { variant: 'row', class: 'row-main', onclick: () => editTask(item) }),
+    showPick && isOn('tasks.three') && !d.done && iconButton('tabler/star', t('lists.tasks.pick_aria', { title: d.title }), {
+      class: 'task-pick', 'aria-pressed': String(picked), onclick: () => pickTask(item, d.today === addDays(day, 1) ? d.today : day).catch(fail),
+    }),
+    actions);
 }
 
-// The New task sheet. Both tabs read and write the same draft and add through quickTask().
-function addTaskBody({ close }, tab) {
-  const meta = taskMeta();
-  const labelled = (list) => list.map((x) => [x.id, x.name]);
-  const box = input({ type: 'text', value: draft.title, placeholder: t('lists.tasks.phone.title_placeholder'), 'aria-label': t('lists.tasks.phone.title_label'), autocomplete: 'off', 'data-focus': 'task' });
-  box.addEventListener('input', () => { draft.title = box.value; });
-  const groups = tab === 'category'
-    ? [[t('lists.tasks.filter.tags'), meta.tags.length ? chipSet(labelled(meta.tags), draft.tags, { multi: true, onchange: (v) => { draft.tags = v; } }).node : h('p', { class: 'empty' }, t('lists.tasks.phone.no_categories'))]]
-    : [
-      [t('forms.task.labels.energy'), chipSet(Object.entries(text('forms.task.energies')), draft.energy, { onchange: (v) => { draft.energy = v; } }).node],
-      meta.places.length > 0 && [t('forms.task.labels.places'), chipSet(labelled(meta.places), draft.places, { multi: true, onchange: (v) => { draft.places = v; } }).node],
-      [t('forms.task.labels.est'), chipSet(Object.entries(text('lists.tasks.phone.est_options')), draft.est, { onchange: (v) => { draft.est = v; } }).node],
-    ].filter(Boolean);
-  const form = h('form', {
-    class: 'tasks-sheet',
-    'data-tab': tab,
-    onsubmit: async (e) => {
-      e.preventDefault();
-      if (!draft.title.trim()) { focusControl(box); return; }
-      const extra = {};
-      const parsed = parseQuick(draft.title, { today: today(), tags: meta.tags, places: meta.places });
-      if (draft.tags.length) extra.tags = [...new Set([...parsed.tags, ...draft.tags])];
-      if (draft.places.length) extra.places = [...new Set([...parsed.places, ...draft.places])];
-      if (draft.energy) extra.energy = draft.energy;
-      if (Number(draft.est) > 0) extra.est = Number(draft.est);
-      try {
-        await quickTask(draft.title, extra);
-        draft = fresh();
-        close();
-      } catch (err) { fail(err); }
-    },
-  }, field(t('lists.tasks.phone.title_label'), box),
-  groups.map(([label, node]) => h('div', { role: 'group', 'aria-label': label }, h('small', { class: 'tw:text-muted' }, label), node)),
-  button(t('lists.tasks.phone.add_task'), { variant: 'primary', type: 'submit' }));
-  return form;
+// The list sections as cards. Done and archived hide behind one link at the end.
+function phoneSections(parts, ctx, redraw) {
+  const cards = (list, opts) => h('div', { class: 'task-card-list' }, list.map((i) => taskCard(i, { ctx, ...(typeof opts === 'function' ? opts(i) : opts) })));
+  const section = (s) => h('section', { class: 'task-section' },
+    h('h2', {}, s.title, ' ', badge(String(s.list.length))),
+    s.note && h('p', { class: 'note' }, s.note),
+    s.list.length ? cards(s.list, s.opts) : s.empty && h('p', { class: 'empty' }, s.empty));
+  const live = parts.filter((s) => s.id !== 'done' && s.id !== 'archived' && (s.list.length || s.empty));
+  const done = parts.find((s) => s.id === 'done');
+  const archived = parts.find((s) => s.id === 'archived');
+  return [
+    live.map(section),
+    done && h('p', { class: 'task-done-link' }, plainLink(t('lists.tasks.done_link', { n: done.list.length }), { 'aria-expanded': String(showDone), onclick: () => { showDone = !showDone; redraw(); } })),
+    showDone && [done, archived].filter(Boolean).map(section),
+  ];
 }
 
 // ---- categories and places ----
@@ -672,7 +619,7 @@ function taskKeys(root, e) {
   if (!action) return false;
   if (action === 'tasks.new') {
     const box = root.querySelector('[data-focus="task"]');
-    if (box) focusControl(box); else document.querySelector('.fab[data-fab]')?.click();
+    if (box) focusControl(box);
     return true;
   }
   if (action === 'tasks.next' || action === 'tasks.next_alt') { stepFocus(root, 1); return true; }
@@ -701,12 +648,12 @@ function taskKeys(root, e) {
 function redrawIn(root, param) {
   const page = root.id === 'view';
   const y = page ? window.scrollY : root.scrollTop;
-  const ribbon = root.querySelector('.ribbon')?.scrollLeft || 0;
+  const scroll = root.querySelector('.tf-scroll')?.scrollLeft || 0;
   root.replaceChildren();
   render(root, param);
   if (page) window.scrollTo(0, y); else root.scrollTop = y;
-  const next = root.querySelector('.ribbon');
-  if (next) next.scrollLeft = ribbon;
+  const next = root.querySelector('.tf-scroll');
+  if (next) next.scrollLeft = scroll;
 }
 
 /** Draws the Tasks screen. param is the view from the address (#/tasks/board); a widget keeps its own choice in root.dataset.tasksView. */
@@ -737,16 +684,14 @@ export function render(root, param) {
     dropFab();
     watchPhone(root, param, window.matchMedia(PHONE));
   }
-  const parts = phone ? listParts(ctx.items.filter((i) => !i.data.archived && (i.data.status !== 'done' || i.data.today === day)).filter((i) => matches(i.data, p, ctx.byId)), ctx, day) : null;
-  const lead = phone ? pickLead(parts) : null;
-  const body = phone
-    ? mode === 'board' ? boardFolds(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw) : listFolds(parts, ctx, lead)
-    : mode === 'board' ? boardView(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw) : h('div', { class: 'flow tasks-list' }, listView(visible, ctx, day));
+  const parts = phone && mode === 'list' ? listParts(ctx.items.filter((i) => !i.data.archived && (i.data.status !== 'done' || i.data.today === day)).filter((i) => matches(i.data, p, ctx.byId)), ctx, day) : null;
+  const body = mode === 'board' ? boardView(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw)
+    : phone ? h('div', { class: 'tasks-cards' }, phoneSections(parts, ctx, redraw)) : h('div', { class: 'flow tasks-list' }, listView(visible, ctx, day));
   const wrapped = mode === 'list' ? body : h('div', { class: `tasks-${mode}` }, body);
   put(root,
     h('header', { class: 'page-head', 'data-tasks': '' }, h('h1', {}, screenName('tasks')),
       h('div', { class: 'actions' },
-        views().length > 1 && segmented(t('lists.tasks.view_aria'), views().map((v) => [v, [icon(VIEW_ICONS[v]), h('span', {}, t(`lists.tasks.views.${v}`))]]), { value: mode, onchange: setView }),
+        views().length > 1 && segmented(t('lists.tasks.view_aria'), views().map((v) => [v, [icon(VIEW_ICONS[v]), h('span', { class: phone ? 'xo-sr' : null }, t(`lists.tasks.views.${v}`))]]), { value: mode, onchange: setView, ...(phone ? { bare: true, size: 'sm' } : {}) }),
         menu({
           label: t('lists.tasks.screen_menu'),
           items: [
@@ -754,21 +699,11 @@ export function render(root, param) {
             { label: t('lists.tasks.manage'), run: manage },
           ].filter(Boolean),
         }),
-        foldAllButton(root))),
-    phone ? filterRibbon(p, ctx, redraw) : quickAdd(t('lists.tasks.add_placeholder'), {}, 'task', { preview: true }),
-    phone ? (lead ? leadCard(lead, ctx) : h('p', { class: 'empty' }, t('lists.tasks.none_open'))) : filterBar(p, ctx, redraw),
+        !phone && foldAllButton(root))),
+    quickAdd(t('lists.tasks.add_placeholder'), {}, 'task', { preview: true }),
+    phone ? phoneFilters(p, ctx, redraw) : filterBar(p, ctx, redraw),
     hidden > 0 && h('p', { class: 'note' }, t('lists.tasks.filter.hidden', { count: hidden })),
     wrapped);
-  if (phone) {
-    fabSheet({
-      label: t('lists.tasks.phone.fab'),
-      icon: 'tabler/plus',
-      tabs: [
-        { key: 'category', label: t('lists.tasks.phone.category_tab'), body: (api) => addTaskBody(api, 'category') },
-        { key: 'now', label: t('lists.tasks.phone.now_tab'), body: (api) => addTaskBody(api, 'now') },
-      ],
-    });
-  }
   if (page) {
     setScreenKeys((e) => taskKeys(root, e), 'tasks');
     if (focused && focused.hash !== location.hash) focused = null;
