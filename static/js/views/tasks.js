@@ -269,13 +269,13 @@ function card(item, ctx) {
 
 function boardView(visible, ctx) {
   const day = today();
-  const board = h('div', { class: 'tw:grid tw:grid-cols-1 tw:sm:grid-cols-3 tw:gap-3' }, STATUSES.map((status) => {
+  const board = h('div', { class: 'task-board' }, STATUSES.map((status) => {
     let mine = visible.filter((i) => i.data.status === status && (status !== 'done' || recentlyDone(i.data, day)));
     mine = status === 'done' ? mine.sort(byDoneDesc).slice(0, BOARD_DONE_MAX) : mine.sort(bySort);
     const col = h('section', { class: 'tw:border tw:border-line tw:rounded-xo tw:p-2', 'data-status': status },
       h('h2', {}, t(`lists.tasks.columns.${status}`), ' ', h('span', { class: 'meta' }, String(mine.length))),
       mine.length
-        ? h('div', { class: 'tw:grid tw:gap-2' }, mine.map((i) => card(i, ctx)))
+        ? h('div', { class: 'task-cards' }, mine.map((i) => card(i, ctx)))
         : h('p', { class: 'empty' }, t('lists.tasks.column_empty')));
     col.addEventListener('dragover', (e) => { e.preventDefault(); col.classList.add('tw:bg-leaf-soft'); });
     col.addEventListener('dragleave', () => col.classList.remove('tw:bg-leaf-soft'));
@@ -333,7 +333,7 @@ function tableView(visible, ctx, redraw) {
   ];
   const fixed = columns.reduce((n, [, , kind]) => n + (kind === 'tick' ? 3 : kind === 'num' ? 5 : 0), 0);
   const shares = columns.reduce((n, [, , kind]) => n + (kind === 'title' ? 2 : kind === 'text' ? 1 : 0), 0);
-  const widthOf = (kind) => (kind === 'tick' ? '3rem' : kind === 'num' ? '5rem' : `calc((100% - ${fixed}rem) * ${kind === 'title' ? 2 : 1} / ${shares})`);
+  const widthOf = (kind) => (kind === 'tick' ? '3rem' : kind === 'num' ? '5rem' : kind === 'title' ? 'auto' : `calc((100% - ${fixed}rem) * 1 / ${shares})`);
   const cols = h('colgroup', {}, columns.map(([, , kind]) => h('col', { style: `width: ${widthOf(kind)}` })));
   const head = columns.map(([c, label, kind]) => h('th', { scope: 'col', class: kind === 'num' ? 'num' : '', 'aria-sort': tableSort.key === c ? (tableSort.dir > 0 ? 'ascending' : 'descending') : null },
     button(label, {
@@ -692,7 +692,8 @@ export function render(root, param) {
   const lead = phone ? pickLead(parts) : null;
   const body = phone
     ? mode === 'board' ? boardFolds(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw) : listFolds(parts, ctx, lead)
-    : mode === 'board' ? boardView(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw) : h('div', { class: 'flow' }, listView(visible, ctx, day));
+    : mode === 'board' ? boardView(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw) : h('div', { class: 'flow tasks-list' }, listView(visible, ctx, day));
+  const wrapped = mode === 'list' ? body : h('div', { class: `tasks-${mode}` }, body);
   put(root,
     h('header', { class: 'page-head', 'data-tasks': '' }, h('h1', {}, screenName('tasks')),
       h('div', { class: 'actions' },
@@ -708,7 +709,7 @@ export function render(root, param) {
     phone ? filterRibbon(p, ctx, redraw) : quickAdd(t('lists.tasks.add_placeholder'), {}, 'task', { preview: true }),
     phone ? (lead ? leadCard(lead, ctx) : h('p', { class: 'empty' }, t('lists.tasks.none_open'))) : filterBar(p, ctx, redraw),
     hidden > 0 && h('p', { class: 'note' }, t('lists.tasks.filter.hidden', { count: hidden })),
-    body);
+    wrapped);
   if (phone) {
     fabSheet({
       label: t('lists.tasks.phone.fab'),

@@ -289,12 +289,24 @@ with sync_playwright() as p:
 
     expect(column("todo").locator("article .prio-dot").first).to_be_visible()
 
+    # Board and table use the whole main column; the list keeps its width.
+    pg.set_viewport_size({"width": 1600, "height": 900})
+    pg.wait_for_timeout(300)
+    assert pg.locator(".task-board").bounding_box()["width"] > 1000
+    widths = [column(s).bounding_box()["width"] for s in ("todo", "doing", "done")]
+    assert max(widths) - min(widths) <= 2, widths
+    pg.set_viewport_size({"width": 1280, "height": 900})
+
     view("Table")
+    pg.wait_for_timeout(300)
+    assert pg.locator(".task-table").bounding_box()["width"] > 900
     pg.get_by_role("button", name="Sort by Priority", exact=True).click()
     expect(pg.locator("tbody tr").first).to_contain_text("High")
     expect(pg.locator("tbody tr").first.locator(".prio-dot")).to_have_count(1)
 
     view("List")
+    pg.wait_for_timeout(300)
+    assert pg.locator("#view").bounding_box()["width"] <= 44 * 16 + 40, pg.locator("#view").bounding_box()
     quick_add("Third thing")
     expect(pg.locator(".list li", has_text="Third thing")).to_have_count(1)
     normal_dot = pg.locator(".list li", has_text="Third thing").locator(".prio-dot[data-prio=normal]")

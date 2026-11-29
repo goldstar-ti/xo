@@ -262,6 +262,14 @@ button:disabled { opacity: 0.55; cursor: default; }
   body[data-view="plan"] #view > .flow > .plan-sec { border-top: 0; padding-top: 0; }
 }
 
+/* Tasks board and table use the whole main column on every width; the list keeps its own width. */
+body[data-view="tasks"] #view:has(.tasks-board, .tasks-table) { max-width: none; }
+.tasks-board { container: tasks / inline-size; }
+.task-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(0.75rem * var(--d, 0.8)); align-items: start; }
+@container tasks (max-width: 36rem) { .task-board { grid-template-columns: 1fr; } }
+.task-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: calc(0.5rem * var(--d, 0.8)); }
+.tasks-table .task-table { width: 100%; }
+
 /* ---- the right pane (pane.js): tabs beside the main screen on a wide window ---- */
 .pane { display: none; }
 @media (min-width: 60rem) {

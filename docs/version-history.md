@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.69.0 | 2026-11-29 | The task board and table use the full width of the main column, board columns fill it and their cards wrap into a grid, and a narrow board (or widget) shows one column. |
 | 2.68.0 | 2026-11-29 | Task priority shows as a traffic light dot (red high, amber normal, green low) in the list, board, table, Today and the task form, replacing the High and Low priority words. |
 | 2.67.0 | 2026-11-29 | The command palette opens as a popover near the top of the window, groups its commands under headings (Go to, Check-ins, Show tasks as, Tasks, Notes) with icons, and shows the chosen row. |
 | 2.66.4 | 2026-11-29 | Segmented toggles are drawn with one even stroke in every kit: the outline and dividers match, the selected fill meets the outline with no gap, and the focus ring stays inside. |
