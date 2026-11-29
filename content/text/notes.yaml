@@ -18,7 +18,7 @@ notes:
   list_aria: Notes
   detail_aria: Open note
   search: Search notes
-  empty: No notes yet. New note starts one.
+  empty: No notes yet. Choose New note to start one.
   no_match: No notes match that search.
   pinned: Pinned
   pin: Pin to the top

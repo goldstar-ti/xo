@@ -13,7 +13,7 @@
 checkin:
   # The choice lists below are the starting versions. Settings, Check-in choices, lets you edit
   # your own copy in the app; once you do, the app uses your copy for that list and this file
-  # only matters again after "Go back to the original list".
+  # only matters again after "Reset list".
   # Group names for the grouped lists. A list may use any of these keys; the order here is the order on screen.
   groups:
     positive: Positive

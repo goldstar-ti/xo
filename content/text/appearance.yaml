@@ -214,7 +214,7 @@ appearance:
     heading: Presets
     reset: Reset everything
     reset_armed: Tap again to reset
-    reset_done: Back to the original look
+    reset_done: Appearance reset.
     hint: Surprise me changes theme, typefaces, shape and layout. It leaves text size, weight, spacing and mode alone. Your saved themes survive a reset.
     code_heading: Look code
     code_hint: This code is the look on screen now. Copy it to keep it, or to type it into another device.
@@ -245,7 +245,7 @@ appearance:
     larger: Larger
     largest: Largest
   slider:
-    reset: Back to default
+    reset: Reset
     reset_label: Reset {label}
   type:
     heading: Type
@@ -355,14 +355,14 @@ appearance:
       tag: Tags
       tiny: Tiny text
       code: Code
-    row_reset: Back to default
+    row_reset: Reset
     summary: '{size} px, {weight}, {line}, {letter}'
     px: '{n} px'
   colours:
     heading: Colours
     light: Light
     dark: Dark
-    reset_one: Back to the theme colour
+    reset_one: Reset colour
     reset_light: Reset light colours
     reset_dark: Reset dark colours
     hint: A colour set here replaces the theme's colour in that mode. Check that text stays readable.
@@ -445,7 +445,7 @@ appearance:
       Blue: Blues and cool
   ident:
     heading: Widget and tab colours
-    hint: Colours here help you find a widget or canvas at a glance. They stay on this device.
+    hint: Give a widget or canvas its own colour so you can spot it. These stay on this device.
     widgets: Widgets
     tabs: Canvas tabs
     none: None
@@ -479,7 +479,7 @@ appearance:
     accent: Accent
     pick: Choose a colour
     strength: Strength
-    shuffle: Another arrangement
+    shuffle: Shuffle
     hint: A generated pattern drawn faintly behind the page and the canvas. It stays on this device. If you also choose a background texture, the pattern is shown instead.
     kinds:
       none: None
@@ -504,7 +504,7 @@ appearance:
     heading: Glass
     alpha: Transparency
     blur: Blur
-    hint: Lets the page show through the header, bars and dialogs.
+    hint: The page shows through the header, bars and dialogs.
   figure:
     heading: Figures
     label: Figure style
@@ -512,7 +512,7 @@ appearance:
     hint: A module that is switched off is hidden everywhere and sends no reminders. Its data is kept, and switching it on brings everything back. This applies on every device.
     core: Always on.
     tint: A colour for each module
-    tint_hint: Gives each module its own colour, used for the icons in the side bar and the bottom bar, widget icons, the Next up card, buttons and chips inside a module. Overdue stays in the attention colour. Off, everything uses the accent colour.
+    tint_hint: Each module gets its own colour for icons, buttons, chips and the Next up card. Overdue items stay in the attention colour. When this is off, everything uses the accent colour.
     today_colour: Today colour
     today_colour_hint: Module colour gives Today and the Canvas their own indigo. Ink uses the theme's text colour instead.
     colour: Colour

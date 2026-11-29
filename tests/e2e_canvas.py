@@ -317,7 +317,7 @@ with sync_playwright() as p:
     expect(side.get_by_role("tab", name="Tasks")).to_have_attribute("aria-selected", "true")
     expect(side.locator(".page-head h1")).to_have_text("Tasks")
     expect(widget(pg, "tasks")).to_have_count(0)
-    side.get_by_role("button", name="Put back on canvas").click()
+    side.get_by_role("button", name="Move to canvas").click()
     expect(widget(pg, "tasks")).to_have_count(1)
     expect(side).to_be_hidden()
 
@@ -596,7 +596,7 @@ with sync_playwright() as p:
     pop(pg).get_by_role("button", name="Create canvas").click()
     expect(pg.locator(".xo-canvas-empty")).to_be_visible()
     pg.get_by_role("button", name="Starter layout", exact=True).click()
-    pg.get_by_role("menuitem", name="Bridge (very wide screens)", exact=True).click()
+    pg.get_by_role("menuitem", name="Bridge (wide screens)", exact=True).click()
     expect(pg.locator(".xo-board [data-widget]").first).to_be_attached()
     bridge_ids = board_ids(pg)
     columns = [

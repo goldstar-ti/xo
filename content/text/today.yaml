@@ -14,7 +14,7 @@ today:
   matters_label: What matters most to me
   next_up: Next up
   done: Done
-  missed_line: A missed day is a reason to restart, not to stop.
+  missed_line: A missed day is a reason to restart today.
   notify_body: Reminders only reach this phone once notifications are on.
   notify_on: Turn on notifications
   offline: No connection. You can read everything, and nothing will save until you are back online.
@@ -87,14 +87,14 @@ today:
   - You do not have to catch the first link. Catching any link early still steers you back.
   - Eat something before you decide anything.
   - Showing up to today’s appointments counts.
-  - Reaching out early is a strength.
-  - Finished is better than perfect.
+  - Call or message someone early, before things build up.
+  - Done roughly is still done.
   - Do the small version.
   - You have kept going through harder days than this one.
-  - People are still in your corner. Let one of them hear from you today.
+  - Let someone you trust hear from you today.
   - Rest counts as doing something.
   - The plan works when it is used, even badly.
-  - Noticing, then choice, then action. Noticing comes first.
+  - Notice what is happening first. Then pick your next step.
   - Late is still better than absent. Go anyway.
   - Today only needs three things from you.
   - Drink some water. Then look at the list.
@@ -103,5 +103,5 @@ today:
   - You can do the first two minutes of almost anything.
   - Saying it awkwardly is better than not saying it.
   - A low number is not a verdict on you.
-  - Measure how quickly you notice, and how quickly you recover.
-  - Ask the question. The answer is usually kinder than the guess.
+  - Notice it sooner, and come back to your plan.
+  - Ask instead of guessing.

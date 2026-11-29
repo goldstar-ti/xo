@@ -309,9 +309,9 @@ with sync_playwright() as p:
     expect(page.get_by_role("checkbox", name="fed the cat", exact=True)).to_have_count(1)
     expect(page.get_by_role("checkbox", name="moved my body or went for a walk", exact=True)).to_have_count(0)
     page.goto(f"{BASE}/#/settings")
-    page.get_by_role("button", name="Go back to the original list").click()
+    page.get_by_role("button", name="Reset list").click()
     with settings_saved():
-        page.get_by_role("button", name="Tap again to go back to the original list").click()
+        page.get_by_role("button", name="Tap again to reset list").click()
     expect(page.locator("#view")).to_contain_text("You are using the original list.")
 
     # --- appearance: a chip, a choice, a text box, then the quick Look panel

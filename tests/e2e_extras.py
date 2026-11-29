@@ -138,8 +138,8 @@ with sync_playwright() as p:
     pg.goto(f"{BASE}/#/settings")
     pg.wait_for_selector("#s-key-scope", timeout=20000)
     set_control(pg.locator("#s-key-scope"), "tasks")
-    pg.get_by_role("button", name="Put back every original key here").click()
-    pg.get_by_role("button", name="Tap again to put back every original key").click()
+    pg.get_by_role("button", name="Reset these shortcuts").click()
+    pg.get_by_role("button", name="Tap again to reset").click()
     expect(pg.locator("tr", has_text="Mark done, or not done").locator("kbd")).to_have_text("X")
 
     pg.goto(f"{BASE}/#/today")

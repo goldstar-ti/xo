@@ -18,7 +18,7 @@ settings:
   status_failed: Not saved
   checking: Checking…
   push:
-    turn_on: Turn on notifications on this device
+    turn_on: Turn on notifications
     turn_off: Turn off on this device
     test: Send a test
     'on': Notifications are on for this device.
@@ -33,12 +33,12 @@ settings:
   notifications:
     heading: Notifications
     details: Show titles in notifications
-    details_hint: 'Off: appointment, task, bill and condition reminders use neutral wording on the lock screen. Routine reminders always show their own label. Check-in reminders are always neutral.'
+    details_hint: When off, appointment, task, bill and condition reminders use neutral wording on the lock screen. Routine reminders always show their own label. Check-in reminders are always neutral.
   voice:
     heading: Dictation
     show: Show the microphone button
     show_hint: The browser sends what you say to its speech service and gives XO the text. XO keeps only the text.
-    lang: Language you speak
+    lang: Language
     langs:
       en-AU: English (Australia)
       en-GB: English (United Kingdom)
@@ -51,7 +51,7 @@ settings:
     weekly_time: Weekly review time
   tasks:
     heading: Tasks
-    stale_days: Days before an untouched task comes up for review
+    stale_days: Days before task review
     stale_hint: 0 turns the review off.
     shutdown: Close the day in the evening check-in
     shutdown_hint: Carry unfinished tasks forward, note how long finished ones took and pick tomorrow’s three.
@@ -73,9 +73,9 @@ settings:
     clear: Clear
     clear_aria: 'Remove the key for: {action}'
     reset: Reset
-    reset_aria: 'Put back the original key for: {action}'
-    reset_all: Put back every original key here
-    reset_all_confirm: Tap again to put back every original key
+    reset_aria: 'Reset shortcut for {action}'
+    reset_all: Reset these shortcuts
+    reset_all_confirm: Tap again to reset
     clash: '{key} is already used for "{action}". Choose another key or change that one first.'
   evening:
     heading: Evening check-in
@@ -83,7 +83,7 @@ settings:
     log_signs_hint: Your answers are stored with your other entries. If you have a matter before a court, ask your lawyer what is safe to record before you leave this on.
   guard:
     heading: Writing reminder
-    show: Show the reminder about what not to write
+    show: Show writing reminder
     show_hint: The line that appears beside free-text boxes in the plan and check-ins. Switch it off once you no longer need it.
   lookups:
     heading: Check-in choices
@@ -103,13 +103,13 @@ settings:
     remove: Remove
     add: Add a choice
     new_choice: New choice
-    reset: Go back to the original list
-    reset_confirm: Tap again to go back to the original list
-    reset_done: Back to the original list
+    reset: Reset list
+    reset_confirm: Tap again to reset list
+    reset_done: List reset.
     own: You are using your own version of this list.
     original: You are using the original list.
     headings: Show the group names in the check-ins
-    headings_hint: 'Off: the choices show as one list, in the same order.'
+    headings_hint: When off, the choices show as one list, in the same order.
   lines:
     heading: My own daily lines
     hint: One per line. They are mixed in with the built-in ones on the Today screen and come up twice as often.
@@ -123,8 +123,8 @@ settings:
     hint: A JSON file with every entry you have saved.
   cleanup:
     heading: Delete entries
-    note: Pick the entries you no longer need and delete them. Deleted entries leave every screen and cannot be brought back here, so download everything first if you might want them later.
-    singletons: Deleting Settings, My plan or Categories and places puts that one back to the original.
+    note: Pick the entries you no longer need and delete them. Deleted entries are removed from every screen and cannot be recovered, so download everything first if you might want them later.
+    singletons: Deleting Settings, My plan or Categories and places resets it to the default.
     kind: Kind
     all_kinds: 'All kinds ({n})'
     kind_count: '{name} ({n})'
