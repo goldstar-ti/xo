@@ -734,6 +734,24 @@ function build(lk, d) {
   reg('layout', 'canvas_widgets', t('appearance.widgets_look.inner'), h('div', { class: 'opt' }, seg(t('appearance.widgets_look.inner'), 'wInner'), h('p', { class: 'hint' }, t('appearance.widgets_look.inner_hint'))), { adv: true, changed: chg('wInner') });
   reg('layout', 'canvas_widgets', t('appearance.widgets_look.scale'), dl(t('appearance.widgets_look.scale'), 'd-wscale', 'wScale', { min: 60, max: 150, step: 5, unit: '%', presets: [['smaller', 80], ['standard', 100], ['larger', 125], ['largest', 150]] }), { adv: true, changed: chg('wScale') });
 
+  // Colourful mode: parts of the screen take their module's colour. Per device, in the look.
+  defAcc('colourful', 'theme', A('colourful'), { reset: () => L.change((s, l) => { l.colourful = d.colourful; l.cf = JSON.parse(JSON.stringify(d.cf)); }) });
+  const cfChg = lk.colourful !== d.colourful || !same(lk.cf, d.cf);
+  reg('theme', 'colourful', t('appearance.colourful.on'), h('div', { class: 'opt' }, toggle(t('appearance.colourful.on'), { checked: lk.colourful, 'data-fk': 'cf-on', onchange: (on) => setLook({ colourful: on }) }), h('p', { class: 'hint' }, t('appearance.colourful.hint'))), { changed: cfChg });
+  const cfSteps = (lo, hi) => Array.from({ length: (hi - lo) / 10 + 1 }, (_, i) => ({ value: lo + i * 10, label: `${lo + i * 10}%` }));
+  const cfNear = (v, steps) => steps.reduce((a, b) => (Math.abs(b.value - v) < Math.abs(a.value - v) ? b : a)).value;
+  const cfNames = text('appearance.colourful.parts');
+  Object.keys(lk.cf).forEach((k) => {
+    const c = lk.cf[k], dc = d.cf[k], off = !lk.colourful || null;
+    const setCf = (patch) => L.change((s, l) => { l.cf[k] = { ...l.cf[k], ...patch }; });
+    const ms = cfSteps(0, 100), os = cfSteps(20, 100);
+    reg('theme', 'colourful', cfNames[k], h('div', { class: 'opt cf-part' },
+      toggle(cfNames[k], { checked: c.on, disabled: off, 'data-fk': `cf-${k}`, onchange: (on) => setCf({ on }) }),
+      stepScale({ label: `${cfNames[k]}: ${t('appearance.colourful.strength')}`, steps: ms, value: cfNear(c.mix, ms), 'data-fk': `cf-${k}-mix`, 'aria-disabled': off ? 'true' : null, onchange: (v) => lk.colourful && setCf({ mix: v }) }),
+      stepScale({ label: `${cfNames[k]}: ${t('appearance.colourful.opacity')}`, steps: os, value: cfNear(c.op, os), 'data-fk': `cf-${k}-op`, 'aria-disabled': off ? 'true' : null, onchange: (v) => lk.colourful && setCf({ op: v }) })),
+      { adv: true, changed: !same(c, dc) });
+  });
+
   // 4. Effects
   reg('effects', null, t('appearance.behaviour.pop'), toggle(t('appearance.behaviour.pop'), { checked: p.pop, 'data-fk': 'p-pop', onchange: (on) => setPrefs({ pop: on }) }), { changed: !p.pop });
   reg('effects', null, t('appearance.motion.label'), h('div', { class: 'opt' }, seg(t('appearance.motion.label'), 'motion'), h('p', { class: 'hint' }, t('appearance.motion.hint'))), { changed: chg('motion') });

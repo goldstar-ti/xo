@@ -607,6 +607,7 @@ appearance:
     colours_prefix: 'Colours: {group}'
     concepts: Module colours
     scheduled: Scheduled looks
+    colourful: Colourful mode
     fonts: Fonts
     type: Text styles
     spacing_size: Spacing and size
@@ -626,6 +627,18 @@ appearance:
     changed: '{n} changed'
   preview_label: Preview
   reset_all_confirm: Reset every appearance setting on this device? Undo can bring it back.
+  colourful:
+    title: Colourful mode
+    'on': Colour by module
+    hint: Each part below takes its module's colour. Strength mixes the colour in, opacity sets how solid it is.
+    strength: Strength
+    opacity: Opacity
+    parts:
+      head: Widget title bars
+      border: Borders
+      stroke: Icons and lines
+      text: Headings
+      bg: Backgrounds
   glass_toggle: Glass
   glass_off: Glass is off.
   hints:

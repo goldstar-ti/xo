@@ -1306,3 +1306,16 @@ dialog.xo-pop:not(.sheet) > .xo-pop-head { flex: 0 0 auto; }
   .form-tab-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .form-tab { flex: 1; justify-content: center; }
 }
+
+/* ---- Colourful mode: each part takes its module's colour (--m). Mix is how much colour, op is how solid. ---- */
+:root[data-colourful="on"][data-cf-border="on"] [data-module].grid-stack-item .xo-w,
+:root[data-colourful="on"][data-cf-border="on"] body[data-view] #view .xo-disc,
+:root[data-colourful="on"][data-cf-border="on"] body[data-view] #view .list li { border-color: color-mix(in oklab, color-mix(in oklab, var(--m) calc(var(--cf-border-mix) * 1%), var(--line)) calc(var(--cf-border-op) * 1%), transparent); }
+:root[data-colourful="on"][data-cf-stroke="on"] [data-module] .ico,
+:root[data-colourful="on"][data-cf-stroke="on"] body[data-view] #view .ico { color: color-mix(in oklab, color-mix(in oklab, var(--m) calc(var(--cf-stroke-mix) * 1%), var(--muted)) calc(var(--cf-stroke-op) * 1%), transparent); }
+:root[data-colourful="on"][data-cf-stroke="on"] body[data-view] #view .dayline .what { border-left-color: color-mix(in oklab, color-mix(in oklab, var(--m) calc(var(--cf-stroke-mix) * 1%), var(--muted)) calc(var(--cf-stroke-op) * 1%), transparent); }
+:root[data-colourful="on"][data-cf-text="on"] body[data-view] #view :is(h1, h2),
+:root[data-colourful="on"][data-cf-text="on"] [data-module] .xo-w-title,
+:root[data-colourful="on"][data-cf-text="on"] body[data-view] #view .xo-disc-title { color: color-mix(in oklab, color-mix(in oklab, var(--m) calc(var(--cf-text-mix) * 1%), var(--ink)) calc(var(--cf-text-op) * 1%), transparent); }
+:root[data-colourful="on"][data-cf-bg="on"] [data-module] .xo-w-body,
+:root[data-colourful="on"][data-cf-bg="on"] body[data-view] #view .xo-disc { background: color-mix(in oklab, color-mix(in oklab, var(--m) calc(var(--cf-bg-mix) * 1%), var(--surface)) calc(var(--cf-bg-op) * 1%), transparent); }

@@ -201,6 +201,36 @@ with sync_playwright() as p:
     pg.evaluate("XOLook.change((s, lk) => { lk.ident = { widgets: {}, tabs: {} }; }, { quiet: true })")
     pg.wait_for_function(f"{frame} && {top} == {plain!r}")
 
+    # Colourful mode: with the title bar part on (mix 100, opacity 100), the head takes the module colour
+    # and the title the paper colour.
+    px = """(args) => {
+      const [sel, prop, probeVar] = args;
+      const el = document.querySelector(sel);
+      const probe = document.createElement('span');
+      probe.style[prop === 'color' ? 'color' : 'background'] = `var(${probeVar})`;
+      el.append(probe);
+      const pixel = (v) => {
+        const c = document.createElement('canvas').getContext('2d');
+        c.fillStyle = v; c.fillRect(0, 0, 1, 1);
+        return [...c.getImageData(0, 0, 1, 1).data];
+      };
+      const want = pixel(getComputedStyle(probe)[prop === 'color' ? 'color' : 'backgroundColor']);
+      probe.remove();
+      return { got: pixel(getComputedStyle(el)[prop === 'color' ? 'color' : 'backgroundColor']), want };
+    }"""
+    head = ".xo-board [data-widget='tasks'] .xo-w-head"
+    title = ".xo-board [data-widget='tasks'] .xo-w-title"
+    plain_head = pg.evaluate(f'getComputedStyle(document.querySelector("{head}")).backgroundColor')
+    pg.evaluate("XOLook.change((s, lk) => { lk.colourful = true; }, { quiet: true })")
+    pg.wait_for_function(f'getComputedStyle(document.querySelector("{head}")).backgroundColor != {plain_head!r}')
+    r = pg.evaluate(px, [head, "background", "--concept-tasks"])
+    assert all(abs(a - b) <= 2 for a, b in zip(r["got"], r["want"])), r
+    r = pg.evaluate(px, [title, "color", "--paper"])
+    assert all(abs(a - b) <= 2 for a, b in zip(r["got"], r["want"])), r
+    pg.evaluate("XOLook.change((s, lk) => { lk.cf.head.on = false; }, { quiet: true })")
+    pg.wait_for_function(f'getComputedStyle(document.querySelector("{head}")).backgroundColor == {plain_head!r}')
+    pg.evaluate("XOLook.change((s, lk) => { lk.colourful = false; lk.cf.head.on = true; }, { quiet: true })")
+
     # Roll Tasks up: two rows high, body hidden.
     widget(pg, "tasks").get_by_role("button", name="Roll up").click()
     expect(widget(pg, "tasks").locator(".xo-w-body")).to_be_hidden()

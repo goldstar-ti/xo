@@ -144,6 +144,9 @@
     corners: 'round', density: 'regular', rule: 'fine', texture: 'none',
     hero: 'plain', dayline: 'line', loud: 'regular', line: 'plain', kit: 'xo', axes: {}, motion: 'system', fluid: 'off', todayColour: 'module',
     wChrome: 'card', wHead: 'full', wTitleFont: 'head', wInner: 'hide', wScale: 100,
+    // Colourful mode: parts of the screen take their module's colour. mix is how much colour, op how solid.
+    colourful: false,
+    cf: { head: { on: true, mix: 100, op: 100 }, border: { on: false, mix: 60, op: 100 }, stroke: { on: false, mix: 100, op: 100 }, text: { on: false, mix: 100, op: 100 }, bg: { on: false, mix: 10, op: 100 } },
     // swatch is a palette slug ('' follows the accent); light and dark are its step 500 and step 300, copied in so it paints before the list loads.
     pattern: { kind: 'none', swatch: '', light: '', dark: '', pct: 12, seed: '' },
   };
@@ -257,6 +260,14 @@
     });
     out.ident = { widgets: cleanIdent(raw.ident && raw.ident.widgets), tabs: cleanIdent(raw.ident && raw.ident.tabs) };
     out.pattern = cleanPattern(raw.pattern);
+    out.colourful = raw.colourful === true;
+    out.cf = {};
+    const rcf = raw.cf && typeof raw.cf === 'object' ? raw.cf : {};
+    const step5 = (v, lo, hi, def) => Math.round(clamp(v, lo, hi, def) / 5) * 5;
+    Object.keys(d.cf).forEach((k) => {
+      const r = rcf[k] && typeof rcf[k] === 'object' ? rcf[k] : {};
+      out.cf[k] = { on: typeof r.on === 'boolean' ? r.on : d.cf[k].on, mix: step5(r.mix, 0, 100, d.cf[k].mix), op: step5(r.op, 20, 100, d.cf[k].op) };
+    });
     return out;
   }
   function cleanPrefs(raw) {
@@ -433,6 +444,12 @@
     root.dataset.figure = look.figure;
     root.dataset.fluid = look.fluid;
     root.dataset.todayColour = look.todayColour;
+    root.dataset.colourful = look.colourful ? 'on' : 'off';
+    Object.keys(look.cf).forEach((k) => {
+      root.dataset[`cf${k[0].toUpperCase()}${k.slice(1)}`] = look.cf[k].on ? 'on' : 'off';
+      set(`--cf-${k}-mix`, look.cf[k].mix); set(`--cf-${k}-op`, look.cf[k].op);
+    });
+    root.dataset.cfHeadInk = look.cf.head.mix >= 50 ? 'paper' : 'ink';
     root.dataset.wChrome = look.wChrome;
     root.dataset.wHead = look.wHead;
     root.dataset.wTitleFont = look.wTitleFont;

@@ -782,6 +782,38 @@ with sync_playwright() as p:
         "XOLook.change((s, l) => { Object.assign(l, { wChrome: 'card', wHead: 'full',"
         " wTitleFont: 'head', wInner: 'hide', wScale: 100 }); })"
     )
+    # Colourful mode: the toggle sets the root attribute, the parts set their variables, and the look code carries it
+    tab("theme")
+    acc("colourful")
+    assert pg.evaluate(root_attr, "data-colourful") == "off"
+    pg.locator('[data-fk="cf-on"]').click()
+    assert pg.evaluate("XOLook.active().look.colourful") is True
+    assert pg.evaluate(root_attr, "data-colourful") == "on"
+    assert pg.evaluate(root_attr, "data-cf-head") == "on" and pg.evaluate(root_attr, "data-cf-head-ink") == "paper"
+    step_to('[data-fk="cf-head-mix"]', 40)
+    assert pg.evaluate("XOLook.active().look.cf.head.mix") == 40
+    assert pg.evaluate(css + "('--cf-head-mix')").strip() == "40"
+    assert pg.evaluate(root_attr, "data-cf-head-ink") == "ink"
+    step_to('[data-fk="cf-border-op"]', 60)
+    assert pg.evaluate("XOLook.active().look.cf.border.op") == 60
+    assert pg.evaluate(css + "('--cf-border-op')").strip() == "60"
+    pg.locator('[data-fk="cf-border"]').click()
+    assert pg.evaluate(root_attr, "data-cf-border") == "on"
+    cf_code = pg.evaluate("XOLook.encode(XOLook.active().look)")
+    got = pg.evaluate(
+        "(c) => { const l = XOLook.decode(c); return [l.colourful, l.cf.head.mix, l.cf.border.on, l.cf.border.op]; }",
+        cf_code,
+    )
+    assert got == [True, 40, True, 60], got
+    clean = pg.evaluate(
+        "XOLook.decode(XOLook.encode({ ...XOLook.defaultLook(), colourful: 'yes',"
+        " cf: { head: { on: 1, mix: 999, op: 3 } } })).cf.head"
+    )
+    assert clean == {"on": True, "mix": 100, "op": 20}, clean
+    pg.evaluate(
+        "XOLook.change((s, l) => { l.colourful = false; l.cf = JSON.parse(JSON.stringify(XOLook.defaultLook().cf)); })"
+    )
+    assert pg.evaluate(root_attr, "data-colourful") == "off"
     # the opening screen pref is cleaned and set in Appearance, Screens
     assert pg.evaluate("XOLook.state.prefs.start") == "auto"
     tab("screens")

@@ -376,3 +376,8 @@ html[data-w-inner="hide"] .xo-w-body .xo-dup-head { display: none; }
   .cw-4w li { grid-template-columns: 3.5rem repeat(7, minmax(0, 1fr)); }
   .cw-4w-name { min-width: 0; overflow-wrap: anywhere; }
 }
+
+/* Colourful mode, widget title bar. Specificity sits above the text and stroke rules in app.css. */
+:root[data-colourful="on"][data-cf-head="on"] [data-module] .xo-w .xo-w-head { background: color-mix(in oklab, color-mix(in oklab, var(--m) calc(var(--cf-head-mix) * 1%), var(--surface)) calc(var(--cf-head-op) * 1%), transparent); color: var(--ink); }
+:root[data-colourful="on"][data-cf-head="on"][data-cf-head-ink="paper"] [data-module] .xo-w .xo-w-head { color: var(--paper); }
+:root[data-colourful="on"][data-cf-head="on"] [data-module] .xo-w .xo-w-head :is(.xo-w-title, .xo-w-btn, .ico) { color: inherit; }
