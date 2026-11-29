@@ -782,6 +782,31 @@ with sync_playwright() as p:
     pg.get_by_role("button", name="Close Beta").click()
     expect(pg.locator("#pane-host .xo-tabs-empty")).to_be_visible()
 
+    # The Messages widget: rows, mute similar, unmute, clear all.
+    open_canvas(pg)
+    add(pg, "Messages")
+    msgs = widget(pg, "notices")
+    expect(msgs).to_be_visible()
+    pg.evaluate(
+        "async () => { const n = await import('/js/notices.js'); await n.clearAll();"
+        " n.notify('Saved the probe.', { cat: 'saved' }); }"
+    )
+    expect(msgs.locator(".notice-row")).to_have_count(1)
+    expect(msgs.locator(".notice-row")).to_contain_text("Saved the probe.")
+    msgs.locator(".notice-mute").click()
+    pop(pg).get_by_role("button", name="Mute messages like this").click()
+    expect(pop(pg)).to_have_count(0)
+    pg.evaluate("async () => { (await import('/js/notices.js')).notify('Saved the probe.', { cat: 'saved' }); }")
+    expect(msgs.locator(".notice-row.muted")).to_contain_text("Muted")
+    expect(pg.locator("#toasts .xo-toast", has_text="Saved the probe.")).to_have_count(0)
+    msgs.locator(".xo-w-tools [data-tool='muted']").evaluate("e => e.click()")
+    expect(pop(pg).locator(".notice-muted-list li")).to_have_count(1)
+    pop(pg).get_by_role("button", name="Unmute").click()
+    expect(pop(pg).locator(".notice-muted-list li")).to_have_count(0)
+    pop(pg).get_by_role("button", name="Close", exact=True).click()
+    msgs.locator(".xo-w-tools [data-tool='clear-all']").evaluate("e => e.click()")
+    expect(msgs.locator(".notice-row")).to_have_count(0)
+
     b.close()
 
 assert not errors, errors

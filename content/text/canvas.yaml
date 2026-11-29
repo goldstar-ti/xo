@@ -291,6 +291,7 @@ canvas:
     write-next-box: Write the next box
     boxes-to-write: Boxes still to write
     scratch: Scratch pad
+    notices: Messages
   # What each widget shows, one line each (for the widget picker and docs).
   about:
     clock: The time and the date, large.
@@ -332,6 +333,7 @@ canvas:
     write-next-box: The next empty box in your plan, with a button to open My plan.
     boxes-to-write: The plan boxes that are still empty.
     scratch: A text area for quick notes. It is saved as a note called Scratch pad.
+    notices: The messages from the app and your reminders, with clear, snooze and mute.
   # Wording inside the widgets, by widget.
   cw:
     week:

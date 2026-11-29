@@ -243,7 +243,7 @@ function shell() {
 
 // The message history: the bell opens it as a pane tab on a wide window, a popover otherwise. Opening marks all read.
 function openNotices(anchor) {
-  const fill = (el) => noticeList(el);
+  const fill = (el) => noticeList(el, { tools: true });
   if (paneOn()) openTab({ key: 'notices', title: t('notices.open'), kind: 'page', icon: 'tabler/bell', fill });
   else {
     const body = h('div', { class: 'notice-pop' });

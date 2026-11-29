@@ -11,6 +11,7 @@ import * as store from './store.js';
 import { PLAN, PLAN_FIRST } from './content.js';
 import { editAppointment, editBill, editRoutine, editTask } from './forms.js';
 import { renderMarkdown } from './markdown.js';
+import { clearAll, noticeList, openFilter, openMuted } from './notices.js';
 import { t, text } from './text.js';
 import { button, linkRow, playRing, textarea } from './ui.js';
 import { addDays, fmtDay, fmtLong, fmtMoney, fmtTime, h, put, relDay, toDate, today, withPhoneLinks } from './util.js';
@@ -252,6 +253,20 @@ export const MORE_WIDGETS = [
       const pick = plan.boxes.find((b) => b.k === 'good_matters' && plan.filled(b)) || plan.boxes.find((b) => plan.filled(b));
       if (!pick) { put(el, h('p', { class: 'empty' }, cw('own.empty'), ' ', planLink(cw('own.open')))); return; }
       put(el, h('p', { class: 'cw-quiet' }, pick.q), h('div', { class: 'own' }, renderMarkdown(plan.answers[pick.k])));
+    },
+  }],
+
+  ['notices', {
+    group: 'today', w: 8, h: 14, tick: 'minute', opts: [],
+    tools: (ctx) => [
+      { key: 'clear-all', ico: 'tabler/clear-all', label: t('notices.clear_all'), run: () => clearAll() },
+      { key: 'muted', ico: 'tabler/bell-off', label: t('notices.muted_list'), run: (e) => openMuted(e?.currentTarget) },
+      { key: 'filter', ico: 'tabler/filter', label: t('notices.filter'), run: (e) => openFilter(e?.currentTarget, ctx.state.cat || '', (c) => { ctx.state.cat = c; ctx.redraw?.(); }) },
+    ],
+    draw(el, o, ctx) {
+      const list = h('div', { class: 'cw-notices' });
+      put(el, list);
+      noticeList(list, { tools: true, header: false, cat: ctx?.state?.cat || '' });
     },
   }],
 

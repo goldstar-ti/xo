@@ -26,3 +26,21 @@ notices:
     general: Message
   when_today: 'Today, {time}'
   when_day: '{day}, {time}'
+  snooze: Snooze
+  snooze_15: For 15 minutes
+  snooze_60: For an hour
+  snooze_tomorrow: Until tomorrow morning
+  snooze_always: Always
+  mute_similar: Mute messages like this
+  mute_match: Messages containing
+  mute_for: For
+  mute_hour: An hour
+  mute_today: Today
+  mute_week: A week
+  mute_always: Always
+  muted: Muted
+  muted_list: Muted messages
+  muted_none: No muted messages.
+  unmute: Unmute
+  filter: Show
+  filter_all: Everything
