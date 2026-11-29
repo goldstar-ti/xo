@@ -23,6 +23,9 @@ appearance:
     undo: Undo
     all_options: All appearance options
   heading: Appearance
+  tree:
+    label: Appearance sections
+    sections: Sections
   banner: 'Showing and editing: {name} ({from} to {to}). Changes below apply to this scheduled look only.'
   stop_editing: Stop editing
   device_only: Your look is kept on this device only. Each device has its own.

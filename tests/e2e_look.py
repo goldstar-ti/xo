@@ -41,7 +41,10 @@ with sync_playwright() as p:
 
     # quick panel
     def tab(key):
-        pg.locator(f'[data-key="{key}"]').click()
+        disc = pg.locator("#acc-sections")
+        if disc.count() and disc.get_attribute("open") is None:
+            disc.locator("summary").click()
+        pg.locator(f'[data-fk="tab-{key}"]').click()
 
     def acc(key):
         """Open an accordion (xo kit) if it is closed."""
@@ -332,7 +335,7 @@ with sync_playwright() as p:
     expect(row.locator(".xo-num").first).to_have_class(re.compile("inherited"))
     row.get_by_role("button", name="Increase Section titles, Size").click()
     assert pg.evaluate("XOLook.active().look.fs.section.size") > 1.125
-    expect(pg.locator('[data-key="text"] .badge')).to_have_text("1")
+    expect(pg.locator('[data-key="text"] > .tree-row .badge')).to_have_text("1")
     # Weight: Labels at 600, then a computed weight on a .xo-ctl-label
     open_row("label")
     pg.locator("#ts-label").get_by_role("button", name="Decrease Labels, Weight").click()
@@ -360,7 +363,7 @@ with sync_playwright() as p:
     pg.locator('[data-fk="view:advanced"]').click()
     pg.get_by_role("button", name="Reset Text styles").click()
     assert pg.evaluate("XOLook.active().look.fs") == {}
-    expect(pg.locator('[data-key="text"] .badge')).to_have_count(0)
+    expect(pg.locator('[data-key="text"] > .tree-row .badge')).to_have_count(0)
     # All text: Size 15 px makes body 15 px, and a heading scales by the same ratio
     h1 = "parseFloat(getComputedStyle(document.querySelector('h1')).fontSize)"
     before_h1 = pg.evaluate(h1)
@@ -446,7 +449,7 @@ with sync_playwright() as p:
         pg.evaluate("getComputedStyle(document.querySelector('.look-preview-body .primary')).backgroundColor")
         == "rgb(170, 0, 0)"
     )
-    expect(pg.locator('[data-key="theme"] .badge')).to_have_text("2")  # Mode (light) and the colour
+    expect(pg.locator('[data-key="theme"] > .tree-row .badge')).to_have_text("2")  # Mode (light) and the colour
     pg.locator('[data-fk="col-c-primary-bg-light"] input.xo-hex').fill("#11223380")
     pg.locator('[data-fk="col-c-primary-bg-light"] input.xo-hex').press("Enter")
     assert pg.evaluate("XOLook.active().look.colours.light['c-primary-bg']") == "#11223380"
@@ -485,10 +488,24 @@ with sync_playwright() as p:
     # desktop width: three columns, with the preview beside the settings
     pg.set_viewport_size({"width": 1280, "height": 900})
     fresh()
-    expect(pg.locator(".xo-tabs-v")).to_be_visible()
+    expect(pg.locator(".look-cols > .xo-tree")).to_be_visible()
     expect(pg.locator("aside.look-preview")).to_be_visible()
     cols = pg.evaluate("getComputedStyle(document.querySelector('.look-cols')).gridTemplateColumns.split(' ').length")
     assert cols == 3, cols
+    # tree: a group's child opens its accordion and a changed setting badges both rows
+    pg.locator('[data-fk="view:advanced"]').click()
+    tab("effects")
+    pg.locator('[data-key="effects/glass"]').click()
+    expect(pg.locator("#acc-glass")).to_be_visible()
+    assert pg.evaluate("document.querySelector('#acc-glass').open") is True
+    assert pg.evaluate("XOLook.prefs.lookTab") == "effects"
+    pg.evaluate("XOLook.change((s, lk) => { lk.glassAlpha = 30; })")
+    fresh()
+    tab("effects")
+    expect(pg.locator('[data-key="effects"] > .tree-row .look-tree-n')).not_to_be_empty()
+    expect(pg.locator('[data-key="effects/glass"] .look-tree-n')).not_to_be_empty()
+    pg.evaluate("XOLook.change((s, lk) => { lk.glassAlpha = 0; })")
+    tab("theme")
     # accordion: every cluster starts closed, and the fold button sits in the Accent row and opens them all
     pg.reload()
     pg.wait_for_selector(".look-screen")
@@ -707,7 +724,13 @@ with sync_playwright() as p:
     # a phone-width strip scrolls and the preview starts closed
     pg.set_viewport_size({"width": 360, "height": 800})
     fresh()
-    assert pg.evaluate("getComputedStyle(document.querySelector('.look-cols > .xo-tabs')).overflowX") == "auto"
+    assert pg.evaluate("document.querySelector('#acc-sections').open") is False
+    tab("text")
+    pg.locator("#acc-sections summary").click()
+    pg.locator('[data-key="text/fonts"]').click()
+    expect(pg.locator("#acc-fonts")).to_be_visible()
+    assert pg.evaluate("document.querySelector('#acc-fonts').open") is True
+    assert pg.evaluate("document.querySelector('#acc-sections').open") is False
     assert pg.locator("aside.look-preview").count() == 0
     assert pg.evaluate("document.querySelector('#acc-preview').open") is False
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")

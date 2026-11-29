@@ -828,6 +828,9 @@ input.xo-hex { width: 6.5rem; min-height: 2.5rem; padding: calc(0.3rem * var(--d
 .look-bar .xo-search, .look-bar wa-input { flex: 1 1 14rem; max-width: 24rem; }
 .look-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(1.25rem * var(--d, 0.8)); }
 .look-cols > .xo-tabs { min-width: 0; overflow-x: auto; }
+.look-cols > .xo-tree { min-width: 12rem; }
+.look-tree-n:empty { display: none; }
+.look-cols > .xo-disc { min-width: 0; }
 .look-panel { min-width: 0; }
 .look-panel > * + * { margin-top: calc(1rem * var(--d, 0.8)); }
 .look-acc { display: grid; grid-template-columns: 1fr 1fr; gap: calc(0.9rem * var(--d, 0.8)) calc(0.75rem * var(--d, 0.8)); align-items: start; }
@@ -842,7 +845,7 @@ input.xo-hex { width: 6.5rem; min-height: 2.5rem; padding: calc(0.3rem * var(--d
 .look-preview-body > * + * { margin-top: calc(0.9rem * var(--d, 0.8)); }
 .look-w { min-height: 5.5rem; }
 /* The wide layout is chosen in appearance.js from the screen's own width (56rem), so it fits the side pane. */
-.look-wide { grid-template-columns: 11rem minmax(0, 1fr) var(--pv-w, 20rem); align-items: start; gap: calc(1.5rem * var(--d, 0.8)); }
+.look-wide { grid-template-columns: minmax(12rem, 13rem) minmax(0, 1fr) var(--pv-w, 20rem); align-items: start; gap: calc(1.5rem * var(--d, 0.8)); }
 .look-wide .look-preview { position: sticky; top: 1.5rem; max-height: calc(100vh - 3rem); overflow: auto; }
 @media (max-width: 40rem) { .look-acc { grid-template-columns: 1fr; } .look-acc > .field.half { grid-column: 1 / -1; } }
 .colour-row { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: calc(0.5rem * var(--d, 0.8)) calc(0.9rem * var(--d, 0.8)); padding: calc(0.35rem * var(--d, 0.8)) 0; border-bottom: 1px solid var(--line); }
@@ -1308,7 +1311,7 @@ dialog.fab-sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55
 :root.pv-dragging { cursor: col-resize; user-select: none; }
 .pv-tools { align-items: center; }
 .pv-tools .pv-out-btn { margin-left: auto; }
-.look-cols.look-wide.pv-out { grid-template-columns: 11rem minmax(0, 1fr); }
+.look-cols.look-wide.pv-out { grid-template-columns: minmax(12rem, 13rem) minmax(0, 1fr); }
 .xo-accordion > .xo-disc, .xo-accordion > wa-details.xo-disc { border-radius: 0; margin-top: 0; }
 .xo-accordion > .xo-disc + .xo-disc, .xo-accordion > wa-details.xo-disc + wa-details.xo-disc { border-top: 0; }
 .xo-accordion > .xo-disc:first-child { border-radius: var(--radius) var(--radius) 0 0; }

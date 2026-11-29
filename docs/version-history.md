@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.95.0 | 2026-11-30 | The Appearance sections are a tree: each group with its accordions under it, a count of changed settings on each, and Sections as a collapsible list on a phone. |
 | 2.94.0 | 2026-11-30 | Messages can sit in nine places and take their own width, text size, opacity, colours per kind and an icon per category, in Appearance under Effects. |
 | 2.93.0 | 2026-11-30 | The clock can show its own lines, each written as a strftime pattern, with a builder of clickable elements, live samples and a help table. |
 | 2.92.0 | 2026-11-30 | A wordmark designer for the app name: shape, size, padding, colours, outline and shadow, in Appearance under Screens. It travels in look codes. |

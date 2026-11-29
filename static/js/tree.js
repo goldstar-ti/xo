@@ -1,12 +1,13 @@
 // A keyboard-friendly tree (ARIA role=tree) with optional tick marks on its leaves.
 //
-// tree({ label, nodes, selected, onSelect, checkable, onCheck }) -> { el, select, expand, expandAll, setChecked, filter, all, set, onChange }
+// tree({ label, nodes, selected, onSelect, checkable, onCheck, selectParents }) -> { el, select, expand, expandAll, setChecked, filter, all, set, onChange }
 //   label:      accessible name of the tree.
 //   nodes:      [{ key, label, icon, children, checked, open, extra, attrs }]. A node with `children` is a parent and starts
 //               collapsed unless `open` is set. `extra` is an element drawn at the end of the row (clicks in it do not select).
 //               `attrs` are extra attributes for the node's li (for example a data-widget id).
 //   checkable:  leaves carry a tick; a click, Enter or Space toggles it and calls onCheck(key, on).
 //   Otherwise a click, Enter or Space on a leaf selects it and calls onSelect(key).
+//   selectParents: a click, Enter or Space on a parent calls onSelect(key) instead of toggling it; the caller opens or closes it with expand().
 // filter(q) takes a string or a predicate (node => bool); openKeys() lists the keys of the open parents.
 // The returned object also fits foldAllButton() in ui.js: all(), set(open) and onChange(cb).
 // Keys: Up and Down move, Right opens or goes to the first child, Left closes or goes to the parent,
@@ -14,7 +15,7 @@
 import { icon } from './icons.js';
 import { h } from './util.js';
 
-export function tree({ label, nodes = [], selected = null, onSelect, checkable = false, onCheck } = {}) {
+export function tree({ label, nodes = [], selected = null, onSelect, checkable = false, onCheck, selectParents = false } = {}) {
   const items = new Map(); // key -> { node, li, row, group, parent, kids, open, checked, leaf, labelText }
   const listeners = [];
   let query = '';
@@ -96,7 +97,11 @@ export function tree({ label, nodes = [], selected = null, onSelect, checkable =
     fire();
   }
   function activate(rec) {
-    if (!rec.leaf) { setOpen(rec, !rec.open); return; }
+    if (!rec.leaf) {
+      if (selectParents) onSelect?.(rec.node.key);
+      else setOpen(rec, !rec.open);
+      return;
+    }
     if (checkable) {
       rec.checked = !rec.checked;
       paint();
