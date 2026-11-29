@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.64.0 | 2026-11-29 | My plan, Tasks, Check-in history and Bills flow into columns on wide screens, and pages with two or more folds get an expand all and collapse all button. |
 | 2.63.0 | 2026-11-29 | The task form is split into six icon tabs (Task, Steps, When, Effort, Links, Notes) with a dot on tabs that have entries, and Repeats no longer prints false. |
 | 2.62.0 | 2026-11-29 | Dictation is a microphone icon, the editor toolbar is half size on desktop, Notes uses the full width, and pin and back are icon buttons. |
 | 2.61.0 | 2026-11-29 | Appearance clusters start closed in an accordion with a fold-all button beside the Accent row, the preview has an icon toolbar and opens in its own window, and Undo is an icon. |

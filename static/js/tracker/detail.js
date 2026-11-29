@@ -5,10 +5,10 @@ import * as M from './model.js';
 import { customEditor } from '../customfields.js';
 import { loadNobbieItem, nobbieLink } from './nobbie.js';
 import { t } from '../text.js';
-import { button, checkbox, field, input, select, textarea } from '../ui.js';
+import { button, checkbox, field, foldAllButton, input, select, textarea } from '../ui.js';
 import { mdEditor, mdField } from '../mdeditor.js';
 import { renderMarkdown } from '../markdown.js';
-import { fmtDay, fmtTime, h, hm, toast } from '../util.js';
+import { fmtDay, fmtTime, h, hm, put, toast } from '../util.js';
 
 const fail = (err) => toast(err.message, 'bad');
 const when = (iso) => { if (!iso) return ''; const d = new Date(iso); return `${fmtDay(iso.slice(0, 10))}, ${fmtTime(hm(d))}`; };
@@ -171,10 +171,12 @@ export function renderDetail(root, ctx, id) {
     await M.deleteItem(id).catch(fail);
     ctx.select(null);
   });
-  root.append(h('div', { class: 'tw:flex tw:flex-col tw:gap-3' },
+  const wrap = h('div', { class: 'tw:flex tw:flex-col tw:gap-3' });
+  const fold = foldAllButton(wrap);
+  put(wrap,
     h('div', { class: 'tw:flex tw:items-center tw:justify-between tw:gap-2' },
       h('span', { class: 'tw:font-figures tw:text-muted' }, M.ref(it), ' · ', p?.name || ''),
-      button(t('tracker.detail.back'), { class: 'small', 'data-focus': 'back', onclick: () => ctx.select(null) })),
+      h('span', { class: 'tw:flex tw:items-center tw:gap-2' }, fold, button(t('tracker.detail.back'), { class: 'small', 'data-focus': 'back', onclick: () => ctx.select(null) }))),
     title,
     fields(it, id),
     customEditor('pm_item', it.custom || {}, (custom) => M.updateItem(id, { custom }).catch(fail)),
@@ -185,5 +187,6 @@ export function renderDetail(root, ctx, id) {
     section(t('tracker.detail.state'), closing(it, id)),
     comments(it, id),
     historyList(it),
-    h('div', {}, del)));
+    h('div', {}, del));
+  root.append(wrap);
 }

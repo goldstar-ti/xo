@@ -5,7 +5,7 @@ import { calendarLink, editAppointment, editBill, editObligation, editReport, ed
 import { t, text } from '../text.js';
 import { icon } from '../icons.js';
 import { renderMarkdown } from '../markdown.js';
-import { button, callout, chip, disclosure, linkRow, menu, segmented, tickBox } from '../ui.js';
+import { button, callout, chip, disclosure, foldAllButton, linkRow, menu, segmented, tickBox } from '../ui.js';
 import { dropFab, fabSheet } from '../sheet.js';
 import { quickAdd, taskRow } from './tasks.js';
 import { addDays, daysBetween, fmtDay, fmtLong, fmtMoney, fmtTime, h, hm, relDay, toast, today, put } from '../util.js';
@@ -128,7 +128,7 @@ function renderPhone(root) {
       h('div', { class: 'actions' },
         segmented(t('lists.diary.phone.view_aria'), [['agenda', t('lists.diary.phone.agenda')], ['week', t('lists.diary.phone.week')]], {
           value: mode, onchange: (v) => { mode = v; root.replaceChildren(); diary.render(root); },
-        })),
+        }), foldAllButton(root)),
       // On its own row so the switch keeps its full width.
       addBtn(t('lists.diary.add'), () => editAppointment(), 'diary-add')),
     h('nav', { class: 'ribbon', 'aria-label': t('lists.diary.phone.ribbon') },
@@ -171,7 +171,7 @@ export const diary = {
     watchPhone(root, mq, diary, '[data-diary]');
     if (mq.matches) return renderPhone(root);
     put(root,
-      h('header', { class: 'page-head', 'data-diary': '' }, h('h1', {}, t('lists.diary.heading')), h('div', { class: 'actions' }, addBtn(t('lists.diary.add'), () => editAppointment()))),
+      h('header', { class: 'page-head', 'data-diary': '' }, h('h1', {}, t('lists.diary.heading')), h('div', { class: 'actions' }, foldAllButton(root), addBtn(t('lists.diary.add'), () => editAppointment()))),
       diaryPart(),
     );
   },
@@ -225,7 +225,7 @@ function renderRoutinePhone(root) {
       h('div', { class: 'tasks-lead-row' }, box, row));
   } else if (list.length) leadNode = h('section', { class: 'routine-lead', 'aria-label': t('lists.routine.phone.lead') }, h('p', { class: 'note' }, t('lists.routine.phone.all_done')));
   put(root,
-    h('header', { class: 'page-head', 'data-routine': '' }, h('h1', {}, t('lists.routine.heading'))),
+    h('header', { class: 'page-head', 'data-routine': '' }, h('h1', {}, t('lists.routine.heading')), h('div', { class: 'actions' }, foldAllButton(root))),
     h('nav', { class: 'ribbon', 'aria-label': t('lists.routine.phone.ribbon') },
       PARTS.map(([k]) => {
         const c = chip(t(`lists.routine.phone.chip_${k}`), { onclick: () => jump(`routine-${k}`), ...(parts.some(([p]) => p === k) ? {} : { disabled: true }) });
@@ -286,13 +286,13 @@ function billRow(b, day) {
 }
 
 /** The open bills: a due-in-30-days figure, then the list. ahead is a number of days; 0 shows every open bill. Returns an array of nodes. */
-export function billsPart({ ahead = 0 } = {}) {
+export function billsPart({ ahead = 0, flow = false } = {}) {
   const day = today();
   const open = openBills(day, ahead);
   const total = sumOf(open.filter((b) => b.data.due <= addDays(day, 30)));
   return [
     open.length > 0 && h('p', { class: 'figure' }, h('strong', {}, fmtMoney(total)), ' ', t('lists.bills.due_next_30')),
-    open.length ? h('ul', { class: 'list bills' }, open.map((b) => billRow(b, day))) : h('p', { class: 'empty' }, t('lists.bills.empty')),
+    open.length ? h('ul', { class: flow ? 'list bills flow' : 'list bills' }, open.map((b) => billRow(b, day))) : h('p', { class: 'empty' }, t('lists.bills.empty')),
   ];
 }
 
@@ -330,7 +330,7 @@ function renderBillsPhone(root) {
       h('span', { class: 'amount' }, b.data.amount > 0 ? fmtMoney(b.data.amount) : ''))))],
   ].filter(([, list]) => list.length);
   put(root,
-    h('header', { class: 'page-head', 'data-bills': '' }, h('h1', {}, t('lists.bills.heading'))),
+    h('header', { class: 'page-head', 'data-bills': '' }, h('h1', {}, t('lists.bills.heading')), h('div', { class: 'actions' }, foldAllButton(root))),
     h('nav', { class: 'ribbon', 'aria-label': t('lists.bills.phone.ribbon') },
       Object.keys(BILL_FILTERS).map((k) => chip(t(`lists.bills.phone.chip_${k}`), {
         pressed: billFilter === k, onclick: () => { billFilter = billFilter === k ? '' : k; root.replaceChildren(); bills.render(root); },
@@ -372,7 +372,7 @@ export const bills = {
     if (mq.matches) return renderBillsPhone(root);
     put(root,
       h('header', { class: 'page-head', 'data-bills': '' }, h('h1', {}, t('lists.bills.heading')), h('div', { class: 'actions' }, addBtn(t('lists.bills.add'), () => editBill()))),
-      billsPart(),
+      billsPart({ flow: true }),
     );
   },
 };
@@ -444,7 +444,7 @@ function renderDutiesPhone(root) {
   const court = store.byKind('appointment').filter((a) => a.data.court && a.data.date >= day).sort(sortAppts);
   const folds = [['tasks', 'courtTasks', 'tasks_heading'], ['conditions', 'conditions', 'conditions_heading'], ['reports', 'reports', 'reports_heading']];
   put(root,
-    h('header', { class: 'page-head', 'data-duties': '' }, h('h1', {}, t('lists.obligations.heading'))),
+    h('header', { class: 'page-head', 'data-duties': '' }, h('h1', {}, t('lists.obligations.heading')), h('div', { class: 'actions' }, foldAllButton(root))),
     h('nav', { class: 'ribbon', 'aria-label': t('lists.obligations.phone.ribbon') },
       [['court', 'duties-court', 'court_heading'], ...folds.map(([k, , head]) => [k, `duties-${k}`, head])].map(([k, id]) => {
         const c = chip(t(`lists.obligations.phone.chip_${k}`), { onclick: () => jump(id) });

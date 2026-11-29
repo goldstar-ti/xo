@@ -434,6 +434,33 @@ with sync_playwright() as p:
     expect(form).to_have_count(0)
     page.set_viewport_size({"width": 412, "height": 915})
 
+    # --- wide screens: My plan flows into columns and no section splits across them; fold-all on the Diary
+    probe = """() => [...document.querySelectorAll('section.plan-sec')].map((s) => {
+        const r = s.getBoundingClientRect();
+        return { left: Math.round(r.left), rects: s.getClientRects().length };
+    })"""
+    page.set_viewport_size({"width": 1920, "height": 1200})
+    page.goto(f"{BASE}/#/plan")
+    expect(page.locator("section.plan-sec").first).to_be_visible()
+    secs = page.evaluate(probe)
+    assert len(secs) == 13 and all(x["rects"] == 1 for x in secs), secs
+    assert len({x["left"] for x in secs}) >= 2, secs
+    page.set_viewport_size({"width": 1280, "height": 1200})
+    page.goto(f"{BASE}/#/plan")
+    expect(page.locator("section.plan-sec").first).to_be_visible()
+    assert len({x["left"] for x in page.evaluate(probe)}) == 1
+    page.set_viewport_size({"width": 412, "height": 915})
+    page.goto(f"{BASE}/#/diary")
+    folds = page.locator("#view details.diary-fold, #view wa-details.diary-fold")
+    expect(page.locator("#view .page-head")).to_be_visible()
+    if folds.count() >= 2:
+        expand = page.locator("#view .xo-fold")
+        expect(expand).to_be_visible()
+        expand.click()
+        assert page.evaluate("[...document.querySelectorAll('#view .diary-fold')].every((d) => d.open)")
+    else:
+        expect(page.locator("#view .xo-fold")).to_be_hidden()
+
     # --- desktop layout, light and dark
     page.set_viewport_size({"width": 1280, "height": 900})
     expect(page.locator(".side")).to_be_visible()

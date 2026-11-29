@@ -14,7 +14,7 @@ import { ENERGIES, PRIORITIES, STATUSES, compareTasks, isBlocked, isStale, pace,
 import { t, text } from '../text.js';
 import { micButton } from '../voice.js';
 import { icon } from '../icons.js';
-import { button, checkbox, chip, disclosure, field, focusControl, input, menu, plainLink, segmented, tickBox } from '../ui.js';
+import { button, checkbox, chip, disclosure, field, focusControl, foldAllButton, input, menu, plainLink, segmented, tickBox } from '../ui.js';
 import { addDays, fmtDay, fmtDuration, h, openDialog, put, relDay, toast, today, uid } from '../util.js';
 
 export const live = true;
@@ -692,10 +692,11 @@ export function render(root, param) {
   const lead = phone ? pickLead(parts) : null;
   const body = phone
     ? mode === 'board' ? boardFolds(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw) : listFolds(parts, ctx, lead)
-    : mode === 'board' ? boardView(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw) : listView(visible, ctx, day);
+    : mode === 'board' ? boardView(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw) : h('div', { class: 'flow' }, listView(visible, ctx, day));
   put(root,
     h('header', { class: 'page-head', 'data-tasks': '' }, h('h1', {}, t('lists.tasks.heading')),
       h('div', { class: 'actions' },
+        foldAllButton(root),
         views().length > 1 && segmented(t('lists.tasks.view_aria'), views().map((v) => [v, t(`lists.tasks.views.${v}`)]), { value: mode, onchange: setView }),
         menu({
           label: t('lists.tasks.screen_menu'),

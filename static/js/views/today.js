@@ -6,7 +6,7 @@ import { t } from '../text.js';
 import { icon } from '../icons.js';
 import { plainText } from '../markdown.js';
 import { isOn } from '../modules.js';
-import { button, callout, chip, disclosure, linkRow, playRing, plainLink, tag, tickBox } from '../ui.js';
+import { button, callout, chip, disclosure, foldAllButton, linkRow, playRing, plainLink, tag, tickBox } from '../ui.js';
 import { dropFab, fabSheet } from '../sheet.js';
 import { enablePush } from './settings.js';
 import { addDays, daysBetween, fmtDay, fmtDuration, fmtLong, fmtMoney, fmtTime, h, hm, relDay, toast, today, toDate, put } from '../util.js';
@@ -274,7 +274,7 @@ function renderPhone(root, { blocks, greeting, day }, extras) {
   if (showDay) blocks.day.id = 'today-day';
   put(root,
     greeting && h('p', { class: 'greet' }, greeting),
-    h('header', { class: 'page-head', 'data-today': '' }, h('h1', {}, fmtLong(day))),
+    h('header', { class: 'page-head', 'data-today': '' }, h('h1', {}, fmtLong(day)), h('div', { class: 'actions' }, foldAllButton(root))),
     ...extras,
     !hidden('line') && blocks.line,
     lead,

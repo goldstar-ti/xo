@@ -254,6 +254,14 @@ button:disabled { opacity: 0.55; cursor: default; }
   body[data-view="diary"] #view > .group { break-inside: avoid; }
 }
 
+/* My plan, Tasks (list), Check-in history and Bills on a wide main area: the repeating groups sit in a .flow block that runs in columns, read top to bottom, then across. */
+@container main (min-width: 84rem) {
+  body:is([data-view="plan"], [data-view="tasks"], [data-view="checkin"], [data-view="bills"]) #view:has(> .flow) { max-width: none; }
+  body:is([data-view="plan"], [data-view="tasks"], [data-view="checkin"], [data-view="bills"]) #view > .flow { columns: 3 26rem; column-gap: calc(2rem * var(--d, 0.8)); }
+  body:is([data-view="plan"], [data-view="tasks"], [data-view="checkin"], [data-view="bills"]) #view > .flow > * { break-inside: avoid; margin-top: 0; margin-bottom: calc(1.25rem * var(--d, 0.8)); }
+  body[data-view="plan"] #view > .flow > .plan-sec { border-top: 0; padding-top: 0; }
+}
+
 /* ---- the right pane (pane.js): tabs beside the main screen on a wide window ---- */
 .pane { display: none; }
 @media (min-width: 60rem) {

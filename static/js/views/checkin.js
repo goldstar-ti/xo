@@ -3,7 +3,7 @@ import { GUARD_TEXT, WEEKLY_QUESTIONS } from '../content.js';
 import * as lookups from '../lookups.js';
 import { addDays, fmtDay, fmtDuration, fmtLong, h, toast, today, withPhoneLinks, ymd, put } from '../util.js';
 import { allTasks, pickTask, saveTask } from '../taskdata.js';
-import { button, callout, chip, disclosure, linkRow, playRing, plainLink, progress, segmented, tickBox } from '../ui.js';
+import { button, callout, chip, disclosure, foldAllButton, linkRow, playRing, plainLink, progress, segmented, tickBox } from '../ui.js';
 import { mdEditor } from '../mdeditor.js';
 import { plainText } from '../markdown.js';
 import { isOn } from '../modules.js';
@@ -251,7 +251,7 @@ function landingPhone(root) {
   const others = ['morning', 'evening', 'weekly'].filter((k) => k !== due);
   const sections = [...others.map((k) => [k, startRow(k)]), ['history', historyBody(day)]];
   put(root,
-    h('header', { class: 'page-head', 'data-checkin-landing': '' }, h('h1', {}, t('checkin.landing.heading'))),
+    h('header', { class: 'page-head', 'data-checkin-landing': '' }, h('h1', {}, t('checkin.landing.heading')), h('div', { class: 'actions' }, foldAllButton(root))),
     h('nav', { class: 'ribbon', 'aria-label': t('checkin.phone.ribbon') },
       ['morning', 'evening', 'weekly', 'history'].map((k) => {
         const c = chip(t(`checkin.phone.chip_${k}`), { onclick: () => jump(`checkin-${k}`) });
@@ -282,7 +282,8 @@ function landing(root) {
   put(root, 
     h('header', { class: 'page-head' }, h('h1', {}, t('checkin.landing.heading'))),
     h('div', { class: 'stack checkin-starts' }, startRow('morning'), startRow('evening'), startRow('weekly')),
-    h('section', {}, h('h2', {}, t('checkin.landing.last_10')), historyBody(day)),
+    h('h2', {}, t('checkin.landing.last_10')),
+    Object.assign(historyBody(day), { className: 'checkin-past flow' }),
   );
 }
 

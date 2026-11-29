@@ -1,6 +1,6 @@
 import * as store from '../store.js';
 import { GUARD_TEXT, PLAN, PLAN_FIRST, PLAN_VARIANTS, SERVICES } from '../content.js';
-import { button, callout, chip, disclosure, field, linkRow, playRing, plainLink, progress, select } from '../ui.js';
+import { button, callout, chip, disclosure, field, foldAllButton, linkRow, playRing, plainLink, progress, select } from '../ui.js';
 import { mdEditor, mdField } from '../mdeditor.js';
 import { plainText } from '../markdown.js';
 import { t } from '../text.js';
@@ -75,7 +75,7 @@ function renderPhone(root, plan, sections, boxes, next, status, bar, editors, re
     requestAnimationFrame(() => { ed.node.scrollIntoView({ block: 'center' }); ed.focus(); });
   };
   put(root,
-    h('header', { class: 'page-head', 'data-plan': '' }, h('h1', {}, t('plan.title')), h('div', { class: 'actions' }, status)),
+    h('header', { class: 'page-head', 'data-plan': '' }, h('h1', {}, t('plan.title')), h('div', { class: 'actions' }, status, foldAllButton(root))),
     bar,
     h('nav', { class: 'ribbon', 'aria-label': t('plan.phone.ribbon') },
       sections.map((s) => {
@@ -152,9 +152,9 @@ export function render(root) {
     field(t('plan.jump'), jumpSel, null, { half: true }),
     h('p', { class: 'note' }, t('plan.fill_intro')),
     next && h('p', { class: 'nudge' }, t('plan.next_box'), plainLink(next.q, { href: `#box-${next.k}`, onclick: (e) => { e.preventDefault(); const ed = editors[next.k]; ed.node.scrollIntoView({ block: 'center' }); ed.focus(); } })),
-    sections.map((s) => h('section', { class: 'plan-sec', id: `sec-${s.n}` },
+    h('div', { class: 'flow' }, sections.map((s) => h('section', { class: 'plan-sec', id: `sec-${s.n}` },
       h('h2', {}, t('plan.section_heading', { n: s.n, title: s.title })),
-      sectionBody(s, plan, status, editors, recount))),
+      sectionBody(s, plan, status, editors, recount)))),
     h('p', { class: 'note' }, t('plan.review')),
     h('p', {}, plainLink(t('plan.switch'), {
       onclick: async () => { await store.save('plan', 'plan', { ...plan, variant: '' }, { silent: true }); render(root); },
