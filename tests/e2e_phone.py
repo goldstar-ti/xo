@@ -1,4 +1,4 @@
-"""Phone test: the screens in pattern C at 390 px (lead card, chip ribbon, fold-ups, FAB and bottom sheet; Tasks is design B).
+"""Phone test at 390 px: pattern C screens (lead card, chip ribbon, fold-ups, FAB, bottom sheet) and Tasks in design B.
 
 Run after tests/e2e.py, against the same database (it signs in as that test's account).
 Each phone screen adds a block below, built from the helpers here.

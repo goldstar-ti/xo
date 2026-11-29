@@ -353,7 +353,9 @@ with sync_playwright() as p:
     pg.evaluate(
         """async () => {
           const store = await import('/js/store.js');
-          await store.save('task', 'e2e-fullfocus', { title: 'Deep work block', est: 30, done: false, status: 'todo', energy: 'high' });
+          await store.save('task', 'e2e-fullfocus', {
+            title: 'Deep work block', est: 30, done: false, status: 'todo', energy: 'high',
+          });
         }"""
     )
     pg.reload()

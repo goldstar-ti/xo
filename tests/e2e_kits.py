@@ -390,8 +390,11 @@ with sync_playwright() as p:
         pp.reload()
         pp.wait_for_selector("article.task-card", timeout=20000)
         pp.wait_for_timeout(500)
-        assert pp.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), f"{kit}: Tasks scrolls sideways"
-        assert pp.evaluate("(el) => el.scrollWidth > el.clientWidth", pp.locator(".tf-scroll").element_handle()), f"{kit}: categories do not scroll"
+        assert pp.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), (
+            f"{kit}: Tasks scrolls sideways"
+        )
+        scroller = pp.locator(".tf-scroll").element_handle()
+        assert pp.evaluate("(el) => el.scrollWidth > el.clientWidth", scroller), f"{kit}: categories do not scroll"
         vw = pp.evaluate("window.innerWidth")
         for label in ("Focus", "Where"):
             box = pp.locator(f'.tf-phone-row[aria-label="{label}"] .stack').bounding_box()
