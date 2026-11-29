@@ -128,6 +128,28 @@ canvas:
   opts:
     heading: Show the page heading
     clock:
+      face: Face
+      face_digital: Digital
+      face_analogue: Analogue
+      face_both: Both
+      dial: Dial
+      dial_ticks: Ticks
+      dial_minutes: Minute ticks
+      dial_numerals: Numbers
+      dial_roman: Roman numerals
+      dial_plain: Plain
+      hands: Hands
+      hands_classic: Classic
+      hands_slim: Slim
+      hands_block: Block
+      sweep: Smooth second hand
+      hour24: 24-hour time
+      f_quarter: Show the quarter
+      f_week: Show the week number
+      f_days_done: Show days done
+      f_weeks_done: Show weeks done
+      f_days_left: Show days left
+      f_weeks_left: Show weeks left
       seconds: Show seconds
       date: Show the date
       greet: Show the greeting from Appearance
@@ -339,6 +361,14 @@ canvas:
     notices: The messages from the app and your reminders, with clear, snooze and mute.
   # Wording inside the widgets, by widget.
   cw:
+    clock:
+      label: Clock
+      quarter: Quarter {n}
+      week: Week {n}
+      days_done: Day {n} of {total}
+      weeks_done: '{n} weeks done'
+      days_left: '{n} days left'
+      weeks_left: '{n} weeks left'
     week:
       free: Nothing booked
     month:

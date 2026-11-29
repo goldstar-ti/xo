@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.88.0 | 2026-11-30 | The clock widget gains an analogue face with dial and hand styles, a smooth second hand, 24-hour time and year facts (quarter, week, days and weeks done and left). |
 | 2.87.0 | 2026-11-30 | The Appearance preview gains a Widgets tab: pick any widget and see it live, in the current widget look. |
 | 2.86.0 | 2026-11-30 | The Appearance preview shows one section at a time under tabs, lays each section out in columns, spaces the text roles, and can be resized by a grip on its left edge when docked. |
 | 2.85.0 | 2026-11-30 | Figures gain size, corners, padding, outline, background, text colour, alignment and label position: Appearance, Effects, Figures. |

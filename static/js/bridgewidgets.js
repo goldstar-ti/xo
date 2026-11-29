@@ -8,7 +8,9 @@
 // Wording is under `canvas` in content/text/canvas.yaml: names `canvas.widgets.<id>`, descriptions `canvas.about.<id>`,
 // option labels `canvas.opts.<id>.<k>`, widget text `canvas.cw.<id>.*`.
 import * as store from './store.js';
+import { buildClockFace, setClockHands } from './clockface.js';
 import { WEEKLY_QUESTIONS } from './content.js';
+import { daysInYear, yearFacts } from './datecalc.js';
 import { editAppointment, editBill, editObligation, editReport, editRoutine, editTask } from './forms.js';
 import { t, text } from './text.js';
 import { button } from './ui.js';
@@ -20,6 +22,7 @@ import { checkinId, lineForToday, todayBlocks } from './views/today.js';
 
 const cw = (key, vars) => t(`canvas.cw.${key}`, vars);
 const pad = (n) => String(n).padStart(2, '0');
+const CLOCK_FACTS = ['quarter', 'week', 'days_done', 'weeks_done', 'days_left', 'weeks_left'];
 const CHECKINS = ['morning', 'evening', 'weekly'];
 const tool = (key, ico, label, run) => ({ key, ico, label, run });
 
@@ -50,20 +53,52 @@ export const BRIDGE_WIDGETS = [
   ['clock', {
     group: 'time', w: 6, h: 8, tick: 'second',
     opts: [
+      { k: 'face', type: 'choice', def: 'both', values: ['digital', 'analogue', 'both'] },
+      { k: 'dial', type: 'choice', def: 'ticks', values: ['ticks', 'minutes', 'numerals', 'roman', 'plain'] },
+      { k: 'hands', type: 'choice', def: 'classic', values: ['classic', 'slim', 'block'] },
+      { k: 'sweep', type: 'bool', def: false },
+      { k: 'hour24', type: 'bool', def: false },
       { k: 'seconds', type: 'bool', def: false },
       { k: 'date', type: 'bool', def: true },
       { k: 'greet', type: 'bool', def: true },
       { k: 'scale', type: 'choice', def: 'm', values: ['s', 'm', 'l', 'xl'] },
+      ...CLOCK_FACTS.map((f) => ({ k: `f_${f}`, type: 'bool', def: true })),
     ],
     draw(el, o) {
       const now = new Date();
       const prefs = window.XOLook.prefs;
       const hour = now.getHours();
       const greet = o.greet && prefs.callMe && t(`today.greeting.${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}`, { name: prefs.callMe });
-      put(el, h('div', { class: `cw-clock s-${o.scale}` },
-        h('p', { class: 'cw-time' }, fmtTime(`${pad(hour)}:${pad(now.getMinutes())}`), o.seconds && h('span', { class: 'cw-sec' }, pad(now.getSeconds()))),
+      const hhmm = `${pad(hour)}:${pad(now.getMinutes())}`;
+      const facts = yearFacts(now);
+      const factLines = CLOCK_FACTS.filter((f) => o[`f_${f}`]).map((f) => h('p', { class: 'cw-fact' }, cw(`clock.${f}`, {
+        n: { quarter: facts.quarter, week: facts.week, days_done: facts.daysDone, weeks_done: facts.weeksDone, days_left: facts.daysLeft, weeks_left: facts.weeksLeft }[f],
+        total: daysInYear(now.getFullYear()),
+      })));
+      const digital = o.face !== 'analogue' && [
+        h('p', { class: 'cw-time' }, o.hour24 ? hhmm : fmtTime(hhmm), o.seconds && h('span', { class: 'cw-sec' }, pad(now.getSeconds()))),
         o.date && h('p', { class: 'cw-date' }, fmtLong(today())),
-        greet && h('p', { class: 'cw-greet' }, greet)));
+        greet && h('p', { class: 'cw-greet' }, greet),
+        factLines.length > 0 && h('div', { class: 'cw-facts' }, ...factLines),
+      ];
+      let analogue = false;
+      if (o.face !== 'digital') {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        buildClockFace(svg, { dial: o.dial, hands: o.hands, label: cw('clock.label') });
+        const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const smooth = o.sweep && !reduce;
+        setClockHands(svg, now, { smooth });
+        if (smooth) {
+          const frame = () => {
+            if (!svg.isConnected || document.hidden) { if (svg.isConnected) requestAnimationFrame(frame); return; }
+            setClockHands(svg, new Date(), { smooth: true });
+            requestAnimationFrame(frame);
+          };
+          requestAnimationFrame(frame);
+        }
+        analogue = h('div', { class: 'cw-face' }, svg);
+      }
+      put(el, h('div', { class: `cw-clock s-${o.scale} f-${o.face}` }, analogue, digital && h('div', { class: 'cw-digital' }, ...digital)));
     },
   }],
   ['week', {

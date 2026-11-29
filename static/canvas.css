@@ -156,6 +156,28 @@ dialog.xo-pop:not(.sheet)[open] .xo-wgroups { flex: 1 1 auto; max-height: none; 
 .cw-quiet { color: var(--muted); font-size: var(--fs-body, 1rem); font-weight: var(--fw-body, 400); line-height: var(--lh-body, 1.5); letter-spacing: var(--ls-body, 0em); }
 
 .cw-clock { display: flex; flex-direction: column; justify-content: center; min-height: 100%; }
+.cw-clock.f-both { flex-direction: row; align-items: center; flex-wrap: wrap; gap: calc(1rem * var(--d, 0.8)); }
+.cw-clock.f-both .cw-face { flex: 1 1 8rem; }
+.cw-clock.f-both .cw-digital { flex: 1 1 10rem; min-width: 0; }
+.cw-clock.f-analogue { align-items: center; }
+.cw-face { display: flex; justify-content: center; min-width: 0; }
+.cw-face svg { width: 100%; max-width: 16rem; aspect-ratio: 1; display: block; }
+.cw-facts { margin-top: calc(0.5rem * var(--d, 0.8)); color: var(--muted); font-variant-numeric: tabular-nums; }
+.cw-fact { margin: 0; }
+.xo-clock-face { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.xo-clock-tick { stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; }
+.xo-clock-tick.is-quarter { stroke-width: 2; stroke: var(--ink); }
+.xo-clock-tick.is-minute { stroke-width: 0.8; }
+.xo-clock-num { fill: var(--ink); font-size: 9px; font-family: var(--font-num); }
+.xo-clock-hand { stroke: var(--ink); stroke-linecap: round; }
+.xo-clock-hand-h { stroke-width: 3; }
+.xo-clock-hand-m { stroke-width: 2; }
+.xo-clock-hand-s { stroke: var(--danger); stroke-width: 1; }
+.xo-clock-hub { fill: var(--danger); }
+.xo-clock.hands-slim .xo-clock-hand-h { stroke-width: 1.8; }
+.xo-clock.hands-slim .xo-clock-hand-m { stroke-width: 1.2; }
+.xo-clock.hands-block .xo-clock-hand-h { stroke-width: 5; stroke-linecap: butt; }
+.xo-clock.hands-block .xo-clock-hand-m { stroke-width: 3.5; stroke-linecap: butt; }
 .cw-time { margin: 0; font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: var(--fw-bold); line-height: 1; letter-spacing: -0.02em; }
 .cw-clock.s-s .cw-time { font-size: 2rem; }
 .cw-clock.s-m .cw-time { font-size: 3rem; }

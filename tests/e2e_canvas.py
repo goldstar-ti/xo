@@ -553,6 +553,17 @@ with sync_playwright() as p:
 
     # The Bridge widgets: the clock shows seconds when asked, the month moves, the countdown follows its option.
     expect(widget(pg, "clock").locator(".cw-time")).to_be_visible()
+    expect(widget(pg, "clock").locator("svg.xo-clock")).to_have_count(1)
+    facts = pg.evaluate(
+        """async () => {
+          const m = await import('/js/datecalc.js');
+          const f = m.yearFacts(new Date(2026, 10, 30));
+          const e = m.addPeriod(new Date(2026, 0, 31), { months: 1 });
+          return { f, e: [e.getFullYear(), e.getMonth(), e.getDate()] };
+        }"""
+    )
+    assert facts["f"] == {"quarter": 4, "week": 49, "daysDone": 334, "weeksDone": 47, "daysLeft": 31, "weeksLeft": 4}, facts
+    assert facts["e"] == [2026, 1, 28], facts
     expect(widget(pg, "clock").locator(".cw-sec")).to_have_count(0)
     tool(pg, "clock", "Options")
     pop(pg).locator("#f-seconds").check()
