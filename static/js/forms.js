@@ -47,6 +47,8 @@ export function editAppointment(item, preset = {}) {
   });
 }
 
+const TASK_TAB_ICONS = { task: 'tabler/pencil', steps: 'tabler/checklist', when: 'tabler/calendar', effort: 'tabler/bolt', links: 'tabler/link', notes: 'tabler/notes' };
+
 export function editTask(item, preset = {}) {
   const values = item ? normaliseTask(item.data) : normaliseTask({ est: 30, ...preset });
   const meta = taskMeta();
@@ -54,23 +56,24 @@ export function editTask(item, preset = {}) {
   openForm({
     title: t(item ? 'forms.task.heading_edit' : 'forms.task.heading_add'),
     values: withCustom('task', values),
+    tabs: Object.entries(text('forms.task.tabs')).map(([key, label]) => [key, label, TASK_TAB_ICONS[key]]),
     fields: [
-      fld('task', 'title', { required: true }),
-      fld('task', 'step', { hint: true }),
-      fld('task', 'priority', { type: 'custom', build: (v) => chipSet(Object.entries(text('forms.task.priorities')), v) }),
-      fld('task', 'est', { type: 'number', half: true, hint: true }),
-      fld('task', 'due', { type: 'date', half: true }),
-      isOn('tasks.timeblocks') && fld('task', 'at', { type: 'time', half: true }),
-      fld('task', 'tags', { type: 'custom', build: (v) => chipSet(labelled(meta.tags), v, { multi: true }) }),
-      isOn('tasks.subtasks') && fld('task', 'subtasks', { type: 'custom', hint: true, build: (v) => subtaskEditor(v) }),
-      fld('task', 'energy', { type: 'custom', more: true, build: (v) => chipSet(Object.entries(text('forms.task.energies')), v) }),
-      fld('task', 'places', { type: 'custom', more: true, build: (v) => chipSet(labelled(meta.places), v, { multi: true }) }),
-      isOn('tasks.repeats') && fld('task', 'repeat', { type: 'custom', more: true, hint: true, filled: (v) => v.every !== 'none', build: (v) => repeatEditor(v) }),
-      isOn('tasks.dependencies') && { name: 'blockedBy', label: t('forms.task.labels.blocked_by'), hint: t('forms.task.hints.blocked_by'), type: 'custom', more: true, build: (v) => blockedEditor(v, item?.id) },
-      fld('task', 'project', { more: true, placeholder: t('forms.task.placeholders.project') }),
-      fld('task', 'actual', { type: 'number', more: true, half: true, hint: true }),
-      fld('task', 'notes', { type: 'custom', more: true, hint: true, build: (v) => mdEditor({ value: v || '', label: t('forms.task.labels.notes'), rows: 5 }) }),
-      ...formFields('task', values.custom),
+      fld('task', 'title', { required: true, tab: 'task' }),
+      fld('task', 'step', { hint: true, tab: 'task' }),
+      fld('task', 'priority', { type: 'custom', tab: 'task', build: (v) => chipSet(Object.entries(text('forms.task.priorities')), v) }),
+      fld('task', 'tags', { type: 'custom', tab: 'task', build: (v) => chipSet(labelled(meta.tags), v, { multi: true }) }),
+      isOn('tasks.subtasks') && fld('task', 'subtasks', { type: 'custom', tab: 'steps', hint: true, build: (v) => subtaskEditor(v) }),
+      fld('task', 'due', { type: 'date', tab: 'when', half: true }),
+      isOn('tasks.timeblocks') && fld('task', 'at', { type: 'time', tab: 'when', half: true }),
+      isOn('tasks.repeats') && fld('task', 'repeat', { type: 'custom', tab: 'when', hint: true, filled: (v) => v.every !== 'none', build: (v) => repeatEditor(v) }),
+      fld('task', 'est', { type: 'number', tab: 'effort', half: true, hint: true }),
+      fld('task', 'actual', { type: 'number', tab: 'effort', half: true, hint: true }),
+      fld('task', 'energy', { type: 'custom', tab: 'effort', build: (v) => chipSet(Object.entries(text('forms.task.energies')), v) }),
+      fld('task', 'places', { type: 'custom', tab: 'effort', build: (v) => chipSet(labelled(meta.places), v, { multi: true }) }),
+      isOn('tasks.dependencies') && { name: 'blockedBy', tab: 'links', label: t('forms.task.labels.blocked_by'), hint: t('forms.task.hints.blocked_by'), type: 'custom', build: (v) => blockedEditor(v, item?.id) },
+      fld('task', 'project', { tab: 'links', placeholder: t('forms.task.placeholders.project') }),
+      ...formFields('task', values.custom).map((f) => ({ ...f, tab: 'links' })),
+      fld('task', 'notes', { type: 'custom', tab: 'notes', hint: true, build: (v) => mdEditor({ value: v || '', label: t('forms.task.labels.notes'), rows: 5 }) }),
     ].filter(Boolean),
     async onSave(v) {
       const custom = { ...(values.custom || {}), ...readCustom(v) };

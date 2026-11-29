@@ -141,8 +141,10 @@ const formAnchor = () => {
  * fields: [{ name, label, type: text|textarea|date|time|number|select|checkbox|icon|custom, options, hint, required, placeholder, half, more }]
  * A custom field has build(value) returning { node, read }; read() gives its value on save, and filled(value) may say
  * whether the value counts as set. A field with more: true sits under "More options", which opens when one is set.
+ * With tabs: [[key, label, icon], ...] each field carries tab: key (default: the first tab) and the form shows one panel
+ * at a time; `more` is ignored. Without tabs the form is one list.
  */
-export function openForm({ title, fields, values = {}, saveLabel = t('common.save'), onSave, onDelete, note, anchor }) {
+export function openForm({ title, fields, values = {}, saveLabel = t('common.save'), onSave, onDelete, note, anchor, tabs }) {
   const modalOpen = !!document.querySelector('dialog:modal');
   // A phone keeps the full-screen form sheet; a desktop form is a popover.
   const usePop = !modalOpen && !window.matchMedia('(max-width: 39.99rem)').matches;
@@ -198,20 +200,64 @@ export function openForm({ title, fields, values = {}, saveLabel = t('common.sav
     const row = field(f.label, control, f.hint, { half: f.half });
     return row;
   };
-  const mainRows = fields.filter((f) => !f.more).map(rowOf);
-  const moreFields = fields.filter((f) => f.more);
   const isSet = (f) => {
     const v = values[f.name];
     if (f.filled) return !!f.filled(v);
     return Array.isArray(v) ? v.length > 0 : !!v;
   };
-  const moreBlock = moreFields.length > 0 && h('details', { class: 'tw:mt-3', open: moreFields.some(isSet) },
-    h('summary', {}, t('forms.more')), h('div', { class: 'fields' }, moreFields.map(rowOf)));
+  let body;
+  let showTab = () => {};
+  if (tabs?.length) {
+    const tabOf = (f) => (tabs.some((x) => x[0] === f.tab) ? f.tab : tabs[0][0]);
+    const btns = new Map();
+    const panels = new Map();
+    const pick = (key, focus = false) => {
+      for (const [k, b] of btns) {
+        const on = k === key;
+        b.setAttribute('aria-selected', String(on));
+        b.tabIndex = on ? 0 : -1;
+        panels.get(k).hidden = !on;
+        if (on && focus) b.focus();
+      }
+    };
+    showTab = pick;
+    const list = h('div', { class: 'form-tabs', role: 'tablist' });
+    const stage = h('div', { class: 'form-panels' });
+    tabs.forEach(([key, label, ico]) => {
+      const mine = fields.filter((f) => tabOf(f) === key);
+      const filled = mine.some(isSet);
+      const btn = h('button', { type: 'button', class: 'form-tab', role: 'tab', id: `ftab-${key}`, 'aria-controls': `fpanel-${key}`, 'data-tab': key },
+        icon(ico), h('span', { class: 'form-tab-word' }, label),
+        filled && h('span', { class: 'tab-dot', 'aria-hidden': 'true' }), filled && h('span', { class: 'form-tab-vh' }, t('forms.tab_filled')));
+      btn.addEventListener('click', () => pick(key));
+      btns.set(key, btn);
+      list.append(btn);
+      const panel = h('div', { class: 'fields form-panel', role: 'tabpanel', id: `fpanel-${key}`, 'aria-labelledby': `ftab-${key}` }, mine.map(rowOf));
+      panels.set(key, panel);
+      stage.append(panel);
+    });
+    list.addEventListener('keydown', (e) => {
+      const keys = tabs.map((x) => x[0]);
+      const at = keys.indexOf(document.activeElement?.dataset?.tab);
+      if (at < 0) return;
+      const to = { ArrowRight: (at + 1) % keys.length, ArrowLeft: (at - 1 + keys.length) % keys.length, Home: 0, End: keys.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      pick(keys[to], true);
+    });
+    pick(tabs[0][0]);
+    body = [list, stage];
+  } else {
+    const moreFields = fields.filter((f) => f.more);
+    const moreBlock = moreFields.length > 0 && h('details', { class: 'tw:mt-3', open: moreFields.some(isSet) },
+      h('summary', {}, t('forms.more')), h('div', { class: 'fields' }, moreFields.map(rowOf)));
+    body = [h('div', { class: 'fields' }, fields.filter((f) => !f.more).map(rowOf)), moreBlock];
+  }
   const error = h('p', { class: 'form-error', role: 'alert' });
   const del = onDelete && button(t('common.delete'), { variant: 'danger' });
   const save = button(saveLabel, { variant: 'primary', type: 'submit', class: 'tw:ml-auto' });
   const cancel = usePop && button(t('common.cancel'), { variant: 'ghost', onclick: () => dlg.close() });
-  const form = h('form', { class: 'form' }, note && h('p', { class: 'note' }, note), h('div', { class: 'fields' }, mainRows), moreBlock, error,
+  const form = h('form', { class: 'form', noValidate: tabs?.length ? true : null }, note && h('p', { class: 'note' }, note), ...body, error,
     h('div', { class: 'form-actions' }, del, cancel, save));
   const dlg = usePop ? openPopover({ title, body: form, anchor, form: true }) : openDialog(title, form, { form: true });
   if (del) {
@@ -224,6 +270,17 @@ export function openForm({ title, fields, values = {}, saveLabel = t('common.sav
   }
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (tabs?.length) {
+      // Native checks cannot focus a field on a hidden tab, so the form checks required fields itself.
+      const empty = fields.find((f) => f.required && !String(inputs[f.name]?.value ?? '').trim());
+      if (empty) {
+        const key = tabs.some((x) => x[0] === empty.tab) ? empty.tab : tabs[0][0];
+        showTab(key);
+        error.textContent = t('forms.required', { name: empty.label });
+        focusControl(inputs[empty.name]);
+        return;
+      }
+    }
     const out = {};
     for (const f of fields) {
       const el = inputs[f.name];

@@ -47,7 +47,12 @@ def fill_form(page, values, button="Save"):
     """Fills the open dialog's fields by name and presses its button."""
     dlg = page.locator("dialog[open]")
     for name, value in values.items():
-        set_control(dlg.locator(f"#f-{name}"), value)
+        box = dlg.locator(f"#f-{name}")
+        # A tabbed form hides the panels that are not open: click the tab that holds the field.
+        panel = box.locator("xpath=ancestor::*[@role='tabpanel'][1]")
+        if panel.count() and panel.get_attribute("hidden") is not None:
+            dlg.locator(f"#{panel.get_attribute('aria-labelledby')}").click()
+        set_control(box, value)
     dlg.get_by_role("button", name=button).click()
     expect(dlg).to_have_count(0)
 
@@ -184,6 +189,21 @@ with sync_playwright() as p:
     expect(cats.get_by_role("button", name="Home", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(dlg.locator("#f-est")).to_have_value("45")
     expect(dlg.locator("#f-due")).to_have_value(TOMORROW)
+    # Tabs: six of them, Repeats prints no "false", When shows Due, the Notes tab can send a bad save back to Task.
+    expect(dlg.get_by_role("tab")).to_have_count(6)
+    dlg.get_by_role("tab", name="When").click()
+    expect(dlg.get_by_label("Due")).to_be_visible()
+    expect(dlg.locator(".repeat")).not_to_contain_text("false")
+    title_box = dlg.locator("#f-title")
+    dlg.get_by_role("tab", name="Task").click()
+    title_was = title_box.input_value()
+    title_box.fill("")
+    dlg.get_by_role("tab", name="Notes").click()
+    dlg.get_by_role("button", name="Save").click()
+    expect(dlg.get_by_role("tab", name="Task")).to_have_attribute("aria-selected", "true")
+    expect(title_box).to_be_visible()
+    title_box.fill(title_was)
+    dlg.get_by_role("tab", name="Steps").click()
     for _ in range(2):
         dlg.get_by_role("button", name="Add subtask").click()
     texts = dlg.locator('.subtasks input[type="text"]')
@@ -200,9 +220,10 @@ with sync_playwright() as p:
     expect(texts.nth(1)).to_have_value("Check the diary")
     expect(dlg.locator('.subtasks input[type="checkbox"]').nth(0)).to_be_checked()
     expect(dlg.locator('.subtasks input[type="checkbox"]').nth(1)).not_to_be_checked()
+    expect(dlg.get_by_role("tab", name="Steps")).to_contain_text("has entries")
 
     # Repeat: the next task appears when this one is done.
-    dlg.locator("summary").click()
+    dlg.get_by_role("tab", name="When").click()
     set_control(dlg.locator("#f-repeat-every"), "after")
     set_control(dlg.locator("#f-repeat-n"), 3)
     dlg.get_by_role("button", name="Save").click()
@@ -219,7 +240,7 @@ with sync_playwright() as p:
     quick_add("Second thing")
     expect(pg.locator(".list li", has_text="Second thing")).to_have_count(1)
     dlg = open_row("Second thing")
-    dlg.locator("summary").click()
+    dlg.get_by_role("tab", name="Links").click()
     dlg.locator(".blocked select").select_option(label="First thing")
     dlg.locator(".blocked").get_by_role("button", name="Add", exact=True).click()
     expect(dlg.locator(".blocked li", has_text="First thing")).to_have_count(1)
@@ -295,6 +316,7 @@ with sync_playwright() as p:
     plan.get_by_role("button", name="Pick", exact=True).click()
     expect(plan.get_by_role("button", name="Today", exact=True)).to_be_visible()
     dlg = open_row("Plan the week")
+    dlg.get_by_role("tab", name="When").click()
     set_control(dlg.locator("#f-at"), "23:58")
     dlg.get_by_role("button", name="Save").click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
@@ -325,7 +347,6 @@ with sync_playwright() as p:
     pg.wait_for_selector(".list", timeout=20000)
     pg.locator("summary", has_text="Done").first.click()
     dlg = open_row("First thing")
-    dlg.locator("summary").click()
     assert dlg.locator("#f-actual").evaluate("e => String(e.value || e.querySelector('input')?.value)") != "0"
     dlg.get_by_role("button", name="Save").click()
     expect(pg.locator("dialog[open]")).to_have_count(0)

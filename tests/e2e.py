@@ -71,7 +71,12 @@ def settings_node(pg, key):
 def fill_form(page, values, button="Save"):
     dlg = page.locator("dialog[open]")
     for name, value in values.items():
-        set_control(dlg.locator(f"#f-{name}"), value)
+        box = dlg.locator(f"#f-{name}")
+        # A tabbed form (the task form) hides the panels that are not open: click the tab that holds the field.
+        panel = box.locator("xpath=ancestor::*[@role='tabpanel'][1]")
+        if panel.count() and panel.get_attribute("hidden") is not None:
+            dlg.locator(f"#{panel.get_attribute('aria-labelledby')}").click()
+        set_control(box, value)
     dlg.get_by_role("button", name=button).click()
     expect(dlg).to_have_count(0)
 

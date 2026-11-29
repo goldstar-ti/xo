@@ -74,7 +74,12 @@ def fill_form(page, values, button="Save"):
     """Fills the open dialog's fields by name and presses its button."""
     dlg = page.locator("dialog[open]")
     for name, value in values.items():
-        set_control(dlg.locator(f"#f-{name}"), value)
+        box = dlg.locator(f"#f-{name}")
+        # A tabbed form hides the panels that are not open: click the tab that holds the field.
+        panel = box.locator("xpath=ancestor::*[@role='tabpanel'][1]")
+        if panel.count() and panel.get_attribute("hidden") is not None:
+            dlg.locator(f"#{panel.get_attribute('aria-labelledby')}").click()
+        set_control(box, value)
     dlg.get_by_role("button", name=button).click()
     expect(dlg).to_have_count(0)
 
@@ -195,6 +200,7 @@ with sync_playwright() as p:
         expect(pg.locator(".list li", has_text=title)).to_have_count(1)
     pg.locator(".list li", has_text="Field test").locator(".row-main").first.click()
     dlg = pg.locator("dialog[open]")
+    dlg.get_by_role("tab", name="Links").click()
     expect(dlg.get_by_text("Cost", exact=True).first).to_be_visible()
     expect(dlg.get_by_text("Who", exact=True).first).to_be_visible()
     set_control(dlg.locator(f"#f-cf_{ids['Cost']}"), 12)
@@ -344,7 +350,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('[data-focus="task"]', timeout=20000)
     pg.locator(".list li", has_text="Field test").locator(".row-main").first.click()
     dlg = pg.locator("dialog[open]")
-    dlg.get_by_text("More options").click()
+    dlg.get_by_role("tab", name="Notes").click()
     set_md(dlg, "**bold**")
     dlg.get_by_role("button", name="Save").click()
     expect(dlg).to_have_count(0)

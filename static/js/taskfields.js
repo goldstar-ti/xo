@@ -2,7 +2,7 @@
 import { allTasks } from './taskdata.js';
 import { wouldCycle } from './tasks.js';
 import { t, text } from './text.js';
-import { h, uid } from './util.js';
+import { h, put, uid } from './util.js';
 import { button, chip, field, input, select, tickBox } from './ui.js';
 
 /** Choice chips. options: [[value, label]]. A single set reads one value, a multi set reads an array. */
@@ -86,7 +86,8 @@ export function repeatEditor(repeat) {
   const nth = select(Object.entries(text('forms.task.nths')), { id: 'f-repeat-nth', value: String(r.nth) });
   const draw = () => {
     const kind = every.value;
-    node.replaceChildren(
+    node.replaceChildren();
+    put(node,
       every,
       (kind === 'after' || kind === 'week') && h('div', { class: 'tw:mt-2' }, field(t('forms.task.labels.repeat_n'), n)),
       (kind === 'month_nth' || kind === 'quarter_nth') && h('div', { class: 'fields tw:mt-2' },

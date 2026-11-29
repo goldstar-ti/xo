@@ -14,6 +14,8 @@ forms:
   saved: Saved
   deleted: Deleted
   more: More options
+  tab_filled: has entries
+  required: 'Fill in {name} first.'
   weekdays:
     '1': Monday
     '2': Tuesday
@@ -41,6 +43,13 @@ forms:
   task:
     heading_edit: Edit task
     heading_add: Add task
+    tabs:
+      task: Task
+      steps: Steps
+      when: When
+      effort: Effort
+      links: Links
+      notes: Notes
     labels:
       title: Task
       step: First small step

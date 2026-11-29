@@ -1284,3 +1284,17 @@ dialog.xo-pop:not(.sheet) > .xo-pop-head { flex: 0 0 auto; }
 }
 .xo-tree li[aria-checked='true'] > .tree-row .tree-tick { background: var(--leaf); border-color: var(--leaf); color: var(--leaf-ink); }
 .tree-extra { flex: none; display: inline-flex; align-items: center; cursor: default; }
+
+/* ---- Form tabs ---- */
+.form-tabs { display: flex; gap: calc(0.25rem * var(--d, 0.8)); border-bottom: var(--rule) solid var(--line); overflow-x: auto; margin-bottom: calc(0.75rem * var(--d, 0.8)); }
+.form-tab { display: inline-flex; align-items: center; gap: calc(0.35rem * var(--d, 0.8)); min-height: 2.5rem; padding: 0 calc(0.7rem * var(--d, 0.8)); background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); font: inherit; cursor: pointer; position: relative; white-space: nowrap; }
+.form-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--leaf); }
+.form-tab:focus-visible { outline: 2px solid var(--leaf); outline-offset: -2px; }
+.tab-dot { width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--leaf); display: inline-block; }
+.form-tab-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.form-panel { min-height: 14rem; align-content: start; }
+.form-panel[hidden] { display: none; }
+@media (max-width: 39.99rem) {
+  .form-tab-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .form-tab { flex: 1; justify-content: center; }
+}
