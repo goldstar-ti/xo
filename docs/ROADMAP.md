@@ -22,7 +22,7 @@ Build one at a time, with tests, and keep each first version small. Each section
   4. Bridge canvas layout (D-49).
   5. Phone screens in pattern C (D-50).
 
-## Built in polish batch 3 (2.55.0 to 2.71.1, D-54 to D-66)
+## Built in polish batch 3 (2.55.0 to 2.77.0, D-54 to D-70)
 
 - **2.55.0**: segmented toggles are content-width with equal segments in every kit; Theme accent pill and dot; Hints colour (`--faint`); `foldAllButton()`.
 - **2.56.0**: rail foot (collapse, Look, My plan card as icons); rail hover takes the module colour; tidier canvas bar.
@@ -42,6 +42,13 @@ Build one at a time, with tests, and keep each first version small. Each section
 - **2.69.0** (D-66): the task board and table use the full main width.
 - **2.70.0 and 2.70.1** (D-65): one filter row with icons and counts; Categories takes the first line when the filters wrap.
 - **2.71.0 and 2.71.1** (D-65): phone Tasks as design B, kept inside the screen in every kit.
+- **2.72.0** (D-67, a97289d): side split minimise, maximise, the tab strip and the keys `` ` `` and `a`.
+- **2.73.0** (D-68, d22c113): toast stack and the Messages history.
+- **2.74.0** (D-68, 0ba3c32): Messages widget with clear, snooze and mute similar.
+- **2.75.0** (D-69, 75e0172): label picker for task projects and tracker labels.
+- **2.76.0** (D-70, 1e0dab1): notes in folders, shown as a tree.
+- **2.76.1** (8c23a0e): the label picker works in Web Awesome.
+- **2.77.0** (efa4dc4): Tasks Projects view and the Tracker project tree.
 
 ## Parked from this batch
 
@@ -55,16 +62,13 @@ Build one at a time, with tests, and keep each first version small. Each section
 - Workbook, Life story and Outputs widgets: sections 1 to 3 below are not built, so there is no data for them.
 - Swatch strips for colour overrides: the native hex inputs stay.
 
-## Parked from batch 3
+## Parked from phase 2
 
-- **P1 Right split modes** (items 8, 28): port NOBBIE `frontend/src/noggin/pane.ts` `setMaxed()` (`html.pane-maxed`: main view hidden, rail plus pane only) and `setCollapsed()` (a permanent 52px strip of pinned tab icons, saved in `localStorage['xo-pane-collapsed']`) into `static/js/pane.js`, with two head buttons and keymap actions `global.pane_toggle` (`` ` ``), `global.pane_max` (`A`), `global.pane_min`. About one step.
-- **P2 Notification centre** (item 14): `toast(text, { kind, cat, action })` with a category icon (save, reminder, sync, error), a stack of up to 4, position choice (Appearance: bottom centre, bottom right, top right), a device-only history (IndexedDB, last 200) and a Notifications widget with Clear, Clear all, "Mute similar" for a time (15 minutes, 1 hour, today, always) as the snooze, after NOBBIE `notifications.ts`. Reminder pushes could join the history from the service worker. About two steps.
-- **P3 Label picker** (item 24): a `combo()` control in `ui.js` (input plus list of existing values, from task projects, `taskMeta().tags` and `M.labelsIn()`), and on a new value a small question popover "Add <name> to the list?" with Add and Just this once. Used by task Project and Tracker labels. About one step.
-- **P4 More trees** (item 16): Notes in folders, the Tracker's projects and items as a tree, Tasks grouped by project.
-
-Phase 2 of the batch 3 plan (S12 to S17 there) specifies P1 to P4 in full; it was added to the plan during this run and has not been run.
-
----
+- Synced message history across devices: D-68 keeps it per device; syncing would need a new item kind and a retention rule.
+- A key to toggle Colourful mode (NOBBIE uses `C`), to be added once the owner picks a key.
+- Tracker items as tree children of their project: the tree covers projects only, and items stay in the list.
+- Category lists for task Categories through the picker: they keep chips, edited in Settings.
+- Tracker saved views as tree children: the tracker's views are not per project.
 
 ## 1. Workbook in daily sittings
 

@@ -23,6 +23,8 @@ You can rename any screen (the names sync to every device) and rename a canvas b
 
 The command palette opens as a popover near the top with grouped commands. Task priority shows as a traffic light (high red, normal amber, low green), the task filters sit on one row with counts, and on a phone Tasks lays out as a lead card with an add sheet.
 
+On a wide window the side split is always on screen: a narrow strip of tab icons when it is empty or minimised, and it can be maximised (`` ` `` shows or minimises it, `a` maximises it). Messages stack as toasts, are kept in a history on this device, and have a widget with clear, snooze and mute. New task projects and tracker labels ask before they join their list. Notes sit in folders shown as a tree, and Tasks has a Projects view beside a project tree in the Tracker.
+
 Body text is 13 px on a desktop and 16 px on a phone; every other size is a ratio to it. Grow text with the window is off by default. The Appearance preview shows every styleable part in five sections: Text, Buttons and fields, Rows and status, Today, and Frames and bars. Spacing (padding, margins and gaps) follows the Spacing setting, which defaults to 0.8 (presets Compact, Regular, Comfortable and Large).
 
 To fill XO with made-up data so every screen has something to show, run `make seed-demo` from the project folder; `make seed-demo-remove` takes it out again. The data runs from 61 days back to 30 days ahead, and every name is made up. Demo items carry a `demo-` id or `"demo": true`. The command overwrites check-ins and the plan, so run it only on a database where that is acceptable.

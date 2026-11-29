@@ -47,7 +47,9 @@ static/js/boot.js          appearance engine (themes, fonts, look state, undo, l
 static/js/app.js           shell, sign-in, router, nav
 static/js/store.js         api(), save/load, ticks, reminder times
 static/js/util.js          h() element builder, put(), dates, toast, openDialog(), openForm(), IndexedDB flags for the service worker
-static/js/ui.js             kit-aware controls: button, input, textarea, select, checkbox, chip, field, notice, tag, progress, callout, linkRow
+static/js/ui.js             kit-aware controls: button, input, textarea, select, combo, checkbox, chip, field, notice, tag, progress, callout, linkRow
+static/js/notices.js       notify(), history, mute, snooze, noticeList(): messages kept on this device (IndexedDB), toast stack
+static/js/labels.js        askAddLabel(): the "Add to the list?" question for new task projects and tracker labels
 static/js/kit.js           loads Web Awesome (and static/kit-wa.css) on demand
 static/js/forms.js         add/edit dialogs per kind
 static/js/tasks.js         pure task logic: normalise, sort, repeats, blocking, pace, quick-add parsing

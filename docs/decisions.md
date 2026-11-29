@@ -268,3 +268,19 @@ The filters sit on one row: Categories with counts, Focus, and Where as a single
 ## D-66 (2026-11-29): The task board and table use the full main width, the list keeps 44rem
 
 The board and the table fill the main width, and the list stays at 44rem. Why: columns and table cells need the room, while a list line reads best at a narrower measure. Phase 2 of batch 3 renumbers its decisions from D-67.
+
+## D-67 (2026-11-29): The side split is always on screen on wide windows
+
+On a wide window the side split is always shown. When it is empty or minimised it is a 3.25rem strip of tab icons, plus launchers for Settings and Appearance. Minimise is saved; maximise is not. `` ` `` shows or minimises it and `a` maximises or restores it. Why: a split that vanishes has to be found again, and a strip keeps the tabs one click away. A maximised split saved across a reload would hide the screen the owner came to use.
+
+## D-68 (2026-11-29): Messages and mute rules live on this device only
+
+Messages and mute rules are kept in IndexedDB (`xo`, `kv`): the last 200 messages for 30 days. Reminders join the history from the service worker. Snooze is a timed mute (15 minutes, an hour, until tomorrow 8:00 am, always), and for a reminder it also snoozes the reminder itself. Toasts stack up to 4, merge repeats and sit where the owner chooses (Appearance, "Where messages appear"). Why: a message is about this device at this moment, so syncing it would add a new item kind and a retention rule for little gain. Snoozing a reminder as well as muting it means the snooze does what it says.
+
+## D-69 (2026-11-29): New task projects and tracker labels ask before joining their list
+
+A new task project or tracker label asks first, with Add to the list, Just this once and Cancel. Task categories stay chips. Why: a typo should not become a permanent entry in a pick list. Categories are a small fixed set edited in Settings, so a question there would only slow the owner down.
+
+## D-70 (2026-11-29): Note folders are a path string on the note
+
+A note's folder is a path string on the note (`Court/Questions`), and notes are shown as a tree. A new folder needs no question. Why: a path on the note needs no extra item kind, and a folder with no notes simply does not exist. Unlike a project label, a folder is cheap to rename and carries no meaning beyond the grouping.
