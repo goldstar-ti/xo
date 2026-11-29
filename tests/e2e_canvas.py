@@ -807,6 +807,37 @@ with sync_playwright() as p:
     msgs.locator(".xo-w-tools [data-tool='clear-all']").evaluate("e => e.click()")
     expect(msgs.locator(".notice-row")).to_have_count(0)
 
+    # Take every widget off: one undo step, and the button disables when nothing is placed.
+    placed_before = board_ids(pg)
+    assert len(placed_before) > 1, placed_before
+    pg.get_by_role("button", name="Widgets", exact=True).click()
+    pop(pg).get_by_role("button", name="Take every widget off this canvas").click()
+    expect(pg.locator(".xo-board [data-widget]")).to_have_count(0)
+    expect(pop(pg).get_by_role("button", name="Take every widget off this canvas")).to_be_disabled()
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("All widgets are off.")
+    pop(pg).get_by_role("button", name="Close", exact=True).click()
+    expect(pop(pg)).to_have_count(0)
+    pg.keyboard.press("Control+z")
+    pg.wait_for_function(f"() => document.querySelectorAll('.xo-board [data-widget]').length === {len(placed_before)}")
+    assert board_ids(pg) == placed_before
+
+    # Space between widgets: with 16px, side-by-side cards sit at least 14px apart.
+    pg.evaluate("XOLook.change((s, lk) => { lk.wGap = 16; })")
+    pg.wait_for_function("() => getComputedStyle(document.documentElement).getPropertyValue('--w-gap').trim() === '16px'")
+    pg.wait_for_timeout(500)
+    if not pg.locator(".xo-board [data-widget]").count():
+        pg.get_by_role("button", name="Starter layout", exact=True).click()
+        pg.get_by_role("menuitem", name="Default", exact=True).click()
+        expect(pg.locator(".xo-board [data-widget]").first).to_be_attached()
+    gaps = pg.evaluate(
+        "() => { const r = [...document.querySelectorAll('.xo-board > .grid-stack-item > .grid-stack-item-content')]"
+        ".map((e) => e.getBoundingClientRect()); const g = [];"
+        " for (const a of r) for (const b of r) if (a !== b && a.top < b.bottom - 4 && b.top < a.bottom - 4 && b.left >= a.right - 1) g.push(b.left - a.right);"
+        " return g; }"
+    )
+    assert gaps and min(gaps) >= 14, (gaps, pg.evaluate("() => document.querySelector('.xo-canvas')?.outerHTML.slice(0, 1500)"))
+    pg.evaluate("XOLook.change((s, lk) => { lk.wGap = 8; })")
+
     b.close()
 
 assert not errors, errors

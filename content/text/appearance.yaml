@@ -479,6 +479,7 @@ appearance:
     inner: Screen headings inside widgets
     inner_hint: Hide removes a screen's own heading inside a widget when it repeats the widget's name.
     scale: Widget text size
+    gap: Space between widgets
   tips:
     label: Tooltips
     rich: Rich

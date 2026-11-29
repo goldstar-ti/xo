@@ -26,6 +26,8 @@ canvas:
   widgets_note: Ticked widgets are on this canvas.
   widgets_search: Find a widget
   widgets_none: No widget matches.
+  widgets_none_all: Take every widget off this canvas
+  widgets_none_done: All widgets are off. Undo puts them back.
   add_another: Add another
   add_another_for: Add another {name}
   copies: '{n} on this canvas'
@@ -100,6 +102,7 @@ canvas:
     resize: resizing a widget
     add: adding a widget
     close: removing a widget
+    untick_all: taking every widget off
     roll: rolling a widget up
     unroll: rolling a widget down
     fit: fitting a widget

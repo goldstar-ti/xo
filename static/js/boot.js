@@ -144,7 +144,7 @@
     glassAlpha: 0, glassBlur: 14, figure: 'plain', ident: { widgets: {}, tabs: {} },
     corners: 'round', density: 'regular', rule: 'fine', texture: 'none',
     hero: 'plain', dayline: 'line', loud: 'regular', line: 'plain', kit: 'xo', axes: {}, motion: 'system', fluid: 'off', todayColour: 'module',
-    wChrome: 'card', wHead: 'full', wTitleFont: 'head', wInner: 'hide', wScale: 100,
+    wChrome: 'card', wHead: 'full', wTitleFont: 'head', wInner: 'hide', wScale: 100, wGap: 8,
     // Colourful mode: parts of the screen take their module's colour. mix is how much colour, op how solid.
     colourful: false,
     cf: { head: { on: true, mix: 100, op: 100 }, border: { on: false, mix: 60, op: 100 }, stroke: { on: false, mix: 100, op: 100 }, text: { on: false, mix: 100, op: 100 }, bg: { on: false, mix: 10, op: 100 } },
@@ -237,6 +237,7 @@
     out.chrome = clamp(raw.chrome, 0.5, 1.5, 1);
     out.zoom = clamp(raw.zoom, 25, 175, 100);
     out.wScale = Math.round(clamp(raw.wScale, 60, 150, 100));
+    out.wGap = Math.round(clamp(raw.wGap, 0, 24, 8));
     out.glassAlpha = clamp(raw.glassAlpha, 0, 60, 0);
     out.glassBlur = clamp(raw.glassBlur, 0, 30, 14);
     out.rCard = raw.rCard === null || raw.rCard === undefined ? null : clamp(raw.rCard, 0, 32, null);
@@ -458,6 +459,7 @@
     root.dataset.wTitleFont = look.wTitleFont;
     root.dataset.wInner = look.wInner;
     set('--w-scale', look.wScale / 100);
+    set('--w-gap', look.wGap + 'px');
     // Motion: Follow device is still when the device asks for reduced motion. CSS and scripts read data-xo-motion.
     const still = look.motion === 'reduce' || (look.motion === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     root.dataset.xoMotion = still ? 'still' : 'full';

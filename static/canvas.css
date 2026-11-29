@@ -44,7 +44,7 @@
 
 /* ---- board ---- */
 .xo-board { min-height: 4rem; }
-.xo-board-list { display: flex; flex-direction: column; gap: calc(0.75rem * var(--d)); }
+.xo-board-list { display: flex; flex-direction: column; gap: calc(var(--w-gap, 8px) * 1); }
 .xo-board .grid-stack-placeholder > .placeholder-content {
   background: var(--leaf-soft); border: calc(var(--rule) + 1px) dashed var(--leaf); border-radius: var(--radius);
 }

@@ -51,7 +51,7 @@ import { WIDGETS, cleanOpts, optsFor, typeOf } from './widgets.js';
 
 const COLUMNS = 24;
 const CELL_PX = 28; // Two rows hold a 2.5rem title bar once the margins are taken off.
-const MARGIN_PX = 3;
+const marginPx = () => Math.round((window.XOLook.active().look.wGap ?? 8) / 2);
 const ROLLED_H = 2;
 const MIN_W = 2; // The Bridge starter places single columns two grid columns wide.
 const FIT_MAX_ROWS = 60;
@@ -278,6 +278,7 @@ export async function mountCanvas(root) {
   let activeId = canvases.has(saved) ? saved : canvases.keys().next().value;
 
   let grid = null;
+  let lookBound = false;
   const cleanups = new Map(); // widgetId -> cleanup function from its render()
   const dirty = new Set(); // canvas ids waiting to be saved
   let saveTimer = 0;
@@ -672,7 +673,7 @@ export async function mountCanvas(root) {
       grid = GridStack.init({
         column: COLUMNS,
         cellHeight: CELL_PX,
-        margin: MARGIN_PX,
+        margin: marginPx(),
         float: current().float === true,
         animate: !motionStill(),
         handle: '.xo-w-head',
@@ -684,6 +685,12 @@ export async function mountCanvas(root) {
       grid.on('change', readGeometry);
       grid.on('dragstart', () => checkpoint('move'));
       grid.on('resizestart', () => checkpoint('resize'));
+      if (!lookBound) {
+        lookBound = true;
+        window.addEventListener('xo:look', () => {
+          if (grid && grid.opts.margin !== marginPx()) grid.margin(marginPx());
+        });
+      }
     }
     syncBar();
     if (mode === 'focus' && grid) enterFocus();
@@ -816,7 +823,7 @@ export async function mountCanvas(root) {
     const head = el?.querySelector('.xo-w-head');
     const body = el?.querySelector('.xo-w-body');
     if (!head || !body) return null;
-    const px = head.offsetHeight + body.scrollHeight + 2 * MARGIN_PX + 2;
+    const px = head.offsetHeight + body.scrollHeight + 2 * marginPx() + 2;
     return Math.min(FIT_MAX_ROWS, Math.max(ROLLED_H + 1, Math.ceil(px / CELL_PX)));
   }
 
@@ -1164,8 +1171,23 @@ export async function mountCanvas(root) {
       oninput: (q) => { none.hidden = tr.filter(q) > 0; },
     });
     const fold = foldAllButton(tr);
+    const untick = iconButton('tabler/square-off', t('canvas.widgets_none_all'), {
+      type: 'button', 'data-fk': 'widgets-untick-all', disabled: placed().length === 0,
+      onclick: () => {
+        const types = [...new Set(placed().map(typeOf))];
+        if (!types.length) return;
+        checkpoint('untick_all');
+        for (const type of types) {
+          for (const id of copiesOf(type)) takeOff(id);
+        }
+        persist();
+        syncWidgetsPop();
+        untick.disabled = true;
+        toast(t('canvas.widgets_none_done'));
+      },
+    });
     const body = h('div', { class: 'xo-widgets' }, h('p', { class: 'note' }, t('canvas.widgets_note')),
-      h('div', { class: 'fold-row xo-find-row' }, find, fold), none, h('div', { class: 'xo-wgroups' }, tr.el));
+      h('div', { class: 'fold-row xo-find-row' }, find, fold, untick), none, h('div', { class: 'xo-wgroups' }, tr.el));
     anchor.setAttribute('aria-expanded', 'true');
     widgetsPop = openPopover({
       title: t('canvas.widgets_title'), body, anchor, form: false, pinKey: 'xo-canvas-widgets-pinned',

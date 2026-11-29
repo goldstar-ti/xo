@@ -727,12 +727,13 @@ function build(lk, d) {
   ['hero', 'dayline', 'loud', 'line'].forEach((k) => reg('layout', 'today_layout', t(`appearance.layout.${k}`), cards(t(`appearance.layout.${k}`), k), { adv: true, changed: chg(k) }));
 
   // Canvas widgets: how a widget on the Canvas screen looks. Per device, in the look.
-  defAcc('canvas_widgets', 'layout', A('canvas_widgets'), { reset: () => L.change((s, l) => { ['wChrome', 'wHead', 'wTitleFont', 'wInner', 'wScale'].forEach((k) => { l[k] = d[k]; }); }) });
+  defAcc('canvas_widgets', 'layout', A('canvas_widgets'), { reset: () => L.change((s, l) => { ['wChrome', 'wHead', 'wTitleFont', 'wInner', 'wScale', 'wGap'].forEach((k) => { l[k] = d[k]; }); }) });
   reg('layout', 'canvas_widgets', t('appearance.widgets_look.chrome'), seg(t('appearance.widgets_look.chrome'), 'wChrome'), { changed: chg('wChrome') });
   reg('layout', 'canvas_widgets', t('appearance.widgets_look.head'), seg(t('appearance.widgets_look.head'), 'wHead'), { adv: true, changed: chg('wHead') });
   reg('layout', 'canvas_widgets', t('appearance.widgets_look.title_font'), seg(t('appearance.widgets_look.title_font'), 'wTitleFont'), { adv: true, changed: chg('wTitleFont') });
   reg('layout', 'canvas_widgets', t('appearance.widgets_look.inner'), h('div', { class: 'opt' }, seg(t('appearance.widgets_look.inner'), 'wInner'), h('p', { class: 'hint' }, t('appearance.widgets_look.inner_hint'))), { adv: true, changed: chg('wInner') });
   reg('layout', 'canvas_widgets', t('appearance.widgets_look.scale'), dl(t('appearance.widgets_look.scale'), 'd-wscale', 'wScale', { min: 60, max: 150, step: 5, unit: '%', presets: [['smaller', 80], ['standard', 100], ['larger', 125], ['largest', 150]] }), { adv: true, changed: chg('wScale') });
+  reg('layout', 'canvas_widgets', t('appearance.widgets_look.gap'), dl(t('appearance.widgets_look.gap'), 'd-wgap', 'wGap', { min: 0, max: 24, step: 1, unit: 'px' }), { adv: true, changed: chg('wGap') });
 
   // Colourful mode: parts of the screen take their module's colour. Per device, in the look.
   defAcc('colourful', 'theme', A('colourful'), { reset: () => L.change((s, l) => { l.colourful = d.colourful; l.cf = JSON.parse(JSON.stringify(d.cf)); }) });
