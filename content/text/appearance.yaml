@@ -188,6 +188,9 @@ appearance:
     add: Add scheduled look
     need_times: Set a start and an end time that differ.
     added: Added. You are now editing it.
+  side_bar:
+    show: 'Show {name}'
+    hint: Hidden screens still open from the bottom bar, the command palette and links. Reorder by dragging the handle or with the arrows. Appearance always stays in the side bar.
   icons:
     show: Show icons in the side bar and tabs
     hint: Choose any Phosphor or Tabler icon for each screen. You can also right-click a screen in the side bar. Hold Shift when you right-click to get the browser's own menu.
@@ -659,6 +662,7 @@ appearance:
     pattern: Background pattern
     canvas_widgets: Canvas widgets
     motion: Motion
+    side_bar: Side bar
     bottom_tabs: Bottom tabs
     icons: Icons
     blocks: Today blocks

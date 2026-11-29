@@ -114,6 +114,29 @@ with sync_playwright() as p:
     grip.dblclick()
     assert pg.evaluate("XOLook.prefs.sideW") == 240
 
+    # side bar order and hiding: Notes first, Bills hidden; kept after a reload; hidden screens still open
+    pg.goto(BASE + "/#/today")
+    pg.wait_for_selector(".dayline")
+    pg.evaluate(
+        "XOLook.change((s) => { s.prefs.nav = { order: ['notes'], hidden: ['bills'] }; }, { quiet: true })"
+    )
+    pg.evaluate("window.dispatchEvent(new CustomEvent('xo:look', { detail: { quiet: true } }))")
+    names = lambda: pg.evaluate("[...document.querySelectorAll('aside.side nav a')].map(a => a.dataset.nav)")
+    pg.wait_for_function("document.querySelector('aside.side nav a').dataset.nav === 'notes'")
+    got = names()
+    assert got[0] == "notes" and "bills" not in got and "appearance" in got, got
+    pg.reload()
+    pg.wait_for_selector(".dayline")
+    got = names()
+    assert got[0] == "notes" and "bills" not in got, got
+    pg.goto(BASE + "/#/bills")
+    pg.wait_for_selector("#view h1")
+    assert pg.evaluate("location.hash") == "#/bills"
+    pg.evaluate("XOLook.change((s) => { s.prefs.nav = { order: [], hidden: [] }; })")
+    pg.goto(BASE + "/#/today")
+    pg.wait_for_selector(".dayline")
+    assert names()[0] == "today" and "bills" in names()
+
     # the picker from Appearance: Phosphor search, then Tabler, then back to the default
     pg.goto(BASE + "/#/appearance")
     pg.wait_for_selector(".look-screen")

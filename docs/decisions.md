@@ -292,3 +292,7 @@ Colours are picked with Pickr 1.10.3 (MIT, vendored) in every kit and may carry 
 ## D-72 (2026-11-30): Shortcuts are stored per widget copy on the canvas
 
 Shortcuts are stored per widget copy on the canvas. Why: copies can hold different sets, and canvases already sync.
+
+## D-73 (2026-11-30): Side bar order and hidden items are kept per device
+
+Side bar order and hidden items are kept per device with the look. Why: a phone and a desktop want different side bars.

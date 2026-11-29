@@ -29,7 +29,14 @@ import { openTab, paneElement, paneOn, redrawPages, setLauncher } from './pane.j
 const NAV = Object.entries(text('app.nav')); // [key, label] in the order the sidebar lists them
 const L = window.XOLook;
 const tabs = () => L.prefs.tabs.filter(isOn); // the sections on the phone's bottom bar: chosen in Appearance, less any module that is off
-const visibleNav = () => NAV.map(([k]) => k).filter(isOn); // the screens whose module is on
+// The screens whose module is on, in the owner's side bar order: the ordered ones first, the rest in their wording order.
+const navOrder = () => {
+  const keys = NAV.map(([k]) => k).filter(isOn);
+  const first = L.prefs.nav.order.filter((k) => keys.includes(k));
+  return first.concat(keys.filter((k) => !first.includes(k)));
+};
+// The side bar and the phone menu that mirrors it: ordered, less the screens the owner hid. Hidden screens still open by route, the palette and the bottom bar.
+const visibleNav = () => navOrder().filter((k) => !L.prefs.nav.hidden.includes(k));
 
 const iconOf = (k) => L.prefs.icons[k] || DEFAULT_ICONS[k];
 const labelOf = (k) => screenName(k);
@@ -126,7 +133,7 @@ const more = {
   render(root) {
     // Each row carries its module colour for the icon (phone CSS), so the list reads as the module list.
     put(root, h('header', { class: 'page-head' }, h('h1', {}, t('app.more'))),
-      h('ul', { class: 'list links more-list' }, NAV.filter(([k]) => isOn(k) && !tabs().includes(k)).map(([k, label]) => h('li', { style: `--concept: var(--concept-${k})` },
+      h('ul', { class: 'list links more-list' }, visibleNav().filter((k) => !tabs().includes(k)).map((k) => [k, screenName(k)]).map(([k, label]) => h('li', { style: `--concept: var(--concept-${k})` },
       linkRow({ icon: iconOf(k), title: label, sub: text('app.more_sub')[k], href: `#/${k}` })))));
   },
 };
@@ -154,7 +161,7 @@ function route() {
   const [first, ...params] = location.hash.replace(/^#\/?/, '').split('/');
   const name = first || startName();
   // A screen whose module is off, or that does not exist, lands on Today, or on the first screen left when Today is off.
-  return { name: VIEWS[name] && isOn(name) ? name : visibleNav()[0], params };
+  return { name: VIEWS[name] && isOn(name) ? name : navOrder()[0], params };
 }
 
 // On a wide window Settings, Appearance and a check-in open as tabs in the right pane. The address bar is put

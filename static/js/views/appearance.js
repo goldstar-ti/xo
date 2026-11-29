@@ -872,6 +872,17 @@ function build(lk, d) {
   defAcc('bottom_tabs', 'screens', A('bottom_tabs'), { reset: () => L.change((s) => { s.prefs.tabs = defTabs.slice(); }) });
   p.tabs.forEach((tab, i) => reg('screens', 'bottom_tabs', t('appearance.behaviour.position', { n: i + 1 }), field(t('appearance.behaviour.position', { n: i + 1 }),
     select(L.SECTIONS.map((sec) => [sec, sections[sec]]), { id: `tab-${i}`, 'data-fk': `tab-${i}`, value: tab, onchange: (e) => swapTab(i, e.target.value) }), null, { half: true }), { adv: true, changed: tab !== defTabs[i] }));
+  const navKeys = Object.keys(sections).filter((k) => L.SECTIONS.includes(k) && isOn(k));
+  const navList = p.nav.order.filter((k) => navKeys.includes(k));
+  navKeys.forEach((k) => { if (!navList.includes(k)) navList.push(k); });
+  defAcc('side_bar', 'screens', A('side_bar'), { reset: () => L.change((s) => { s.prefs.nav = { order: [], hidden: [] }; }) });
+  reg('screens', 'side_bar', A('side_bar'), h('div', { class: 'look-tools' }, h('p', { class: 'hint' }, t('appearance.side_bar.hint')),
+    sortList(navList, { label: A('side_bar'),
+      render: (k) => h('div', { class: 'nav-row' }, icon(p.icons[k] || DEFAULT_ICONS[k]),
+        toggle(sections[k], { checked: !p.nav.hidden.includes(k), disabled: k === 'appearance' || null, 'aria-label': t('appearance.side_bar.show', { name: sections[k] }), 'data-fk': `nav:${k}`,
+          onchange: (on) => L.change((s) => { s.prefs.nav.hidden = on ? s.prefs.nav.hidden.filter((x) => x !== k) : [...s.prefs.nav.hidden, k]; }) })),
+      onmove: (from, to, list) => L.change((s) => { s.prefs.nav.order = list.concat(s.prefs.nav.order.filter((k) => !list.includes(k))); }) })),
+  { changed: p.nav.order.length > 0 || p.nav.hidden.length > 0 });
   defAcc('icons', 'screens', A('icons'), { reset: () => L.change((s, l) => { s.prefs.icons = {}; s.prefs.navIcons = true; l.icoStroke = d.icoStroke; }) });
   reg('screens', 'icons', t('appearance.icons.show'), h('div', { class: 'opt' }, toggle(t('appearance.icons.show'), { checked: p.navIcons, 'data-fk': 'p-navicons', onchange: (on) => setPrefs({ navIcons: on }) }),
     h('p', { class: 'hint' }, t('appearance.icons.hint'))), { changed: !p.navIcons });
