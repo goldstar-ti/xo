@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.70.1 | 2026-11-29 | When the task filters wrap in a narrow list, Categories takes the first line, Focus and Where wrap below it, and Ready only sits at the end of its line. |
 | 2.70.0 | 2026-11-29 | The task filters sit on one row: Categories chips with icons and open-task counts (plus All), Focus and Where as icon toggles with an Anywhere option, and Ready only as a switch. Task rows show the first category and place with icons, and the view switch has icons. |
 | 2.69.0 | 2026-11-29 | The task board and table use the full width of the main column, board columns fill it and their cards wrap into a grid, and a narrow board (or widget) shows one column. |
 | 2.68.0 | 2026-11-29 | Task priority shows as a traffic light dot (red high, amber normal, green low) in the list, board, table, Today and the task form, replacing the High and Low priority words. |

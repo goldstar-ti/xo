@@ -319,6 +319,11 @@ with sync_playwright() as p:
     tops = pg.locator(".task-filters > .tf-group").evaluate_all("e => e.map(x => x.getBoundingClientRect().top)")
     assert len(tops) == 3 and max(tops) - min(tops) <= 8, tops
     pg.set_viewport_size({"width": 1280, "height": 900})
+    pg.wait_for_timeout(300)
+    chip_boxes = cats_group.locator(".chips > *").evaluate_all(
+        "e => e.map(x => { const r = x.getBoundingClientRect(); return [r.top, r.height]; })"
+    )
+    assert chip_boxes[-1][0] - chip_boxes[0][0] < 2.5 * chip_boxes[0][1], chip_boxes
     home = cats_group.get_by_role("button", name=re.compile(r"^Home"))
     expect(home.locator(".ico")).to_have_count(1)
     expect(home.locator(".tf-count")).to_have_text(re.compile(r"^\d+$"))
