@@ -5,13 +5,21 @@ let data = {};
 let loading = null;
 const reported = new Set();
 
-// Fetches the text once; later calls return the same promise. Never rejects: offline with
-// no saved copy, every key shows as itself (and is logged once) rather than breaking the app.
+// Fetches the text once; later calls return the same promise. A failed fetch (network error or
+// a non-ok response) is retried once after 500 ms. Never rejects: if the retry fails too, every
+// key shows as itself (and is logged once) rather than breaking the app.
+async function fetchText() {
+  const res = await fetch('/api/text', { cache: 'no-cache' });
+  if (!res.ok) throw new Error('text ' + res.status);
+  const json = await res.json();
+  return json && typeof json === 'object' ? json : {};
+}
+
 export function loadText() {
   if (!loading) {
-    loading = fetch('/api/text', { cache: 'no-cache' })
-      .then((res) => (res.ok ? res.json() : {}))
-      .then((json) => { data = json && typeof json === 'object' ? json : {}; })
+    loading = fetchText()
+      .catch(() => new Promise((resolve) => setTimeout(resolve, 500)).then(fetchText))
+      .then((json) => { data = json; })
       .catch(() => { data = {}; });
   }
   return loading;
