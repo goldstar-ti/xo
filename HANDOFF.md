@@ -2,99 +2,55 @@
 
 ## Current state
 
-### Text styles, preview and compact run (2026-11-29)
+Polish batch 3 (2026-11-29) is built, tested and live at 2.66.3 (CACHE `xo-v62`). Plan: `~/.claude/plans/move-look-and-plan-cheeky-crayon-of-144c9b63-4113-4da8-ba6a-c02056ecda59.md`. Decisions D-54 to D-61 are in `docs/decisions.md`.
 
-- Outcome: commits c3e6979 to 9dd3ed2 on `main`, pushed. Deployed 2.54.1 (CACHE `xo-v47`) on 2026-11-29; live database backed up to `backups/xo-20261129_012511.dump`, then seeded with 838 made-up items (`make seed-demo`).
-- Base size: body text is 13 px on a desktop and 16 px on a phone; Grow text with the window is off by default and saved looks move once onto design 2 (D-51, state version 2).
-- Text styles: one table of 19 kinds, each with its own size, weight, line spacing and letter spacing; All text shifts them together (D-52). Under 36rem each row is a summary that opens on tap.
-- Preview: the Appearance preview shows every styleable part in five sections (Text, Buttons and fields, Rows and status, Today, Frames and bars), with jump chips (2.53.0).
-- Compact spacing: padding, margins and gaps follow the Spacing setting, default 0.8, presets Compact 0.65, Regular 0.8, Comfortable 1, Large 1.2; saved looks at 1 move once to 0.8 (D-53, state version 3; 2.54.0, 2.54.1).
-- Demo data: `scripts/seed_demo.py`, run with `make seed-demo` and `make seed-demo-remove`; it overwrites check-ins and the plan (c3e6979).
-- Versions 2.51.0 to 2.54.1, decisions D-51 to D-53, `docs/design/type-roles.md` for the 19 roles.
+What changed, by version and commit:
+- 2.55.0 `602a40d`: segmented toggles content-width with equal segments in every kit; Theme accent pill; split theme dot; Hints colour `--faint`; `foldAllButton()` in `ui.js`.
+- 2.56.0 `c7c2640`: rail foot (collapse, Look, My plan card as icons, also on the phone header); rail hover takes the module colour; canvas bar tidied.
+- 2.57.0 `b728624`: resizable popovers that remember their size; rich tooltips (`tip.js`, `tips.yaml`, Appearance Tooltips: Rich or Plain).
+- 2.58.0 `7df47fb`: `tree.js`; the Widgets popover as a grouped, collapsible, checkable tree.
+- 2.59.0 `8a0cf66`: Settings section tree, Notifications last; icon buttons for shortcut Change, Clear, Reset; "Restore all shortcuts".
+- 2.60.0 `b69a10e`: subheading font (look key `sub`) and Subheadings style; section headings 1.125rem; tighter line spacing for labels, small, nav and tiny text.
+- 2.61.0 `9e3de24`: Appearance clusters as a collapsed accordion with fold-all; preview icon toolbar and pop-out window.
+- 2.62.0 `8e319f9`: dictation as a microphone icon; half-size editor toolbar on a mouse; Notes uses the width.
+- 2.63.0 `e315c5a`: task form in icon tabs; Repeats no longer prints "false".
+- 2.64.0 `8e5cd07`: flowing columns on wide screens (My plan, Tasks list, Check-in history, Bills); fold-all on pages with folds.
+- 2.65.0 `18969a7`: rename any screen (synced as `settings.screenNames`, `names.js`); double-click a canvas tab to rename it.
+- 2.66.0 `84c721c`: Colourful mode (device-only `colourful` and `cf`, five parts).
+- Docs `66d904b`, `1c32104`: D-54 to D-61, roadmap, README, CLAUDE.md file map; the roadmap's parked list is P1 to P4.
+- Fixes: 2.66.1 `fb4bb0d` and 2.66.2 `72225c6` (the icon picker took focus from the Name field when its grid loaded, so clearing a name could be lost); 2.66.3 `4f4165b` (stray "false" under Accent, a duplicate text-style label, the wa accordion, the Tasks fold button position).
 
-### Design port run (2026-11-28, branch design-port)
+Tests: `make test-api`, `make lint` and `make test-e2e` (every file, all three kits) pass on `4f4165b`. Nothing excluded. No flake hit in the final run. `make test-e2e` passed twice in a row on `72225c6` too.
 
-- Outcome: all steps A0 to B6e and C0 are committed on `design-port`. Draft PR #2 "XO design port" (https://github.com/goldstar-ti/xo/pull/2). Not merged, not deployed. Versions 2.29.0 to 2.50.0, decisions D-39 to D-50.
-- Plan sources: `docs/design/xo-design-handoff.md` (the design) and `docs/design/gap-list.md` (the gaps).
-- Commits per step:
-  - A0 `752a0ae` handoff doc, gap list, shot sizes.
-  - A1 `92d7f52` screen parts (2.29.0).
-  - A2 `238623d` fluid text (D-39, 2.30.0).
-  - A3 `d6d08c7` right-split pane (D-40, 2.31.0).
-  - A4 `9c06a9a` + `eee530a` Diary columns, wider time column (D-43, 2.32.0).
-  - A5 `2bcb206` widget options, names, copies (D-41, 2.33.0).
-  - A6 `6680712` 22 Bridge widgets (D-44, 2.34.0).
-  - A7 `17230d2` widget dials, starter layout, phone order, layout codes (D-42, 2.35.0).
-  - Orchestrator `20d9740` lint wrap.
-  - B1 `92cee79` + `72caddd` Ink default, module colours, Today colour, weight tokens (D-45, 2.36.0).
-  - B2 `2e452d5` Inter Tight, Google Sans Flex (D-46, 2.37.0).
-  - B3 `6f0ef9e` tickBox, playRing, stepScale, menu, plainLink (D-47, 2.38.0).
-  - B4a `5825a2f` Today (D-48, 2.39.0).
-  - B4b `8183587` Diary, Routine (2.40.0).
-  - B4c `38aa24e` Tasks (2.41.0).
-  - B4d `14d7895` Duties, Bills (2.42.0).
-  - B4e `bb101f9` Check-ins, My plan (2.43.0).
-  - B4f `a0ed11c` + `d6c1659` Settings, Appearance, Appearance fits the pane (2.44.0).
-  - B5 `c7cc439` + `0b4b439` Bridge starter layout, 17 widgets, Board and Focus, rail dot, narrow widgets (D-49, 2.45.0).
-  - B6a `0304bfe` phone pattern C: shared round button and sheet, Today (D-50, 2.46.0).
-  - B6b `3d5c64d` Diary (2.47.0).
-  - B6c `baf7727` Tasks (2.48.0).
-  - B6d `274025e` Duties, Bills (2.49.0).
-  - B6e `1a7cd0f` Check-ins, My plan, Routine, More (2.50.0).
-  - C0 `8019870` dark Ink and light Foliage shots.
-- New files: `static/js/pane.js`, `content/text/pane.yaml`, `static/js/bridgewidgets.js`, `static/js/morewidgets.js`, `static/js/sheet.js`, `static/fonts/inter-tight.woff2`, `static/fonts/google-sans-flex.woff2` (with their licences), `tests/e2e_pane.py`, `tests/e2e_phone.py`, `docs/design/xo-design-handoff.md`, `docs/design/gap-list.md`.
-- Parked:
-  - Maximal mode (handoff section 8 item 6).
-  - Workbook, Life story and Outputs widgets (ROADMAP sections 1 to 3 are not built and have no data).
-  - Swatch strips for colour overrides (native hex inputs kept).
-- Tests: `make test-api`, `make lint` and `make test-e2e` pass on every step. New: `tests/e2e_pane.py`, `tests/e2e_phone.py`.
-- Flakes seen:
-  - `tests/e2e_look.py` "Reset Colours: Buttons" after the wa run (known, item 18 below); cleared on rerun after `docker compose -f docker-compose.test.yml down -v`.
-  - `tests/e2e.py` Settings download through the "Data actions" menu, once (menus close on scroll).
-- Not checked by a person in a browser: everything. Checked only through Playwright tests and screenshots (360, 1280, 1920 and 5120 px; dark Ink and light Foliage at 360 and 1920 px).
-- Defaults worth vetoing (most consequential first):
-  1. Ink is the default theme for new looks only; old XO2 look codes that left out the theme (because it was Foliage) now decode as Ink.
-  2. The Bridge layout lives on a canvas, and canvases sync to every device, so a Bridge canvas opened on a laptop squeezes nine columns (narrow widgets such as Routine list break). Suggest putting the Bridge on its own canvas tab.
-  3. Bridge is chosen by pixel width: a board of 3200 px or wider gets the Bridge flow; a brand-new first canvas on a 3840 px or wider window starts on the Bridge. 2 grid columns per track.
-  4. Fluid text is on by default (root about 26 px at 5120 wide).
-  5. Module colours on by default; Next up is the only solid block; the Today colour defaults to Module (indigo).
-  6. Sliders replaced by stepped scales plus preset chips (text size Smaller 92, Standard 100, Larger 114, Largest 128; zoom 75, 100, 125, 150; spacing 0.8, 1, 1.2, 1.4).
-  7. Appearance stacks its preview and tabs below 56rem of its own width (fits the side pane).
-  8. Pick stays a worded button on task rows; Add, Add task, Save bill and Save check-in stay worded as main actions.
-  9. The opening screen choice (auto, canvas, today) sits in Appearance, Screens, not Settings.
-  10. Check-ins on the phone show one question per screen with Back and Next.
-  11. Scratch pad saves to a visible note `note:scratch` (it also shows in Notes).
-  12. Narrow canvas widgets (under 20rem) hide their tools inside the three-dot menu.
-  13. The Bills chevron sits before the amount on rows (looks odd; a small follow-up).
-  14. Google Sans Flex is a Latin subset from the Google Fonts API (51 KB).
-  15. A1 (pure refactor) has no decisions entry; D-41 is written after D-43 in `docs/decisions.md`.
-- PJ to-do:
-  1. Review and merge PR #2 "XO design port" on GitHub.
-  2. Deploy from /home/pj/projects/xo on main after the merge: `make db-backup`, then `make up`, then `docker inspect xo-app --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{println}}{{end}}'` and check the content/text mount source is /home/pj/projects/xo/content/text, then `curl -s http://172.17.0.1:8010/api/text | wc -c` and check it is well over 10000 bytes.
-  3. Decide about the `bridge-and-large-screens` branch: everything it had is now on design-port (rewritten), so it can be deleted with `git push origin --delete bridge-and-large-screens` once PR #2 is merged.
-  4. Decide where the Bridge lives: on its own canvas tab (suggested) or the main canvas (it squeezes on a laptop, see default 2).
-  5. On the 5K screen: open Canvas, Starter layout, Bridge (very wide screens); open Appearance and Settings to see them in the side pane.
-  6. On the phone: Today, Diary, Tasks, Duties, Bills, Check-ins, My plan, Routine, More: tap the round + button to try each sheet.
-  7. Answer the handoff section 10 open questions (light 300 or 350 for grey detail text; copper and sepia closeness; indigo as the Today default).
-  8. Veto any default above.
+Deploy: backup `backups/xo-20261129_184716.dump`, `make up`, health ok directly and through nobbie-nginx, `/api/text` 83191 bytes, app reports 2.66.3. Before the deploy, Docker restarted at 18:39 (not caused by this run) and left `xo-app` and `xo-db` stopped despite `restart: unless-stopped`; the deploy brought them back.
 
-- Deployed on gs-sv-008 at `https://xo.tifunction.com`, behind Cloudflare Access. The Access policy allows only the owner's email.
-- Private repository `goldstar-ti/xo`, branch `main`.
-- Stack: Docker Compose project `xo` (`xo-app`, `xo-db`), app published on `172.17.0.1:8010` behind NOBBIE's nginx. See `docs/RUNBOOK.md`.
-- Both component kits are served locally from `static/vendor/` and `static/tw.css`: daisyUI 5 (Tailwind plugin, `tw:` prefix) and Web Awesome 3 (`static/js/kit.js`). Forms, dialogs, toasts and the screens follow the Kit choice in Appearance (`ui.js`); the screens moved onto the kit controls in D-48.
-- Canvas screen `#/canvas` (D-9, 2.4.0): `static/js/views/canvas.js` mounts `static/js/canvas.js` (`mountCanvas(root)`; widget management in the More menu and the canvas bar, side tabs, undo), `static/js/tabs.js` (`tabStrip`, `tabSet`), registry `static/js/widgets.js` (every screen is a widget; 24 columns of 28px rows), styles `static/canvas.css`, text `content/text/canvas.yaml`, GridStack in `static/vendor/gridstack`. Covered by `tests/e2e_canvas.py`. The canvas bar and widget title bars use icon buttons (`iconButton()` in `static/js/icons.js`); the Widgets popover replaces Add widget; Redo is Ctrl+Shift+Z or Ctrl+Y; New canvas and Rename canvas are form popovers with an Icon field (`openIconPicker` in `static/js/iconpicker.js`); popovers are `openPopover()` in `static/js/popover.js`. Decision D-32.
-- Tracker screen `#/tracker` (D-10, 2.5.0): `static/js/views/tracker.js` and `static/js/tracker/` (model, list, detail, board, reports, projects, keys, widgets, nobbie). NOBBIE's tracker shows read-only once `NOBBIE_URL`, `NOBBIE_USER` and `NOBBIE_PASSWORD` are in `.env` (`app/nobbie.py`). Covered by `tests/e2e_tracker.py` and two API tests.
-- Tasks (2.8.0 to 2.11.0, D-19 to D-22): priority, categories, subtasks, repeats, dependencies, board and table views, filters, stale review, time blocks, pacing, close the day, command palette. Logic in `static/js/tasks.js`, data in `static/js/taskdata.js`, screen in `static/js/views/tasks.js`, palette in `static/js/palette.js`. Covered by `tests/e2e_tasks.py`.
-- Shortcuts, custom fields, Notes and dictation (2.12.0 to 2.17.0, D-24 and D-26 to D-29): every keyboard shortcut is configurable in Settings (`static/js/keymap.js`); custom fields on every kind of record (`static/js/customfields.js`); a Notes screen in Markdown with a toolbar and preview (`static/js/views/notes.js`, `mdeditor.js`, `markdown.js`, marked 18.2.0 vendored); dictation through the browser's speech service (`static/js/voice.js`). Covered by `tests/e2e_extras.py`.
-- Version 1 screens are built (Today, Diary, Tasks, Routine, Bills, Duties, Check-ins, My plan, Appearance). Specs for the rest are in `docs/ROADMAP.md`.
-- House style brought in from the owner's other project: `ruff.toml`, `docs/voice.md`, the Code style section of `CLAUDE.md`, `.claude/` skills, commands and guides, and `docs/decisions.md`.
-- Right-split pane (D-40): Appearance and Settings open beside the screen on wide windows; `static/js/pane.js`, text in `content/text/pane.yaml`, covered by `tests/e2e_pane.py`.
-- Fluid desktop text (D-39): the root text size scales with the window width; `static/js/boot.js`, `static/app.css`.
-- Ink and module colours (D-45): Ink is the default for new looks and each module has its own colour; `static/js/boot.js`.
-- Fonts (D-46): Inter Tight and Google Sans Flex are the default fonts, vendored in `static/fonts/`; `static/js/boot.js`.
-- New controls (D-47, D-48): tick box, play ring, stepped scale, three-dot menu and plain link in `static/js/ui.js`, one set for all three kits.
-- Bridge widgets and starter layout (D-44, D-49): 17 widgets in `static/js/bridgewidgets.js`, the starter layout in `static/js/canvas.js`; the canvas chooses the Bridge flow by width.
-- Phone pattern C (D-50): one round add button and a shared sheet, `static/js/sheet.js`, on Today, Diary, Tasks, Duties, Bills, Check-ins, My plan, Routine and More; covered by `tests/e2e_phone.py`.
+Seen only in screenshots (`make shots`), not by a person: Appearance, Settings, Canvas, task form, Tasks, My plan at 360, 1280 and 1920 in xo and wa. Dark mode and other themes were not checked by eye.
+
+Parked: P1 right split modes, P2 notification centre, P3 label picker, P4 more trees (see `docs/ROADMAP.md`). The plan file gained a "Phase 2" (its S12 to S20) during this run that specifies all four; it has not been run.
+
+Defaults worth vetoing (most consequential first):
+1. Settings tree groups: Daily (times, tasks, evening), Check-ins (choices, writing reminder, daily lines), Typing and keys, Records, My data, Notifications last.
+2. Task form tabs: Task, Steps, When, Effort, Links (waiting on, project, custom fields), Notes; always opens on Task; a missing required field jumps to its tab with "Fill in {name} first."
+3. Section headings 0.9375 to 1.125rem; new Subheadings style 1.0625rem/600; the older `sub` style is relabelled "Group names".
+4. Every Appearance cluster starts collapsed on each visit.
+5. Editor toolbar buttons 1.25rem on a mouse, 2.75rem on touch.
+6. Colourful mode colours only widget title bars at first; the other four parts start off.
+7. Rich tooltips on by default, after 450ms of hover, replacing every native tooltip; none on touch.
+8. The phone header's Look and My plan card buttons are icon-only.
+9. Hints colour: 70% muted mixed into the page colour.
+10. Flow columns from 84rem of main width, at least 26rem a column; Bills flows its rows, not groups.
+11. Popover size remembered per popover on this device; the phone sheet never resizes.
+12. Screen names sync to every device; a name saves as you type.
+13. The shortcut reset confirm now reads "Tap again to restore all shortcuts".
+14. Board/Focus is 2rem tall with no visible label.
+15. Theme tile icon: one disc split between leaf and ochre.
+
+PJ to-do (items to add at the top of "Owner to-do"):
+1. Reload XO on each device so the service worker picks up `xo-v62`, then glance at Appearance, Settings and the task form in your usual theme, in dark mode and on the phone.
+2. Veto any default above that you do not want; each is a small change.
+3. Phase 2 (side split modes, Messages, label picker, note folders, Projects view): to run it, start a new chat with the plan's own kickoff prompt. Tell the orchestrator that S1 to S11 are done, that its S18 docs must add only D-62 to D-65, and that the live version is 2.66.3 with CACHE `xo-v62`, so its version and CACHE numbers start at 2.67.0 and `xo-v63`.
+4. Check why Docker's restart at 18:39 on 2026-11-29 left `xo-app` and `xo-db` stopped: `docker inspect xo-app --format '{{.HostConfig.RestartPolicy.Name}}'` shows `unless-stopped`, so something stopped them first.
+5. Commits in this run carry a mix of Opus and Sonnet `Co-Authored-By` lines; nothing to do unless you want them uniform (that would rewrite history).
 
 ## Next steps
 
@@ -198,7 +154,12 @@
 
 ## Owner to-do
 
-0. To see NOBBIE's tracker in XO: create a NOBBIE reader account (`docker compose exec app python -m app.auth.cli create xo.reader@goldstartransport.com.au --role executive` in the NOBBIE folder, then set its password at first sign-in; executive and hseq are the roles that can open the tracker), add `NOBBIE_URL=https://nobbie.lan.tifunction.com/nobbie`, `NOBBIE_USER` and `NOBBIE_PASSWORD` to XO's `.env`, then `make up`.
+1. Reload XO on each device so the service worker picks up `xo-v62`, then glance at Appearance, Settings and the task form in your usual theme, in dark mode and on the phone.
+2. Veto any default in the "Current state" section that you do not want; each is a small change.
+3. Phase 2 (side split modes, Messages, label picker, note folders, Projects view): to run it, start a new chat with the plan's own kickoff prompt. Tell the orchestrator that S1 to S11 are done, that its S18 docs must add only D-62 to D-65, and that the live version is 2.66.3 with CACHE `xo-v62`, so its version and CACHE numbers start at 2.67.0 and `xo-v63`.
+4. Check why Docker's restart at 18:39 on 2026-11-29 left `xo-app` and `xo-db` stopped: `docker inspect xo-app --format '{{.HostConfig.RestartPolicy.Name}}'` shows `unless-stopped`, so something stopped them first.
+5. Commits in this run carry a mix of Opus and Sonnet `Co-Authored-By` lines; nothing to do unless you want them uniform (that would rewrite history).
+6. To see NOBBIE's tracker in XO: create a NOBBIE reader account (`docker compose exec app python -m app.auth.cli create xo.reader@goldstartransport.com.au --role executive` in the NOBBIE folder, then set its password at first sign-in; executive and hseq are the roles that can open the tracker), add `NOBBIE_URL=https://nobbie.lan.tifunction.com/nobbie`, `NOBBIE_USER` and `NOBBIE_PASSWORD` to XO's `.env`, then `make up`.
 
 1. Create the XO account straight after the first sign-in at `https://xo.tifunction.com`. The first sign-in creates the only account, and sign in with a name and a password of at least 8 characters.
 2. Run `make db-backup` before every update. Nothing runs it on a schedule yet.
