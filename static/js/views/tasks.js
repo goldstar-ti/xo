@@ -15,7 +15,8 @@ import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { micButton } from '../voice.js';
 import { icon } from '../icons.js';
-import { button, checkbox, chip, disclosure, field, focusControl, foldAllButton, input, menu, plainLink, segmented, tickBox } from '../ui.js';
+import { ALL_ICON, focusIcon, placeIcon, tagIcon } from '../taskicons.js';
+import { button, checkbox, chip, disclosure, field, focusControl, foldAllButton, input, menu, plainLink, segmented, tickBox, toggle as switchControl } from '../ui.js';
 import { addDays, fmtDay, fmtDuration, h, openDialog, put, relDay, toast, today, uid } from '../util.js';
 
 export const live = true;
@@ -25,6 +26,7 @@ const VIEWS = ['list', 'board', 'table'];
 const views = () => VIEWS.filter((v) => v === 'list' || isOn(`tasks.${v}`)); // the views whose function is on
 const DEFAULT_PREFS = { view: 'list', tags: [], focus: '', places: [], readyOnly: false, custom: {} };
 const FOCUS_OK = { low: ['', 'low'], medium: ['', 'low', 'medium'] };
+const VIEW_ICONS = { list: 'tabler/list', board: 'tabler/layout-kanban', table: 'tabler/table' };
 const COLUMNS = ['done', 'title', 'priority', 'status', 'due', 'tags', 'energy', 'est', 'subtasks'];
 const BOARD_DAYS = 14;
 const BOARD_DONE_MAX = 30;
@@ -83,6 +85,9 @@ const recentlyDone = (d, day) => d.status === 'done' && doneOn(d) >= addDays(day
 const byDoneDesc = (a, b) => (b.data.doneAt || '').localeCompare(a.data.doneAt || '');
 const bySort = (a, b) => compareTasks(a.data, b.data);
 
+// The meta parts (text or nodes) as one line, separated by commas.
+const metaLine = (parts) => parts.flatMap((x, i) => (i ? [', ', x] : [x]));
+
 // The small facts under a task title, shared by list rows and board cards.
 function metaParts(d, ctx) {
   const day = today();
@@ -92,7 +97,10 @@ function metaParts(d, ctx) {
   if (d.project) parts.push(d.project);
   if (d.due && open) parts.push(late ? t('lists.shared.overdue_since', { day: fmtDay(d.due) }) : t('lists.tasks.due', { when: relDay(d.due) }));
   if (d.est > 0 && open) parts.push(t('lists.shared.allow', { duration: fmtDuration(d.est * ctx.pace) }));
-  parts.push(...names(ctx.meta.tags, d.tags));
+  const tag = ctx.meta.tags.find((x) => x.id === d.tags[0]);
+  if (tag) parts.push(h('span', { class: 'meta-ico' }, icon(tagIcon(tag.id)), tag.name));
+  const place = ctx.meta.places.find((x) => x.id === d.places[0]);
+  if (place) parts.push(h('span', { class: 'meta-ico' }, icon(placeIcon(place.id)), place.name));
   if (d.notes) parts.push(t('lists.tasks.has_notes'));
   if (d.subtasks.length && isOn('tasks.subtasks')) parts.push(t('lists.tasks.subtasks', { done: d.subtasks.filter((s) => s.done).length, total: d.subtasks.length }));
   const waiting = (isOn('tasks.dependencies') ? d.blockedBy : []).map((id) => ctx.byId.get(id)).filter((o) => o && o.status !== 'done').map((o) => o.title);
@@ -125,7 +133,7 @@ export function taskRow(task, { showPick = true, actions = [], ctx = null } = {}
     button([
       h('span', {}, prioDot(d.priority), d.title),
       !d.done && d.step && h('small', {}, t('lists.shared.start_with', { step: d.step })),
-      meta.length > 0 && h('small', {}, meta.join(', ')),
+      meta.length > 0 && h('small', {}, metaLine(meta)),
     ], { variant: 'row', class: 'row-main', onclick: () => editTask(item) }),
     showPick && isOn('tasks.three') && !d.done && pickChip(item, d),
     actions,
@@ -257,7 +265,7 @@ function card(item, ctx) {
   const meta = metaParts(d, ctx);
   return h('article', { class: 'tw:border tw:border-line tw:rounded-xo tw:bg-surface tw:p-2', draggable: 'true', 'data-task-id': item.id, tabindex: '-1' },
     button([prioDot(d.priority), d.title], { variant: 'row', class: 'row-main', onclick: () => editTask(item) }),
-    meta.length > 0 && h('small', {}, meta.join(', ')),
+    meta.length > 0 && h('small', {}, metaLine(meta)),
     h('div', { class: 'tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:mt-2' },
       d.status !== 'done' && pickChip(item, d),
       menu({
@@ -362,27 +370,68 @@ function tableView(visible, ctx, redraw) {
 
 // ---- filters ----
 
+const flip = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+const FOCUS_OPTIONS = [['', 'any'], ['low', 'low'], ['medium', 'medium'], ['high', 'high']];
+const WHERE_MAX = 5;
+
+// Open tasks that match every filter except the categories, counted per category id (All is the total).
+function categoryCounts(ctx, p) {
+  const counts = {};
+  let all = 0;
+  for (const { data: d } of ctx.items) {
+    if (d.archived || d.status === 'done' || !matches(d, { ...p, tags: [] }, ctx.byId)) continue;
+    all += 1;
+    for (const id of d.tags) counts[id] = (counts[id] || 0) + 1;
+  }
+  return { all, counts };
+}
+
+const withIcon = (name, label) => [icon(name), h('span', {}, label)];
+
+/** The Categories chips: All, then each category with its icon and open-task count. Multi-select. */
+export function categoryChips(ctx, p, set) {
+  const { all, counts } = categoryCounts(ctx, p);
+  const count = (n) => h('span', { class: 'tf-count' }, String(n));
+  return h('div', { class: 'chips' },
+    chip([icon(ALL_ICON), h('span', {}, t('lists.tasks.filter.all')), count(all)], { pressed: p.tags.length === 0, onclick: () => set({ tags: [] }) }),
+    ctx.meta.tags.map((x) => chip([icon(tagIcon(x.id)), h('span', {}, x.name), count(counts[x.id] || 0)],
+      { pressed: p.tags.includes(x.id), onclick: () => set({ tags: flip(p.tags, x.id) }) })));
+}
+
+/** The Focus segmented control: Any, Low, Some, Full, each with a battery icon. */
+export function focusSegment(p, set) {
+  return segmented(t('lists.tasks.filter.focus'), FOCUS_OPTIONS.map(([v, k]) => [v, withIcon(focusIcon(v), t(`lists.tasks.filter.focus_${k}`))]),
+    { value: p.focus, bare: true, size: 'sm', onchange: (v) => set({ focus: v }) });
+}
+
+/** The Where control: Anywhere plus each place as a segmented row, or multi-select chips past five places. */
+export function whereControl(ctx, p, set) {
+  const places = ctx.meta.places;
+  if (places.length > WHERE_MAX) {
+    return h('div', { class: 'chips' }, places.map((x) => chip(withIcon(placeIcon(x.id), x.name),
+      { pressed: p.places.includes(x.id), onclick: () => set({ places: flip(p.places, x.id) }) })));
+  }
+  return segmented(t('lists.tasks.filter.places'), [['', withIcon('tabler/map-pin', t('lists.tasks.filter.anywhere'))], ...places.map((x) => [x.id, withIcon(placeIcon(x.id), x.name)])],
+    { value: p.places[0] || '', bare: true, size: 'sm', onchange: (v) => set({ places: v ? [v] : [] }) });
+}
+
 function filterBar(p, ctx, redraw) {
   const set = (patch) => { savePrefs(patch); redraw(); };
-  const toggle = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
-  const group = (label, chips) => h('div', { role: 'group', 'aria-label': label, class: 'tw:flex tw:flex-wrap tw:items-center tw:gap-2' },
-    h('small', { class: 'tw:text-muted' }, label), h('div', { class: 'chips' }, chips));
-  const focusOptions = [['', 'any'], ['low', 'low'], ['medium', 'medium'], ['high', 'high']];
+  const group = (label, control, cls = '') => h('div', { class: `tf-group ${cls}`.trim(), role: 'group', 'aria-label': label }, h('small', { class: 'tf-label' }, label), control);
   const customFilters = defs('task').filter((d) => d.show !== false && (d.type === 'choice' || d.type === 'yesno'));
-  const ready = checkbox({ id: 'tf-ready', checked: p.readyOnly, onchange: (e) => set({ readyOnly: !!e.target.checked }) });
-  return h('div', { class: 'tw:grid tw:gap-2 tw:my-3' },
-    ctx.meta.tags.length > 0 && group(t('lists.tasks.filter.tags'), ctx.meta.tags.map((x) =>
-      chip(x.name, { pressed: p.tags.includes(x.id), onclick: () => set({ tags: toggle(p.tags, x.id) }) }))),
-    group(t('lists.tasks.filter.focus'), focusOptions.map(([value, key]) =>
-      chip(t(`lists.tasks.filter.focus_${key}`), { pressed: p.focus === value, onclick: () => set({ focus: value }) }))),
-    ctx.meta.places.length > 0 && group(t('lists.tasks.filter.places'), ctx.meta.places.map((x) =>
-      chip(x.name, { pressed: p.places.includes(x.id), onclick: () => set({ places: toggle(p.places, x.id) }) }))),
-    customFilters.map((def) => group(def.name, (def.type === 'yesno' ? [['yes', t('fields.yes')], ['no', t('fields.no')]] : (def.options || []).map((o) => [o, o])).map(([value, label]) => {
-      const chosen = p.custom[def.id] || [];
-      return chip(label, { pressed: chosen.includes(value), onclick: () => set({ custom: { ...p.custom, [def.id]: toggle(chosen, value) } }) });
-    }))),
-    isOn('tasks.dependencies') && field(t('lists.tasks.filter.ready_only'), ready),
-    anyFilter(p) && h('div', {}, plainLink(t('lists.tasks.filter.clear'), { onclick: () => set({ tags: [], focus: '', places: [], readyOnly: false, custom: {} }) })));
+  const ready = isOn('tasks.dependencies') && switchControl(t('lists.tasks.filter.ready_only'), { id: 'tf-ready', checked: p.readyOnly, onchange: (on) => set({ readyOnly: !!on }) });
+  return h('div', { class: 'tasks-filters' },
+    h('div', { class: 'task-filters' },
+      ctx.meta.tags.length > 0 && group(t('lists.tasks.filter.tags'), categoryChips(ctx, p, set), 'tf-cats'),
+      group(t('lists.tasks.filter.focus'), focusSegment(p, set)),
+      ctx.meta.places.length > 0 && group(t('lists.tasks.filter.places'), whereControl(ctx, p, set)),
+      h('div', { class: 'tf-end' }, ready, anyFilter(p) && plainLink(t('lists.tasks.filter.clear'), { onclick: () => set({ tags: [], focus: '', places: [], readyOnly: false, custom: {} }) }))),
+    customFilters.length > 0 && h('div', { class: 'tw:grid tw:gap-2 tw:mt-2' }, customFilters.map((def) => h('div', { role: 'group', 'aria-label': def.name, class: 'tw:flex tw:flex-wrap tw:items-center tw:gap-2' },
+      h('small', { class: 'tw:text-muted' }, def.name),
+      h('div', { class: 'chips' }, (def.type === 'yesno' ? [['yes', t('fields.yes')], ['no', t('fields.no')]] : (def.options || []).map((o) => [o, o])).map(([value, label]) => {
+        const chosen = p.custom[def.id] || [];
+        return chip(label, { pressed: chosen.includes(value), onclick: () => set({ custom: { ...p.custom, [def.id]: flip(chosen, value) } }) });
+      }))))));
 }
 
 // ---- phone (pattern C) ----
@@ -419,9 +468,9 @@ function filterRibbon(p, ctx, redraw) {
   return h('nav', { class: 'ribbon', 'aria-label': t('lists.tasks.phone.ribbon') },
     ctx.meta.tags.length > 0 && [sep(t('lists.tasks.filter.tags')), ctx.meta.tags.map((x) =>
       chip(x.name, { pressed: p.tags.includes(x.id), onclick: () => set({ tags: toggle(p.tags, x.id) }) }))],
-    sep(t('lists.tasks.filter.focus')),
+    sep(t('lists.tasks.filter.focus_ribbon')),
     ['low', 'medium', 'high'].map((v) => chip(t(`lists.tasks.filter.focus_${v}`), { pressed: p.focus === v, onclick: () => set({ focus: p.focus === v ? '' : v }) })),
-    ctx.meta.places.length > 0 && [sep(t('lists.tasks.filter.places')), ctx.meta.places.map((x) =>
+    ctx.meta.places.length > 0 && [sep(t('lists.tasks.filter.places_ribbon')), ctx.meta.places.map((x) =>
       chip(x.name, { pressed: p.places.includes(x.id), onclick: () => set({ places: toggle(p.places, x.id) }) }))],
     customFilters.map((def) => [sep(def.name), (def.type === 'yesno' ? [['yes', t('fields.yes')], ['no', t('fields.no')]] : (def.options || []).map((o) => [o, o])).map(([value, label]) => {
       const chosen = p.custom[def.id] || [];
@@ -454,7 +503,7 @@ function leadCard(item, ctx) {
       button([
         h('span', {}, d.title),
         d.step && h('small', {}, t('lists.shared.start_with', { step: d.step })),
-        meta.length > 0 && h('small', {}, meta.join(', ')),
+        meta.length > 0 && h('small', {}, metaLine(meta)),
       ], { variant: 'row', class: 'row-main', onclick: () => editTask(item) }),
       action));
 }
@@ -697,7 +746,7 @@ export function render(root, param) {
   put(root,
     h('header', { class: 'page-head', 'data-tasks': '' }, h('h1', {}, screenName('tasks')),
       h('div', { class: 'actions' },
-        views().length > 1 && segmented(t('lists.tasks.view_aria'), views().map((v) => [v, t(`lists.tasks.views.${v}`)]), { value: mode, onchange: setView }),
+        views().length > 1 && segmented(t('lists.tasks.view_aria'), views().map((v) => [v, [icon(VIEW_ICONS[v]), h('span', {}, t(`lists.tasks.views.${v}`))]]), { value: mode, onchange: setView }),
         menu({
           label: t('lists.tasks.screen_menu'),
           items: [

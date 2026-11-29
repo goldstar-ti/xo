@@ -87,13 +87,17 @@ lists:
     restore: Restore
     preview: 'Reads as: {parts}'
     filter:
+      all: All
+      anywhere: Anywhere
       tags: Categories
-      focus: Focus I have now
+      focus: Focus
       focus_any: Any
       focus_low: Low
       focus_medium: Some
       focus_high: Full
-      places: Where I am
+      places: Where
+      focus_ribbon: Focus I have now
+      places_ribbon: Where I am
       ready_only: Ready only
       clear: Clear filters
       hidden: '{count} hidden by the filters'

@@ -312,12 +312,53 @@ with sync_playwright() as p:
     normal_dot = pg.locator(".list li", has_text="Third thing").locator(".prio-dot[data-prio=normal]")
     expect(normal_dot).to_have_count(1)
     assert bg(normal_dot) == colour("--ochre"), (bg(normal_dot), colour("--ochre"))
-    pg.get_by_role("group", name="Categories").get_by_role("button", name="Home", exact=True).click()
+    # The filters sit on one row, with icons and counts.
+    pg.set_viewport_size({"width": 1920, "height": 900})
+    pg.wait_for_timeout(300)
+    cats_group = pg.get_by_role("group", name="Categories")
+    tops = pg.locator(".task-filters > .tf-group").evaluate_all("e => e.map(x => x.getBoundingClientRect().top)")
+    assert len(tops) == 3 and max(tops) - min(tops) <= 8, tops
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    home = cats_group.get_by_role("button", name=re.compile(r"^Home"))
+    expect(home.locator(".ico")).to_have_count(1)
+    expect(home.locator(".tf-count")).to_have_text(re.compile(r"^\d+$"))
+    open_home = int(home.locator(".tf-count").inner_text())
+    assert open_home >= 1, open_home
+    expect(cats_group.get_by_role("button", name=re.compile(r"^All"))).to_have_attribute("aria-pressed", "true")
+    home.click()
     expect(pg.locator(".list li:not(.done)", has_text="Plan the week")).to_have_count(1)
     expect(pg.locator(".list li", has_text="Third thing")).to_have_count(0)
+    expect(pg.locator(".list li:not(.done)")).to_have_count(open_home)
     expect(pg.get_by_text("hidden by the filters")).to_be_visible()
-    pg.get_by_role("button", name="Clear filters").click()
+    cats_group.get_by_role("button", name=re.compile(r"^All")).click()
     expect(pg.locator(".list li", has_text="Third thing")).to_have_count(1)
+    expect(home).to_have_attribute("aria-pressed", "false")
+    # Where: Phone filters, Anywhere clears.
+    where = pg.get_by_role("radiogroup", name="Where")
+    where.get_by_role("radio", name="Phone", exact=True).click()
+    expect(where.get_by_role("radio", name="Phone", exact=True)).to_be_checked()
+    where.get_by_role("radio", name="Anywhere", exact=True).click()
+    expect(where.get_by_role("radio", name="Anywhere", exact=True)).to_be_checked()
+    expect(pg.locator(".list li", has_text="Third thing")).to_have_count(1)
+    # Focus: Low hides a full-focus task.
+    focus = pg.get_by_role("radiogroup", name="Focus")
+    focus.get_by_role("radio", name="Low", exact=True).click()
+    expect(pg.locator(".list li:not(.done)", has_text="Plan the week")).to_have_count(1)
+    focus.get_by_role("radio", name="Any", exact=True).click()
+    pg.evaluate(
+        """async () => {
+          const store = await import('/js/store.js');
+          await store.save('task', 'e2e-fullfocus', { title: 'Deep work block', est: 30, done: false, status: 'todo', energy: 'high' });
+        }"""
+    )
+    pg.reload()
+    expect(pg.locator(".list li", has_text="Deep work block")).to_have_count(1)
+    pg.get_by_role("radiogroup", name="Focus").get_by_role("radio", name="Low", exact=True).click()
+    expect(pg.locator(".list li", has_text="Deep work block")).to_have_count(0)
+    pg.get_by_role("radiogroup", name="Focus").get_by_role("radio", name="Any", exact=True).click()
+    expect(pg.locator(".list li", has_text="Deep work block")).to_have_count(1)
+    pg.evaluate("async () => (await import('/js/store.js')).remove('e2e-fullfocus')")
+    expect(pg.locator(".list li", has_text="Deep work block")).to_have_count(0)
 
     # A task left untouched for 40 days turns up in the review.
     pg.evaluate(
