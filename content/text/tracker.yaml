@@ -21,7 +21,7 @@ tracker:
   archived: Archived
   views_aria: Views
   detail_aria: Item details
-  no_projects: No projects yet. New project starts one.
+  no_projects: No projects yet. Choose New project to start one.
   untitled: (no title)
   checklist_progress: '{done} of {all} ticked'
 
@@ -184,14 +184,14 @@ tracker:
     fail: Failed
 
   handover:
-    intro: Items of kind handover, open first.
+    intro: Handover items, open ones first.
     empty: No handover items.
     progress: '{done} of {all} done ({pct}%)'
     bar: Handover progress
     done_n: Done ({n})
 
   pivot:
-    intro: Counts of items by one field down and another across. Choose a number to see those items in the List.
+    intro: Count items by one field down and another across. Choose a number to see those items in the List.
     rows: Down
     cols: Across
     total: Total
@@ -206,7 +206,7 @@ tracker:
     empty: No changes yet.
 
   activity:
-    intro: Items opened and closed each week, the last twelve weeks.
+    intro: Items opened and closed each week over the last 12 weeks.
     open_now: '{n} open now, {overdue} overdue.'
     week: Week of
     opened: Opened
@@ -226,7 +226,7 @@ tracker:
     key_taken: Another project already uses that key.
     create: Create project
     archived: Archived
-    archived_hint: An archived project leaves the project tabs. Its items stay.
+    archived_hint: An archived project is hidden from the project tabs. Its items stay.
     settings_title: '{name}: settings'
 
   item:

@@ -168,7 +168,7 @@ with sync_playwright() as p:
     # --- the Bridge starter on the canvas, xo kit, 5120 x 2160
     page.set_viewport_size({"width": 5120, "height": 2160})
     page.get_by_role("button", name="Starter layout", exact=True).click()
-    page.get_by_role("menuitem", name="Bridge (very wide screens)", exact=True).click()
+    page.get_by_role("menuitem", name="Bridge (wide screens)", exact=True).click()
     page.wait_for_selector(".xo-board [data-widget='scratch']")
     page.wait_for_timeout(1500)
     shot(page, "xo", "bridge", "5120")

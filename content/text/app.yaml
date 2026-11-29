@@ -39,7 +39,7 @@ app:
     tracker: Tracker
   # One plain line under each name on More.
   more_sub:
-    today: The day at a glance
+    today: What is on today
     diary: Appointments and what is coming up
     tasks: Everything to do, and the three for today
     notes: Notes in Markdown
