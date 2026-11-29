@@ -374,6 +374,30 @@ with sync_playwright() as p:
         page.evaluate("document.getElementById('cmp-host').remove()")
         print("appearance components ok:", kit)
         print("ui.js controls ok:", kit)
+    # --- Phone Tasks stays inside a 360 px screen in every kit (needs the account tests/e2e.py made).
+    phone = browser.new_context(viewport={"width": 360, "height": 800}, timezone_id="Australia/Perth", locale="en-AU")
+    phone.add_init_script("localStorage.setItem('xo-pane', JSON.stringify({ off: true }))")
+    pp = phone.new_page()
+    pp.on("pageerror", lambda e: errors.append(str(e)))
+    pp.goto(BASE)
+    pp.fill("#a-name", "tester")
+    pp.fill("#a-pass", "orbit-walnut-ferry-linen-42")
+    pp.get_by_role("button", name="Sign in").click()
+    pp.wait_for_selector(".dayline", timeout=20000)
+    for kit in ("xo", "daisy", "wa"):
+        pp.evaluate("(kit) => window.XOLook.change((s, look) => { look.kit = kit; }, { quiet: true })", kit)
+        pp.goto(BASE + "/#/tasks")
+        pp.reload()
+        pp.wait_for_selector("article.task-card", timeout=20000)
+        pp.wait_for_timeout(500)
+        assert pp.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), f"{kit}: Tasks scrolls sideways"
+        assert pp.evaluate("(el) => el.scrollWidth > el.clientWidth", pp.locator(".tf-scroll").element_handle()), f"{kit}: categories do not scroll"
+        vw = pp.evaluate("window.innerWidth")
+        for label in ("Focus", "Where"):
+            box = pp.locator(f'.tf-phone-row[aria-label="{label}"] .stack').bounding_box()
+            assert box["width"] >= vw - 40, f"{kit}: {label} is {box['width']}px wide"
+        print("phone tasks fits:", kit)
+    phone.close()
     browser.close()
 
 print("kits:", result)

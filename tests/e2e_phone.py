@@ -166,6 +166,7 @@ with sync_playwright() as p:
     card = pg.locator("article.task-card").first
     expect(card.locator(".prio-dot")).to_have_count(1)
     expect(card.get_by_role("button", name="Pick", exact=False).first).to_be_visible()
+    assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "the Tasks page scrolls sideways"
     # The old phone pieces are gone.
     for gone in (".ribbon", ".tasks-lead", ".tasks-fold", ".fab", "dialog.fab-sheet"):
         expect(pg.locator(gone)).to_have_count(0)

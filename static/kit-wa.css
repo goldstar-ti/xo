@@ -129,5 +129,14 @@ wa-checkbox.xo-tick-wa { --checked-icon-color: var(--paper); }
 /* Segmented toggles: one width per button, the group no wider than its buttons. */
 wa-radio-group.xo-seg-wa { align-self: flex-start; width: max-content; max-width: 100%; }
 wa-radio-group.xo-seg-wa::part(form-control-input) { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+/* The phone's stacked Focus and Where toggles and the Ready only switch run the full width. */
+wa-radio-group.xo-seg-wa.stack { align-self: stretch; width: 100%; max-width: 100%; }
+wa-radio-group.xo-seg-wa.stack::part(form-control-input) { display: grid; grid-auto-columns: minmax(0, 1fr); width: 100%; }
+wa-radio-group.xo-seg-wa.stack wa-radio { display: block; min-width: 0; }
+wa-radio-group.xo-seg-wa.stack wa-radio::part(base) { width: 100%; box-sizing: border-box; justify-content: center; padding-inline: 0; }
+.tf-phone-ready wa-switch::part(base) { display: flex; flex-direction: row-reverse; justify-content: space-between; width: 100%; }
 /* Field hints use the fainter hint colour. */
 :is(wa-input, wa-textarea, wa-select, wa-checkbox, wa-switch, wa-radio-group)::part(hint) { color: var(--faint); }
+
+/* The quick-add box shrinks to leave room for the mic and Add buttons on a narrow screen. */
+.quick wa-input { flex: 1 1 0; min-width: 0; }
