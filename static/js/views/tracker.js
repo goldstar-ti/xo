@@ -22,6 +22,7 @@ import { loadNobbie, nobbieState, NOBBIE_ID, onNobbie } from '../tracker/nobbie.
 import { editProject, newItem, newProject } from '../tracker/projects.js';
 import { renderActivity, renderHandover, renderHistory, renderNeedsTest, renderPivot } from '../tracker/reports.js';
 import { tabStrip } from '../tabs.js';
+import { screenName } from '../names.js';
 import { t } from '../text.js';
 import { button } from '../ui.js';
 import { dialogOpen, h } from '../util.js';
@@ -79,7 +80,7 @@ export function mount(root, refParam, { embedded = false } = {}) {
   const tabRow = tabStrip({ label: t('tracker.views_aria'), onSelect: (tab) => { ui.tab = tab; save(); draw(); } });
   const settingsBtn = button(t('tracker.project_settings'), { onclick: () => ui.project !== 'all' && editProject(ui.project) });
   const head = h('header', { class: 'page-head' },
-    h('h1', {}, t('tracker.heading')),
+    h('h1', {}, screenName('tracker')),
     h('div', { class: 'actions' },
       button(t('tracker.new_item'), { variant: 'primary', onclick: () => ctx.newItem() }),
       button(t('tracker.new_project'), { onclick: () => newProject((id) => { ui.project = id; save(); draw(); }) }),

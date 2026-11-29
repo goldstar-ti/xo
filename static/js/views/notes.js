@@ -11,6 +11,7 @@ import { mdEditor } from '../mdeditor.js';
 import { plainText } from '../markdown.js';
 import { matchKey } from '../keymap.js';
 import { setScreenKeys } from '../palette.js';
+import { screenName } from '../names.js';
 import { t } from '../text.js';
 import { iconButton } from '../icons.js';
 import { badge, button, input } from '../ui.js';
@@ -67,7 +68,7 @@ export function mount(root, refParam, { embedded = false } = {}) {
   const detailEl = h('section', { class: 'tw:min-w-0', 'aria-label': t('notes.detail_aria') });
   const split = h('div', {}, listEl, detailEl);
   const head = h('header', { class: 'page-head' },
-    h('h1', {}, t('notes.heading')),
+    h('h1', {}, screenName('notes')),
     h('div', { class: 'actions' }, button(t('notes.new'), { variant: 'primary', onclick: () => newNote() })));
   const wrap = h('div', { class: 'notes tw:flex tw:flex-col tw:gap-4' }, head, split);
   root.replaceChildren(wrap);

@@ -3,6 +3,7 @@ import { GUARD_TEXT, PLAN, PLAN_FIRST, PLAN_VARIANTS, SERVICES } from '../conten
 import { button, callout, chip, disclosure, field, foldAllButton, linkRow, playRing, plainLink, progress, select } from '../ui.js';
 import { mdEditor, mdField } from '../mdeditor.js';
 import { plainText } from '../markdown.js';
+import { screenName } from '../names.js';
 import { t } from '../text.js';
 import { fmtTime, h, openDialog, toast, withPhoneLinks, put } from '../util.js';
 import { dropFab, fabSheet } from '../sheet.js';
@@ -31,7 +32,7 @@ function queueSave(plan, status) {
 
 function chooser(root, plan) {
   put(root, 
-    h('header', { class: 'page-head' }, h('h1', {}, t('plan.title'))),
+    h('header', { class: 'page-head' }, h('h1', {}, screenName('plan'))),
     h('p', { class: 'note' }, t('plan.choose_intro')),
     h('div', { class: 'stack' }, Object.entries(PLAN_VARIANTS).map(([k, label]) =>
       button(label, {
@@ -75,7 +76,7 @@ function renderPhone(root, plan, sections, boxes, next, status, bar, editors, re
     requestAnimationFrame(() => { ed.node.scrollIntoView({ block: 'center' }); ed.focus(); });
   };
   put(root,
-    h('header', { class: 'page-head', 'data-plan': '' }, h('h1', {}, t('plan.title')), h('div', { class: 'actions' }, status, foldAllButton(root))),
+    h('header', { class: 'page-head', 'data-plan': '' }, h('h1', {}, screenName('plan')), h('div', { class: 'actions' }, status, foldAllButton(root))),
     bar,
     h('nav', { class: 'ribbon', 'aria-label': t('plan.phone.ribbon') },
       sections.map((s) => {
@@ -147,7 +148,7 @@ export function render(root) {
     if (mq.matches) return renderPhone(root, plan, sections, boxes, next, status, bar, editors, recount);
   }
   put(root, 
-    h('header', { class: 'page-head', 'data-plan': '' }, h('h1', {}, t('plan.title')), h('div', { class: 'actions' }, status, button(t('plan.card_button'), { variant: 'primary', onclick: openPlanCard }))),
+    h('header', { class: 'page-head', 'data-plan': '' }, h('h1', {}, screenName('plan')), h('div', { class: 'actions' }, status, button(t('plan.card_button'), { variant: 'primary', onclick: openPlanCard }))),
     bar,
     field(t('plan.jump'), jumpSel, null, { half: true }),
     h('p', { class: 'note' }, t('plan.fill_intro')),

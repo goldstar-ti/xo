@@ -4,6 +4,7 @@ import { editTask } from './forms.js';
 import { allTasks, quickTask } from './taskdata.js';
 import { actionLabel, activeScopes, actions, boundInActive, comboOf, keyFor, keyLabel, matchKey, setScope } from './keymap.js';
 import { isOn } from './modules.js';
+import { screenName } from './names.js';
 import { fuzzyScore } from './tasks.js';
 import { t, text } from './text.js';
 import { focusControl, input } from './ui.js';
@@ -39,7 +40,7 @@ function setTasksView(view) {
 
 // Built each time the palette opens, so new screens and new tasks appear without a second list to keep.
 function COMMANDS() {
-  const go = Object.entries(text('app.nav')).filter(([key]) => isOn(key)).map(([key, label]) => ({ label: t('palette.go', { screen: label }), run: () => { location.hash = `#/${key}`; } }));
+  const go = Object.entries(text('app.nav')).filter(([key]) => isOn(key)).map(([key]) => ({ label: t('palette.go', { screen: screenName(key) }), run: () => { location.hash = `#/${key}`; } }));
   const checkins = ['morning', 'evening', 'weekly'].filter(() => isOn('checkin')).map((type) => ({ label: t(`palette.checkin_${type}`), run: () => { location.hash = `#/checkin/${type}`; } }));
   const views = ['list', 'board', 'table'].filter((v) => v === 'list' ? isOn('tasks') : isOn(`tasks.${v}`)).map((v) => ({ label: t('palette.view', { view: t(`lists.tasks.views.${v}`) }), run: () => setTasksView(v) }));
   const open = allTasks()

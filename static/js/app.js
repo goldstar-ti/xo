@@ -20,6 +20,7 @@ import { startPattern } from './pattern.js';
 import { installPalette, setScreenKeys } from './palette.js';
 import { CHROME, DEFAULT_ICONS, icon, iconButton, paintIcon } from './icons.js';
 import { pickScreenIcon } from './iconpicker.js';
+import { namesSignature, screenName } from './names.js';
 import { isOn } from './modules.js';
 import { openTab, paneElement, paneOn, redrawPages } from './pane.js';
 
@@ -29,7 +30,7 @@ const tabs = () => L.prefs.tabs.filter(isOn); // the sections on the phone's bot
 const visibleNav = () => NAV.map(([k]) => k).filter(isOn); // the screens whose module is on
 
 const iconOf = (k) => L.prefs.icons[k] || DEFAULT_ICONS[k];
-const labelOf = (k) => (k === 'more' ? t('app.more') : text('app.nav')[k]);
+const labelOf = (k) => screenName(k);
 
 const PANE_NAV = ['appearance', 'settings'];
 
@@ -164,7 +165,7 @@ function toPane({ name, params }) {
   if (!paneOn() || !(name === 'settings' || name === 'appearance' || check)) return false;
   const day = /^\d{4}-\d{2}-\d{2}$/.test(params[1] || '') ? params[1] : '';
   const key = check ? `page:checkin:${type}${day ? `:${day}` : ''}` : `page:${name}`;
-  const title = check ? t(`checkin.title.${type}`) : text('app.nav')[name];
+  const title = check ? t(`checkin.title.${type}`) : screenName(name);
   openTab({ key, title, kind: 'page', fill: (el) => VIEWS[name].render(el, ...params) });
   if (document.body.dataset.view) history.replaceState(null, '', mainHash);
   return true;
@@ -234,14 +235,17 @@ function shell() {
 
 // Rebuilds the side bar, the bottom bar and the plan button when a module is switched or the tabs change.
 function syncNav() {
+  const names = namesSignature();
   const side = document.querySelector('.side nav');
-  if (side && side.dataset.mods !== visibleNav().join(',')) {
+  if (side && (side.dataset.mods !== visibleNav().join(',') || side.dataset.names !== names)) {
     side.dataset.mods = visibleNav().join(',');
+    side.dataset.names = names;
     side.replaceChildren(...visibleNav().map((k) => navLink(k)));
   }
   const bar = document.querySelector('.tabs');
-  if (bar && bar.dataset.tabs !== tabs().join(',')) {
+  if (bar && (bar.dataset.tabs !== tabs().join(',') || bar.dataset.names !== names)) {
     bar.dataset.tabs = tabs().join(',');
+    bar.dataset.names = names;
     bar.replaceChildren(...tabs().map((k) => navLink(k)), navLink('more'));
   }
   document.querySelectorAll('.plan-btn').forEach((b) => { b.style.display = isOn('plan') ? '' : 'none'; });

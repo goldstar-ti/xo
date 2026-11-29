@@ -1,5 +1,6 @@
 // Appearance: the quick "Look" panel and the full Appearance screen.
 // All of it is stored on this device only (see boot.js).
+import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { badge, button, callout, checkbox, chip, numStep, colourField, disclosure, field, focusControl, foldAllButton, fontPicker, input, kit, linkRow, notice, optionCards, menu, playRing, plainLink, progress, searchBox, segmented, select, sortList, stat, stepScale, tag, textarea, tickBox, toggle } from '../ui.js';
 import { renderMarkdown } from '../markdown.js';
@@ -966,7 +967,7 @@ export function render(root) {
   const previewKey = 'preview';
   const previewDisc = wide ? null : pvDialog ? h('p', { class: 'hint' }, t('appearance.preview.popped')) : disclosure(t('appearance.preview_label'), previewBody(), { id: 'acc-preview', open: accOpen.get(previewKey) === true, onToggle: (o) => accOpen.set(previewKey, o) });
   put(root, h('div', { class: 'look-screen', 'data-fonts': catalogue ? 'ready' : 'loading' },
-    h('header', { class: 'page-head' }, h('h1', {}, t('appearance.heading'))),
+    h('header', { class: 'page-head' }, h('h1', {}, screenName('appearance'))),
     a.item && h('div', { class: 'banner' },
       h('span', {}, t('appearance.banner', { name: a.item.name, from: fmtTime(a.item.from), to: fmtTime(a.item.to) })),
       L.editing && button(t('appearance.stop_editing'), { class: 'small', onclick: () => L.setEditing(null) })),

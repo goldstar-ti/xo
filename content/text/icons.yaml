@@ -11,7 +11,7 @@
 # - If a file has a mistake, the app keeps the last good version of that file and logs a note.
 #
 icons:
-  picker_label: 'Choose an icon for {name}'
+  picker_label: 'Name and icon for {name}'
   grid_aria: Icons
   set: Icon set
   phosphor: Phosphor

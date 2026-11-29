@@ -292,7 +292,7 @@ export async function mountCanvas(root) {
   const dupObs = new Map(); // widgetId -> MutationObserver that hides a screen heading repeating the title
 
   // ---- layout ----
-  const strip = tabStrip({ label: t('canvas.tabs_aria'), onSelect: (id) => switchTo(id) });
+  const strip = tabStrip({ label: t('canvas.tabs_aria'), onSelect: (id) => switchTo(id), onRename: (id) => { if (id === activeId) openRename(); } });
   const tool = (label, onclick, extra = {}) => button(label, { class: 'small', onclick, ...extra });
   const bar1 = (ico, label, onclick, extra = {}) => iconButton(ico, label, { onclick, ...extra });
   const widgetsBtn = bar1('squares-four', t('canvas.widgets_btn'), () => openWidgets(widgetsBtn),

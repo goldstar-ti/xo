@@ -7,6 +7,7 @@ import { button, callout, chip, disclosure, foldAllButton, linkRow, playRing, pl
 import { mdEditor } from '../mdeditor.js';
 import { plainText } from '../markdown.js';
 import { isOn } from '../modules.js';
+import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { customEditor } from '../customfields.js';
 import { checkinId, dayEntries } from './today.js';
@@ -251,7 +252,7 @@ function landingPhone(root) {
   const others = ['morning', 'evening', 'weekly'].filter((k) => k !== due);
   const sections = [...others.map((k) => [k, startRow(k)]), ['history', historyBody(day)]];
   put(root,
-    h('header', { class: 'page-head', 'data-checkin-landing': '' }, h('h1', {}, t('checkin.landing.heading')), h('div', { class: 'actions' }, foldAllButton(root))),
+    h('header', { class: 'page-head', 'data-checkin-landing': '' }, h('h1', {}, screenName('checkin')), h('div', { class: 'actions' }, foldAllButton(root))),
     h('nav', { class: 'ribbon', 'aria-label': t('checkin.phone.ribbon') },
       ['morning', 'evening', 'weekly', 'history'].map((k) => {
         const c = chip(t(`checkin.phone.chip_${k}`), { onclick: () => jump(`checkin-${k}`) });
@@ -280,7 +281,7 @@ function landing(root) {
     if (mq.matches) return landingPhone(root);
   }
   put(root, 
-    h('header', { class: 'page-head' }, h('h1', {}, t('checkin.landing.heading'))),
+    h('header', { class: 'page-head' }, h('h1', {}, screenName('checkin'))),
     h('div', { class: 'stack checkin-starts' }, startRow('morning'), startRow('evening'), startRow('weekly')),
     h('h2', {}, t('checkin.landing.last_10')),
     Object.assign(historyBody(day), { className: 'checkin-past flow' }),

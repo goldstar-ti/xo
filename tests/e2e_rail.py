@@ -148,6 +148,27 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape")
     expect(pop).to_have_count(0)
 
+    # a screen can be renamed: the rail link and the page heading follow, it survives a reload, blank restores it
+    tasks.click(button="right")
+    expect(pop).to_be_visible()
+    pop.locator("#ip-name").fill("Jobs")
+    pop.locator("#ip-name").blur()
+    expect(tasks.locator(".nav-label")).to_have_text("Jobs")
+    pg.keyboard.press("Escape")
+    tasks.click()
+    expect(pg.locator("h1")).to_have_text("Jobs")
+    pg.wait_for_timeout(600)
+    pg.reload()
+    pg.wait_for_selector(".page-head")
+    expect(tasks.locator(".nav-label")).to_have_text("Jobs")
+    expect(pg.locator("h1")).to_have_text("Jobs")
+    tasks.click(button="right")
+    pop.locator("#ip-name").fill("")
+    pop.locator("#ip-name").blur()
+    expect(tasks.locator(".nav-label")).to_have_text("Tasks")
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(600)
+
     # icons can be turned off; a collapsed bar still shows them
     pg.evaluate("XOLook.change((s) => { s.prefs.navIcons = false; })")
     assert today.locator(".ico").evaluate("e => getComputedStyle(e).display") == "none"

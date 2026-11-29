@@ -382,6 +382,11 @@ with sync_playwright() as p:
     expect(tabs.get_by_role("tab", name="Second").locator("svg")).to_have_count(0)
     tabs.get_by_role("tab", name="Main").click()
 
+    # Double-clicking a tab opens the rename form for that canvas.
+    tabs.get_by_role("tab", name="Main").dblclick()
+    expect(pop(pg).locator("#f-title")).to_have_value("Main")
+    pop(pg).get_by_role("button", name="Cancel").click()
+
     # Rename Main, reload: both canvases and the layout come back from the server.
     pg.get_by_role("button", name="Rename canvas").click()
     pop(pg).locator("#f-title").fill("Home base")

@@ -34,7 +34,7 @@ function styles() {
 // vertical: stack the tabs in a column (aria-orientation=vertical, Up and Down keys).
 // onSelect(key), onClose(key): called on a click or key press; the caller updates and calls set().
 // label: the strip's accessible name. panelId: id of the panel the tabs control, if one.
-export function tabStrip({ items = [], active = null, label, onSelect, onClose, panelId, vertical = false } = {}) {
+export function tabStrip({ items = [], active = null, label, onSelect, onClose, onRename, panelId, vertical = false } = {}) {
   styles();
   const base = `xt${++seq}`;
   const list = h('div', { class: 'xo-tablist', role: 'tablist', 'aria-label': label, 'aria-orientation': vertical ? 'vertical' : null });
@@ -59,6 +59,7 @@ export function tabStrip({ items = [], active = null, label, onSelect, onClose, 
         'aria-controls': item.controls ?? panelId,
         tabindex: on ? '0' : '-1',
         onclick: () => onSelect?.(item.key),
+        ondblclick: onRename ? () => onRename(item.key) : null,
       }, item.icon ? icon(item.icon) : null, item.label, item.badge != null && item.badge !== '' ? badge(String(item.badge), 'accent') : null);
       const close = item.closable && onClose
         ? h('button', {

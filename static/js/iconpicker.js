@@ -5,7 +5,8 @@
 import { DEFAULT_ICONS, icon, iconValue, loadCatalogue, loadSet, paintIcon, parseIcon } from './icons.js';
 import { keepSize } from './popover.js';
 import { t, text } from './text.js';
-import { button, input, segmented, select } from './ui.js';
+import { ownName, screenName, setScreenName } from './names.js';
+import { button, field, input, segmented, select } from './ui.js';
 import { h } from './util.js';
 
 const MAX_SHOWN = 300;
@@ -15,7 +16,7 @@ const label = (name) => name.replace(/-/g, ' ');
 
 export function closeIconPicker() { current?.hidePopover(); }
 
-export function openIconPicker(anchor, { value, def, title, onpick, onclose }) {
+export function openIconPicker(anchor, { value, def, title, onpick, onclose, top }) {
   closeIconPicker();
   let p = parseIcon(value || def);
   let q = '';
@@ -92,6 +93,7 @@ export function openIconPicker(anchor, { value, def, title, onpick, onclose }) {
   search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { q = search.value; drawGrid(); }, 150); });
 
   pop.append(
+    top || null,
     h('div', { class: 'ip-head' }, preview, h('div', { class: 'ip-title' }, h('strong', {}, title), name),
       button(t('icons.default'), { class: 'small', onclick: () => pick(def, true) })),
     h('div', { class: 'ip-controls' }, setSeg, weightSeg),
@@ -134,10 +136,13 @@ function place(pop, anchor) {
 // (a quiet look change); the screen redraws when the picker closes. after(value) runs per pick.
 export function pickScreenIcon(anchor, k, after) {
   const L = window.XOLook;
-  const title = k === 'more' ? t('app.more') : text('app.nav')[k];
+  const title = screenName(k);
+  const def = k === 'more' ? t('app.more') : text('app.nav')[k];
+  const name = input({ type: 'text', id: 'ip-name', value: ownName(k), placeholder: def, autocomplete: 'off' });
+  name.addEventListener('change', () => setScreenName(k, name.value));
   let changed = false;
   openIconPicker(anchor, {
-    value: L.prefs.icons[k], def: DEFAULT_ICONS[k], title,
+    value: L.prefs.icons[k], def: DEFAULT_ICONS[k], title, top: field(t('app.rename.label'), name, t('app.rename.hint')),
     onpick: (v) => {
       changed = true;
       L.change((s) => { const next = { ...s.prefs.icons }; if (v) next[k] = v; else delete next[k]; s.prefs.icons = next; }, { quiet: true });

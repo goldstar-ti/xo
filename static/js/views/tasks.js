@@ -11,6 +11,7 @@ import { isOn } from '../modules.js';
 import { openPalette, setScreenKeys } from '../palette.js';
 import { allTasks, pickTask, quickTask, saveMeta, saveTask, setStatus, taskMeta, toggleTask } from '../taskdata.js';
 import { ENERGIES, PRIORITIES, STATUSES, compareTasks, isBlocked, isStale, pace, parseQuick } from '../tasks.js';
+import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { micButton } from '../voice.js';
 import { icon } from '../icons.js';
@@ -694,7 +695,7 @@ export function render(root, param) {
     ? mode === 'board' ? boardFolds(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw) : listFolds(parts, ctx, lead)
     : mode === 'board' ? boardView(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw) : h('div', { class: 'flow' }, listView(visible, ctx, day));
   put(root,
-    h('header', { class: 'page-head', 'data-tasks': '' }, h('h1', {}, t('lists.tasks.heading')),
+    h('header', { class: 'page-head', 'data-tasks': '' }, h('h1', {}, screenName('tasks')),
       h('div', { class: 'actions' },
         foldAllButton(root),
         views().length > 1 && segmented(t('lists.tasks.view_aria'), views().map((v) => [v, t(`lists.tasks.views.${v}`)]), { value: mode, onchange: setView }),

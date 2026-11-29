@@ -1,6 +1,7 @@
 import * as store from '../store.js';
 import { fmtTime, h, kvSet, toast, today, put, uid } from '../util.js';
 import { button, callout, field, focusControl, input, menu, select, textarea, toggle } from '../ui.js';
+import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { icon, iconButton } from '../icons.js';
 import { tree } from '../tree.js';
@@ -426,7 +427,7 @@ export function render(root) {
     layout = h('div', { class: 'settings-layout settings-narrow' }, h('div', { class: 'settings-pick' }, picker), holder);
   }
   put(root,
-    h('header', { class: 'page-head' }, h('h1', {}, t('settings.heading')), h('div', { class: 'actions' }, status, h('a', { class: 'ghost', href: '#/appearance' }, t('settings.appearance_link')))),
+    h('header', { class: 'page-head' }, h('h1', {}, screenName('settings')), h('div', { class: 'actions' }, status, h('a', { class: 'ghost', href: '#/appearance' }, t('settings.appearance_link')))),
     layout);
   choose(current);
 

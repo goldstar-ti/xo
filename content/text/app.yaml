@@ -14,6 +14,9 @@ app:
   name: XO
   sections_aria: Sections
   more: More
+  rename:
+    label: Name
+    hint: Leave it blank for the original name. The name shows on every device.
   look: Look
   plan_card: My plan card
   side:
