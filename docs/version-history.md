@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.56.0 | 2026-11-29 | Look and My plan card are icons in the side bar foot beside the collapse button, side bar links colour by module on hover, and the canvas bar is one centred row with a compact Board and Focus toggle and no line under it. |
 | 2.55.0 | 2026-11-29 | Segmented toggles keep one width per button in every kit, the Theme accent button matches the colour circles, theme dots are one split disc, hints use a lighter colour (Hints, under Page colours), and a fold-all helper exists for sections. |
 | 2.54.1 | 2026-11-29 | Devices that kept the old default spacing move onto the tighter 0.8 once. |
 | 2.54.0 | 2026-11-29 | Padding, margins and gaps follow the Spacing setting, and the presets are tighter: Compact 0.65, Regular 0.8, Comfortable 1, Large 1.2. A chosen chip in the daisyUI kit shows its label. |

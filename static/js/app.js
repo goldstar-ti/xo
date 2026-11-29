@@ -17,7 +17,7 @@ import * as tasksView from './views/tasks.js';
 import * as notesView from './views/notes.js';
 import { startPattern } from './pattern.js';
 import { installPalette, setScreenKeys } from './palette.js';
-import { CHROME, DEFAULT_ICONS, icon, paintIcon } from './icons.js';
+import { CHROME, DEFAULT_ICONS, icon, iconButton, paintIcon } from './icons.js';
 import { pickScreenIcon } from './iconpicker.js';
 import { isOn } from './modules.js';
 import { openTab, paneElement, paneOn, redrawPages } from './pane.js';
@@ -211,14 +211,13 @@ function draw({ keepScroll = false, keepFocus = false } = {}) {
 
 function shell() {
   installPalette();
-  const withIcon = (key, label) => [icon(CHROME[key]), h('span', { class: 'btn-label' }, label)];
-  const actions = () => h('div', { class: 'head-actions' },
-    button(withIcon('look', t('app.look')), { class: 'look-btn', onclick: appearanceView.openLookPanel }),
-    button(withIcon('plan_card', t('app.plan_card')), { class: 'plan-btn', onclick: planView.openPlanCard }));
+  const lookBtn = () => iconButton(CHROME.look, t('app.look'), { class: 'look-btn', onclick: appearanceView.openLookPanel });
+  const planBtn = () => iconButton(CHROME.plan_card, t('app.plan_card'), { class: 'plan-btn', onclick: planView.openPlanCard });
+  const actions = () => h('div', { class: 'head-actions' }, lookBtn(), planBtn());
   const brand = () => h('p', { class: 'brand' }, L.prefs.title);
-  const toggleSide = h('button', { type: 'button', class: 'side-toggle', onclick: () => L.change((s) => { s.prefs.side = s.prefs.side === 'icons' ? 'open' : 'icons'; }, { quiet: true }) }, icon(CHROME.collapse));
+  const toggleSide = h('button', { type: 'button', class: 'xo-icon-btn side-toggle', onclick: () => L.change((s) => { s.prefs.side = s.prefs.side === 'icons' ? 'open' : 'icons'; }, { quiet: true }) }, icon(CHROME.collapse));
   app.replaceChildren(
-    h('aside', { class: 'side' }, h('div', { class: 'side-head' }, brand()), h('nav', { 'aria-label': t('app.sections_aria'), 'data-mods': visibleNav().join(',') }, visibleNav().map((k) => navLink(k))), actions(), toggleSide, sideGrip()),
+    h('aside', { class: 'side' }, h('div', { class: 'side-head' }, brand()), h('nav', { 'aria-label': t('app.sections_aria'), 'data-mods': visibleNav().join(',') }, visibleNav().map((k) => navLink(k))), h('div', { class: 'side-foot' }, toggleSide, lookBtn(), planBtn()), sideGrip()),
     h('div', { class: 'main' },
       h('header', { class: 'top' }, brand(), actions()),
       h('main', { id: 'view', tabindex: '-1' })),

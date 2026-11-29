@@ -35,6 +35,23 @@ with sync_playwright() as p:
     expect(side.locator("nav a .ico svg")).to_have_count(13)
     assert today.locator(".ico").get_attribute("data-icon") == "tabler/sun"
 
+    # the rail foot holds three icon buttons with no visible text, each with an accessible name
+    foot = side.locator(".side-foot")
+    btns = foot.locator("button.xo-icon-btn")
+    expect(btns).to_have_count(3)
+    for i in range(3):
+        assert btns.nth(i).text_content().strip() == ""
+        assert btns.nth(i).get_attribute("aria-label")
+    # hovering a link colours it by its module
+    tasks = side.locator('nav a[data-nav="tasks"]')
+    want = pg.evaluate(
+        "(() => { const e = document.createElement('i'); e.style.color = 'var(--concept-tasks)';"
+        " document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; })()"
+    )
+    tasks.hover()
+    pg.wait_for_timeout(200)
+    assert tasks.evaluate("e => getComputedStyle(e).color") == want
+
     # Settings: lines in a section are spaced apart (the push buttons are hidden here: no push service)
     pg.goto(BASE + "/#/settings")
     pg.wait_for_selector("#view > section")

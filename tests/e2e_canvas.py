@@ -109,6 +109,14 @@ with sync_playwright() as p:
 
     # The Canvas screen: a brand-new first canvas called Main starts from the starter layout.
     open_canvas(pg)
+    # the canvas bar: no visible label on the mode toggle, one row centred, no line under the tabs
+    expect(pg.locator(".xo-canvas-tools .xo-ctl-label")).to_have_count(0)
+    seg = pg.locator(".xo-canvas-tools .xo-seg, .xo-canvas-tools wa-radio-group").first.bounding_box()
+    wb = pg.get_by_role("button", name="Widgets", exact=True).bounding_box()
+    assert seg["height"] <= 2.5 * 13 + 1, seg
+    assert abs((seg["y"] + seg["height"] / 2) - (wb["y"] + wb["height"] / 2)) <= 2, (seg, wb)
+    tl = ".xo-canvas-bar .xo-tablist"
+    assert pg.evaluate(f"getComputedStyle(document.querySelector('{tl}')).borderBottomWidth") == "0px"
     tabs = pg.get_by_role("tablist", name="Canvases")
     expect(tabs.get_by_role("tab")).to_have_count(1)
     expect(tabs.get_by_role("tab", name="Main")).to_have_attribute("aria-selected", "true")

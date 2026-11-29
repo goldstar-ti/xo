@@ -316,7 +316,7 @@ export async function mountCanvas(root) {
   let mode = readLocal(MODE_KEY, 'board') === 'focus' ? 'focus' : 'board';
   let lastId = null; // the widget last clicked, for Focus
   const modeSeg = segmented(t('canvas.mode_label'), [['board', t('canvas.mode_board')], ['focus', t('canvas.mode_focus')]],
-    { value: mode, onchange: (v) => setMode(v) });
+    { value: mode, onchange: (v) => setMode(v), bare: true, size: 'sm' });
   const divider = h('span', { class: 'xo-bar-div', 'aria-hidden': 'true' });
   const deskOnly = [modeSeg, widgetsBtn, fitAllBtn, resetBtn, starterBtn, undoBtn, redoBtn, divider];
   const toolbar = h('div', { class: 'xo-canvas-tools' },

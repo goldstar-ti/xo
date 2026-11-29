@@ -167,13 +167,7 @@ button:disabled { opacity: 0.55; cursor: default; }
   background: color-mix(in oklch, var(--c-top-bg) calc(100% - var(--glass-alpha) * 100%), transparent); color: var(--c-top-ink);
   border-bottom: var(--rule) solid var(--line);
 }
-.plan-btn:not(.tw\:btn) {
-  display: inline-flex; align-items: center; gap: calc(0.4rem * var(--d, 0.8));
-  min-height: 2.1rem; padding: 0 calc(0.7rem * var(--d, 0.8));
-  background: var(--surface); color: var(--ink);
-  border: 1.5px solid var(--ink); border-radius: var(--pill); font-size: var(--fs-control, 1rem); font-weight: var(--fw-control, 600); line-height: var(--lh-control, 1.2); letter-spacing: var(--ls-control, 0em);
-}
-.plan-btn .ico, .look-btn .ico { width: 1.1rem; height: 1.1rem; }
+.top .xo-icon-btn { color: var(--c-top-ink); }
 #view { max-width: 44rem; padding: calc(0.94rem * var(--d)) calc(1.18rem * var(--d, 0.8)) calc(7rem * var(--d, 0.8)); outline: none; }
 /* Screens that need the whole width: the tracker (its list sits beside an item's details). */
 #view:has(> .tr) { max-width: 90rem; min-width: 0; }
@@ -196,6 +190,10 @@ button:disabled { opacity: 0.55; cursor: default; }
   min-height: calc(3.53rem * var(--chrome)); padding: 0 calc(0.15rem * var(--d, 0.8));
   font-size: calc(var(--fs-nav, 0.8125rem) * var(--chrome)); font-weight: var(--fw-nav, 500); line-height: var(--lh-nav, 1.5); letter-spacing: var(--ls-nav, 0em); color: var(--c-tabs-ink); text-decoration: none;
   border-top: 3px solid transparent; margin-top: -1px;
+}
+@media (hover: hover) {
+  .tabs a[data-nav]:hover { color: var(--concept, var(--ink)); background: color-mix(in oklab, var(--concept, var(--leaf)) 12%, transparent); }
+  .tabs a[data-nav]:hover .ico { color: var(--concept, inherit); }
 }
 .tabs a.on { color: var(--c-tabs-on); border-top-color: var(--c-tabs-on); font-weight: var(--fw-semibold); }
 
@@ -220,17 +218,14 @@ button:disabled { opacity: 0.55; cursor: default; }
     border-left: 3px solid transparent;
   }
   .side nav a.on { border-left-color: var(--c-side-on); color: var(--c-side-on); font-weight: var(--fw-bold); }
-  .side .plan-btn { align-self: flex-start; }
+  .side nav a[data-nav]:hover { color: var(--concept, var(--ink)); background: color-mix(in oklab, var(--concept, var(--leaf)) 12%, transparent); }
+  .side nav a[data-nav]:hover .ico { color: var(--concept, inherit); }
+  .side-foot { margin-top: auto; display: flex; align-items: center; gap: calc(0.25rem * var(--d, 0.8)); }
+  .side-foot .xo-icon-btn { color: var(--muted); }
+  .side-foot .xo-icon-btn:hover { color: var(--ink); background: var(--leaf-soft); }
   .side .nav-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .side-head { display: flex; align-items: center; justify-content: space-between; gap: calc(0.5rem * var(--d, 0.8)); min-width: 0; }
   .side-head .brand { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .side-toggle {
-    display: inline-flex; align-items: center; justify-content: center; flex: none;
-    min-width: 1.5rem; min-height: 1.5rem; padding: 0; margin-top: auto; align-self: flex-start;
-    background: transparent; border: 0; border-radius: var(--radius); color: var(--muted);
-  }
-  .side-toggle .ico { width: 0.875rem; height: 0.875rem; }
-  .side-toggle:hover { color: var(--ink); background: var(--leaf-soft); }
   .side-grip { position: absolute; top: 0; right: -5px; width: 10px; height: 100%; cursor: col-resize; touch-action: none; z-index: 6; }
   .side-grip::after { content: ''; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: transparent; transition: background-color 120ms ease; }
   .side-grip:is(:hover, :focus-visible)::after, :root.side-dragging .side-grip::after { background: var(--leaf); }
@@ -240,16 +235,13 @@ button:disabled { opacity: 0.55; cursor: default; }
   :root[data-side="icons"] .side { padding-inline: calc(0.5rem * var(--chrome)); align-items: center; overflow: hidden; }
   :root[data-side="icons"] .side-head { flex-direction: column; }
   :root[data-side="icons"] .side-head .brand { display: none; }
-  :root[data-side="icons"] .side-toggle { align-self: center; }
+  :root[data-side="icons"] .side-foot { flex-direction: column; }
   :root[data-side="icons"] .side-grip { display: none; }
   :root[data-side="icons"] .side nav { align-items: center; }
   :root[data-side="icons"] .side nav a { justify-content: center; margin-left: 0; padding-inline: calc(0.5rem * var(--d, 0.8)); min-width: 2.75rem; min-height: 2.75rem; border-left-width: 0; border-radius: var(--radius); }
   :root[data-side="icons"] .side nav a.on { background: var(--leaf-soft); }
   :root[data-side="icons"][data-nav-icons="off"] .side nav .ico { display: inline-flex; }
   :root[data-side="icons"] .side :is(.nav-label, .btn-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  :root[data-side="icons"] .side .head-actions { align-items: center; }
-  :root[data-side="icons"] .side .head-actions .ico { display: inline-flex; }
-  :root[data-side="icons"] .side .head-actions :is(button, wa-button) { min-width: 2.5rem; padding-inline: calc(0.5rem * var(--d, 0.8)); }
   #view { padding: calc(2.5rem * var(--d, 0.8)) calc(3rem * var(--d, 0.8)) calc(4rem * var(--d, 0.8)); }
 }
 :root[data-xo-motion="still"] #app { transition: none; }
@@ -576,9 +568,6 @@ dialog.sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55%, t
 
 /* ---- the Look button, quick panel and Appearance screen ---- */
 .head-actions { display: flex; gap: calc(0.5rem * var(--d, 0.8)); align-items: center; }
-.look-btn:not(.tw\:btn) { display: inline-flex; align-items: center; gap: calc(0.4rem * var(--d, 0.8)); min-height: 2.1rem; padding: 0 calc(0.7rem * var(--d, 0.8)); background: var(--surface); color: var(--ink); border: 1.5px solid var(--ink); border-radius: var(--pill); font-size: var(--fs-control, 1rem); font-weight: var(--fw-control, 600); line-height: var(--lh-control, 1.2); letter-spacing: var(--ls-control, 0em); }
-.side .look-btn { align-self: flex-start; }
-.side .head-actions { flex-direction: column; align-items: flex-start; }
 
 .swatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(0.47rem * var(--d, 0.8)); }
 @media (min-width: 40rem) { .swatches { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); } }
