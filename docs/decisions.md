@@ -263,7 +263,7 @@ Priority shows as a coloured dot on every task: high red, normal amber, low gree
 
 ## D-65 (2026-11-29): Task filters are one row, and the phone follows design B
 
-The filters sit on one row: Categories with counts, Focus, and Where as a single choice with Anywhere first. With more than 5 places, Where keeps multi-select chips. A category count is the open tasks that match every other filter. On a phone, Tasks follows design B: no ribbon, a lead card, no folds and an add sheet. Why: one row saves height and the counts show where the tasks are, and the phone needs the first task and the add box without scrolling. Phase 2 of batch 3 renumbers its decisions from D-67.
+The filters sit on one row: Categories with counts, Focus, and Where as a single choice with Anywhere first. With more than 5 places, Where keeps multi-select chips. A category count is the open tasks that match every other filter. On a phone, Tasks follows design B: the chip ribbon, the lead card, the folds and the add sheet are gone; adding is the add box at the top. Why: one row saves height and the counts show where the tasks are, and the phone needs the first task and the add box without scrolling. Phase 2 of batch 3 renumbers its decisions from D-67.
 
 ## D-66 (2026-11-29): The task board and table use the full main width, the list keeps 44rem
 
