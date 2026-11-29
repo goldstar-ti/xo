@@ -184,6 +184,7 @@ for (const [id, view, params, w, h] of SCREENS) {
     title: `canvas.widgets.${id}`,
     w,
     h,
+    group: 'screens',
     opts: [{ k: 'heading', type: 'bool', def: true, label: 'canvas.opts.heading' }],
     render: viewWidget(view, ...params),
   });
@@ -192,12 +193,14 @@ for (const [id, view, params, w, h] of SCREENS) {
 // The Tracker screen as a widget (it redraws itself), then the tracker's own widgets.
 registerWidget('tracker', {
   title: 'canvas.widgets.tracker',
+  group: 'screens',
   w: 16,
   h: 28,
   render: (body) => trackerView.mount(body, null, { embedded: true }),
 });
 registerWidget('notes', {
   title: 'canvas.widgets.notes',
+  group: 'screens',
   w: 16,
   h: 24,
   render: (body) => notesView.mount(body, null, { embedded: true }).stop,
@@ -229,3 +232,6 @@ for (const [id, def] of [...BRIDGE_WIDGETS, ...MORE_WIDGETS]) {
     },
   });
 }
+
+// Every widget sits under a heading in the Widgets popover: one without a group goes under 'other'.
+for (const w of Object.values(WIDGETS)) if (!w.group) w.group = 'other';

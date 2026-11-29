@@ -111,15 +111,13 @@
 /* ---- the Widgets popover ---- */
 .xo-widgets { display: grid; gap: calc(0.5rem * var(--d, 0.8)); }
 .xo-widgets .note { margin: 0; }
-.xo-wgroups { max-height: min(22rem, 50dvh); overflow: auto; }
-.xo-wgroup[hidden] { display: none; }
-.xo-wgroup h3 { margin: calc(0.75rem * var(--d, 0.8)) 0 calc(0.25rem * var(--d, 0.8)); font-size: var(--fs-small-btn, 0.875rem); font-weight: var(--fw-small-btn, 600); line-height: var(--lh-small-btn, 1.2); letter-spacing: var(--ls-small-btn, 0em); text-transform: uppercase; color: var(--muted); }
-.xo-wlist { list-style: none; margin: 0; padding: 0; }
-.xo-wlist li { min-height: 2.5rem; display: flex; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); }
+.xo-wgroups { max-height: min(26rem, 55dvh); overflow: auto; }
+dialog.xo-pop:not(.sheet)[open] .xo-widgets { display: flex; flex-direction: column; min-height: 0; }
+dialog.xo-pop:not(.sheet)[open] .xo-wgroups { flex: 1 1 auto; max-height: none; min-height: 0; }
+.xo-find-row { margin-bottom: calc(0.5rem * var(--d, 0.8)); align-items: center; }
+.xo-wextra { display: inline-flex; align-items: center; gap: calc(0.25rem * var(--d, 0.8)); }
 .xo-wcount { flex: none; font-size: var(--fs-nav, 0.8125rem); font-weight: var(--fw-nav, 500); line-height: var(--lh-nav, 1.5); letter-spacing: var(--ls-nav, 0em); color: var(--muted); }
-.xo-wlist .button[hidden], .xo-wlist button[hidden] { display: none; }
-.xo-wlist li[hidden] { display: none; }
-.xo-wlist .field { margin: 0; flex: 1 1 auto; min-width: 0; }
+.xo-wextra [hidden] { display: none; }
 
 /* The Show heading option off: the screen's own page heading is hidden, the title bar names the widget. */
 .xo-w-body.xo-hide-head .page-head h1 { display: none; }

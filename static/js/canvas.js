@@ -42,8 +42,9 @@ import { ariaKeys, keyFor, matchKey, setScope } from './keymap.js';
 import { DEFAULT_ICONS, VALUE_RE, icon, iconButton, setIcon, setLabel } from './icons.js';
 import { openPopover } from './popover.js';
 import { tabSet, tabStrip } from './tabs.js';
+import { tree } from './tree.js';
 import { t } from './text.js';
-import { button, checkbox, field, menu as dropMenu, searchBox, segmented, textarea } from './ui.js';
+import { button, foldAllButton, menu as dropMenu, searchBox, segmented, textarea } from './ui.js';
 import { dialogOpen, h, motionStill, openForm, toast, uid } from './util.js';
 import { moduleOfWidget, widgetOn } from './modules.js';
 import { WIDGETS, cleanOpts, optsFor, typeOf } from './widgets.js';
@@ -1110,13 +1111,14 @@ export async function mountCanvas(root) {
 
   // ---- dialogs ----
   // The Widgets popover: one tick per widget in the registry. Ticking puts a widget on this canvas; unticking takes it off.
-  let popRows = []; // [{ type, cb, count, add }] for the open Widgets popover
+  let popRows = []; // [{ type, count, add }] for the open Widgets popover
+  let popTree = null;
   const copiesOf = (type, c = current()) => Object.keys(c.items).filter((id) => typeOf(id) === type);
   function syncWidgetsPop() {
-    if (!widgetsPop) return;
+    if (!widgetsPop || !popTree) return;
     for (const r of popRows) {
       const n = copiesOf(r.type).length;
-      r.cb.checked = n > 0;
+      popTree.setChecked(r.type, n > 0);
       r.count.textContent = n > 1 ? t('canvas.copies', { n }) : '';
       r.count.hidden = n < 2;
       r.add.hidden = n < 1;
@@ -1130,56 +1132,44 @@ export async function mountCanvas(root) {
     for (const id of ids) takeOff(id);
     toast(t('canvas.w_closed', { name: t(WIDGETS[type].title) }));
   }
+  const WIDGET_GROUPS = ['screens', 'today', 'time', 'lists', 'money', 'checkins', 'plan', 'other'];
   function openWidgets(anchor) {
     if (widgetsPop) { widgetsPop.close(); return; }
     const none = h('p', { class: 'empty', hidden: true }, t('canvas.widgets_none'));
     const adding = (type) => { const id = freeId(current(), type); if (id) addWidget(id, { focus: false }); };
     popRows = [];
-    const groups = new Map(); // group key ('' for none) -> { el, rows: [li] }
+    const byGroup = new Map(WIDGET_GROUPS.map((g) => [g, []]));
     for (const w of Object.values(WIDGETS).filter((x) => widgetOn(x.id))) {
       const name = t(w.title);
-      const cb = checkbox({
-        'data-widget': w.id,
-        checked: copiesOf(w.id).length > 0,
-        onchange: (e) => (e.target.checked ? adding(w.id) : closeCopies(w.id)),
-      });
       const count = h('span', { class: 'xo-wcount', hidden: true });
-      const add = button(t('canvas.add_another'), {
-        class: 'small', 'aria-label': t('canvas.add_another_for', { name }), hidden: true, onclick: () => adding(w.id),
+      const add = iconButton('tabler/copy-plus', t('canvas.add_another_for', { name }), {
+        type: 'button', hidden: true, onclick: () => adding(w.id),
       });
-      const li = h('li', { 'data-title': name.toLowerCase() }, field(name, cb), count, add);
-      popRows.push({ type: w.id, cb, count, add });
-      const key = typeof w.group === 'string' ? w.group : '';
-      if (!groups.has(key)) {
-        const ul = h('ul', { class: 'xo-wlist' });
-        groups.set(key, { el: h('section', { class: 'xo-wgroup' }, key ? h('h3', {}, t(`canvas.groups.${key}`)) : null, ul), ul, rows: [] });
-      }
-      const g = groups.get(key);
-      g.ul.append(li);
-      g.rows.push(li);
+      popRows.push({ type: w.id, count, add });
+      const g = byGroup.has(w.group) ? w.group : 'other';
+      byGroup.get(g).push({
+        key: w.id, label: name, checked: copiesOf(w.id).length > 0, attrs: { 'data-widget': w.id },
+        extra: h('span', { class: 'xo-wextra' }, count, add),
+      });
     }
-    const ordered = [...groups].sort((a, b) => (a[0] === '' ? -1 : 0) - (b[0] === '' ? -1 : 0));
-    const filter = (text) => {
-      const q = (text || '').trim().toLowerCase();
-      let shown = 0;
-      for (const [, g] of ordered) {
-        let n = 0;
-        for (const li of g.rows) {
-          li.hidden = !li.dataset.title.includes(q);
-          if (!li.hidden) n++;
-        }
-        g.el.hidden = n === 0;
-        shown += n;
-      }
-      none.hidden = shown > 0;
-    };
-    const find = searchBox({ 'aria-label': t('canvas.widgets_search'), placeholder: t('canvas.widgets_search'), oninput: filter });
-    const body = h('div', { class: 'xo-widgets' }, h('p', { class: 'note' }, t('canvas.widgets_note')), find, none,
-      h('div', { class: 'xo-wgroups' }, ordered.map(([, g]) => g.el)));
+    const nodes = WIDGET_GROUPS.filter((g) => byGroup.get(g).length)
+      .map((g) => ({ key: `group:${g}`, label: t(`canvas.groups.${g}`), children: byGroup.get(g) }));
+    const tr = tree({
+      label: t('canvas.widgets_title'), nodes, checkable: true,
+      onCheck: (key, on) => { if (on) adding(key); else closeCopies(key); syncWidgetsPop(); },
+    });
+    popTree = tr;
+    const find = searchBox({
+      'aria-label': t('canvas.widgets_search'), placeholder: t('canvas.widgets_search'),
+      oninput: (q) => { none.hidden = tr.filter(q) > 0; },
+    });
+    const fold = foldAllButton(tr);
+    const body = h('div', { class: 'xo-widgets' }, h('p', { class: 'note' }, t('canvas.widgets_note')),
+      h('div', { class: 'fold-row xo-find-row' }, find, fold), none, h('div', { class: 'xo-wgroups' }, tr.el));
     anchor.setAttribute('aria-expanded', 'true');
     widgetsPop = openPopover({
       title: t('canvas.widgets_title'), body, anchor, form: false, pinKey: 'xo-canvas-widgets-pinned',
-      onClose: () => { widgetsPop = null; popRows = []; anchor.setAttribute('aria-expanded', 'false'); },
+      onClose: () => { widgetsPop = null; popRows = []; popTree = null; anchor.setAttribute('aria-expanded', 'false'); },
     });
     syncWidgetsPop();
   }

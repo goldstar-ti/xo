@@ -113,12 +113,14 @@ canvas:
     options: changing a widget's options
   # Group headings in the Widgets list: add 'key: Heading' for each `group` a widget names in widgets.js.
   groups:
+    screens: Screens
     today: Today
     time: Time and dates
     lists: Lists
     money: Money
     checkins: Check-ins
     plan: Plan and shortcuts
+    other: More
   # Option labels, by widget: opts.<widget>.<option>, and for a choice opts.<widget>.<option>_<value>.
   opts:
     heading: Show the page heading

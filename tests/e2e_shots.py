@@ -159,7 +159,8 @@ with sync_playwright() as p:
     page.set_viewport_size(SIZES["1920"])
     for wid in ("clock", "month", "dayline", "tasks-list", "bills-list", "plancard"):
         page.get_by_role("button", name="Widgets", exact=True).click()
-        page.locator(f"dialog.xo-pop[open] [data-widget='{wid}']").check()
+        page.locator("dialog.xo-pop[open]").get_by_role("button", name="Expand all").click()
+        page.locator(f"dialog.xo-pop[open] li[data-widget='{wid}'] > .tree-row").click()
         page.evaluate("document.querySelectorAll('dialog.xo-pop[open]').forEach((d) => d.close())")
     for width, size in SIZES.items():
         page.set_viewport_size(size)

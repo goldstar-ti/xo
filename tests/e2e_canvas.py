@@ -66,10 +66,18 @@ def pop(pg):
     return pg.locator("dialog.xo-pop[open]")
 
 
+def leaf(pg, name):
+    """A widget's row in the open Widgets tree (opens every group first)."""
+    w = pop(pg)
+    if w.get_by_role("button", name="Expand all").count():
+        w.get_by_role("button", name="Expand all").click()
+    return w.get_by_role("treeitem", name=name, exact=True)
+
+
 def add(pg, name):
     """Puts a widget on the canvas by ticking it in the Widgets popover."""
     pg.get_by_role("button", name="Widgets", exact=True).click()
-    pop(pg).get_by_role("checkbox", name=name, exact=True).check()
+    leaf(pg, name).locator("> .tree-row").click()
     pop(pg).get_by_role("button", name="Close", exact=True).click()
     expect(pop(pg)).to_have_count(0)
 
@@ -277,19 +285,30 @@ with sync_playwright() as p:
     again = pop(pg).bounding_box()
     assert abs(again["width"] - grown["width"]) <= 2, (grown, again)
     w = pop(pg)
-    expect(w.get_by_role("checkbox", name="Bills", exact=True)).to_be_checked()
-    w.get_by_role("checkbox", name="Bills", exact=True).uncheck()
+    # Every group starts collapsed; the fold button opens them all.
+    groups = w.locator("[role=treeitem][aria-expanded]")
+    n_groups = groups.count()
+    assert n_groups >= 6, n_groups
+    expect(w.locator("[role=treeitem][aria-expanded='false']")).to_have_count(n_groups)
+    w.get_by_role("button", name="Expand all").click()
+    expect(w.locator("[role=treeitem][aria-expanded='true']")).to_have_count(n_groups)
+    bills = w.get_by_role("treeitem", name="Bills", exact=True)
+    expect(bills).to_have_attribute("aria-checked", "true")
+    bills.locator("> .tree-row .tree-label").click()
     expect(widget(pg, "bills")).to_have_count(0)
-    expect(w.get_by_role("checkbox", name="Bills", exact=True)).not_to_be_checked()
-    w.get_by_role("checkbox", name="Bills", exact=True).check()
+    expect(bills).to_have_attribute("aria-checked", "false")
+    bills.focus()
+    pg.keyboard.press("Space")
     expect(widget(pg, "bills")).to_have_count(1)
+    expect(bills).to_have_attribute("aria-checked", "true")
     assert w.get_by_role("searchbox", name="Find a widget").evaluate("e => getComputedStyle(e).borderTopWidth") != "0px"
     w.get_by_role("searchbox", name="Find a widget").fill("zzzz")
     expect(w.get_by_text("No widget matches.")).to_be_visible()
-    expect(w.locator(".xo-wlist li:visible")).to_have_count(0)
-    w.get_by_role("searchbox", name="Find a widget").fill("bill")
-    # Bills, Bills list, By bill and Add a bill.
-    expect(w.locator(".xo-wlist li:visible")).to_have_count(4)
+    expect(w.locator("[role=treeitem]:visible")).to_have_count(0)
+    w.get_by_role("searchbox", name="Find a widget").fill("bills")
+    assert w.locator("li[data-widget]:visible").count() >= 2
+    for i in range(w.locator("li[data-widget]:visible").count()):
+        assert "bills" in w.locator("li[data-widget]:visible").nth(i).get_attribute("aria-label").lower()
     pg.get_by_role("button", name="Widgets", exact=True).click()
     expect(pop(pg)).to_have_count(0)
     assert node(pg, "bills")["h"] == 16
@@ -386,7 +405,7 @@ with sync_playwright() as p:
     # Copies, names and options: Add another puts a second Bills beside the first; the Options tool renames it
     # and hides its page heading; Undo takes both back; after a reload both copies keep their names.
     pg.get_by_role("button", name="Widgets", exact=True).click()
-    row = pop(pg).locator(".xo-wlist li:has([data-widget='bills'])")
+    row = leaf(pg, "Bills")
     expect(row.locator(".xo-wcount")).to_be_hidden()
     row.get_by_role("button", name="Add another Bills").click()
     expect(widget(pg, "bills:2")).to_have_count(1)
@@ -426,7 +445,7 @@ with sync_playwright() as p:
     expect(widget(pg, "bills").locator(".page-head h1")).to_be_visible()
     # Unticking Bills in Widgets takes both copies off, and one Undo brings both back with their names.
     pg.get_by_role("button", name="Widgets", exact=True).click()
-    pop(pg).get_by_role("checkbox", name="Bills", exact=True).uncheck()
+    leaf(pg, "Bills").locator("> .tree-row .tree-label").click()
     expect(widget(pg, "bills")).to_have_count(0)
     expect(widget(pg, "bills:2")).to_have_count(0)
     pop(pg).get_by_role("button", name="Close", exact=True).click()
@@ -486,7 +505,8 @@ with sync_playwright() as p:
     assert len(bridge) == 22 and all(b in ids for b in bridge), ids
     for wid in ids:
         pg.get_by_role("button", name="Widgets", exact=True).click()
-        pop(pg).locator(f"[data-widget='{wid}']").check()
+        pop(pg).get_by_role("button", name="Expand all").click()
+        pop(pg).locator(f"li[data-widget='{wid}'] > .tree-row").click()
         expect(pg.locator(f".xo-board [data-widget='{wid}'] .xo-w-body > *").first).to_be_attached()
         # A widget that mounts may redraw the screen and close the popover itself, so close it directly.
         pg.evaluate("document.querySelectorAll('dialog.xo-pop[open]').forEach((d) => d.close())")

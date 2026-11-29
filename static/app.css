@@ -1236,3 +1236,29 @@ dialog.xo-pop:not(.sheet) > .xo-pop-head { flex: 0 0 auto; }
 .xo-tip kbd { color: inherit; border-color: currentColor; background: transparent; }
 @media (prefers-reduced-motion: reduce) { .xo-tip { transition: none; } }
 :root[data-xo-motion="still"] .xo-tip { transition: none; }
+
+/* ---- Tree (static/js/tree.js) ---- */
+.xo-tree, .xo-tree ul { list-style: none; margin: 0; padding: 0; }
+.xo-tree li { outline: none; }
+.xo-tree li[hidden], .xo-tree ul[hidden] { display: none; }
+.tree-row {
+  display: flex; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); min-height: 2.25rem; cursor: pointer;
+  padding: 0 calc(0.5rem * var(--d, 0.8)) 0 calc(0.25rem + 1rem * (var(--level, 1) - 1));
+  border-radius: var(--radius); color: var(--ink);
+}
+@media (pointer: coarse) { .tree-row { min-height: 2.75rem; } }
+.tree-row:hover { background: var(--leaf-soft); }
+.xo-tree li:focus-visible > .tree-row { outline: 2px solid var(--leaf); outline-offset: -2px; }
+.tree-chev, .tree-chev-gap { flex: none; width: 1rem; height: 1rem; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+.tree-chev { transition: transform 0.15s; }
+@media (prefers-reduced-motion: reduce) { .tree-chev { transition: none; } }
+.xo-tree li[aria-expanded='true'] > .tree-row .tree-chev { transform: rotate(90deg); }
+.tree-label { flex: 1 1 auto; min-width: 0; }
+.xo-tree li[aria-expanded] > .tree-row .tree-label { font-family: var(--font-sub, var(--font-body)); font-weight: var(--fw-semibold, 600); }
+.xo-tree li[aria-selected='true'] > .tree-row { background: var(--leaf-soft); color: var(--ink); font-weight: var(--fw-semibold, 600); }
+.tree-tick {
+  flex: none; width: 1.125rem; height: 1.125rem; display: inline-flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--line); border-radius: 0.25rem; color: transparent;
+}
+.xo-tree li[aria-checked='true'] > .tree-row .tree-tick { background: var(--leaf); border-color: var(--leaf); color: var(--leaf-ink); }
+.tree-extra { flex: none; display: inline-flex; align-items: center; cursor: default; }

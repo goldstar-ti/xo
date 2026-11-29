@@ -225,7 +225,8 @@ with sync_playwright() as p:
     pg.wait_for_selector(".xo-canvas .xo-board", timeout=20000)
     for wid in ("tracker-due", "tracker-summary", "tracker-board", "tracker"):
         pg.get_by_role("button", name="Widgets", exact=True).click()
-        pg.locator(f"dialog.xo-pop[open] [data-widget='{wid}']").check()
+        pg.locator("dialog.xo-pop[open]").get_by_role("button", name="Expand all").click()
+        pg.locator(f"dialog.xo-pop[open] li[data-widget='{wid}'] > .tree-row").click()
         pg.locator("dialog.xo-pop[open]").get_by_role("button", name="Close", exact=True).click()
         expect(pg.locator(f".xo-board [data-widget='{wid}'] .xo-w-body > *").first).to_be_attached()
     expect(pg.locator(".xo-board [data-widget='tracker-due']")).to_contain_text("Fix the printer")
