@@ -173,6 +173,16 @@ canvas:
       detail: Show entries as
       detail_dots: Dots
       detail_titles: Titles
+    datecalc:
+      mode: Starts as
+      mode_between: Between two dates
+      mode_add: Add or take away
+      o_days: Show days
+      o_weeks: Show weeks and days
+      o_months: Show months and days
+      o_years: Show years
+      o_ymd: Show years, months and days
+      o_weekdays: Show weekdays
     countdown:
       what: Count down to
       what_court: Court dates
@@ -278,6 +288,7 @@ canvas:
     tracker-summary: Tracker summary
     tracker-board: Tracker board
     clock: Clock
+    datecalc: Date calculator
     week: Week strip
     month: Month calendar
     countdown: Days until
@@ -320,6 +331,7 @@ canvas:
   # What each widget shows, one line each (for the widget picker and docs).
   about:
     clock: The time and the date, large.
+    datecalc: The gap between two dates, or a date a set time away.
     week: Each day side by side with its appointments, bills and task due dates.
     month: A month grid with appointments, court dates, bills and task due dates.
     countdown: The number of days until each coming date, in order.
@@ -378,6 +390,45 @@ canvas:
       count: '{n} entries'
       more: '{n} more'
       weekdays: [Sun, Mon, Tue, Wed, Thu, Fri, Sat]
+    datecalc:
+      mode: Mode
+      between: Between two dates
+      addmode: Add or take away
+      from: From
+      to: To
+      start: Start date
+      direction: Add or take away
+      add: Add
+      take: Take away
+      n_years: Years
+      n_months: Months
+      n_weeks: Weeks
+      n_days: Days
+      end_day: Count the end day
+      copy: Copy
+      copied: Copied
+      copy_failed: The text could not be copied. Select it and copy it by hand.
+      pick: Pick a date to see the result.
+      days: Days
+      weeks: Weeks and days
+      months: Months and days
+      years: Years
+      ymd: Years, months and days
+      weekdays: Weekdays
+      result: Result
+      weekday: Weekday
+      weeks_value: '{w} {d}'
+      months_value: '{m} {d}'
+      years_value: '{n} years'
+      ymd_value: '{y}y {m}m {d}d'
+      unit_day: day
+      unit_days: days
+      unit_week: week
+      unit_weeks: weeks
+      unit_month: month
+      unit_months: months
+      unit_weekday: weekday
+      unit_weekdays: weekdays
     countdown:
       empty: No dates ahead.
       day: day

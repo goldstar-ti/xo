@@ -536,8 +536,9 @@ with sync_playwright() as p:
         "launcher",
         "body",
         "countdown",
+        "datecalc",
     ]
-    assert len(bridge) == 22 and all(b in ids for b in bridge), ids
+    assert len(bridge) == 23 and all(b in ids for b in bridge), ids
     for wid in ids:
         pg.get_by_role("button", name="Widgets", exact=True).click()
         pop(pg).get_by_role("button", name="Expand all").click()
@@ -569,6 +570,16 @@ with sync_playwright() as p:
     pop(pg).locator("#f-seconds").check()
     pop(pg).get_by_role("button", name="Save options").click()
     expect(widget(pg, "clock").locator(".cw-sec")).to_have_text(re.compile(r"^\d\d$"))
+    # The date calculator: between two dates, then add a month.
+    dc = widget(pg, "datecalc")
+    dc.get_by_label("From", exact=True).fill("2026-01-01")
+    dc.get_by_label("To", exact=True).fill("2029-03-15")
+    expect(dc).to_contain_text("3y 2m 14d")
+    expect(dc).to_contain_text("1169 days")
+    dc.get_by_text("Add or take away", exact=True).first.click()
+    dc.get_by_label("Start date", exact=True).fill("2026-01-31")
+    dc.get_by_label("Months", exact=True).fill("1")
+    expect(dc).to_contain_text("Sat 28 Feb 2026")
     title = widget(pg, "month").locator(".cw-month-title")
     first = title.inner_text()
     tool(pg, "month", "Next")

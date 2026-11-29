@@ -162,6 +162,15 @@ dialog.xo-pop:not(.sheet)[open] .xo-wgroups { flex: 1 1 auto; max-height: none; 
 .cw-clock.f-analogue { align-items: center; }
 .cw-face { display: flex; justify-content: center; min-width: 0; }
 .cw-face svg { width: 100%; max-width: 16rem; aspect-ratio: 1; display: block; }
+.cw-dc { display: flex; flex-direction: column; gap: calc(0.5rem * var(--d, 0.8)); }
+.cw-dc-field { display: flex; flex-direction: column; gap: 0.15rem; }
+.cw-dc-field label { color: var(--muted); font-size: var(--fs-nav, 0.8125rem); }
+.cw-dc-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(0.5rem * var(--d, 0.8)); }
+.cw-dc-list { list-style: none; margin: 0; padding: 0; }
+.cw-dc-row { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: calc(0.5rem * var(--d, 0.8)); border-top: var(--rule) solid var(--line); padding: calc(0.25rem * var(--d, 0.8)) 0; }
+.cw-dc-label { grid-column: 1; color: var(--muted); font-size: var(--fs-nav, 0.8125rem); }
+.cw-dc-row strong { grid-column: 1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cw-dc-row .xo-icon-btn { grid-column: 2; grid-row: 1 / span 2; }
 .cw-facts { margin-top: calc(0.5rem * var(--d, 0.8)); color: var(--muted); font-variant-numeric: tabular-nums; }
 .cw-fact { margin: 0; }
 .xo-clock-face { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }

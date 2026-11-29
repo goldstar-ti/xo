@@ -10,10 +10,12 @@
 import * as store from './store.js';
 import { buildClockFace, setClockHands } from './clockface.js';
 import { WEEKLY_QUESTIONS } from './content.js';
-import { daysInYear, yearFacts } from './datecalc.js';
+import { addPeriod, daysInYear, diff, yearFacts } from './datecalc.js';
 import { editAppointment, editBill, editObligation, editReport, editRoutine, editTask } from './forms.js';
 import { t, text } from './text.js';
-import { button } from './ui.js';
+import { iconButton } from './icons.js';
+import { notify } from './notices.js';
+import { button, input, segmented, toggle } from './ui.js';
 import { addDays, daysBetween, fmtDay, fmtLong, fmtMoney, fmtTime, h, put, relDay, toDate, today } from './util.js';
 import { billsPart, diaryPart, obligationParts, routinePart } from './views/lists.js';
 import { openPlanCard, planCardBody } from './views/plan.js';
@@ -46,9 +48,22 @@ export function answerLabel(type, k) {
   return (text('canvas.cw.history.fields') || {})[k] || k;
 }
 
+const DC_OUT = ['days', 'weeks', 'months', 'years', 'ymd', 'weekdays'];
+const DC_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DC_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DC_WEEKDAY = new Intl.DateTimeFormat('en-AU', { weekday: 'long' });
+const dcLong = (d) => `${DC_DAYS[d.getDay()]} ${d.getDate()} ${DC_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+const dcNum = (n) => String(n);
+const dcUnit = (n, unit) => `${dcNum(n)} ${cw(`datecalc.unit_${unit}${n === 1 ? '' : 's'}`)}`;
+const dcCopy = (value) => {
+  const done = () => notify(cw('datecalc.copied'), { kind: 'done' });
+  const fail = () => notify(cw('datecalc.copy_failed'), { kind: 'bad' });
+  try { navigator.clipboard.writeText(value).then(done, fail); } catch { fail(); }
+};
+
 const blocksFor = (opts) => todayBlocks(opts).blocks;
 
-// [id, entry]: the 22 widgets, in the order the Widgets list shows them inside each group.
+// [id, entry]: the 23 widgets, in the order the Widgets list shows them inside each group.
 export const BRIDGE_WIDGETS = [
   ['clock', {
     group: 'time', w: 6, h: 8, tick: 'second',
@@ -99,6 +114,72 @@ export const BRIDGE_WIDGETS = [
         analogue = h('div', { class: 'cw-face' }, svg);
       }
       put(el, h('div', { class: `cw-clock s-${o.scale} f-${o.face}` }, analogue, digital && h('div', { class: 'cw-digital' }, ...digital)));
+    },
+  }],
+  ['datecalc', {
+    group: 'time', w: 6, h: 10,
+    opts: [
+      { k: 'mode', type: 'choice', def: 'between', values: ['between', 'add'] },
+      ...DC_OUT.map((k) => ({ k: `o_${k}`, type: 'bool', def: true })),
+    ],
+    // The inputs live in ctx.state (not saved), so a redraw keeps them; they start at today.
+    draw(el, o, ctx) {
+      const st = ctx.state;
+      const now = today();
+      Object.assign(st, { from: now, to: now, start: now, end: false, take: false, years: 0, months: 0, weeks: 0, days: 0, ...st });
+      if (st.modeFor !== o.mode) Object.assign(st, { modeFor: o.mode, mode: o.mode });
+      let mode = st.mode;
+      const results = h('div', { class: 'cw-dc-out', 'aria-live': 'polite' });
+      const row = (label, value) => h('li', { class: 'cw-dc-row' },
+        h('span', { class: 'cw-dc-label' }, label), h('strong', {}, value),
+        iconButton('tabler/copy', `${cw('datecalc.copy')}: ${label}`, { onclick: () => dcCopy(value) }));
+      const paint = () => {
+        const rows = [];
+        const ok = (d) => d instanceof Date && !Number.isNaN(d.getTime());
+        if (mode === 'between') {
+          const a = toDate(st.from || now);
+          let b = toDate(st.to || now);
+          if (!st.from || !st.to || !ok(a) || !ok(b)) { results.replaceChildren(); put(results, h('p', { class: 'note' }, cw('datecalc.pick'))); return; }
+          if (st.end) b = addPeriod(b, { days: st.to < st.from ? -1 : 1 });
+          const d = diff(a, b);
+          if (o.o_days) rows.push(row(cw('datecalc.days'), dcUnit(d.days, 'day')));
+          if (o.o_weeks) rows.push(row(cw('datecalc.weeks'), cw('datecalc.weeks_value', { w: dcUnit(d.weeks, 'week'), d: dcUnit(d.restDays, 'day') })));
+          if (o.o_months) rows.push(row(cw('datecalc.months'), cw('datecalc.months_value', { m: dcUnit(d.months, 'month'), d: dcUnit(d.monthRestDays, 'day') })));
+          if (o.o_years) rows.push(row(cw('datecalc.years'), cw('datecalc.years_value', { n: d.years.toFixed(2) })));
+          if (o.o_ymd) rows.push(row(cw('datecalc.ymd'), cw('datecalc.ymd_value', { y: d.ymd.y, m: d.ymd.m, d: d.ymd.d })));
+          if (o.o_weekdays) rows.push(row(cw('datecalc.weekdays'), dcUnit(d.weekdays, 'weekday')));
+        } else {
+          const a = toDate(st.start || now);
+          if (!st.start || !ok(a)) { results.replaceChildren(); put(results, h('p', { class: 'note' }, cw('datecalc.pick'))); return; }
+          const k = st.take ? -1 : 1;
+          const n = (v) => k * Math.max(0, Math.floor(Number(v) || 0));
+          const r = addPeriod(a, { years: n(st.years), months: n(st.months), weeks: n(st.weeks), days: n(st.days) });
+          rows.push(row(cw('datecalc.result'), dcLong(r)), row(cw('datecalc.weekday'), DC_WEEKDAY.format(r)));
+        }
+        results.replaceChildren();
+        put(results, h('ul', { class: 'cw-dc-list' }, rows));
+      };
+      const date = (key, label) => h('div', { class: 'cw-dc-field' }, h('label', { for: `dc-${key}-${ctx.id}` }, label),
+        input({ id: `dc-${key}-${ctx.id}`, type: 'date', value: st[key], oninput: (e) => { st[key] = e.target.value; paint(); } }));
+      const num = (key, label) => h('div', { class: 'cw-dc-field' }, h('label', { for: `dc-${key}-${ctx.id}` }, label),
+        input({ id: `dc-${key}-${ctx.id}`, type: 'number', min: '0', step: '1', inputmode: 'numeric', value: String(st[key]), oninput: (e) => { st[key] = e.target.value; paint(); } }));
+      const again = () => { el.replaceChildren(); draw(el); };
+      const draw = (host) => {
+        const form = mode === 'between'
+          ? [date('from', cw('datecalc.from')), date('to', cw('datecalc.to')),
+            toggle(cw('datecalc.end_day'), { checked: st.end, onchange: (v) => { st.end = v; paint(); } })]
+          : [date('start', cw('datecalc.start')),
+            segmented(cw('datecalc.direction'), [['add', cw('datecalc.add')], ['take', cw('datecalc.take')]], { value: st.take ? 'take' : 'add', bare: true, onchange: (v) => { st.take = v === 'take'; paint(); } }),
+            h('div', { class: 'cw-dc-nums' }, num('years', cw('datecalc.n_years')), num('months', cw('datecalc.n_months')), num('weeks', cw('datecalc.n_weeks')), num('days', cw('datecalc.n_days')))];
+        put(host, h('div', { class: 'cw-dc' },
+          segmented(cw('datecalc.mode'), [['between', cw('datecalc.between')], ['add', cw('datecalc.addmode')]], {
+            value: mode, bare: true,
+            onchange: (v) => { mode = v; st.mode = v; again(); },
+          }),
+          ...form, results));
+        paint();
+      };
+      draw(el);
     },
   }],
   ['week', {

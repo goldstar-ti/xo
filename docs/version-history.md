@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.89.0 | 2026-11-30 | A date calculator widget: the gap between two dates in days, weeks, months, years and weekdays, or a date a set time away, with a copy button on each result. |
 | 2.88.0 | 2026-11-30 | The clock widget gains an analogue face with dial and hand styles, a smooth second hand, 24-hour time and year facts (quarter, week, days and weeks done and left). |
 | 2.87.0 | 2026-11-30 | The Appearance preview gains a Widgets tab: pick any widget and see it live, in the current widget look. |
 | 2.86.0 | 2026-11-30 | The Appearance preview shows one section at a time under tabs, lays each section out in columns, spaces the text roles, and can be resized by a grip on its left edge when docked. |
