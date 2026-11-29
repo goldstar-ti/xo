@@ -22,6 +22,8 @@ common:
   expand_all: Expand all
   collapse_all: Collapse all
   save: Save
+  apply: Apply
+  pick_colour: Pick colour
   cancel: Cancel
   close: Close
   sheet:

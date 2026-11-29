@@ -169,7 +169,7 @@
   function cleanIdent(raw) {
     const out = {};
     if (!raw || typeof raw !== 'object') return out;
-    const hex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+    const hex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v);
     Object.keys(raw).slice(0, 200).forEach((k) => {
       const v = raw[k];
       if (!/^[a-z0-9:_-]{1,60}$/i.test(k) || !v || typeof v !== 'object') return;
@@ -182,7 +182,7 @@
   // The background pattern: a kind, a palette swatch (slug plus its two hex steps, or '' for the accent), a strength and a seed.
   function cleanPattern(raw) {
     raw = raw && typeof raw === 'object' ? raw : {};
-    const hex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+    const hex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v);
     const named = typeof raw.swatch === 'string' && /^[a-z0-9-]{1,60}$/.test(raw.swatch) && hex(raw.light) && hex(raw.dark);
     return {
       kind: PATTERN_KINDS.includes(raw.kind) ? raw.kind : 'none',
@@ -259,7 +259,7 @@
     const rcol = raw.colours && typeof raw.colours === 'object' ? raw.colours : {};
     ['light', 'dark'].forEach((m) => {
       const mm = rcol[m] && typeof rcol[m] === 'object' ? rcol[m] : {};
-      COLOUR_TOKENS.forEach((k) => { if (typeof mm[k] === 'string' && /^#[0-9a-f]{6}$/i.test(mm[k])) out.colours[m][k] = mm[k].toLowerCase(); });
+      COLOUR_TOKENS.forEach((k) => { if (typeof mm[k] === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(mm[k])) out.colours[m][k] = mm[k].toLowerCase(); });
     });
     out.ident = { widgets: cleanIdent(raw.ident && raw.ident.widgets), tabs: cleanIdent(raw.ident && raw.ident.tabs) };
     out.pattern = cleanPattern(raw.pattern);

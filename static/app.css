@@ -1500,3 +1500,7 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
 .combo-list li.on, .combo-list li:hover { background: var(--leaf-soft); }
 .combo-list li.combo-none { cursor: default; color: var(--muted); }
 .combo-list li.combo-none:hover { background: none; }
+
+/* Colour field: a chip with a checkerboard behind it so alpha shows, then the hex box (Pickr opens from the chip). */
+.xo-colour-chip { width: 2.5rem; height: 2.5rem; padding: 0; border: 1px solid var(--line); border-radius: var(--radius, 0.5rem); cursor: pointer; background-image: linear-gradient(var(--chip, #000), var(--chip, #000)), conic-gradient(var(--line) 25%, var(--surface) 0 50%, var(--line) 0 75%, var(--surface) 0); background-size: auto, 0.75rem 0.75rem; }
+.pcr-app { z-index: 10000; }

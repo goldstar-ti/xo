@@ -555,7 +555,7 @@ export function fontPicker({ value, fonts = [], onchange, mono = false, label, i
   return withValue(wrap, { get: () => cur, set: (v) => { cur = v; box.value = nameOf(v); paintSample(v); } });
 }
 
-const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
+const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const hexOf = (v) => {
   const m = HEX.exec(String(v || '').trim());
   if (!m) return null;
@@ -563,25 +563,27 @@ const hexOf = (v) => {
   return `#${d.toLowerCase()}`;
 };
 
-// A colour: a swatch you can click plus a hex box. value is "#rrggbb". onchange(hex) on a valid change.
+// A colour: a chip you can click (Pickr opens) plus a hex box. value is "#rrggbb" or "#rrggbbaa".
+// onchange(hex) on a valid change. The same markup in every kit.
 export function colourField({ value = '#000000', onchange, label, ...attrs } = {}) {
   const k = kit();
-  if (k === 'wa') {
-    const el = h('wa-color-picker', { ...attrs, format: 'hex', label: label || null, value: hexOf(value) || '#000000', size: 'small' });
-    el.addEventListener('change', () => { const v = hexOf(el.value); if (v) onchange?.(v); });
-    return el;
-  }
   let cur = hexOf(value) || '#000000';
-  const pick = colour({ value: cur, 'aria-label': label || null });
-  const text = h('input', { type: 'text', value: cur, maxlength: '7', spellcheck: 'false', 'aria-label': label ? `${label} (hex)` : null, class: join('xo-hex', k === 'daisy' && 'tw:input') });
-  pick.addEventListener('change', () => { cur = pick.value; text.value = cur; onchange?.(cur); });
+  const chip = h('button', { type: 'button', class: 'xo-colour-chip', 'aria-label': label ? `${t('common.pick_colour')}: ${label}` : t('common.pick_colour') });
+  const text = h('input', { type: 'text', value: cur, maxlength: '9', spellcheck: 'false', 'aria-label': label ? `${label} (hex)` : null, class: join('xo-hex', k === 'daisy' && 'tw:input') });
+  const paint = () => { chip.style.setProperty('--chip', cur); };
+  paint();
+  const take = (v, fire) => { cur = v; text.value = v; paint(); if (fire) onchange?.(v); };
   text.addEventListener('change', () => {
     const v = hexOf(text.value);
     if (!v) { text.value = cur; return; }
-    cur = v; pick.value = v; text.value = v; onchange?.(v);
+    take(v, true);
   });
-  const el = h('div', { class: 'xo-colour-field' }, pick, text);
-  return withValue(el, { get: () => cur, set: (v) => { cur = hexOf(v) || cur; pick.value = cur; text.value = cur; } });
+  // Pickr writes the hex box: dragging fires input, Apply fires change.
+  text.addEventListener('input', () => { const v = hexOf(text.value); if (v) { cur = v; paint(); } });
+  text.addEventListener('xo:picked', () => { const v = hexOf(text.value); if (v) take(v, true); });
+  const el = h('div', { ...attrs, class: 'xo-colour-field' }, chip, text);
+  import('./colourpicker.js').then((m) => m.attachColourPicker(text, { trigger: chip, alpha: true }));
+  return withValue(el, { get: () => cur, set: (v) => { const x = hexOf(v); if (x) take(x, false); } });
 }
 
 // A list the reader can reorder by dragging the handle or with the Up and Down buttons.

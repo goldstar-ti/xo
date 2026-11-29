@@ -422,6 +422,13 @@ with sync_playwright() as p:
         == "rgb(170, 0, 0)"
     )
     expect(pg.locator('[data-key="theme"] .badge')).to_have_text("2")  # Mode (light) and the colour
+    pg.locator('[data-fk="col-c-primary-bg-light"] input.xo-hex').fill("#11223380")
+    pg.locator('[data-fk="col-c-primary-bg-light"] input.xo-hex').press("Enter")
+    assert pg.evaluate("XOLook.active().look.colours.light['c-primary-bg']") == "#11223380"
+    alpha = pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--c-primary-bg').trim()")
+    assert alpha == "#11223380", alpha
+    bg = pg.evaluate("getComputedStyle(document.querySelector('.look-preview-body .primary')).backgroundColor")
+    assert bg.replace(" ", "") in ("rgba(17,34,51,0.5)", "rgba(17,34,51,0.501961)"), bg
     pg.get_by_role("button", name="Reset Colours: Buttons").click()
     assert pg.evaluate("XOLook.active().look.colours.light") == {}
     # my themes: save, export to a file, delete, import it back, then a bad paste

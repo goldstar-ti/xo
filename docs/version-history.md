@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.82.0 | 2026-11-30 | Colours are picked with Pickr in every kit, with an opacity slider, swatches and an eight-digit hex box. |
 | 2.81.0 | 2026-11-30 | Numeric Appearance dials are a slider with a reset icon, minus, plus and a number box. |
 | 2.80.1 | 2026-11-30 | The side pane's minimise and restore buttons use the right chevrons, and maximise uses the left chevrons, turning to a down chevron when maximised. |
 | 2.80.0 | 2026-11-30 | The Widgets popover has a Take every widget off button, one Undo puts them back. A new dial, Space between widgets, sets the gap between canvas cards. |

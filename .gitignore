@@ -11,5 +11,6 @@ static/vendor/*
 !static/vendor/fonts/
 !static/vendor/swatches/
 !static/vendor/geopattern/
+!static/vendor/pickr/
 .claude/settings.local.json
 .claude/handoffs/

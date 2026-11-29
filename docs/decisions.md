@@ -284,3 +284,7 @@ A new task project or tracker label asks first, with Add to the list, Just this 
 ## D-70 (2026-11-29): Note folders are a path string on the note
 
 A note's folder is a path string on the note (`Court/Questions`), and notes are shown as a tree. A new folder needs no question. Why: a path on the note needs no extra item kind, and a folder with no notes simply does not exist. Unlike a project label, a folder is cheap to rename and carries no meaning beyond the grouping.
+
+## D-71 (2026-11-30): Colours are picked with Pickr in every kit
+
+Colours are picked with Pickr 1.10.3 (MIT, vendored) in every kit and may carry alpha (#rrggbbaa). Why: one picker with alpha and swatches everywhere, the same one NOBBIE uses.

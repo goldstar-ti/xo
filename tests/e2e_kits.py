@@ -165,7 +165,7 @@ with sync_playwright() as p:
       document.body.append(host);
       if (kit === 'wa') {
         const tags = ['wa-radio-group', 'wa-radio', 'wa-switch', 'wa-details', 'wa-badge', 'wa-card',
-          'wa-input', 'wa-color-picker'];
+          'wa-input'];
         await Promise.all(tags.map((t) => customElements.whenDefined(t)));
       }
       return true;
@@ -302,13 +302,13 @@ with sync_playwright() as p:
         assert page.evaluate("window.__font") == "g:lora|Lora", "font picker"
         assert page.evaluate("!!document.head.querySelector('link[data-xo-font=lora]')"), "font loaded on choose"
         assert not page.evaluate("!!document.head.querySelector('link[data-xo-font=lato]')"), "unchosen font not loaded"
-        if kit != "wa":
-            hexbox = page.locator("#cmp-col input.xo-hex")
-            hexbox.fill("#112233")
-            hexbox.press("Enter")
-            assert page.evaluate("window.__col") == "#112233", "colour hex box"
-        else:
-            expect(page.locator("#cmp-col wa-color-picker")).to_have_count(1)
+        hexbox = page.locator("#cmp-col input.xo-hex")
+        hexbox.fill("#112233")
+        hexbox.press("Enter")
+        assert page.evaluate("window.__col") == "#112233", "colour hex box"
+        hexbox.fill("#11223380")
+        hexbox.press("Enter")
+        assert page.evaluate("window.__col") == "#11223380", "colour hex box with alpha"
         page.locator("#cmp-sort li").first.get_by_label("Move down").click()
         assert page.evaluate("window.__moved") == [0, 1], "sort list down"
         assert page.locator("#cmp-sort .xo-sort-body").all_inner_texts() == ["second", "first", "third"]
