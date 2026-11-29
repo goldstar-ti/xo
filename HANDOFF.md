@@ -2,7 +2,62 @@
 
 ## Current state
 
+### Batch 5 (Appearance, widgets, Shortcuts, clock, messages)
+
+- Outcome: batch 5 is live as 2.95.0 (CACHE `xo-v78`), deployed on 2026-11-30 with `make up` after a database backup to `backups/xo-20261130_034230.dump`. Health is green directly and through the tunnel. HEAD is 278bb08 plus the handoff commit. Decisions are logged to D-75; the next is D-76.
+- What changed (commit, then the change):
+  - A1 `4f400c3`: popover focus padding, kit toggles, wa icon alignment, option spacing, right-aligned resets.
+  - A2 `7d689cc`: task form chip icons.
+  - A3 `6536389`: global `p` previews on every Markdown box.
+  - A4 `753edfa`: Take every widget off, wGap.
+  - A5 `dea065d`: side pane chevrons.
+  - B1 `dfbabd7`: `rangeDial` slider.
+  - B2 `939159a`: Pickr colour picker with alpha (D-71).
+  - B3 `a328b9b`: icon line weight.
+  - B4 `8001713`: popover colours and opacity.
+  - B5 `c86a517`: figure options.
+  - C1 `b88eaaa`: preview tabs, columns, resizable dock.
+  - C2 `2b4dfe1`: live widget preview tab.
+  - D1 `e304b70`: analogue clock and year facts.
+  - D2 `c13b772`: date calculator widget.
+  - D3 `c9ba76f`: editable Shortcuts (D-72).
+  - D4 `b412b8b`: side bar order and hiding (D-73).
+  - D5 `a02443d`: wordmark designer (D-74).
+  - D6 `81e2a1d`: strftime clock lines (D-75).
+  - D7 `34762d7`: nine message positions and message look.
+  - D8 `9f18c09`: Appearance sections as a tree.
+  - E1 `278bb08`: docs.
+- Tests:
+  - `make test-api`: 16 passed.
+  - `make test-e2e`: passed in full. It covers e2e.py in xo, daisy and wa, then look, modules, pane, phone, canvas, tracker, kits, tasks, extras and data.
+  - `tests/e2e_rail.py`: passed.
+  - Flaky once during A3: `tests/e2e_extras.py` custom field select "Partner" (line 207). It passed on rerun; cause not found.
+- Test sequencing: `e2e_look`, `e2e_kits`, `e2e_canvas` and `e2e_rail` need the account that `e2e.py` has just created, so no reset before them. `e2e_extras` needs `reset_db` first. JS modules are served at `/js/...`, not `/static/js/...`.
+- Not verified by eye in a browser (Playwright asserts and a few screenshots only):
+  - the Pickr popup;
+  - the slider at 360 px and in dark mode;
+  - the wordmark shapes;
+  - the Appearance tree in the side pane;
+  - the messages position grid and Show sample messages;
+  - the Shortcuts editor;
+  - the strftime builder and its Help;
+  - the date calculator at 360 px;
+  - derived colour tokens when an override carries alpha.
+- Known issues:
+  - the Clock card at its default height cuts off the last year fact ("weeks left") when face is Both;
+  - narrow starter-layout cards at 1280 px are cramped (may be pre-existing);
+  - in one test, a look change left the Canvas screen on a different, empty canvas. Not confirmed in the app.
+- Parked (batch 5):
+  - per-icon line weight for Phosphor icons;
+  - saving the date calculator's inputs;
+  - converting labelled step scales (Effort) to the slider;
+  - using the strftime builder for other date displays;
+  - a test that a changed shortcut icon survives reload.
+
 ### Batch 3 phase 2 (side split, messages, labels, folders, projects)
+
+The sections below are the two batches before batch 5. They are kept for reference.
+
 
 - Outcome: phase 2 of batch 3 is live as 2.77.0 (CACHE `xo-v75`). It was deployed on 2026-11-30 at 00:0x, after a database backup to `backups/xo-20261130_000143.dump`. Health is green directly and through nginx. Phase 2 ran after batch 4, so its numbers moved up from the plan: versions 2.72.0 to 2.77.0 and decisions D-67 to D-70.
 - What changed:
@@ -150,6 +205,7 @@ PJ to-do (items to add at the top of "Owner to-do"):
    7. Sections 6 to 12 in the D-18 order: Health and mood (6), People and life admin (7), Legal and sessions (8), Goals and reviews (9), Money (10), Google Calendar (11), AI (12: 12a assisted writing under D-15, 12b the agent under D-23).
 4. Canvas, parked: undo that survives a reload. (The side pane, D-40, and starter layouts, D-42 and D-49, are built.) Also parked: NOBBIE single-key canvas shortcuts (W Widgets, F Fit, R Reset); Appearance Iconography overrides (swap any app icon) and icons in the rest of XO; widget icons in the Widgets popover and title bars (a registry `icon` per widget); glass effect on popovers.
 5. Tasks, parked: manual card order on the board; subtasks as full tasks. Out of scope by the owner's decision: local-first sync and webhooks. OS-wide hotkeys are parked (D-29): a PWA cannot register them.
+6. Batch 5, parked: per-icon line weight for Phosphor icons; saving the date calculator's inputs; converting labelled step scales (Effort) to the slider; using the strftime builder for other date displays; a test that a changed shortcut icon survives reload.
 
 ## Background patterns and Motion (2.24.0, D-35)
 
@@ -238,43 +294,47 @@ PJ to-do (items to add at the top of "Owner to-do"):
 
 ## Owner to-do
 
-1. Close and reopen XO on each device so it loads 2.77.0.
-2. On a desktop, try the side split. Press the backtick key, then a. Open Settings from the strip.
-3. Save a setting twice and watch the toast count go to x2. Open Messages from the bell, then try Snooze and "Mute messages like this" in the Messages widget on Canvas.
-4. In a task, type a new Project name and answer "Add to the list?". In the Tracker, add a label.
-5. In Notes, set a note's Folder to Court/Questions and check the tree. Rename the folder.
-6. In Tasks, press 4 for the Projects view. In the Tracker on a desktop, use the project tree.
-7. Check the new screens in dark mode.
-8. On a phone, open Tasks and compare it with design B. On a desktop, switch to Board and Table and check they fill the width.
-9. Press Ctrl+K, use the arrow keys to move, and press Esc to close. Check the palette sits well near the top.
-10. Turn on the dark scheme and check the priority dots and chips. Adjust them under Appearance, Colours, Priority if needed.
-11. Why did `xo-app` and `xo-db` stay down after the Docker restart at 21:38 (and, earlier, at 18:39; see the item below)? To check: `docker inspect -f '{{.State.FinishedAt}} {{.HostConfig.RestartPolicy.Name}}' xo-app xo-db` and `journalctl -u docker --since '2026-11-29 21:30' --until '2026-11-29 21:45'`.
-12. Veto any default in the "Current state" section that you do not want; each is a small change.
-13. Check why Docker's restart at 18:39 on 2026-11-29 left `xo-app` and `xo-db` stopped: `docker inspect xo-app --format '{{.HostConfig.RestartPolicy.Name}}'` shows `unless-stopped`, so something stopped them first.
-14. Commits in this run carry a mix of Opus and Sonnet `Co-Authored-By` lines; nothing to do unless you want them uniform (that would rewrite history).
-15. To see NOBBIE's tracker in XO: create a NOBBIE reader account (`docker compose exec app python -m app.auth.cli create xo.reader@goldstartransport.com.au --role executive` in the NOBBIE folder, then set its password at first sign-in; executive and hseq are the roles that can open the tracker), add `NOBBIE_URL=https://nobbie.lan.tifunction.com/nobbie`, `NOBBIE_USER` and `NOBBIE_PASSWORD` to XO's `.env`, then `make up`.
-16. Create the XO account straight after the first sign-in at `https://xo.tifunction.com`. The first sign-in creates the only account, and sign in with a name and a password of at least 8 characters.
-17. Run `make db-backup` before every update. Nothing runs it on a schedule yet.
-18. Before production: reinstate CLAUDE.md rule 5 (no personal names or details) and remove every personal detail added while it was paused (decision D-8).
-19. Security is handled outside the codebase (decision D-6): the app sends no CSP or security headers.
-20. `content/workbook.json` now comes from glm branch `prose-revision-2026-11-20` (fe9f0dc6), `build/docx/relapse_prevention_workbook_complete.docx`. After the next glm change, rebuild with `python scripts/build_workbook.py --version "WORKBOOK / glm <sha> / <date>" <docx>`, then `make db-backup` and `docker compose up -d --build app`.
-21. Decide whether `plan.yaml`, `checkin.yaml` and `defaults.yaml` should follow the glm changes to `src/rp/03` to `06`. They were left as they were.
-22. Open `https://xo.tifunction.com/#/tasks`, switch to Board, drag a card, and press Ctrl+K. Nothing here was checked on a phone or by a person in a browser, only by the Playwright tests.
-23. Rename or replace the seed categories and places: Tasks, `Categories and places`.
-24. Decide whether to keep the evening `Close the day` step on: Settings, Tasks.
-25. `tests/e2e_tracker.py` is flaky: it fails now and then with `Checklist: 0 of 2 ticked` (the page shows "0 of 1 ticked") and passes on rerun. It failed in 3 of the 5 build steps on 2026-11-27. Fix the wait before relying on the suite as a gate. Since 6501657 the test asserts after the first step, and the failure now shows there: the first Enter in the checklist sometimes adds nothing (app race, not a test wait). It failed this way on 6501657 and 1c98cf4 on 2026-11-27.
-26. Open `https://xo.tifunction.com/#/settings`, change a key under Keyboard shortcuts, then press `?` on Tasks to see it.
-27. Add a custom field in Settings, Custom fields, and fill it in on a task.
-28. Open `https://xo.tifunction.com/#/notes`, write a note with a list, and check Preview.
-29. On your phone and desktop, tap Dictate once and allow the microphone. Nothing here was checked on a phone or with a real microphone; the tests use a fake speech engine.
-30. `tests/e2e_look.py` line 116 (the banner should read "Night") failed once on 2026-11-27 and passed on rerun. Not diagnosed.
-31. Another session's Settings, My data, "Review and delete entries" button (it claims 2.13.0 and D-25) was uncommitted at deploy time and is not in the deployed app. Commit it and run `make db-backup` then `docker compose up -d --build app` when that work is finished.
-32. Open `https://xo.tifunction.com/#/settings` on desktop: collapse the side bar with the arrows at the top, drag its right edge, and right-click Diary to pick a new icon. Checked only in headless Chromium screenshots and `tests/e2e_rail.py`.
-33. `tests/e2e_look.py` line 304 (`Reset Colours: Buttons` not found) fails whenever it runs after the Web Awesome run of `tests/e2e.py`, which is the order `make test-e2e` uses, so the chain stops there. It fails the same way on `7230835`, before 2.20.0. It passes after the XO kit run.
-34. Ticking Appearance in the Widgets popover closes the popover. Cause not found; `tests/e2e_canvas.py` closes it only if still open.
-35. Seen in canvas screenshots (2026-11-27, 2.21.0): the icon picker opened from the New canvas Icon field sits over the popover's Cancel and Create buttons (no room to its right, so it drops below the field), and it has no X in its title bar as the design guide asks. Escape or a pick closes it. Both belong to `static/js/iconpicker.js` placement and chrome.
-36. Reload XO twice on each device (the new service worker takes over on the second load), then check body text against Notepad, the Text styles table at 5K and in the side pane, the preview, and the populated screens.
-37. To undo the made-up data: `make seed-demo-remove`.
+1. Reload XO on each device so the new service worker (`xo-v78`) takes over.
+2. Open Appearance on desktop and phone and try: the Sections tree, a colour with Pickr (alpha), a slider, the Wordmark, and Messages positions with Show sample messages.
+3. On Canvas: add the Date calculator; edit Shortcuts; edit the clock's time and date lines; check whether the Clock card needs more height for its facts.
+4. On Canvas: change a look setting with two canvases open and say whether the screen jumps to another canvas.
+5. Commit or drop your own edits in `content/text/app.yaml` and `content/text/forms.yaml` (left uncommitted through batch 5).
+6. On a desktop, try the side split. Press the backtick key, then a. Open Settings from the strip.
+7. Save a setting twice and watch the toast count go to x2. Open Messages from the bell, then try Snooze and "Mute messages like this" in the Messages widget on Canvas.
+8. In a task, type a new Project name and answer "Add to the list?". In the Tracker, add a label.
+9. In Notes, set a note's Folder to Court/Questions and check the tree. Rename the folder.
+10. In Tasks, press 4 for the Projects view. In the Tracker on a desktop, use the project tree.
+11. Check the new screens in dark mode.
+12. On a phone, open Tasks and compare it with design B. On a desktop, switch to Board and Table and check they fill the width.
+13. Press Ctrl+K, use the arrow keys to move, and press Esc to close. Check the palette sits well near the top.
+14. Turn on the dark scheme and check the priority dots and chips. Adjust them under Appearance, Colours, Priority if needed.
+15. Why did `xo-app` and `xo-db` stay down after the Docker restart at 21:38 (and, earlier, at 18:39; see the item below)? To check: `docker inspect -f '{{.State.FinishedAt}} {{.HostConfig.RestartPolicy.Name}}' xo-app xo-db` and `journalctl -u docker --since '2026-11-29 21:30' --until '2026-11-29 21:45'`.
+16. Veto any default in the "Current state" section that you do not want; each is a small change.
+17. Check why Docker's restart at 18:39 on 2026-11-29 left `xo-app` and `xo-db` stopped: `docker inspect xo-app --format '{{.HostConfig.RestartPolicy.Name}}'` shows `unless-stopped`, so something stopped them first.
+18. Commits in this run carry a mix of Opus and Sonnet `Co-Authored-By` lines; nothing to do unless you want them uniform (that would rewrite history).
+19. To see NOBBIE's tracker in XO: create a NOBBIE reader account (`docker compose exec app python -m app.auth.cli create xo.reader@goldstartransport.com.au --role executive` in the NOBBIE folder, then set its password at first sign-in; executive and hseq are the roles that can open the tracker), add `NOBBIE_URL=https://nobbie.lan.tifunction.com/nobbie`, `NOBBIE_USER` and `NOBBIE_PASSWORD` to XO's `.env`, then `make up`.
+20. Create the XO account straight after the first sign-in at `https://xo.tifunction.com`. The first sign-in creates the only account, and sign in with a name and a password of at least 8 characters.
+21. Run `make db-backup` before every update. Nothing runs it on a schedule yet.
+22. Before production: reinstate CLAUDE.md rule 5 (no personal names or details) and remove every personal detail added while it was paused (decision D-8).
+23. Security is handled outside the codebase (decision D-6): the app sends no CSP or security headers.
+24. `content/workbook.json` now comes from glm branch `prose-revision-2026-11-20` (fe9f0dc6), `build/docx/relapse_prevention_workbook_complete.docx`. After the next glm change, rebuild with `python scripts/build_workbook.py --version "WORKBOOK / glm <sha> / <date>" <docx>`, then `make db-backup` and `docker compose up -d --build app`.
+25. Decide whether `plan.yaml`, `checkin.yaml` and `defaults.yaml` should follow the glm changes to `src/rp/03` to `06`. They were left as they were.
+26. Open `https://xo.tifunction.com/#/tasks`, switch to Board, drag a card, and press Ctrl+K. Nothing here was checked on a phone or by a person in a browser, only by the Playwright tests.
+27. Rename or replace the seed categories and places: Tasks, `Categories and places`.
+28. Decide whether to keep the evening `Close the day` step on: Settings, Tasks.
+29. `tests/e2e_tracker.py` is flaky: it fails now and then with `Checklist: 0 of 2 ticked` (the page shows "0 of 1 ticked") and passes on rerun. It failed in 3 of the 5 build steps on 2026-11-27. Fix the wait before relying on the suite as a gate. Since 6501657 the test asserts after the first step, and the failure now shows there: the first Enter in the checklist sometimes adds nothing (app race, not a test wait). It failed this way on 6501657 and 1c98cf4 on 2026-11-27.
+30. Open `https://xo.tifunction.com/#/settings`, change a key under Keyboard shortcuts, then press `?` on Tasks to see it.
+31. Add a custom field in Settings, Custom fields, and fill it in on a task.
+32. Open `https://xo.tifunction.com/#/notes`, write a note with a list, and check Preview.
+33. On your phone and desktop, tap Dictate once and allow the microphone. Nothing here was checked on a phone or with a real microphone; the tests use a fake speech engine.
+34. `tests/e2e_look.py` line 116 (the banner should read "Night") failed once on 2026-11-27 and passed on rerun. Not diagnosed.
+35. Another session's Settings, My data, "Review and delete entries" button (it claims 2.13.0 and D-25) was uncommitted at deploy time and is not in the deployed app. Commit it and run `make db-backup` then `docker compose up -d --build app` when that work is finished.
+36. Open `https://xo.tifunction.com/#/settings` on desktop: collapse the side bar with the arrows at the top, drag its right edge, and right-click Diary to pick a new icon. Checked only in headless Chromium screenshots and `tests/e2e_rail.py`.
+37. `tests/e2e_look.py` line 304 (`Reset Colours: Buttons` not found) fails whenever it runs after the Web Awesome run of `tests/e2e.py`, which is the order `make test-e2e` uses, so the chain stops there. It fails the same way on `7230835`, before 2.20.0. It passes after the XO kit run.
+38. Ticking Appearance in the Widgets popover closes the popover. Cause not found; `tests/e2e_canvas.py` closes it only if still open.
+39. Seen in canvas screenshots (2026-11-27, 2.21.0): the icon picker opened from the New canvas Icon field sits over the popover's Cancel and Create buttons (no room to its right, so it drops below the field), and it has no X in its title bar as the design guide asks. Escape or a pick closes it. Both belong to `static/js/iconpicker.js` placement and chrome.
+40. Reload XO twice on each device (the new service worker takes over on the second load), then check body text against Notepad, the Text styles table at 5K and in the side pane, the preview, and the populated screens.
+41. To undo the made-up data: `make seed-demo-remove`.
 
 ## What worked
 
