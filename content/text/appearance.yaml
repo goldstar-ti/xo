@@ -45,7 +45,8 @@ appearance:
     body: Body text looks like this.
     link: A link looks like this
     money: '0123456789 $612.50'
-    jump_aria: Jump to a part of the preview
+    tabs_aria: Preview sections
+    resize: Drag to resize the preview
     sections:
       text: Text
       controls: Buttons and fields

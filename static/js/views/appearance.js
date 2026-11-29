@@ -288,15 +288,6 @@ function pvFrames() {
     h('div', { class: 'pv-modules' }, mods.map((k) => h('div', { class: 'pv-module', 'data-module': k }, icon(DEFAULT_ICONS[k]), h('span', {}, NAV[k])))));
 }
 
-// Scrolls the preview column (never the page) to a section.
-function pvScroll(box, key) {
-  const sec = box?.querySelector(`[data-pv="${key}"]`);
-  if (!sec) return;
-  const top = sec.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
-  const bar = box.querySelector('.pv-jump');
-  box.scrollTo({ top: Math.max(0, top - (bar ? bar.offsetHeight : 0)), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-}
-
 function preview() {
   return h('div', { class: 'preview', 'aria-label': t('appearance.preview.aria') }, pvText(), pvControls(), pvRows(), pvToday(), pvFrames());
 }
@@ -938,22 +929,99 @@ function resultsBody(q) {
       h('div', { class: 'look-acc' }, hits.filter((i) => i.group === g).map((i) => i.node))))];
 }
 
-const PV_ICONS = { text: 'tabler/typography', controls: 'tabler/forms', rows: 'tabler/list-details', today: 'tabler/sun', frames: 'tabler/layout-dashboard' };
+// The preview's tabs, in order. A later step adds an entry here; each needs a section in preview() and a label under appearance.preview.sections.
+const PV_TABS = [
+  { key: 'text', icon: 'tabler/typography' },
+  { key: 'controls', icon: 'tabler/forms' },
+  { key: 'rows', icon: 'tabler/list-details' },
+  { key: 'today', icon: 'tabler/sun' },
+  { key: 'frames', icon: 'tabler/layout-dashboard' },
+];
 let pvDialog = null; // the popped-out preview, while it is open
+let pvTab = (() => { try { return localStorage.getItem('xo-pv-tab'); } catch { return null; } })();
+if (!PV_TABS.some((x) => x.key === pvTab)) pvTab = PV_TABS[0].key;
 
-// The preview with its toolbar. `box` finds the scrolling column; `popped` marks the copy inside the pop-out window.
+// Shows one section of the preview and marks its tab; the rest are hidden.
+function pvSelect(body, key, focus = false) {
+  if (!PV_TABS.some((x) => x.key === key)) return;
+  pvTab = key;
+  try { localStorage.setItem('xo-pv-tab', key); } catch { /* storage may be blocked */ }
+  body.querySelectorAll('.pv-sec').forEach((sec) => { sec.hidden = sec.dataset.pv !== key; });
+  body.querySelectorAll('.pv-sections [role=tab]').forEach((tab) => {
+    const on = tab.dataset.pvKey === key;
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;
+    if (on && focus) tab.focus();
+  });
+}
+
+function pvTabs(body) {
+  const list = h('div', { class: 'pv-sections', role: 'tablist', 'aria-label': t('appearance.preview.tabs_aria') },
+    PV_TABS.map(({ key, icon: ic }) => {
+      const label = t(`appearance.preview.sections.${key}`);
+      return h('button', { type: 'button', role: 'tab', class: 'pv-tab', 'data-pv-key': key, 'data-fk': `pv-tab-${key}`, title: label, 'aria-selected': 'false', tabindex: '-1',
+        onclick: () => pvSelect(body, key) }, icon(ic), h('span', { class: 'pv-tab-label' }, label));
+    }));
+  list.addEventListener('keydown', (e) => {
+    const i = PV_TABS.findIndex((x) => x.key === pvTab);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: PV_TABS.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    pvSelect(body, PV_TABS[(to + PV_TABS.length) % PV_TABS.length].key, true);
+  });
+  return list;
+}
+
+// The preview with its tab row. `box` finds the column; `popped` marks the copy inside the pop-out window.
 function previewBody(box = null, popped = false, root = null) {
   const body = h('div', { class: 'look-preview-body' });
   if (box) {
-    const tools = h('div', { class: 'pv-tools pv-jump', role: 'toolbar', 'aria-label': t('appearance.preview.jump_aria') },
-      PV_SECTIONS.map((k) => iconButton(PV_ICONS[k], t(`appearance.preview.sections.${k}`), { 'data-fk': `pv-jump-${k}`, onclick: () => pvScroll(box(), k) })));
+    const tools = h('div', { class: 'pv-tools' }, pvTabs(body));
     const out = iconButton(popped ? 'tabler/arrow-back-up' : 'tabler/picture-in-picture', t(popped ? 'appearance.preview.pop_in' : 'appearance.preview.pop_out'),
       { class: 'pv-out-btn', 'data-fk': popped ? 'pv-pop-in' : 'pv-pop-out', onclick: () => (popped ? pvDialog?.close() : popOut(out, root)) });
     tools.append(out);
     body.append(tools);
   }
   body.append(preview());
+  pvSelect(body, pvTab);
   return body;
+}
+
+// The handle on the docked preview's left edge: drag, or focus it and use the arrow keys. Double-click resets to automatic.
+function pvGrip() {
+  const clampW = (w) => Math.round(Math.min(1200, Math.max(240, w)));
+  const commit = (w) => L.change((s) => { s.prefs.pvW = w === null ? null : clampW(w); }, { quiet: true });
+  const aside = () => document.querySelector('aside.look-preview');
+  const grip = h('div', { class: 'pv-grip', role: 'separator', tabindex: '0', 'aria-orientation': 'vertical',
+    'aria-label': t('appearance.preview.resize'), title: t('appearance.preview.resize'), 'aria-valuemin': '240', 'aria-valuemax': '1200' });
+  grip.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    grip.setPointerCapture(e.pointerId);
+    const el = aside();
+    const right = el.getBoundingClientRect().right;
+    const zoom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1;
+    let w = L.prefs.pvW || el.getBoundingClientRect().width / zoom;
+    document.documentElement.classList.add('pv-dragging');
+    const move = (ev) => { w = clampW((right - ev.clientX) / zoom); document.documentElement.style.setProperty('--pv-w', `${w}px`); };
+    const up = () => {
+      grip.removeEventListener('pointermove', move);
+      document.documentElement.classList.remove('pv-dragging');
+      commit(w);
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up, { once: true });
+    grip.addEventListener('pointercancel', up, { once: true });
+  });
+  grip.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: 16, ArrowRight: -16 }[e.key];
+    if (step === undefined) return;
+    e.preventDefault();
+    const cur = L.prefs.pvW || aside().getBoundingClientRect().width;
+    commit(cur + step);
+  });
+  grip.addEventListener('dblclick', () => commit(null));
+  return grip;
 }
 
 function popOut(btn, root) {
@@ -1008,7 +1076,7 @@ export function render(root) {
       query = '';
       search.value = '';
       paint();
-      if (wide && PV_FOR_TAB[k]) pvScroll(root.querySelector('.look-preview'), PV_FOR_TAB[k]);
+      if (wide && PV_FOR_TAB[k]) { const pb = root.querySelector('.look-preview .look-preview-body'); if (pb) pvSelect(pb, PV_FOR_TAB[k]); }
     } });
   const search = searchBox({ placeholder: t('appearance.search.placeholder'), label: t('appearance.search.label'), value: query, id: 'look-search',
     oninput: (v) => { query = v; paint(); } });
@@ -1034,5 +1102,5 @@ export function render(root) {
     h('div', { class: 'look-bar' }, viewSeg, search, undo),
     h('p', { class: 'hint' }, t('appearance.view.hint')),
     previewDisc,
-    h('div', { class: wide ? `look-cols look-wide${pvDialog ? ' pv-out' : ''}` : 'look-cols' }, tabs.el, panel, wide && !pvDialog && h('aside', { class: 'look-preview', 'aria-label': t('appearance.preview_label') }, h('h2', {}, t('appearance.preview_label')), previewBody(() => root.querySelector('.look-preview'), false, root)))));
+    h('div', { class: wide ? `look-cols look-wide${pvDialog ? ' pv-out' : ''}` : 'look-cols' }, tabs.el, panel, wide && !pvDialog && h('aside', { class: 'look-preview', 'aria-label': t('appearance.preview_label') }, pvGrip(), h('h2', {}, t('appearance.preview_label')), previewBody(() => root.querySelector('.look-preview'), false, root)))));
 }

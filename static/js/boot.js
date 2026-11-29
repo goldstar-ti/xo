@@ -154,7 +154,7 @@
   const SECTIONS = ['today', 'diary', 'tasks', 'obligations', 'routine', 'bills', 'checkin', 'plan', 'settings', 'appearance', 'canvas', 'tracker', 'notes'];
   const LOOK_TABS = ['theme', 'text', 'layout', 'effects', 'modules', 'screens', 'share']; // the Appearance screen's groups
   const BLOCKS = ['line', 'next', 'three', 'day', 'coming', 'plan'];
-  const DEFAULT_PREFS = { clock24: false, tabs: ['today', 'diary', 'tasks', 'obligations'], blocks: BLOCKS.slice(), hidden: [], title: 'XO', callMe: '', pop: true, view: 'standard', lookTab: 'theme', navIcons: true, conceptNav: true, tips: 'rich', icons: {}, sideW: 240, side: 'open', start: 'auto', toastAt: 'bottom' };
+  const DEFAULT_PREFS = { clock24: false, tabs: ['today', 'diary', 'tasks', 'obligations'], blocks: BLOCKS.slice(), hidden: [], title: 'XO', callMe: '', pop: true, view: 'standard', lookTab: 'theme', navIcons: true, conceptNav: true, tips: 'rich', icons: {}, sideW: 240, pvW: null, side: 'open', start: 'auto', toastAt: 'bottom' };
   const TOAST_AT = ['bottom', 'bottom-right', 'top-right', 'top']; // Where toasts sit (device only)
   const START_CHOICES = ['auto', 'canvas', 'today']; // Which screen opens when the address has none
   const ICON_KEYS = SECTIONS.concat(['more']); // screens whose icon the owner can change
@@ -304,6 +304,7 @@
       tips: raw.tips === 'plain' ? 'plain' : 'rich',
       icons: Object.fromEntries(ICON_KEYS.filter((k) => raw.icons && typeof raw.icons[k] === 'string' && ICON_RE.test(raw.icons[k])).map((k) => [k, raw.icons[k]])),
       sideW: Math.round(clamp(raw.sideW, 180, 420, 240)),
+      pvW: raw.pvW == null ? null : Math.round(clamp(raw.pvW, 240, 1200, 320)),
       side: raw.side === 'icons' ? 'icons' : 'open',
       start: START_CHOICES.includes(raw.start) ? raw.start : 'auto',
       toastAt: TOAST_AT.includes(raw.toastAt) ? raw.toastAt : 'bottom',
@@ -507,6 +508,7 @@
     root.dataset.side = state.prefs.side;
     root.dataset.toastAt = state.prefs.toastAt;
     set('--side-w', state.prefs.sideW + 'px');
+    if (state.prefs.pvW) set('--pv-w', state.prefs.pvW + 'px'); else root.style.removeProperty('--pv-w');
     lastKey = (item ? item.id : 'base') + '|' + root.dataset.scheme;
   }
 

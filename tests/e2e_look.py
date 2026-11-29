@@ -161,7 +161,7 @@ with sync_playwright() as p:
     pg.locator(".xo-sort-row", has_text="The day").locator(".xo-sort-up").click()
     pg.screenshot(path=SHOTS / "look-appearance.png", full_page=True)
     pg.goto(BASE + "/#/today")
-    pg.wait_for_selector(".dayline")
+    pg.wait_for_selector(".dayline", state="attached")
     assert pg.locator(".greet").inner_text().endswith("Captain.")
     assert pg.get_by_role("heading", name="Coming up").count() == 0
     assert (
@@ -170,7 +170,7 @@ with sync_playwright() as p:
     pg.screenshot(path=SHOTS / "look-today-space.png", full_page=False)
     # reload: applied before paint from this device's storage
     pg.reload()
-    pg.wait_for_selector(".dayline")
+    pg.wait_for_selector(".dayline", state="attached")
     assert pg.evaluate("document.documentElement.dataset.hero") == "banner"
     # scheduled look covering now
     fresh()
@@ -186,7 +186,7 @@ with sync_playwright() as p:
     st = pg.evaluate("JSON.parse(localStorage.getItem('xo-look'))")
     assert st["scheduled"][0]["look"]["theme"] == "wasabi" and st["base"]["theme"] != "wasabi"
     pg.goto(BASE + "/#/today")
-    pg.wait_for_selector(".dayline")
+    pg.wait_for_selector(".dayline", state="attached")
     pg.screenshot(path=SHOTS / "look-today-wasabi.png")
     # surprise and reset (through the confirm dialog)
     fresh()
@@ -492,14 +492,41 @@ with sync_playwright() as p:
     assert pg.evaluate("[...document.querySelectorAll('.xo-accordion > .xo-disc')].every((d) => d.open)")
     fold.click()
     assert pg.evaluate("[...document.querySelectorAll('.xo-accordion > .xo-disc')].every((d) => !d.open)")
-    # preview toolbar: five icon buttons with no text, named by aria-label
+    # preview tabs: one tab per section, only the chosen section shows, the choice is remembered
     tools = pg.locator("aside.look-preview .pv-tools")
-    expect(tools).to_have_attribute("role", "toolbar")
-    expect(tools).to_have_attribute("aria-label", "Jump to a part of the preview")
-    secs = tools.locator('[data-fk^="pv-jump-"]')
+    expect(tools.locator('[role="tablist"]')).to_have_attribute("aria-label", "Preview sections")
+    secs = tools.locator('[data-fk^="pv-tab-"]')
     assert secs.count() == 5
-    assert all(secs.nth(i).inner_text().strip() == "" for i in range(5))
-    expect(secs.nth(0)).to_have_attribute("aria-label", "Text")
+    for key in ("text", "controls", "rows", "today", "frames"):
+        pg.locator(f'aside.look-preview [data-fk="pv-tab-{key}"]').click()
+        expect(pg.locator(f'aside.look-preview .pv-sec[data-pv="{key}"]')).to_be_visible()
+        assert pg.locator("aside.look-preview .pv-sec:visible").count() == 1
+        expect(pg.locator(f'aside.look-preview [data-fk="pv-tab-{key}"]')).to_have_attribute("aria-selected", "true")
+    assert pg.evaluate("localStorage.getItem('xo-pv-tab')") == "frames"
+    pg.locator('aside.look-preview [data-fk="pv-tab-frames"]').focus()
+    pg.keyboard.press("ArrowRight")
+    expect(pg.locator('aside.look-preview .pv-sec[data-pv="text"]')).to_be_visible()
+    pg.keyboard.press("ArrowLeft")
+    expect(pg.locator('aside.look-preview .pv-sec[data-pv="frames"]')).to_be_visible()
+    pg.locator('aside.look-preview [data-fk="pv-tab-controls"]').click()
+    # the docked preview resizes by its grip, and keeps the width over a reload
+    grip = pg.locator("aside.look-preview .pv-grip")
+    expect(grip).to_have_attribute("aria-label", "Drag to resize the preview")
+    w0 = pg.locator("aside.look-preview").bounding_box()["width"]
+    gb = grip.bounding_box()
+    pg.mouse.move(gb["x"] + gb["width"] / 2, gb["y"] + 60)
+    pg.mouse.down()
+    pg.mouse.move(gb["x"] + gb["width"] / 2 - 100, gb["y"] + 60, steps=5)
+    pg.mouse.up()
+    w1 = pg.locator("aside.look-preview").bounding_box()["width"]
+    assert 90 <= w1 - w0 <= 110, (w0, w1)
+    assert abs(pg.evaluate("XOLook.prefs.pvW") - w1) <= 2
+    pg.reload()
+    pg.wait_for_selector("aside.look-preview .pv-grip")
+    w2 = pg.locator("aside.look-preview").bounding_box()["width"]
+    assert abs(w2 - w1) <= 2, (w1, w2)
+    pg.locator("aside.look-preview .pv-grip").dblclick()
+    assert pg.evaluate("XOLook.prefs.pvW") is None
     # pop out: a window holds the preview, the aside goes, an accent change repaints it, closing restores
     pg.locator('[data-fk="pv-pop-out"]').click()
     pop = pg.locator("dialog.xo-pop[open]")
@@ -558,11 +585,11 @@ with sync_playwright() as p:
     assert pg.evaluate("getComputedStyle(document.querySelector('aside.look-preview')).overflowY") == "auto"
     body_before = pg.evaluate("document.body.children.length")
     page_y = pg.evaluate("window.scrollY")
-    pg.locator('aside.look-preview [data-fk="pv-jump-frames"]').click()
-    pg.wait_for_function("document.querySelector('aside.look-preview').scrollTop > 100")
-    assert pg.evaluate("window.scrollY") == page_y, "the jump chips scroll the preview, not the page"
+    pg.locator('aside.look-preview [data-fk="pv-tab-frames"]').click()
+    assert pg.evaluate("window.scrollY") == page_y, "the tabs do not scroll the page"
     pg.evaluate("XOLook.change((s, l) => { l.kit = 'daisy'; })")
     pg.wait_for_function("document.documentElement.dataset.kit === 'daisy'")
+    pg.locator('aside.look-preview [data-fk="pv-tab-controls"]').click()
     primary = pg.locator("aside.look-preview .pv-sec[data-pv=controls] button").first
     expect(primary).to_have_class(re.compile(r"tw:btn"))
     pg.evaluate("XOLook.change((s, l) => { l.kit = 'xo'; })")
@@ -571,11 +598,10 @@ with sync_playwright() as p:
     expect(primary).to_have_class(re.compile(r"primary"))
     assert pg.evaluate("document.body.children.length") == body_before, "the preview adds nothing to body"
     # the open tab moves the preview: Text to Text, Layout to Frames
-    pg.evaluate("document.querySelector('aside.look-preview').scrollTop = 0")
     tab("layout")
-    pg.wait_for_function("document.querySelector('aside.look-preview').scrollTop > 100")
+    expect(pg.locator('aside.look-preview .pv-sec[data-pv="frames"]')).to_be_visible()
     tab("text")
-    pg.wait_for_function("document.querySelector('aside.look-preview').scrollTop < 80")
+    expect(pg.locator('aside.look-preview .pv-sec[data-pv="text"]')).to_be_visible()
     tab("theme")
     # widget and tab colours: pick a palette for a widget on the screen, tune it, reset
     tab("screens")
@@ -903,7 +929,7 @@ with sync_playwright() as p:
         }"""
     )
     pg.reload()
-    pg.wait_for_selector(".dayline")
+    pg.wait_for_selector(".dayline", state="attached")
     st = pg.evaluate("JSON.parse(localStorage.getItem('xo-look'))")
     assert st["v"] == 3 and st["prefs"]["clock24"] is True and st["base"]["space"] == 0.8, st
     assert st["base"]["theme"] == "ink" and st["base"]["body"] == "gsflex" and st["base"]["head"] == "intertight", st
@@ -917,7 +943,7 @@ with sync_playwright() as p:
             old,
         )
         pg.reload()
-        pg.wait_for_selector(".dayline")
+        pg.wait_for_selector(".dayline", state="attached")
         st = pg.evaluate("JSON.parse(localStorage.getItem('xo-look'))")
         assert st["v"] == 3 and st["base"]["space"] == want and st["base"]["theme"] == "foliage", st
         assert pg.evaluate("XOLook.active().look.space") == want
