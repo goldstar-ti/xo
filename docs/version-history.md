@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.76.0 | 2026-11-29 | Notes can sit in folders (nested with a slash). The Notes list is a tree: folders first, then notes with no folder. A folder menu renames the folder or starts a note in it, and a note can be dragged onto a folder. |
 | 2.75.0 | 2026-11-29 | Task Project and tracker Labels are pick-from-a-list boxes. Typing a name that is not in use asks whether to add it to the list or keep it on this record only. |
 | 2.74.0 | 2026-11-29 | Messages widget with clear, snooze and mute similar; mute rules and snooze in the message history. |
 | 2.73.0 | 2026-11-29 | Messages stack as toasts with a category icon, merge repeats into one with a count and stay up while hovered. A bell in the side bar (and the header on a phone) opens a history of messages and reminders kept on this device, with a dot when any are unread. Appearance, Effects has Where messages appear: bottom, bottom right, top right or top. |

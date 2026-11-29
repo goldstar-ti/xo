@@ -7,6 +7,7 @@
 //               `attrs` are extra attributes for the node's li (for example a data-widget id).
 //   checkable:  leaves carry a tick; a click, Enter or Space toggles it and calls onCheck(key, on).
 //   Otherwise a click, Enter or Space on a leaf selects it and calls onSelect(key).
+// filter(q) takes a string or a predicate (node => bool); openKeys() lists the keys of the open parents.
 // The returned object also fits foldAllButton() in ui.js: all(), set(open) and onChange(cb).
 // Keys: Up and Down move, Right opens or goes to the first child, Left closes or goes to the parent,
 // Home and End jump, `*` opens every sibling.
@@ -155,14 +156,16 @@ export function tree({ label, nodes = [], selected = null, onSelect, checkable =
     rec.checked = !!on;
     paint();
   }
-  // Hides leaves whose label lacks q, and parents with no visible child. Returns how many leaves show.
+  // Hides leaves whose label lacks q (a string) or that fn rejects (a function given the node), and parents with no
+  // visible child. While a filter is set every parent shows open. Returns how many leaves show.
   function filter(q = '') {
-    query = String(q).trim().toLowerCase();
+    const fn = typeof q === 'function' ? q : null;
+    query = fn ? '*' : String(q).trim().toLowerCase();
     let shown = 0;
     const walk = (rec) => {
       let vis;
       if (rec.leaf) {
-        vis = !query || rec.labelText.toLowerCase().includes(query);
+        vis = fn ? !!fn(rec.node) : !query || rec.labelText.toLowerCase().includes(query);
         if (vis) shown++;
       } else {
         vis = false;
@@ -176,6 +179,7 @@ export function tree({ label, nodes = [], selected = null, onSelect, checkable =
     fire();
     return shown;
   }
+  const openKeys = () => parents().filter((r) => r.open).map((r) => r.node.key);
   const parents = () => [...items.values()].filter((r) => !r.leaf);
 
   // Roving tabindex: the first item takes the tab stop.
@@ -183,7 +187,7 @@ export function tree({ label, nodes = [], selected = null, onSelect, checkable =
   paint();
 
   return {
-    el: root, select, expand, expandAll, setChecked, filter,
+    el: root, select, expand, expandAll, setChecked, filter, openKeys,
     all: () => parents().length > 0 && parents().every((r) => r.open),
     set: expandAll,
     onChange: (cb) => { listeners.push(cb); },

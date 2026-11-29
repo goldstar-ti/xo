@@ -1324,6 +1324,7 @@ dialog.xo-pop:not(.sheet) > .xo-pop-head { flex: 0 0 auto; }
   border: 1.5px solid var(--line); border-radius: 0.25rem; color: transparent;
 }
 .xo-tree li[aria-checked='true'] > .tree-row .tree-tick { background: var(--leaf); border-color: var(--leaf); color: var(--leaf-ink); }
+.tree-row.drop-on { background: var(--leaf-soft); outline: 2px dashed var(--leaf); outline-offset: -2px; }
 .tree-extra { flex: none; display: inline-flex; align-items: center; cursor: default; }
 
 /* ---- Form tabs ---- */

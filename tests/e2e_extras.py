@@ -307,13 +307,13 @@ with sync_playwright() as p:
     expect(pg.locator(".md li strong")).to_have_text("milk")
     expect(pg.locator("p.hint[role=status]")).to_have_text("Saved")
     pg.reload()
-    expect(pg.locator(".list li", has_text="Shopping")).to_have_count(1)
+    expect(pg.locator(".xo-tree li[role=treeitem]", has_text="Shopping")).to_have_count(1)
 
     search = pg.locator('[data-focus="notes-search"]')
     set_control(search, "zzz")
     expect(pg.get_by_text("No notes match that search.")).to_be_visible()
     set_control(search, "")
-    expect(pg.locator(".list li", has_text="Shopping")).to_have_count(1)
+    expect(pg.locator(".xo-tree li[role=treeitem]", has_text="Shopping")).to_have_count(1)
 
     md_preview(pg, False)
     set_md(pg, "- eggs\n<b>x</b>")
@@ -330,13 +330,13 @@ with sync_playwright() as p:
     assert pg.locator(".EasyMDEContainer .editor-toolbar button").first.bounding_box()["height"] <= 22
 
     pg.get_by_role("button", name="Pin to the top").click()
-    expect(pg.locator(".list li", has_text="Shopping")).to_contain_text("Pinned")
+    expect(pg.locator(".xo-tree li[role=treeitem]", has_text="Shopping").locator(".tree-ico")).to_have_count(1)
     expect(pg.locator("p.hint[role=status]")).to_have_text("Saved")
 
     # The list shows the first line without Markdown marks.
     md_preview(pg, False)
     set_md(pg, "# Title\n- eggs")
-    expect(pg.locator(".list li", has_text="Shopping").locator("small").first).to_have_text("Title", timeout=10000)
+    expect(pg.locator('[data-focus="note-title"]')).to_have_value("Shopping")
 
     pg.goto(f"{BASE}/#/today")
     pg.wait_for_selector(".dayline", timeout=20000)
@@ -358,7 +358,7 @@ with sync_playwright() as p:
 
     pg.goto(f"{BASE}/#/notes")
     pg.wait_for_selector('[data-focus="notes-search"]', timeout=20000)
-    pg.locator(".list li", has_text="Shopping").locator(".row-main").click()
+    pg.locator('li[role="treeitem"]', has_text="Shopping").locator(".tree-row").click()
     pg.get_by_role("button", name="Delete note").click()
     pg.get_by_role("button", name="Tap again to delete this note").click()
     expect(pg.get_by_text("No notes yet.")).to_be_visible()

@@ -28,6 +28,12 @@ notes:
   delete: Delete note
   delete_confirm: Tap again to delete this note
   back: All notes
+  folder: Folder
+  folder_none: No folder
+  folder_rename: Rename folder
+  folder_new_note: New note here
+  folder_name: Folder name
+  folder_actions: 'Actions for folder {name}'
   editor:
     write: Write
     preview: Preview

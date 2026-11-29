@@ -1,7 +1,9 @@
 // The Notes screen: notes written in Markdown, with a search box and pinning. #/notes lists them; #/notes/<id> opens one.
 //
 // Layout: a page head (New note), then the list beside the open note on a wide screen, or the note instead of the list on a
-// phone (the tracker's layout). A note is the item note:<uuid>: { title, body, pinned, custom, created, updated }.
+// phone (the tracker's layout). A note is the item note:<uuid>: { title, body, pinned, folder, custom, created, updated }.
+// folder is '' (no folder) or a path with / for nesting, such as Court/Questions. The list is a tree: folders first, then
+// the notes that have no folder.
 //
 // Not live: the screen redraws its list when the store changes, and never rebuilds the open note's editor, so typing is not
 // interrupted. The open note saves 600 ms after the last change, silently, and again when you leave.
@@ -14,8 +16,9 @@ import { setScreenKeys } from '../palette.js';
 import { screenName } from '../names.js';
 import { t } from '../text.js';
 import { iconButton } from '../icons.js';
-import { badge, button, input } from '../ui.js';
-import { h, uid } from '../util.js';
+import { button, combo, foldAllButton, input, menu } from '../ui.js';
+import { tree } from '../tree.js';
+import { h, openForm, uid } from '../util.js';
 
 export const live = false;
 
@@ -26,21 +29,34 @@ const SEARCH_MS = 250;
 /** Every note as { id, ...data }, pinned first, then the most recently changed. */
 export function allNotes() {
   return store.byKind(KIND)
-    .map((i) => ({ id: i.id, title: '', body: '', pinned: false, custom: {}, created: '', updated: '', ...i.data }))
+    .map((i) => ({ id: i.id, title: '', body: '', pinned: false, folder: '', custom: {}, created: '', updated: '', ...i.data }))
     .sort((a, b) => (b.pinned - a.pinned) || String(b.updated).localeCompare(String(a.updated)));
 }
 
 /** Saves a new empty note and returns its id. */
-export async function createNote() {
+export async function createNote(folder = '') {
   const id = `${KIND}:${uid()}`;
   const now = new Date().toISOString();
-  await store.save(KIND, id, { title: '', body: '', pinned: false, custom: {}, created: now, updated: now });
+  await store.save(KIND, id, { title: '', body: '', pinned: false, folder, custom: {}, created: now, updated: now });
   return id;
 }
+
+// A folder path with stray slashes and spaces removed.
+const cleanFolder = (v) => String(v || '').split('/').map((p) => p.trim()).filter(Boolean).join('/');
+// Every folder path in use, with each parent path, sorted by name.
+const folderPaths = (notes) => {
+  const set = new Set();
+  for (const n of notes) {
+    const parts = cleanFolder(n.folder).split('/').filter(Boolean);
+    parts.forEach((_, i) => set.add(parts.slice(0, i + 1).join('/')));
+  }
+  return [...set].sort((a, b) => a.localeCompare(b));
+};
 
 const firstLine = (body) => (plainText(body).split('\n').find((l) => l.trim()) || '').trim().slice(0, 120);
 
 let mounted = null;
+const FOLDER = 'folder:';
 
 export function render(root, id) {
   leave();
@@ -55,7 +71,9 @@ export function leave() {
 
 // Draws the screen into root. Returns { stop, keys }. embedded: inside a canvas widget, where opening a note must not change the address.
 export function mount(root, refParam, { embedded = false } = {}) {
-  const ui = { selected: refParam ? decodeURIComponent(refParam) : null, q: '' };
+  const ui = { selected: refParam ? decodeURIComponent(refParam) : null, q: '', open: new Set() };
+  let api = null; // the list's tree, rebuilt on every draw
+  const foldListeners = [];
   let editor = null; // { id, flush, stop } for the open note
 
   const search = input({ type: 'text', role: 'searchbox', placeholder: t('notes.search'), 'aria-label': t('notes.search'), 'data-focus': 'notes-search', autocomplete: 'off' });
@@ -63,8 +81,13 @@ export function mount(root, refParam, { embedded = false } = {}) {
   search.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { ui.q = search.value.trim().toLowerCase(); drawList(); }, SEARCH_MS); });
   search.addEventListener('keydown', (e) => { if (e.key === 'Escape') search.blur(); });
 
+  const foldProxy = {
+    all: () => !!api?.all(),
+    set: (open) => api?.set(open),
+    onChange: (cb) => { foldListeners.push(cb); },
+  };
   const rowsEl = h('div', {});
-  const listEl = h('div', { class: 'tw:min-w-0 tw:flex tw:flex-col tw:gap-3' }, search, rowsEl);
+  const listEl = h('div', { class: 'tw:min-w-0 tw:flex tw:flex-col tw:gap-3' }, h('div', { class: 'fold-row' }, search, foldAllButton(foldProxy)), rowsEl);
   const detailEl = h('section', { class: 'tw:min-w-0', 'aria-label': t('notes.detail_aria') });
   const split = h('div', {}, listEl, detailEl);
   const head = h('header', { class: 'page-head' },
@@ -73,10 +96,51 @@ export function mount(root, refParam, { embedded = false } = {}) {
   const wrap = h('div', { class: 'notes tw:flex tw:flex-col tw:gap-4' }, head, split);
   root.replaceChildren(wrap);
 
-  async function newNote() {
+  async function newNote(folder = '') {
     editor?.flush();
-    const id = await createNote();
+    const id = await createNote(folder);
     select(id, { focus: true });
+  }
+
+  // Saves a note into another folder. The open editor holds its own copy, so it is flushed first and redrawn after.
+  async function moveNote(id, folder) {
+    const item = store.get(id);
+    if (!item || cleanFolder(item.data.folder) === folder) return;
+    if (editor) await editor.flush();
+    await store.save(KIND, id, { ...store.get(id).data, folder }, { silent: true });
+    if (folder) ui.open.add(`${FOLDER}${folder}`);
+    if (ui.selected === id) drawDetail();
+    drawList(true);
+  }
+
+  // Renames a folder by replacing its path on every note in it (and below it), one silent save each.
+  function renameFolder(path, anchor) {
+    const last = path.split('/').pop();
+    openForm({
+      title: t('notes.folder_rename'),
+      anchor,
+      fields: [{ name: 'name', label: t('notes.folder_name'), type: 'text', required: true }],
+      values: { name: last },
+      onSave: async ({ name }) => {
+        const next = cleanFolder(name);
+        if (!next) return t('notes.folder_name');
+        const parent = path.includes('/') ? path.slice(0, path.lastIndexOf('/') + 1) : '';
+        const to = `${parent}${next}`;
+        if (to === path) return undefined;
+        if (editor) await editor.flush();
+        for (const n of allNotes()) {
+          const f = cleanFolder(n.folder);
+          if (f !== path && !f.startsWith(`${path}/`)) continue;
+          await store.save(KIND, n.id, { ...store.get(n.id).data, folder: `${to}${f.slice(path.length)}` }, { silent: true });
+        }
+        for (const k of [...ui.open]) {
+          if (k === `${FOLDER}${path}` || k.startsWith(`${FOLDER}${path}/`)) { ui.open.delete(k); ui.open.add(`${FOLDER}${to}${k.slice(FOLDER.length + path.length)}`); }
+        }
+        if (ui.selected) drawDetail();
+        drawList(true);
+        return undefined;
+      },
+    });
   }
 
   function select(id, { focus = false } = {}) {
@@ -84,22 +148,80 @@ export function mount(root, refParam, { embedded = false } = {}) {
     ui.selected = id;
     const target = id ? `#/notes/${id}` : '#/notes';
     if (!embedded && location.hash !== target) history.replaceState(null, '', target);
-    drawList();
+    drawList(true);
     drawDetail();
     if (focus) detailEl.querySelector('[data-focus="note-title"]')?.focus();
   }
 
-  function drawList() {
+  // Folders first (by name), each holding its sub-folders then its notes; notes with no folder follow at the top level.
+  function nodesFor(notes) {
+    const leaf = (n) => ({
+      key: n.id, label: n.title || t('notes.untitled'), icon: n.pinned ? 'tabler/pin' : null,
+      attrs: { draggable: 'true' }, hay: `${n.title}\n${plainText(n.body)}`.toLowerCase(),
+    });
+    const level = (prefix) => {
+      const here = notes.filter((n) => cleanFolder(n.folder) === prefix);
+      const names = new Set();
+      for (const n of notes) {
+        const f = cleanFolder(n.folder);
+        if (!f || (prefix && !f.startsWith(`${prefix}/`)) || f === prefix) continue;
+        names.add(f.slice(prefix ? prefix.length + 1 : 0).split('/')[0]);
+      }
+      const folders = [...names].sort((a, b) => a.localeCompare(b)).map((name) => {
+        const path = prefix ? `${prefix}/${name}` : name;
+        const key = `${FOLDER}${path}`;
+        const extra = menu({
+          label: t('notes.folder_actions', { name }),
+          items: [
+            { label: t('notes.folder_rename'), icon: 'pencil', run: () => renameFolder(path, listEl.querySelector(`[data-key="${CSS.escape(key)}"] .tree-extra button`)) },
+            { label: t('notes.folder_new_note'), icon: 'plus', run: () => newNote(path) },
+          ],
+        });
+        return { key, label: name, icon: 'tabler/folder', open: ui.open.has(key), extra, children: level(path) };
+      });
+      return [...folders, ...here.map(leaf)];
+    };
+    return level('');
+  }
+
+  function drawList(reveal = false) {
+    if (api) ui.open = new Set(api.openKeys());
     const all = allNotes();
-    const shown = ui.q ? all.filter((n) => `${n.title}\n${plainText(n.body)}`.toLowerCase().includes(ui.q)) : all;
-    rowsEl.replaceChildren(shown.length
-      ? h('ul', { class: 'list', 'aria-label': t('notes.list_aria') }, shown.map((n) => h('li', { 'aria-current': n.id === ui.selected ? 'true' : null },
-        button([
-          h('span', {}, n.title || t('notes.untitled')),
-          firstLine(n.body) && h('small', {}, firstLine(n.body)),
-          n.pinned && h('small', {}, badge(t('notes.pinned'))),
-        ], { variant: 'row', class: 'row-main', onclick: () => select(n.id, { focus: false }) }))))
-      : h('p', { class: 'empty' }, t(all.length ? 'notes.no_match' : 'notes.empty')));
+    if (reveal && ui.selected) {
+      const f = cleanFolder(all.find((n) => n.id === ui.selected)?.folder).split('/').filter(Boolean);
+      f.forEach((_, i) => ui.open.add(`${FOLDER}${f.slice(0, i + 1).join('/')}`));
+    }
+    if (!all.length) { api = null; rowsEl.replaceChildren(h('p', { class: 'empty' }, t('notes.empty'))); foldListeners.forEach((f) => f()); return; }
+    api = tree({ label: t('notes.list_aria'), nodes: nodesFor(all), selected: ui.selected, onSelect: (id) => select(id, { focus: false }) });
+    api.onChange(() => foldListeners.forEach((f) => f()));
+    api.el.addEventListener('dragstart', (e) => {
+      const id = e.target.closest?.('li[data-key^="note:"]')?.dataset.key;
+      if (id) { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; }
+    });
+    const folderRow = (e) => {
+      const row = e.target.closest?.('.tree-row');
+      return row?.parentElement?.dataset.key?.startsWith(FOLDER) ? row : null;
+    };
+    api.el.addEventListener('dragover', (e) => {
+      const row = folderRow(e);
+      api.el.querySelectorAll('.drop-on').forEach((r) => r !== row && r.classList.remove('drop-on'));
+      if (!row) return;
+      e.preventDefault();
+      row.classList.add('drop-on');
+    });
+    api.el.addEventListener('dragleave', (e) => { if (!api.el.contains(e.relatedTarget)) api.el.querySelectorAll('.drop-on').forEach((r) => r.classList.remove('drop-on')); });
+    api.el.addEventListener('drop', (e) => {
+      const row = folderRow(e);
+      api.el.querySelectorAll('.drop-on').forEach((r) => r.classList.remove('drop-on'));
+      const id = e.dataTransfer.getData('text/plain');
+      if (!row || !id.startsWith(`${KIND}:`)) return;
+      e.preventDefault();
+      moveNote(id, row.parentElement.dataset.key.slice(FOLDER.length));
+    });
+    let shown = all.length;
+    if (ui.q) shown = api.filter((node) => !!node.hay?.includes(ui.q));
+    rowsEl.replaceChildren(shown ? api.el : h('p', { class: 'empty' }, t('notes.no_match')));
+    foldListeners.forEach((f) => f());
   }
 
   function drawDetail() {
@@ -112,7 +234,7 @@ export function mount(root, refParam, { embedded = false } = {}) {
     split.className = open ? 'tw:grid tw:gap-6 tw:items-start tw:lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]' : '';
     listEl.className = open ? 'tw:min-w-0 tw:flex tw:flex-col tw:gap-3 tw:hidden tw:lg:flex' : 'tw:min-w-0 tw:flex tw:flex-col tw:gap-3';
     detailEl.className = open ? 'tw:min-w-0 tw:rounded-xo tw:border-rule tw:border-line tw:bg-surface tw:p-4' : 'tw:hidden';
-    if (open) editor = buildEditor(detailEl, ui.selected, { back: () => select(null), after: drawList });
+    if (open) editor = buildEditor(detailEl, ui.selected, { back: () => select(null), after: () => drawList(), folders: () => folderPaths(allNotes()) });
   }
 
   const off = store.onChange(() => {
@@ -122,7 +244,7 @@ export function mount(root, refParam, { embedded = false } = {}) {
   const hide = () => { if (document.visibilityState === 'hidden') editor?.flush(); };
   document.addEventListener('visibilitychange', hide);
 
-  drawList();
+  drawList(true);
   drawDetail();
 
   return {
@@ -142,9 +264,9 @@ export function mount(root, refParam, { embedded = false } = {}) {
   };
 }
 
-// The open note: title, Markdown body, pin, custom fields, status and delete. Saves itself. Returns { flush, stop }.
-function buildEditor(root, id, { back, after }) {
-  const note = { title: '', body: '', pinned: false, custom: {}, created: '', updated: '', ...store.get(id).data };
+// The open note: title, folder, Markdown body, pin, custom fields, status and delete. Saves itself. Returns { flush, stop }.
+function buildEditor(root, id, { back, after, folders }) {
+  const note = { title: '', body: '', pinned: false, folder: '', custom: {}, created: '', updated: '', ...store.get(id).data };
   let timer = null;
   let dirty = false;
   let gone = false;
@@ -176,6 +298,11 @@ function buildEditor(root, id, { back, after }) {
   title.addEventListener('input', () => { note.title = title.value; changed(); });
   const body = mdEditor({ value: note.body, label: t('notes.body_aria'), rows: 14, onInput: (v) => { note.body = v; changed(); } });
 
+  const folderBox = combo(t('notes.folder'), {
+    id: 'note-folder', value: cleanFolder(note.folder), options: folders, placeholder: t('notes.folder_none'),
+    onNew: () => true, onchange: (v) => { note.folder = cleanFolder(v); changed(); },
+  });
+
   const pin = () => iconButton(note.pinned ? 'tabler/pinned-off' : 'tabler/pin', t(note.pinned ? 'notes.unpin' : 'notes.pin'), {
     'aria-pressed': String(note.pinned),
     onclick: () => { note.pinned = !note.pinned; pinSlot.replaceChildren(pin()); changed(); },
@@ -202,6 +329,7 @@ function buildEditor(root, id, { back, after }) {
       iconButton('tabler/arrow-left', t('notes.back'), { class: 'tw:lg:hidden', onclick: () => { flush().then(back); } }),
       pinSlot),
     title,
+    h('div', { class: 'field' }, h('label', { for: 'note-folder' }, t('notes.folder')), folderBox.node),
     body.node,
     custom,
     status,
