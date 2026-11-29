@@ -196,7 +196,7 @@ const blocksFor = (opts) => todayBlocks(opts).blocks;
 // [id, entry]: the 23 widgets, in the order the Widgets list shows them inside each group.
 export const BRIDGE_WIDGETS = [
   ['clock', {
-    group: 'time', w: 6, h: 8, tick: 'second',
+    group: 'time', w: 6, h: 10, tick: 'second',
     opts: [
       { k: 'face', type: 'choice', def: 'both', values: ['digital', 'analogue', 'both'] },
       { k: 'dial', type: 'choice', def: 'ticks', values: ['ticks', 'minutes', 'numerals', 'roman', 'plain'] },
@@ -231,7 +231,6 @@ export const BRIDGE_WIDGETS = [
       const digital = o.face !== 'analogue' && [
         ...lines,
         greet && h('p', { class: 'cw-greet' }, greet),
-        factLines.length > 0 && h('div', { class: 'cw-facts' }, ...factLines),
       ];
       let analogue = false;
       if (o.face !== 'digital') {
@@ -250,7 +249,7 @@ export const BRIDGE_WIDGETS = [
         }
         analogue = h('div', { class: 'cw-face' }, svg);
       }
-      put(el, h('div', { class: `cw-clock s-${o.scale} f-${o.face}` }, analogue, digital && h('div', { class: 'cw-digital' }, ...digital)));
+      put(el, h('div', { class: `cw-clock s-${o.scale} f-${o.face}` }, analogue, digital && h('div', { class: 'cw-digital' }, ...digital), factLines.length > 0 && h('div', { class: 'cw-facts' }, ...factLines)));
     },
   }],
   ['datecalc', {

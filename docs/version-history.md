@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.95.2 | 2026-11-30 | The clock widget keeps every year fact visible at its default height, with the facts in columns under the face and time. |
 | 2.95.1 | 2026-11-30 | The wording load retries once when it fails, so a brief network error no longer leaves every label showing as its key. |
 | 2.95.0 | 2026-11-30 | The Appearance sections are a tree: each group with its accordions under it, a count of changed settings on each, and Sections as a collapsible list on a phone. |
 | 2.94.0 | 2026-11-30 | Messages can sit in nine places and take their own width, text size, opacity, colours per kind and an icon per category, in Appearance under Effects. |

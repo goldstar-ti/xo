@@ -159,6 +159,7 @@ dialog.xo-pop:not(.sheet)[open] .xo-wgroups { flex: 1 1 auto; max-height: none; 
 .cw-clock.f-both { flex-direction: row; align-items: center; flex-wrap: wrap; gap: calc(1rem * var(--d, 0.8)); }
 .cw-clock.f-both .cw-face { flex: 1 1 8rem; }
 .cw-clock.f-both .cw-digital { flex: 1 1 10rem; min-width: 0; }
+.cw-clock.f-both .cw-facts { flex: 1 1 100%; margin-top: 0; }
 .cw-clock.f-analogue { align-items: center; }
 .cw-face { display: flex; justify-content: center; min-width: 0; }
 .cw-face svg { width: 100%; max-width: 16rem; aspect-ratio: 1; display: block; }
@@ -171,7 +172,7 @@ dialog.xo-pop:not(.sheet)[open] .xo-wgroups { flex: 1 1 auto; max-height: none; 
 .cw-dc-label { grid-column: 1; color: var(--muted); font-size: var(--fs-nav, 0.8125rem); }
 .cw-dc-row strong { grid-column: 1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .cw-dc-row .xo-icon-btn { grid-column: 2; grid-row: 1 / span 2; }
-.cw-facts { margin-top: calc(0.5rem * var(--d, 0.8)); color: var(--muted); font-variant-numeric: tabular-nums; }
+.cw-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); column-gap: calc(1rem * var(--d, 0.8)); margin-top: calc(0.5rem * var(--d, 0.8)); color: var(--muted); font-variant-numeric: tabular-nums; }
 .cw-fact { margin: 0; }
 .xo-clock-face { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
 .xo-clock-tick { stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; }
