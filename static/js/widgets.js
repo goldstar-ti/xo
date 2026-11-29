@@ -12,11 +12,14 @@
 //           id is the placed id (`bills`, or `bills:2` for a second copy), type the registry id, opts the
 //           widget's options with defaults filled in (plus `title` when it has been renamed), state a plain
 //           object kept in memory for this placed widget while the canvas is open, and redraw() draws it again.
-//   opts:   optional [{ k, type: 'bool' | 'choice', def, values, label }]. The title bar's Options tool shows a
-//           Name field and one control per option. label is a text key; it defaults to
+//   opts:   optional [{ k, type: 'bool' | 'choice' | 'list', def, values, label, clean, hidden }]. The title bar's
+//           Options tool shows a Name field and one control per option. A 'list' option holds an array the widget
+//           edits itself: clean(value) returns the cleaned array (or undefined), and hidden keeps it out of Options. label is a text key; it defaults to
 //           'canvas.opts.<id>.<k>', and a choice value is labelled 'canvas.opts.<id>.<k>_<value>'.
 //   group:  optional string key; the Widgets popover groups rows under the heading 'canvas.groups.<group>'.
 //   tools:  optional (ctx) => [{ key, ico, label, run }]: extra title bar buttons (label already translated).
+//           ctx also has fresh() (the current opts, defaults filled in) and setOpts(patch, label) (an undoable save
+//           of some options; does nothing for a widget that is not on a canvas).
 //   tick:   optional 'minute' | 'second', a hint for liveWidget (the widget passes it there itself).
 //
 // A widget can be placed more than once. A copy's placed id is `<type>:<n>` (n from 2); always use typeOf(id)
@@ -68,6 +71,7 @@ export function cleanOpts(type, raw) {
   for (const o of WIDGETS[type]?.opts || []) {
     if (!(o.k in raw)) continue;
     if (o.type === 'bool') { if (typeof raw[o.k] === 'boolean') out[o.k] = raw[o.k]; }
+    else if (o.type === 'list') { const v = o.clean(raw[o.k]); if (v) out[o.k] = v; }
     else if (typeof raw[o.k] === 'string' && (o.values || []).includes(raw[o.k])) out[o.k] = raw[o.k];
   }
   return out;

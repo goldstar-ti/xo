@@ -13,9 +13,13 @@ import { WEEKLY_QUESTIONS } from './content.js';
 import { addPeriod, daysInYear, diff, yearFacts } from './datecalc.js';
 import { editAppointment, editBill, editObligation, editReport, editRoutine, editTask } from './forms.js';
 import { t, text } from './text.js';
-import { iconButton } from './icons.js';
+import { VALUE_RE, icon, iconButton } from './icons.js';
+import { openIconPicker } from './iconpicker.js';
+import { screenName } from './names.js';
+import { isOn } from './modules.js';
+import { openPopover } from './popover.js';
 import { notify } from './notices.js';
-import { button, input, segmented, toggle } from './ui.js';
+import { button, input, segmented, select, toggle } from './ui.js';
 import { addDays, daysBetween, fmtDay, fmtLong, fmtMoney, fmtTime, h, put, relDay, toDate, today } from './util.js';
 import { billsPart, diaryPart, obligationParts, routinePart } from './views/lists.js';
 import { openPlanCard, planCardBody } from './views/plan.js';
@@ -27,6 +31,113 @@ const pad = (n) => String(n).padStart(2, '0');
 const CLOCK_FACTS = ['quarter', 'week', 'days_done', 'weeks_done', 'days_left', 'weeks_left'];
 const CHECKINS = ['morning', 'evening', 'weekly'];
 const tool = (key, ico, label, run) => ({ key, ico, label, run });
+
+// ---- Shortcuts widget ----
+// A shortcut is { icon, label, act }. act is one of: new:<kind>, plan:card, checkin:<type>, go:<screen>, route:#/...
+// An empty label means the action's own name.
+const NEW_KINDS = {
+  appointment: ['launcher.appointment', () => editAppointment()],
+  court: ['launcher.court', () => editAppointment(null, { court: true, prep: 45, travel: 45 })],
+  task: ['launcher.task', () => editTask()],
+  routine: ['launcher.routine', () => editRoutine()],
+  bill: ['launcher.bill', () => editBill()],
+  duty: ['launcher.condition', () => editObligation()],
+  report: ['launcher.report', () => editReport()],
+};
+const MAX_LINKS = 40;
+const CHECKIN_ICONS = { morning: 'tabler/sun', evening: 'tabler/moon', weekly: 'tabler/calendar-week' };
+const NAV_KEYS = () => Object.keys(text('app.nav') || {});
+export const DEFAULT_LINKS = [
+  { icon: 'tabler/calendar-plus', label: '', act: 'new:appointment' },
+  { icon: 'tabler/gavel', label: '', act: 'new:court' },
+  { icon: 'tabler/checkbox', label: '', act: 'new:task' },
+  { icon: 'tabler/repeat', label: '', act: 'new:routine' },
+  { icon: 'tabler/receipt', label: '', act: 'new:bill' },
+  { icon: 'tabler/scale', label: '', act: 'new:duty' },
+  { icon: 'tabler/file-text', label: '', act: 'new:report' },
+  { icon: 'tabler/map', label: '', act: 'plan:card' },
+  ...CHECKINS.map((type) => ({ icon: CHECKIN_ICONS[type], label: '', act: `checkin:${type}` })),
+];
+function validAct(act) {
+  if (typeof act !== 'string') return false;
+  const [kind, ...rest] = act.split(':');
+  const arg = rest.join(':');
+  if (kind === 'new') return arg in NEW_KINDS;
+  if (kind === 'plan') return arg === 'card';
+  if (kind === 'checkin') return CHECKINS.includes(arg);
+  if (kind === 'go') return NAV_KEYS().includes(arg);
+  if (kind === 'route') return /^#\/\S*$/.test(arg) && arg.length <= 200;
+  return false;
+}
+/** Cleans a stored shortcut list: at most 40 { icon, label, act }, unknown actions and bad icons dropped. */
+export function cleanLinks(value) {
+  if (!Array.isArray(value)) return undefined;
+  return value.filter((l) => l && typeof l === 'object' && validAct(l.act)).slice(0, MAX_LINKS).map((l) => ({
+    icon: typeof l.icon === 'string' && VALUE_RE.test(l.icon) ? l.icon : '',
+    label: typeof l.label === 'string' ? l.label.trim().slice(0, 40) : '',
+    act: l.act,
+  }));
+}
+function actLabel(act) {
+  const [kind, ...rest] = act.split(':');
+  const arg = rest.join(':');
+  if (kind === 'new') return cw(NEW_KINDS[arg][0]);
+  if (kind === 'plan') return cw('launcher.plan_card');
+  if (kind === 'checkin') return t(`checkin.title.${arg}`);
+  if (kind === 'go') return screenName(arg);
+  return arg;
+}
+function runAct(act) {
+  const [kind, ...rest] = act.split(':');
+  const arg = rest.join(':');
+  if (kind === 'new') NEW_KINDS[arg][1]();
+  else if (kind === 'plan') openPlanCard();
+  else if (kind === 'checkin') location.hash = `#/checkin/${arg}`;
+  else if (kind === 'go') location.hash = `#/${arg}`;
+  else if (kind === 'route') location.hash = arg;
+}
+// The Edit shortcuts popover: one row per shortcut. links is the working copy; save() writes it to the canvas.
+function editShortcuts(ctx, opener) {
+  let links = cleanLinks(ctx.fresh().links) || [];
+  const body = h('div', { class: 'cw-sc-edit' });
+  const save = () => { ctx.setOpts({ links }, 'shortcuts'); draw(); };
+  const groups = () => [
+    [cw('launcher.g_new'), Object.keys(NEW_KINDS).map((k) => [`new:${k}`, cw(NEW_KINDS[k][0])]).concat([['plan:card', cw('launcher.plan_card')]])],
+    [cw('launcher.g_checkins'), CHECKINS.map((c) => [`checkin:${c}`, t(`checkin.title.${c}`)])],
+    [cw('launcher.g_screens'), NAV_KEYS().filter(isOn).map((k) => [`go:${k}`, screenName(k)])],
+    [cw('launcher.g_other'), [['route:#/', cw('launcher.route_option')]]],
+  ];
+  function draw() {
+    const rows = links.map((l, i) => {
+      const isRoute = l.act.startsWith('route:');
+      const pick = iconButton(l.icon || 'tabler/photo', cw('launcher.change_icon'), { class: 'cw-sc-ico' });
+      pick.addEventListener('click', () => openIconPicker(pick, {
+        value: l.icon, def: '', title: actLabel(l.act),
+        onpick: (v) => { links[i] = { ...l, icon: v || '' }; save(); },
+      }));
+      const label = input({ type: 'text', value: l.label, maxlength: '40', placeholder: actLabel(l.act), 'aria-label': cw('launcher.label'), class: 'cw-sc-label' });
+      label.addEventListener('change', () => { links[i] = { ...l, label: label.value }; save(); });
+      const sel = select(groups(), { 'aria-label': cw('launcher.action'), class: 'cw-sc-act' });
+      sel.value = isRoute ? 'route:#/' : l.act;
+      sel.addEventListener('change', () => { links[i] = { ...l, act: sel.value }; save(); });
+      const route = isRoute && input({ type: 'text', value: l.act.slice(6), maxlength: '200', 'aria-label': cw('launcher.route'), placeholder: cw('launcher.route'), class: 'cw-sc-route' });
+      if (route) route.addEventListener('change', () => { links[i] = { ...l, act: `route:${route.value.trim() || '#/'}` }; save(); });
+      const move = (d) => { const j = i + d; if (j < 0 || j >= links.length) return; [links[i], links[j]] = [links[j], links[i]]; save(); };
+      const up = iconButton('tabler/chevron-up', cw('launcher.up'), { onclick: () => move(-1) });
+      const down = iconButton('tabler/chevron-down', cw('launcher.down'), { onclick: () => move(1) });
+      up.disabled = i === 0;
+      down.disabled = i === links.length - 1;
+      const del = iconButton('tabler/trash', cw('launcher.remove'), { onclick: () => { links.splice(i, 1); save(); } });
+      return h('li', { class: 'cw-sc-row' }, pick, label, sel, route, up, down, del);
+    });
+    const add = button(cw('launcher.add'), { onclick: () => { links.push({ icon: 'tabler/checkbox', label: '', act: 'new:task' }); save(); } });
+    add.disabled = links.length >= MAX_LINKS;
+    const reset = button(cw('launcher.reset'), { variant: 'row', class: 'link', onclick: () => { links = cleanLinks(DEFAULT_LINKS); save(); } });
+    body.replaceChildren(...[h('ul', { class: 'cw-sc-list' }, rows), h('div', { class: 'row' }, add, reset)]);
+  }
+  draw();
+  openPopover({ title: cw('launcher.edit'), body, anchor: opener?.isConnected ? opener : null, form: false, wide: true });
+}
 
 // Appointments, bills and tasks that fall on one day, for the week strip and the month calendar.
 export function dayItems(day) {
@@ -420,19 +531,20 @@ export const BRIDGE_WIDGETS = [
     draw(el) { put(el, blocksFor().plan || h('p', { class: 'note' }, cw('nudge.complete'))); },
   }],
   ['launcher', {
-    group: 'plan', w: 8, h: 9, opts: [],
-    draw(el) {
-      const go = (label, fn) => button(label, { onclick: fn });
-      put(el, h('div', { class: 'cw-launch' },
-        go(cw('launcher.appointment'), () => editAppointment()),
-        go(cw('launcher.court'), () => editAppointment(null, { court: true, prep: 45, travel: 45 })),
-        go(cw('launcher.task'), () => editTask()),
-        go(cw('launcher.routine'), () => editRoutine()),
-        go(cw('launcher.bill'), () => editBill()),
-        go(cw('launcher.condition'), () => editObligation()),
-        go(cw('launcher.report'), () => editReport()),
-        go(cw('launcher.plan_card'), openPlanCard),
-        CHECKINS.map((type) => h('a', { class: 'ghost', href: `#/checkin/${type}` }, t(`checkin.title.${type}`)))));
+    group: 'plan', w: 8, h: 9,
+    opts: [
+      { k: 'show', type: 'choice', def: 'both', values: ['both', 'icons', 'labels'] },
+      { k: 'links', type: 'list', def: DEFAULT_LINKS, clean: cleanLinks, hidden: true },
+    ],
+    tools: (ctx) => (ctx.canvasId ? [tool('edit', 'tabler/pencil', cw('launcher.edit'), (e) => editShortcuts(ctx, e?.currentTarget))] : []),
+    draw(el, o) {
+      put(el, h('div', { class: 'cw-launch' }, (cleanLinks(o.links) || DEFAULT_LINKS).map((l) => {
+        const name = l.label || actLabel(l.act);
+        const showIcon = o.show !== 'labels' && l.icon;
+        const showLabel = o.show !== 'icons' || !l.icon;
+        return button([showIcon && icon(l.icon), showLabel && h('span', {}, name)].filter(Boolean),
+          { onclick: () => runAct(l.act), title: name, 'aria-label': name, class: 'cw-sc' });
+      })));
     },
   }],
 ];

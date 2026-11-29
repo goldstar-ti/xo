@@ -114,6 +114,7 @@ canvas:
     move_canvas: moving a widget to another canvas
     to_pane: opening a widget in a side tab
     options: changing a widget's options
+    shortcuts: editing shortcuts
   # Group headings in the Widgets list: add 'key: Heading' for each `group` a widget names in widgets.js.
   groups:
     screens: Screens
@@ -127,6 +128,11 @@ canvas:
   # Option labels, by widget: opts.<widget>.<option>, and for a choice opts.<widget>.<option>_<value>.
   opts:
     heading: Show the page heading
+    launcher:
+      show: Show
+      show_both: Icons and labels
+      show_icons: Icons only
+      show_labels: Labels only
     clock:
       face: Face
       face_digital: Digital
@@ -536,3 +542,18 @@ canvas:
       condition: Add condition
       report: Add report
       plan_card: My plan card
+      edit: Edit shortcuts
+      add: Add shortcut
+      reset: Use the default shortcuts
+      g_new: New
+      g_checkins: Check-ins
+      g_screens: Screens
+      g_other: Other
+      route_option: Go to a route
+      route: Route
+      up: Move up
+      down: Move down
+      remove: Remove
+      change_icon: Change icon
+      label: Label
+      action: Action

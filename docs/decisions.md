@@ -288,3 +288,7 @@ A note's folder is a path string on the note (`Court/Questions`), and notes are 
 ## D-71 (2026-11-30): Colours are picked with Pickr in every kit
 
 Colours are picked with Pickr 1.10.3 (MIT, vendored) in every kit and may carry alpha (#rrggbbaa). Why: one picker with alpha and swatches everywhere, the same one NOBBIE uses.
+
+## D-72 (2026-11-30): Shortcuts are stored per widget copy on the canvas
+
+Shortcuts are stored per widget copy on the canvas. Why: copies can hold different sets, and canvases already sync.

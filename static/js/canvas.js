@@ -364,6 +364,16 @@ export async function mountCanvas(root) {
     return {
       id, type: typeOf(id), canvasId, opts: optsFor(typeOf(id), c?.opts[id] || c?.closed[id]?.opts), state: states.get(key),
       redraw: () => refresh(id),
+      fresh: () => optsFor(typeOf(id), canvases.get(canvasId)?.opts[id]),
+      setOpts(patch, label = 'options') {
+        const cv = canvasId ? canvases.get(canvasId) : null;
+        if (!cv || !cv.items[id]) return;
+        checkpoint(label, [canvasId]);
+        const kept = cleanOpts(typeOf(id), { ...(cv.opts[id] || {}), ...patch });
+        if (Object.keys(kept).length) cv.opts[id] = kept; else delete cv.opts[id];
+        persist(canvasId);
+        if (canvasId === activeId) refresh(id);
+      },
     };
   }
 
@@ -986,7 +996,7 @@ export async function mountCanvas(root) {
       title: t('canvas.opt_title', { name: nameOf(id) }),
       fields: [
         { name: 'title', label: t('canvas.opt_name'), placeholder: t(def.title), hint: t('canvas.opt_name_hint') },
-        ...(def.opts || []).map((o) => (o.type === 'bool'
+        ...(def.opts || []).filter((o) => !o.hidden).map((o) => (o.type === 'bool'
           ? { name: o.k, label: label(o), type: 'checkbox' }
           : { name: o.k, label: label(o), type: 'select', options: o.values.map((v) => [v, t(`canvas.opts.${type}.${o.k}_${v}`)]) })),
       ],
@@ -995,7 +1005,8 @@ export async function mountCanvas(root) {
       anchor,
       onSave: (out) => {
         if (cid !== activeId || !c.items[id]) return;
-        const kept = cleanOpts(type, out);
+        const hiddenKept = Object.fromEntries((def.opts || []).filter((o) => o.hidden && c.opts[id]?.[o.k] !== undefined).map((o) => [o.k, c.opts[id][o.k]]));
+        const kept = cleanOpts(type, { ...hiddenKept, ...out });
         checkpoint('options');
         if (Object.keys(kept).length) c.opts[id] = kept; else delete c.opts[id];
         persist();

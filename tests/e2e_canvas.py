@@ -829,6 +829,41 @@ with sync_playwright() as p:
     msgs.locator(".xo-w-tools [data-tool='clear-all']").evaluate("e => e.click()")
     expect(msgs.locator(".notice-row")).to_have_count(0)
 
+    # Shortcuts widget: rename and re-icon the first shortcut, add Notes, move it to the top, reload, undo.
+    if not widget(pg, "launcher").count():
+        add(pg, "Shortcuts")
+    expect(widget(pg, "launcher")).to_have_count(1)
+    tool(pg, "launcher", "Edit shortcuts")
+    sc = pop(pg)
+    expect(sc.locator(".cw-sc-row")).to_have_count(11)
+    sc.locator(".cw-sc-label").first.fill("Book visit")
+    sc.locator(".cw-sc-label").first.blur()
+    sc.locator(".cw-sc-ico").first.click()
+    pg.locator(".icon-pop #ip-search").fill("star")
+    pg.locator(".icon-pop .ip-grid [data-name='star']").first.click()
+    pg.keyboard.press("Escape")
+    sc.get_by_role("button", name="Add shortcut", exact=True).click()
+    expect(sc.locator(".cw-sc-row")).to_have_count(12)
+    sc.locator(".cw-sc-act").last.select_option("go:notes")
+    for _ in range(11):
+        sc.get_by_role("button", name="Move up").nth(11 - _).click()
+    expect(sc.locator(".cw-sc-act").first).to_have_value("go:notes")
+    pg.wait_for_timeout(1500)
+    pg.reload()
+    pg.wait_for_selector(".xo-canvas .xo-board", timeout=20000)
+    first = widget(pg, "launcher").locator(".cw-sc").first
+    expect(first).to_have_attribute("aria-label", "Notes")
+    expect(widget(pg, "launcher").locator(".cw-sc").nth(1)).to_have_attribute("aria-label", "Book visit")
+    first.click()
+    pg.wait_for_function("() => location.hash === '#/notes'")
+    open_canvas(pg)
+    tool(pg, "launcher", "Edit shortcuts")
+    pop(pg).get_by_role("button", name="Remove").last.click()
+    expect(widget(pg, "launcher").locator(".cw-sc")).to_have_count(11)
+    pop(pg).get_by_role("button", name="Close", exact=True).click()
+    pg.get_by_role("button", name="Undo").click()
+    expect(widget(pg, "launcher").locator(".cw-sc")).to_have_count(12)
+
     # Take every widget off: one undo step, and the button disables when nothing is placed.
     placed_before = board_ids(pg)
     assert len(placed_before) > 1, placed_before
