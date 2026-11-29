@@ -22,11 +22,33 @@ Build one at a time, with tests, and keep each first version small. Each section
   4. Bridge canvas layout (D-49).
   5. Phone screens in pattern C (D-50).
 
+## Built in polish batch 3 (2.55.0 to 2.66.0, D-54 to D-61)
+
+- **2.55.0**: segmented toggles are content-width with equal segments in every kit; Theme accent pill and dot; Hints colour (`--faint`); `foldAllButton()`.
+- **2.56.0**: rail foot (collapse, Look, My plan card as icons); rail hover takes the module colour; tidier canvas bar.
+- **2.57.0**: resizable popovers that remember their size; rich tooltips (`static/js/tip.js`, `tips.yaml`).
+- **2.58.0**: `static/js/tree.js`; the Widgets popover as a grouped, collapsible, checkable tree.
+- **2.59.0**: Settings one tree node at a time, Notifications last; icon buttons for shortcuts; Restore all shortcuts.
+- **2.60.0**: subheading font and Subheadings style; larger section headings; tighter small text.
+- **2.61.0**: Appearance clusters as a collapsed accordion with fold-all; preview toolbar and pop-out window; Undo as an icon.
+- **2.62.0**: dictation as a microphone icon; half-size editor toolbar on a mouse; Notes uses the width.
+- **2.63.0**: task form in icon tabs; Repeats no longer prints "false".
+- **2.64.0**: flowing columns on wide screens; fold-all on pages with folds.
+- **2.65.0**: rename any screen (synced) and rename a canvas by double-clicking its tab.
+- **2.66.0**: Colourful mode, five parts, each with strength and opacity.
+
 ## Parked from the design handoff
 
 - Maximal mode (handoff section 8 item 6): an 8-column phone grid with text that resizes to fit.
 - Workbook, Life story and Outputs widgets: sections 1 to 3 below are not built, so there is no data for them.
 - Swatch strips for colour overrides: the native hex inputs stay.
+
+## Parked from batch 3
+
+- P1: Synced message history across devices (D-63 keeps it on each device; syncing would need a new item kind and a retention rule).
+- P2: A key to toggle Colourful mode (NOBBIE uses `C`): add once the owner picks a key.
+- P3: Tracker items as tree children of their project (S17 builds the project level only; items stay in the list).
+- P4: Category lists for task Categories through the combo (they keep chips, edited in Settings).
 
 ---
 

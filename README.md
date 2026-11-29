@@ -19,6 +19,8 @@ Version 1 covers:
 
 On a wide window, Appearance and Settings open in a side pane beside the screen (`static/js/pane.js`). The canvas can start from a Bridge layout on very wide screens, and on a phone the screens share one round add button and a sheet.
 
+You can rename any screen (the names sync to every device) and rename a canvas by double-clicking its tab. Colourful mode, a device-only Appearance option, tints widget title bars, borders, icons, headings and backgrounds with each module's colour, each part with its own strength and opacity. Settings shows one section at a time from a tree, with Notifications last. The task form is split into icon tabs: Task, Steps, When, Effort, Links and Notes.
+
 Body text is 13 px on a desktop and 16 px on a phone; every other size is a ratio to it. Grow text with the window is off by default. The Appearance preview shows every styleable part in five sections: Text, Buttons and fields, Rows and status, Today, and Frames and bars. Spacing (padding, margins and gaps) follows the Spacing setting, which defaults to 0.8 (presets Compact, Regular, Comfortable and Large).
 
 To fill XO with made-up data so every screen has something to show, run `make seed-demo` from the project folder; `make seed-demo-remove` takes it out again. The data runs from 61 days back to 30 days ahead, and every name is made up. Demo items carry a `demo-` id or `"demo": true`. The command overwrites check-ins and the plan, so run it only on a database where that is acceptable.

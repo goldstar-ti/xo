@@ -216,3 +216,35 @@ Each kind of text has its own size, weight, line spacing and letter spacing. The
 ## D-53 (2026-11-29): A more compact layout
 
 The owner asked for less padding and margin. Padding, margins and gaps follow the Spacing setting (`--d`). The default is 0.8 and the presets are Compact 0.65, Regular 0.8, Comfortable 1 and Large 1.2. A one-time migration (state version 3) moves saved looks with spacing exactly 1 to 0.8; other spacing values are kept. Tap targets stay 2.5rem, which is 32.5 px at the 13 px desktop base and 40 px on phones. The browser tests compare tap targets with the live root size. Why: denser screens, with tap targets still meeting the 2.5rem rule.
+
+## D-54 (2026-11-29): Segmented toggles are content-width with equal segments
+
+A segmented control sizes to its labels and gives every segment the same width, in the xo, daisy and wa kits alike. Why: stretched toggles looked different in each kit and made short choices such as Board and Focus fill the row.
+
+## D-55 (2026-11-29): Rich tooltips replace native titles
+
+`static/js/tip.js` draws a tooltip from `title`, `data-tip-title`, `data-tip` and `aria-keyshortcuts`, with wording in `content/text/tips.yaml`. Appearance, Tooltips: Plain turns them off and leaves the browser's own. Why: native titles are slow, cannot show a shortcut beside the name, and cannot be styled with the tokens.
+
+## D-56 (2026-11-29): Settings shows one tree node at a time
+
+Settings is a tree of sections (Daily, Check-ins, Typing and keys, Records, My data) shown one at a time, with Notifications last, and a drop-down when the pane is narrow. Why: one long page was hard to scan, and the tree helper (`static/js/tree.js`) already gave keyboard and filter behaviour for free.
+
+## D-57 (2026-11-29): A third font for subheadings and tighter small text
+
+Subheadings get their own font (look key `sub`) and a Subheadings text style. Section headings grow to 1.125rem so they read larger than body text, and label, small, nav and tiny text get tighter line spacing. Why: headings and body text were too close in size, and small text wasted height at the compact spacing.
+
+## D-58 (2026-11-29): The task form is in icon tabs
+
+The task form splits into Task, Steps, When, Effort, Links and Notes tabs, and More options is gone from it. Why: one long form hid the fields people look for, and a tab per job keeps each sitting short.
+
+## D-59 (2026-11-29): Colourful mode is a device-only look value with five parts
+
+`colourful` and `cf` live in the look in `localStorage` (rule 4), so they never sync. The five parts are widget title bars, borders, icons and lines, headings, and backgrounds, each with a strength and an opacity. Why: module colours are a matter of taste per device, and separate parts let the owner colour only what helps.
+
+## D-60 (2026-11-29): Screen names live in the synced settings item
+
+A renamed screen is stored as `screenNames` in the `settings` item and read through `static/js/names.js`. Canvas names already sync with the canvas. Why: a name is content, not appearance, so rule 4 does not apply and every device should show the same one.
+
+## D-61 (2026-11-29): Popovers remember their size per popover on this device
+
+A resizable popover stores its size under its own key in the browser, never synced, and the phone sheet is never resizable. Why: a wide Widgets list and a narrow Look panel want different sizes, and a size is a preference for one screen.
