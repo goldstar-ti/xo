@@ -33,8 +33,8 @@ export const paneOn = () => WIDE.matches && !!pane?.isConnected && !saved().off;
 export function paneElement() {
   if (pane) return pane;
   strip = h('div', { class: 'pane-tabs', role: 'tablist', 'aria-label': t('pane.label') });
-  minBtn = iconButton('tabler/layout-sidebar-right-collapse', t('pane.min'), { class: 'pane-min', tip: t('tips.pane_min'), onclick: () => setMin(!isMin()) });
-  maxBtn = iconButton('tabler/arrows-maximize', t('pane.max'), { class: 'pane-max', tip: t('tips.pane_max'), 'aria-pressed': 'false', onclick: () => toggleMax() });
+  minBtn = iconButton('tabler/chevrons-right', t('pane.min'), { class: 'pane-min', tip: t('tips.pane_min'), onclick: () => setMin(!isMin()) });
+  maxBtn = iconButton('tabler/chevrons-left', t('pane.max'), { class: 'pane-max', tip: t('tips.pane_max'), 'aria-pressed': 'false', onclick: () => toggleMax() });
   const head = h('div', { class: 'pane-head' }, strip, h('div', { class: 'pane-tools' }, minBtn, maxBtn));
   launchers = h('div', { class: 'pane-launchers', role: 'group', 'aria-label': t('pane.launchers') },
     ['settings', 'appearance'].map((k) => iconButton(k === 'settings' ? 'tabler/settings' : 'tabler/palette', t(`pane.open_${k}`), { class: 'pane-launch', onclick: () => openLauncher?.(k) })));
@@ -118,9 +118,9 @@ function refresh() {
   root.toggleAttribute('data-pane-min', !max && isMin());
   root.toggleAttribute('data-pane-max', max);
   const minimised = empty || (!max && isMin());
-  setIcon(minBtn, isMin() ? 'tabler/layout-sidebar-right-expand' : 'tabler/layout-sidebar-right-collapse');
+  setIcon(minBtn, 'tabler/chevrons-right');
   setLabel(minBtn, isMin() ? t('pane.restore') : t('pane.min'));
-  setIcon(maxBtn, max ? 'tabler/arrows-minimize' : 'tabler/arrows-maximize');
+  setIcon(maxBtn, max ? 'tabler/chevrons-down' : 'tabler/chevrons-left');
   setLabel(maxBtn, max ? t('pane.unmax') : t('pane.max'));
   maxBtn.setAttribute('aria-pressed', String(max));
   maxBtn.disabled = empty;

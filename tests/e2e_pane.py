@@ -126,11 +126,14 @@ with sync_playwright() as p:
     pg.get_by_role("button", name="Open Settings in the side split").click()
     expect(pg.locator(".pane-tab")).to_have_count(1)
     assert pane.bounding_box()["width"] > 300
+    assert pg.locator(".pane-max .ico").get_attribute("data-icon") == "tabler/chevrons-left"
     pg.get_by_role("button", name="Maximise the side split").click()
     expect(pg.locator(".main")).to_be_hidden()
+    assert pg.locator(".pane-max .ico").get_attribute("data-icon") == "tabler/chevrons-down"
     assert pane.bounding_box()["width"] > 1200
     pg.get_by_role("button", name="Restore the main screen").click()
     expect(pg.locator(".main")).to_be_visible()
+    assert pg.locator(".pane-max .ico").get_attribute("data-icon") == "tabler/chevrons-left"
     # Keys: ` minimises and restores, a maximises and restores
     pg.locator("body").click(position={"x": 5, "y": 5})
     pg.keyboard.press("`")

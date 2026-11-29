@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.80.1 | 2026-11-30 | The side pane's minimise and restore buttons use the right chevrons, and maximise uses the left chevrons, turning to a down chevron when maximised. |
 | 2.80.0 | 2026-11-30 | The Widgets popover has a Take every widget off button, one Undo puts them back. A new dial, Space between widgets, sets the gap between canvas cards. |
 | 2.79.0 | 2026-11-30 | A global P key switches every Markdown box on the page between writing and preview. Tasks keeps P for priority. |
 | 2.78.0 | 2026-11-30 | The task form's Priority, Categories and Where chips carry icons: chevrons for priority, the category and place icons from the filters. |
