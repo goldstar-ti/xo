@@ -697,7 +697,6 @@ export function render(root, param) {
   put(root,
     h('header', { class: 'page-head', 'data-tasks': '' }, h('h1', {}, screenName('tasks')),
       h('div', { class: 'actions' },
-        foldAllButton(root),
         views().length > 1 && segmented(t('lists.tasks.view_aria'), views().map((v) => [v, t(`lists.tasks.views.${v}`)]), { value: mode, onchange: setView }),
         menu({
           label: t('lists.tasks.screen_menu'),
@@ -705,7 +704,8 @@ export function render(root, param) {
             page && { label: t('palette.open'), run: openPalette },
             { label: t('lists.tasks.manage'), run: manage },
           ].filter(Boolean),
-        }))),
+        }),
+        foldAllButton(root))),
     phone ? filterRibbon(p, ctx, redraw) : quickAdd(t('lists.tasks.add_placeholder'), {}, 'task', { preview: true }),
     phone ? (lead ? leadCard(lead, ctx) : h('p', { class: 'empty' }, t('lists.tasks.none_open'))) : filterBar(p, ctx, redraw),
     hidden > 0 && h('p', { class: 'note' }, t('lists.tasks.filter.hidden', { count: hidden })),

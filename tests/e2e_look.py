@@ -902,6 +902,18 @@ with sync_playwright() as p:
     root_5k = pg.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)")
     assert abs(root_5k - 19.5) < 0.6, root_5k
     pg.set_viewport_size({"width": 1280, "height": 900})
+    # no stray "false" text node on the Theme tab, and each preview text role is listed once
+    fresh()
+    tab("theme")
+    stray = pg.evaluate(
+        "() => { const w = document.createTreeWalker(document.querySelector('.look-screen'), NodeFilter.SHOW_TEXT);"
+        " const bad = [];"
+        " while (w.nextNode()) { if (w.currentNode.nodeValue.trim() === 'false') bad.push(1); }"
+        " return bad.length; }"
+    )
+    assert stray == 0, stray
+    roles = pg.evaluate("[...document.querySelectorAll('.pv-role')].map((e) => e.textContent.trim())")
+    assert roles and len(roles) == len(set(roles)), roles
     b.close()
 print("errors:", errs or "none")
 assert not errs

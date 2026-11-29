@@ -94,9 +94,13 @@ wa-button.row-main::part(label) { display: flex; flex-direction: column; align-i
 /* ---- Appearance components in Web Awesome (static/js/ui.js) ---- */
 wa-details.xo-disc { border: var(--rule) solid var(--line); border-radius: var(--radius); }
 wa-details.xo-disc + wa-details.xo-disc { margin-top: calc(0.6rem * var(--d)); }
+.xo-accordion > wa-details.xo-disc + wa-details.xo-disc { margin-top: calc(var(--rule) * -1); }
+.xo-accordion > wa-details.xo-disc { border-radius: 0; }
+.xo-accordion > wa-details.xo-disc::part(base) { border-radius: inherit; }
 wa-details.xo-disc::part(base) { background: var(--surface); }
 .xo-accordion > wa-details.xo-disc:first-child { border-radius: var(--radius) var(--radius) 0 0; }
 .xo-accordion > wa-details.xo-disc:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+.xo-accordion > wa-details.xo-disc:only-child { border-radius: var(--radius); }
 wa-card.xo-opt-card { --spacing: 0.5rem; border: 0; background: transparent; }
 /* The card's body is a plain slot, so the sample, title and hint would run together on one line. */
 wa-card.xo-opt-card :is(.xo-opt-title, .xo-opt-hint) { display: block; }

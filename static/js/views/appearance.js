@@ -975,7 +975,7 @@ export function render(root) {
   function paint() {
     const q = query.trim().toLowerCase();
     tabs.set(tabItems(), q ? null : L.prefs.lookTab);
-    panel.replaceChildren(...[q ? resultsBody(q) : groupBody(L.prefs.lookTab, view)].flat(Infinity));
+    panel.replaceChildren(...[q ? resultsBody(q) : groupBody(L.prefs.lookTab, view)].flat(Infinity).filter(Boolean));
   }
   panel = h('div', { class: 'look-panel', id: 'look-panel', role: 'tabpanel' });
   const views = [['standard', t('appearance.view.standard')], ['advanced', advChanged > 0 ? t('appearance.view.advanced_changed', { n: advChanged }) : t('appearance.view.advanced')]];
