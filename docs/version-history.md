@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.66.4 | 2026-11-29 | Segmented toggles are drawn with one even stroke in every kit: the outline and dividers match, the selected fill meets the outline with no gap, and the focus ring stays inside. |
 | 2.66.3 | 2026-11-29 | Removed a stray word under the Accent row, each text style is listed once in the preview, the Web Awesome accordion joins into one block and the Tasks fold button sits at the right of the header. |
 | 2.66.2 | 2026-11-29 | The icon picker no longer moves the cursor out of the Name field when its icons finish loading, so a name typed or cleared at once is kept. |
 | 2.66.1 | 2026-11-29 | A cleared or edited screen name now saves in every component kit, as you type. |

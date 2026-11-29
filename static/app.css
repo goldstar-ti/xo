@@ -668,14 +668,17 @@ kbd { border: var(--rule) solid var(--line); border-radius: var(--radius); font-
 .xo-ctl { display: flex; flex-direction: column; align-items: flex-start; gap: calc(0.3rem * var(--d, 0.8)); min-width: 0; }
 .xo-ctl-label { font-size: var(--fs-label, 0.9375rem); font-weight: var(--fw-label, 600); line-height: var(--lh-label, 1.3); letter-spacing: var(--ls-label, 0em); }
 
-.xo-seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: max-content; max-width: 100%; overflow: hidden; border: calc(var(--rule) + 0.5px) solid var(--line); border-radius: var(--pill); background: var(--surface); }
-.xo-seg > button:not(.tw\:btn) { min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: center; white-space: nowrap; min-height: 2.5rem; padding: calc(0.3rem * var(--d, 0.8)) calc(0.9rem * var(--d, 0.8)); background: transparent; border: 0; border-radius: var(--pill); font-weight: var(--fw-semibold); color: var(--muted); }
-.xo-seg > button:not(.tw\:btn) + button:not(.tw\:btn) { border-left: var(--rule) solid var(--line); border-radius: 0; }
-.xo-seg > button:not(.tw\:btn):first-child { border-radius: var(--pill) 0 0 var(--pill); }
-.xo-seg > button:not(.tw\:btn):last-child { border-radius: 0 var(--pill) var(--pill) 0; }
+.xo-seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: max-content; max-width: 100%; overflow: hidden; border: var(--rule) solid var(--line); border-radius: var(--pill); background: var(--surface); }
+.xo-seg > button:not(.tw\:btn) { min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: center; white-space: nowrap; min-height: 2.5rem; padding: calc(0.3rem * var(--d, 0.8)) calc(0.9rem * var(--d, 0.8)); background: transparent; border: 0; border-radius: 0; font-weight: var(--fw-semibold); color: var(--muted); }
+.xo-seg > button:not(.tw\:btn) + button:not(.tw\:btn) { border-left: var(--rule) solid var(--line); }
+.xo-seg > button:not(.tw\:btn) + button.on:not(.tw\:btn), .xo-seg > button.on:not(.tw\:btn) + button:not(.tw\:btn) { border-left-color: transparent; }
 .xo-seg > button.on:not(.tw\:btn) { background: var(--leaf); color: var(--leaf-ink); }
-.xo-seg.tw\:join { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: max-content; max-width: 100%; border: 0; background: none; border-radius: 0; }
-.xo-seg.tw\:join > button { border-left: 0; }
+.xo-seg > button:not(.tw\:btn):focus-visible { outline-offset: -3px; border-radius: 0; }
+.xo-seg.tw\:join { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: max-content; max-width: 100%; border: 0; background: none; border-radius: 0; overflow: visible; }
+.xo-seg.tw\:join > .tw\:btn + .tw\:btn { margin-left: calc(var(--rule) * -1); }
+.xo-seg.tw\:join > .tw\:btn { border-radius: 0; }
+.xo-seg.tw\:join > .tw\:btn:first-child { border-start-start-radius: var(--pill); border-end-start-radius: var(--pill); }
+.xo-seg.tw\:join > .tw\:btn:last-child { border-start-end-radius: var(--pill); border-end-end-radius: var(--pill); }
 .xo-seg.tw\:join > .tw\:btn { min-height: 2.5rem; }
 .xo-seg.sm > button:not(.tw\:btn), .xo-seg.sm > .tw\:btn { min-height: 2rem; height: 2rem; padding-block: 0; font-size: var(--fs-small-btn, 0.875rem); }
 .look-acc > .xo-ctl, .look-acc > wa-radio-group { justify-self: start; }

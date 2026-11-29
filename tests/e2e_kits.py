@@ -250,6 +250,17 @@ with sync_playwright() as p:
             border = first.evaluate("(e) => getComputedStyle(e).borderTopWidth")
             assert border != "0px", "daisy segment has no button border"
             assert first.evaluate("(e) => e.getBoundingClientRect().height") >= min_px, "daisy segment tap target"
+            left = first.evaluate("(e) => getComputedStyle(e).borderLeftWidth")
+            assert left != "0px", "daisy first segment lost its left edge"
+        if kit == "xo":
+            stroke = page.evaluate(
+                "() => { const g = document.querySelector('#cmp-seg .xo-seg');"
+                " const b = [...g.querySelectorAll('button')]; const on = g.querySelector('button.on');"
+                " return [getComputedStyle(g).borderTopWidth, getComputedStyle(b[1]).borderLeftWidth,"
+                " getComputedStyle(on).borderLeftColor]; }"
+            )
+            assert stroke[0] == stroke[1] == "1px", f"xo segmented stroke is uneven: {stroke}"
+            assert stroke[2] in ("rgba(0, 0, 0, 0)", "transparent"), f"selected segment keeps its divider: {stroke}"
         sw = page.locator("#cmp-tog wa-switch") if kit == "wa" else cmp.get_by_role("switch")
         sw.click()
         assert page.evaluate("window.__tog") is True, "toggle on"
