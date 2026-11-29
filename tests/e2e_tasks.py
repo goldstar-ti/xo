@@ -249,6 +249,26 @@ with sync_playwright() as p:
     set_control(pg.locator(".list li", has_text="First thing").locator("wa-checkbox, input[type=checkbox]").first, True)
     expect(pg.locator("#toast")).to_contain_text("Ready now: Second thing")
 
+    # Priority traffic light: the high row's dot is the danger colour, a normal row's is amber.
+    def colour(token):
+        return pg.evaluate(
+            """(tok) => { const p = document.createElement('i'); p.style.background = `var(${tok})`;
+            document.body.append(p); const c = getComputedStyle(p).backgroundColor; p.remove(); return c; }""",
+            token,
+        )
+
+    def bg(loc):
+        return loc.evaluate("el => getComputedStyle(el).backgroundColor")
+
+    high_dot = pg.locator(".list li", has_text="Plan the week").locator(".prio-dot[data-prio=high]").first
+    expect(high_dot).to_be_visible()
+    assert bg(high_dot) == colour("--danger"), (bg(high_dot), colour("--danger"))
+    dlg = open_row("Plan the week")
+    high_chip = dlg.get_by_role("button", name="High", exact=True)
+    assert bg(high_chip) == colour("--danger"), (bg(high_chip), colour("--danger"))
+    dlg.get_by_role("button", name="Cancel").click()
+    expect(pg.locator("dialog[open]")).to_have_count(0)
+
     # 3. The Tasks screen: board, table, filters, review, canvas widget.
     def view(name):
         pg.get_by_role("radiogroup", name="Show tasks as").get_by_role("radio", name=name, exact=True).click()
@@ -267,13 +287,19 @@ with sync_playwright() as p:
     column("doing").locator("article", has_text="Second thing").drag_to(column("done"))
     expect(column("done").locator("article", has_text="Second thing")).to_have_count(1)
 
+    expect(column("todo").locator("article .prio-dot").first).to_be_visible()
+
     view("Table")
     pg.get_by_role("button", name="Sort by Priority", exact=True).click()
     expect(pg.locator("tbody tr").first).to_contain_text("High")
+    expect(pg.locator("tbody tr").first.locator(".prio-dot")).to_have_count(1)
 
     view("List")
     quick_add("Third thing")
     expect(pg.locator(".list li", has_text="Third thing")).to_have_count(1)
+    normal_dot = pg.locator(".list li", has_text="Third thing").locator(".prio-dot[data-prio=normal]")
+    expect(normal_dot).to_have_count(1)
+    assert bg(normal_dot) == colour("--ochre"), (bg(normal_dot), colour("--ochre"))
     pg.get_by_role("group", name="Categories").get_by_role("button", name="Home", exact=True).click()
     expect(pg.locator(".list li:not(.done)", has_text="Plan the week")).to_have_count(1)
     expect(pg.locator(".list li", has_text="Third thing")).to_have_count(0)

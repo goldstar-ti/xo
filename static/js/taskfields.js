@@ -5,14 +5,21 @@ import { t, text } from './text.js';
 import { h, put, uid } from './util.js';
 import { button, chip, field, input, select, tickBox } from './ui.js';
 
-/** Choice chips. options: [[value, label]]. A single set reads one value, a multi set reads an array. */
+/** The priority traffic light: a coloured dot with a visually hidden word. p is high, normal or low. */
+export function prioDot(p) {
+  const key = ['high', 'normal', 'low'].includes(p) ? p : 'normal';
+  return h('span', { class: 'prio-dot', 'data-prio': key }, h('span', { class: 'xo-sr' }, t(`lists.tasks.priority_sr.${key}`)));
+}
+
+/** Choice chips. options: [[value, label, attrs?]]. A single set reads one value, a multi set reads an array. */
 export function chipSet(options, value, { multi = false, onchange } = {}) {
   let chosen = multi ? [...(value || [])] : value ?? '';
   const node = h('div', { class: 'chips' });
   const draw = () => {
-    node.replaceChildren(...options.map(([v, label]) => {
+    node.replaceChildren(...options.map(([v, label, attrs]) => {
       const on = multi ? chosen.includes(v) : chosen === v;
       return chip(label, {
+        ...attrs,
         pressed: on,
         onclick: () => {
           if (multi) chosen = on ? chosen.filter((x) => x !== v) : [...chosen, v];

@@ -2,6 +2,7 @@ import * as store from '../store.js';
 import { LINES, PLAN, PLAN_FIRST } from '../content.js';
 import { editAppointment, editBill, editRoutine, editTask, payBill } from '../forms.js';
 import { allTasks, currentPace, toggleTask } from '../taskdata.js';
+import { prioDot } from '../taskfields.js';
 import { t } from '../text.js';
 import { icon } from '../icons.js';
 import { plainText } from '../markdown.js';
@@ -158,7 +159,7 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
     ? h('div', {},
         h('ul', { class: 'list three' }, picked.map((task) => h('li', { class: task.data.done ? 'done' : '' },
           tickBox({ checked: task.data.done, label: t('lists.shared.done_aria', { title: task.data.title }), onchange: () => toggleTask(task).catch((err) => toast(err.message, 'bad')) }),
-          button(h('span', {}, task.data.title), { variant: 'row', class: 'row-main', onclick: () => editTask(task) }),
+          button(h('span', {}, prioDot(task.data.priority), task.data.title), { variant: 'row', class: 'row-main', onclick: () => editTask(task) }),
           (task.data.done || task.data.est > 0) && h('span', { class: 'meta' }, task.data.done ? t('today.three.done') : t('lists.shared.allow', { duration: fmtDuration(task.data.est * pace) }))))),
         needs > 0 && h('p', { class: 'note' }, t('today.three.needs', { duration: fmtDuration(needs) })),
         needs > 0 && left > 0 && needs > left && h('p', { class: 'note late' }, t('today.three.over', { duration: fmtDuration(left) })))
@@ -176,7 +177,7 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
       coming.push({ day: a.data.date, text: `${a.data.title}, ${fmtTime(a.data.time)}`, tag: t(a.data.court ? 'today.coming.court' : 'today.coming.appointment'), href: '#/diary', open: () => editAppointment(a) });
   for (const task of isOn('tasks') ? store.byKind('task') : [])
     if (!task.data.done && task.data.due && task.data.due <= limit)
-      coming.push({ day: task.data.due, text: task.data.title, tag: t('today.coming.task_due'), href: '#/tasks', open: () => editTask(task) });
+      coming.push({ day: task.data.due, text: task.data.title, prio: task.data.priority, tag: t('today.coming.task_due'), href: '#/tasks', open: () => editTask(task) });
   for (const b of isOn('bills') ? store.byKind('bill') : [])
     if (!b.data.finished && b.data.due <= limit)
       coming.push({ day: b.data.due, text: `${b.data.name}${b.data.amount ? `, ${fmtMoney(b.data.amount)}` : ''}`, tag: t(b.data.autopay ? 'today.coming.bill_auto' : 'today.coming.bill'), name: b.data.name, href: '#/bills', open: () => editBill(b), pay: b.data.autopay ? null : () => payBill(b) });
@@ -205,7 +206,7 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
         ? h('ul', { class: 'list coming' }, coming.map((c) => {
             const late = daysBetween(day, c.day) < 0;
             // The row opens its item in a form (or the tracker); the href keeps it a real link.
-            const row = linkRow({ title: c.text, sub: `${c.tag}, ${late ? t('lists.shared.overdue_since', { day: fmtDay(c.day) }) : relDay(c.day)}`, href: c.href });
+            const row = linkRow({ title: c.prio ? h('span', {}, prioDot(c.prio), c.text) : c.text, sub: `${c.tag}, ${late ? t('lists.shared.overdue_since', { day: fmtDay(c.day) }) : relDay(c.day)}`, href: c.href });
             if (c.open) row.addEventListener('click', (ev) => { ev.preventDefault(); c.open(); });
             // Paying is the row's done state, so it is a tick box beside the row, not a worded button.
             return h('li', { class: late ? 'late' : '' },

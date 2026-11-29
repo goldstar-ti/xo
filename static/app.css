@@ -1329,3 +1329,19 @@ dialog.xo-pop:not(.sheet) > .xo-pop-head { flex: 0 0 auto; }
 #pal-list li[role=option]:hover { background: color-mix(in oklab, var(--leaf-soft) 60%, transparent); }
 #pal-list .pal-group { font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-semibold); color: var(--muted); padding: calc(0.6rem * var(--d, 0.8)) calc(0.6rem * var(--d, 0.8)) calc(0.2rem * var(--d, 0.8)); border: 0; }
 #pal-list .ico { color: var(--muted); }
+
+/* Priority traffic light: a dot beside task titles and colour on the priority chips in every kit. */
+.prio-dot { display: inline-block; flex: none; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-inline-end: calc(0.4rem * var(--d, 0.8)); vertical-align: middle; }
+.prio-dot[data-prio="high"] { background: var(--danger); }
+.prio-dot[data-prio="normal"] { background: var(--ochre); }
+.prio-dot[data-prio="low"] { background: var(--leaf); }
+:is(button, wa-tag)[data-prio]::before, wa-tag[data-prio]::part(base)::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-inline-end: 0.35rem; vertical-align: middle; background: var(--prio-c); }
+wa-tag[data-prio]::before { content: none; }
+:is(button, wa-tag)[data-prio="high"] { --prio-c: var(--danger); }
+:is(button, wa-tag)[data-prio="normal"] { --prio-c: var(--ochre); }
+:is(button, wa-tag)[data-prio="low"] { --prio-c: var(--leaf); }
+:is(button, wa-tag)[data-prio][aria-pressed="true"]::before, wa-tag[data-prio][aria-pressed="true"]::part(base)::before { background: currentColor; }
+:is(button, wa-tag)[data-prio="high"][aria-pressed="true"] { background: var(--danger); border-color: var(--danger); color: var(--paper); }
+:is(button, wa-tag)[data-prio="normal"][aria-pressed="true"] { background: var(--ochre); border-color: var(--ochre); color: var(--ink); }
+:is(button, wa-tag)[data-prio="low"][aria-pressed="true"] { background: var(--leaf); border-color: var(--leaf); color: var(--leaf-ink); }
+wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); border-color: var(--prio-c); color: inherit; }

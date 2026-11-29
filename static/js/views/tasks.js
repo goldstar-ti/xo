@@ -5,7 +5,7 @@ import { customMeta, defs, valueText } from '../customfields.js';
 import * as store from '../store.js';
 import { editTask } from '../forms.js';
 import { dropFab, fabSheet } from '../sheet.js';
-import { chipSet } from '../taskfields.js';
+import { chipSet, prioDot } from '../taskfields.js';
 import { matchKey } from '../keymap.js';
 import { isOn } from '../modules.js';
 import { openPalette, setScreenKeys } from '../palette.js';
@@ -92,7 +92,6 @@ function metaParts(d, ctx) {
   if (d.project) parts.push(d.project);
   if (d.due && open) parts.push(late ? t('lists.shared.overdue_since', { day: fmtDay(d.due) }) : t('lists.tasks.due', { when: relDay(d.due) }));
   if (d.est > 0 && open) parts.push(t('lists.shared.allow', { duration: fmtDuration(d.est * ctx.pace) }));
-  if (d.priority === 'high' || d.priority === 'low') parts.push(t(`lists.tasks.priority.${d.priority}`));
   parts.push(...names(ctx.meta.tags, d.tags));
   if (d.notes) parts.push(t('lists.tasks.has_notes'));
   if (d.subtasks.length && isOn('tasks.subtasks')) parts.push(t('lists.tasks.subtasks', { done: d.subtasks.filter((s) => s.done).length, total: d.subtasks.length }));
@@ -124,7 +123,7 @@ export function taskRow(task, { showPick = true, actions = [], ctx = null } = {}
   return h('li', { class: `${d.done ? 'done' : ''}${late ? ' late' : ''}`, 'data-task-id': task.id, tabindex: '-1' },
     tickBox({ checked: d.done, label: t('lists.shared.done_aria', { title: d.title }), onchange: () => toggleTask(item).catch(fail) }),
     button([
-      h('span', {}, d.title),
+      h('span', {}, prioDot(d.priority), d.title),
       !d.done && d.step && h('small', {}, t('lists.shared.start_with', { step: d.step })),
       meta.length > 0 && h('small', {}, meta.join(', ')),
     ], { variant: 'row', class: 'row-main', onclick: () => editTask(item) }),
@@ -257,7 +256,7 @@ function card(item, ctx) {
   }[d.status];
   const meta = metaParts(d, ctx);
   return h('article', { class: 'tw:border tw:border-line tw:rounded-xo tw:bg-surface tw:p-2', draggable: 'true', 'data-task-id': item.id, tabindex: '-1' },
-    button(d.title, { variant: 'row', class: 'row-main', onclick: () => editTask(item) }),
+    button([prioDot(d.priority), d.title], { variant: 'row', class: 'row-main', onclick: () => editTask(item) }),
     meta.length > 0 && h('small', {}, meta.join(', ')),
     h('div', { class: 'tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:mt-2' },
       d.status !== 'done' && pickChip(item, d),
@@ -347,7 +346,7 @@ function tableView(visible, ctx, redraw) {
     const tags = names(ctx.meta.tags, d.tags).join(', ');
     return h('tr', { 'data-task-id': item.id, tabindex: '-1' },
       h('td', {}, tickBox({ checked: d.done, label: t('lists.shared.done_aria', { title: d.title }), onchange: () => toggleTask(item).catch(fail) })),
-      h('td', { title: d.title }, button(d.title, { variant: 'row', class: 'row-main', onclick: () => editTask(item) })),
+      h('td', { title: d.title }, button([prioDot(d.priority), d.title], { variant: 'row', class: 'row-main', onclick: () => editTask(item) })),
       h('td', {}, priorities[d.priority]),
       h('td', {}, t(`lists.tasks.columns.${d.status}`)),
       h('td', {}, d.due ? relDay(d.due) : ''),

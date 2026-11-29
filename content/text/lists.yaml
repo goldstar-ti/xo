@@ -68,8 +68,9 @@ lists:
       back: Back to To do
       reopen: Reopen
     column_empty: Nothing here.
-    priority:
+    priority_sr:
       high: High priority
+      normal: Normal priority
       low: Low priority
     subtasks: '{done} of {total} subtasks'
     has_notes: Notes

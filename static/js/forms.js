@@ -60,7 +60,7 @@ export function editTask(item, preset = {}) {
     fields: [
       fld('task', 'title', { required: true, tab: 'task' }),
       fld('task', 'step', { hint: true, tab: 'task' }),
-      fld('task', 'priority', { type: 'custom', tab: 'task', build: (v) => chipSet(Object.entries(text('forms.task.priorities')), v) }),
+      fld('task', 'priority', { type: 'custom', tab: 'task', build: (v) => chipSet(Object.entries(text('forms.task.priorities')).map(([key, label]) => [key, label, { 'data-prio': key }]), v) }),
       fld('task', 'tags', { type: 'custom', tab: 'task', build: (v) => chipSet(labelled(meta.tags), v, { multi: true }) }),
       isOn('tasks.subtasks') && fld('task', 'subtasks', { type: 'custom', tab: 'steps', hint: true, build: (v) => subtaskEditor(v) }),
       fld('task', 'due', { type: 'date', tab: 'when', half: true }),
