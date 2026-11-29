@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.71.2 | 2026-11-29 | Task priority is red, amber and green in every theme, with three colours to change under Appearance. Web Awesome toggles centre their icon with the word. The phone's stacked Focus and Where toggles in daisyUI join into one group and shrink long labels. |
 | 2.71.1 | 2026-11-29 | Tasks on a phone stay inside the screen in every kit: the category chips scroll on their own, Focus and Where run the full width, and the Ready only label sits on the left with the switch on the right. |
 | 2.71.0 | 2026-11-29 | Tasks on a phone follow one layout: the add box under the heading, category chips with icons and counts, Focus and Where as icon toggles, a Ready only switch, then task cards with a priority dot and a round Pick button. The chip ribbon, the Do this now card, the fold-ups and the add sheet are gone. |
 | 2.70.1 | 2026-11-29 | When the task filters wrap in a narrow list, Categories takes the first line, Focus and Where wrap below it, and Ready only sits at the end of its line. |

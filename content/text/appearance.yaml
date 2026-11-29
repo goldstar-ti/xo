@@ -420,6 +420,9 @@ appearance:
       c-row-link: Link rows
       c-row-line: Row lines
       c-late: Late
+      c-prio-high: High priority
+      c-prio-normal: Normal priority
+      c-prio-low: Low priority
       c-nudge-bg: Nudge
       c-guard-bg: Warning note
       c-guard-rule: Warning note edge
@@ -597,6 +600,7 @@ appearance:
     dialogs: Dialogs
     today: Today
     lists: Lists
+    priority: Priority
     notes: Notes and banners
     links: Links and focus
     widgets: Widgets

@@ -262,10 +262,10 @@ with sync_playwright() as p:
 
     high_dot = pg.locator(".list li", has_text="Plan the week").locator(".prio-dot[data-prio=high]").first
     expect(high_dot).to_be_visible()
-    assert bg(high_dot) == colour("--danger"), (bg(high_dot), colour("--danger"))
+    assert bg(high_dot) == colour("--c-prio-high"), (bg(high_dot), colour("--c-prio-high"))
     dlg = open_row("Plan the week")
     high_chip = dlg.get_by_role("button", name="High", exact=True)
-    assert bg(high_chip) == colour("--danger"), (bg(high_chip), colour("--danger"))
+    assert bg(high_chip) == colour("--c-prio-high"), (bg(high_chip), colour("--c-prio-high"))
     dlg.get_by_role("button", name="Cancel").click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
 
@@ -311,7 +311,25 @@ with sync_playwright() as p:
     expect(pg.locator(".list li", has_text="Third thing")).to_have_count(1)
     normal_dot = pg.locator(".list li", has_text="Third thing").locator(".prio-dot[data-prio=normal]")
     expect(normal_dot).to_have_count(1)
-    assert bg(normal_dot) == colour("--ochre"), (bg(normal_dot), colour("--ochre"))
+    assert bg(normal_dot) == colour("--c-prio-normal"), (bg(normal_dot), colour("--c-prio-normal"))
+
+    def rgb(c):
+        # Computed colours come back as oklch(); a 1px canvas turns one into sRGB.
+        return pg.evaluate(
+            """(c) => { const x = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+            x.fillStyle = c; x.fillRect(0, 0, 1, 1);
+            return Array.from(x.getImageData(0, 0, 1, 1).data).slice(0, 3); }""",
+            c,
+        )
+
+    hr, hg, hb = rgb(bg(high_dot))
+    assert hr > hg and hr > hb, bg(high_dot)
+    pg.evaluate("document.body.insertAdjacentHTML('beforeend', '<i id=probe-low class=prio-dot data-prio=low></i>')")
+    low = bg(pg.locator("#probe-low"))
+    pg.evaluate("document.getElementById('probe-low').remove()")
+    assert low == colour("--c-prio-low"), (low, colour("--c-prio-low"))
+    lr, lg, lb = rgb(low)
+    assert lg > lr and lg > lb, (low, lr, lg, lb)
     # The filters sit on one row, with icons and counts.
     pg.set_viewport_size({"width": 1920, "height": 900})
     pg.wait_for_timeout(300)

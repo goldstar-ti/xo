@@ -99,6 +99,7 @@
     ['dialogs', ['c-sheet-bg', 'c-backdrop']],
     ['today', ['c-next-head', 'c-urgent', 'c-now', 'c-time', 'c-done', 'c-missed', 'c-appt']],
     ['lists', ['c-row-link', 'c-row-line', 'c-late']],
+    ['priority', ['c-prio-high', 'c-prio-normal', 'c-prio-low']],
     ['notes', ['c-nudge-bg', 'c-guard-bg', 'c-guard-rule', 'c-reveal-bg', 'c-banner-bg']],
     ['links', ['c-link', 'c-focus']],
     // One colour per module, set on the Modules tab (not listed under Colours). Defaults are in app.css.
