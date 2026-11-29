@@ -47,7 +47,12 @@ static/js/boot.js          appearance engine (themes, fonts, look state, undo, l
 static/js/app.js           shell, sign-in, router, nav
 static/js/store.js         api(), save/load, ticks, reminder times
 static/js/util.js          h() element builder, put(), dates, toast, openDialog(), openForm(), IndexedDB flags for the service worker
-static/js/ui.js             kit-aware controls: button, input, textarea, select, combo, checkbox, chip, field, notice, tag, progress, callout, linkRow
+static/js/ui.js             kit-aware controls: button, input, textarea, select, combo, checkbox, chip, field, notice, tag, progress, callout, linkRow, colourField, rangeDial (slider with reset, minus, plus and number box; used by every numeric dial)
+static/js/colourpicker.js  attachColourPicker(input, opts): Pickr 1.10.3 (static/vendor/pickr) in every kit, with swatches and alpha (#rrggbbaa)
+static/js/clockface.js     the clock widget's analogue face, dial and hand styles, smooth second hand
+static/js/datecalc.js      the Date calculator widget: gaps between dates and dates a set time away
+static/js/strftime.js      strftime(3) formatter for the clock's lines, with the XO extras %Q %J %K
+static/js/formatbuilder.js the strftime line builder: clickable elements, live samples, help table
 static/js/notices.js       notify(), history, mute, snooze, noticeList(): messages kept on this device (IndexedDB), toast stack
 static/js/labels.js        askAddLabel(): the "Add to the list?" question for new task projects and tracker labels
 static/js/kit.js           loads Web Awesome (and static/kit-wa.css) on demand

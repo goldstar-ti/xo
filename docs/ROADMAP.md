@@ -50,6 +50,32 @@ Build one at a time, with tests, and keep each first version small. Each section
 - **2.76.1** (8c23a0e): the label picker works in Web Awesome.
 - **2.77.0** (efa4dc4): Tasks Projects view and the Tracker project tree.
 
+## Built in polish batch 5 (2.77.1 to 2.95.0, D-71 to D-75)
+
+- **2.77.1**: popover focus rings uncropped, kit toggle fixes, Web Awesome icon alignment, option spacing, right-aligned resets.
+- **2.78.0**: icons on the task form's priority, category and place chips.
+- **2.79.0**: global `p` toggles preview in every Markdown box.
+- **2.80.0 and 2.80.1**: Take every widget off a canvas; Space between widgets; side pane chevrons.
+- **2.81.0**: `rangeDial()` for every numeric dial.
+- **2.82.0** (D-71): Pickr colour picker with alpha in every kit.
+- **2.83.0**: icon line weight, global and per icon.
+- **2.84.0 and 2.85.0**: popover and figure styling.
+- **2.86.0 and 2.87.0**: preview tabs, columns, resizable dock and live Widgets tab.
+- **2.88.0 and 2.89.0**: analogue clock, year facts, Date calculator widget.
+- **2.90.0** (D-72): editable Shortcuts widget.
+- **2.91.0** (D-73): side bar order and hiding.
+- **2.92.0** (D-74): wordmark designer.
+- **2.93.0** (D-75): strftime line builder for the clock.
+- **2.94.0**: message positions, size, opacity, colours and icons.
+- **2.95.0**: Appearance sections as a tree.
+
+## Parked from batch 5
+
+- Per-icon line weight for Phosphor icons (today only Tabler outline icons take it).
+- Saving the Date calculator's inputs.
+- Converting labelled step scales (Effort) to the slider.
+- Using the strftime builder for other date displays.
+
 ## Parked from this batch
 
 - Category and place icons chosen by the owner (Tasks, Manage categories); today they are fixed maps in `static/js/taskicons.js`.
