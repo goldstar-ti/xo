@@ -2,6 +2,8 @@ import * as store from '../store.js';
 import { fmtTime, h, kvSet, toast, today, put, uid } from '../util.js';
 import { button, callout, field, focusControl, input, menu, select, textarea, toggle } from '../ui.js';
 import { t, text } from '../text.js';
+import { icon, iconButton } from '../icons.js';
+import { tree } from '../tree.js';
 import * as lookups from '../lookups.js';
 import { allTasks } from '../taskdata.js';
 import { pace } from '../tasks.js';
@@ -159,8 +161,9 @@ function keysEditor(s) {
   };
   const row = (a) => {
     const name = actionLabel(a.id);
-    const change = button(recording === a.id ? t('settings.keys.press') : t('settings.keys.change'), {
-      variant: 'row', class: 'kb-change', 'data-action': a.id, 'aria-label': t('settings.keys.change_aria', { action: name }),
+    const change = iconButton('tabler/pencil', t('settings.keys.change_aria', { name }), {
+      class: 'kb-change', 'data-action': a.id, tip: recording === a.id ? t('settings.keys.press') : t('settings.keys.change'),
+      'aria-pressed': recording === a.id ? 'true' : 'false',
       onclick: () => { recording = a.id; note.textContent = ''; draw(a.id); },
     });
     if (recording === a.id) change.addEventListener('keydown', onDown(a.id), { capture: true });
@@ -168,8 +171,8 @@ function keysEditor(s) {
       h('td', { class: 'text' }, name),
       h('td', {}, h('kbd', {}, keyLabel(keyFor(a.id)))),
       h('td', { class: 'tools' }, change,
-        button(t('settings.keys.clear'), { variant: 'row', 'aria-label': t('settings.keys.clear_aria', { action: name }), disabled: !keyFor(a.id), onclick: () => done(() => saveKey(a.id, ''), a.id) }),
-        button(t('settings.keys.reset'), { variant: 'row', 'aria-label': t('settings.keys.reset_aria', { action: name }), disabled: !own(a.id), onclick: () => done(() => resetKeys([a.id]), a.id) })));
+        iconButton('tabler/eraser', t('settings.keys.clear_aria', { name }), { class: 'kb-clear', tip: t('settings.keys.clear'), disabled: !keyFor(a.id), onclick: () => done(() => saveKey(a.id, ''), a.id) }),
+        iconButton('tabler/restore', t('settings.keys.reset_aria', { name }), { class: 'kb-reset', tip: t('settings.keys.reset'), disabled: !own(a.id), onclick: () => done(() => resetKeys([a.id]), a.id) })));
   };
   function draw(focusId) {
     body.replaceChildren(...actions().filter((a) => a.scope === scope).map(row));
@@ -177,11 +180,13 @@ function keysEditor(s) {
   }
   const picker = select(scopes().map((sc) => [sc, t(`settings.keys.scopes.${sc}`)]), { id: 's-key-scope', value: scope, onchange: (e) => { scope = e.target.value; recording = null; note.textContent = ''; draw(); } });
   const reset = button(t('settings.keys.reset_all'), { variant: 'danger' });
+  const setReset = (label) => reset.replaceChildren(icon('tabler/restore'), label);
+  setReset(t('settings.keys.reset_all'));
   let armed = false;
   reset.addEventListener('click', () => {
-    if (!armed) { armed = true; reset.textContent = t('settings.keys.reset_all_confirm'); return; }
+    if (!armed) { armed = true; setReset(t('settings.keys.reset_all_confirm')); return; }
     armed = false;
-    reset.textContent = t('settings.keys.reset_all');
+    setReset(t('settings.keys.reset_all'));
     done(() => resetKeys(actions().filter((a) => a.scope === scope).map((a) => a.id)));
   });
   draw();
@@ -278,9 +283,24 @@ function paceLine() {
 function voiceSection(s, saveSettings) {
   const langs = Object.entries(text('settings.voice.langs'));
   return h('section', {}, h('h2', {}, t('settings.voice.heading')),
-    switchRow(t('settings.voice.show'), 'voice', s.voice !== false, (on) => saveSettings({ voice: on }), t('settings.voice.show_hint')),
-    field(t('settings.voice.lang'), select(langs, { id: 's-voiceLang', value: s.voiceLang || 'en-AU', onchange: (e) => saveSettings({ voiceLang: e.target.value }) }), null, { half: true }));
+    h('div', { class: 'fields voice-fields' },
+      h('div', { class: 'field half voice-switch' }, switchRow(t('settings.voice.show'), 'voice', s.voice !== false, (on) => saveSettings({ voice: on }))),
+      field(t('settings.voice.lang'), select(langs, { id: 's-voiceLang', value: s.voiceLang || 'en-AU', onchange: (e) => saveSettings({ voiceLang: e.target.value }) }), null, { half: true })),
+    h('p', { class: 'hint' }, t('settings.voice.show_hint')));
 }
+
+const SETTINGS_GROUPS = [
+  ['daily', 'tabler/sun', ['times', 'tasks', 'evening']],
+  ['checkins', 'tabler/checklist', ['lookups', 'guard', 'lines']],
+  ['typing', 'tabler/keyboard', ['voice', 'keys']],
+  ['records', 'tabler/forms', ['fields']],
+];
+const SETTINGS_LEAF_ICONS = { data: 'tabler/database', notifications: 'tabler/bell' };
+const SETTINGS_WIDE_REM = 40;
+const SETTINGS_NODE_KEY = 'xo-settings-node';
+
+// Wide when the screen's own box (not the window) has room for the tree beside the sections.
+const isWide = (root) => ((root.parentElement || root).clientWidth || window.innerWidth) >= SETTINGS_WIDE_REM * 16;
 
 export function render(root) {
   root.replaceChildren();
@@ -326,30 +346,29 @@ export function render(root) {
   const toggle = (name, label, hint) => switchRow(label, name, !!s[name], (on) => saveSettings({ [name]: on }), hint);
   const weekdays = Object.entries(text('forms.weekdays'));
 
-  put(root,
-    h('header', { class: 'page-head' }, h('h1', {}, t('settings.heading')), h('div', { class: 'actions' }, status, h('a', { class: 'ghost', href: '#/appearance' }, t('settings.appearance_link')))),
-    h('section', {}, h('h2', {}, t('settings.notifications.heading')), pushLine, h('div', { class: 'row' }, pushBtn, testBtn),
+  const sections = {
+    notifications: h('section', {}, h('h2', {}, t('settings.notifications.heading')), pushLine, h('div', { class: 'row' }, pushBtn, testBtn),
       toggle('details', t('settings.notifications.details'), t('settings.notifications.details_hint'))),
-    voiceSection(s, saveSettings),
-    h('section', {}, h('h2', {}, t('settings.times.heading')),
+    voice: voiceSection(s, saveSettings),
+    times: h('section', {}, h('h2', {}, t('settings.times.heading')),
       h('div', { class: 'fields' }, time('morningAt', t('settings.times.morning')), time('eveningAt', t('settings.times.evening')),
         field(t('settings.times.weekly_day'), select(weekdays, { id: 's-weeklyDay', value: String(s.weeklyDay), onchange: (e) => saveSettings({ weeklyDay: Number(e.target.value) }) }), null, { half: true }),
         time('weeklyAt', t('settings.times.weekly_time')))),
-    h('section', {}, h('h2', {}, t('settings.tasks.heading')),
+    tasks: h('section', {}, h('h2', {}, t('settings.tasks.heading')),
       field(t('settings.tasks.stale_days'), input({ id: 's-staleDays', type: 'number', min: '0', value: String(s.staleDays ?? 30), onchange: (e) => saveSettings({ staleDays: Math.max(0, Math.floor(Number(e.target.value) || 0)) }) }), t('settings.tasks.stale_hint'), { half: true }),
       toggle('shutdown', t('settings.tasks.shutdown'), t('settings.tasks.shutdown_hint')),
       h('p', { class: 'note' }, paceLine())),
-    keysEditor(s),
-    fieldsEditor(),
-    h('section', {}, h('h2', {}, t('settings.evening.heading')),
+    keys: keysEditor(s),
+    fields: fieldsEditor(),
+    evening: h('section', {}, h('h2', {}, t('settings.evening.heading')),
       toggle('logSigns', t('settings.evening.log_signs'), t('settings.evening.log_signs_hint'))),
-    lookupEditor(s, saveSettings),
-    h('section', {}, h('h2', {}, t('settings.guard.heading')),
+    lookups: lookupEditor(s, saveSettings),
+    guard: h('section', {}, h('h2', {}, t('settings.guard.heading')),
       toggle('showGuard', t('settings.guard.show'), t('settings.guard.show_hint'))),
-    h('section', {}, h('h2', {}, t('settings.lines.heading')),
+    lines: h('section', {}, h('h2', {}, t('settings.lines.heading')),
       h('p', { class: 'hint' }, t('settings.lines.hint')),
       textarea({ rows: 4, value: s.lines, 'aria-label': t('settings.lines.heading'), onchange: (e) => saveSettings({ lines: e.target.value }) })),
-    h('section', {}, h('h2', {}, t('settings.data.heading')),
+    data: h('section', {}, h('h2', {}, t('settings.data.heading')),
       h('p', { class: 'note' }, t('settings.data.note')),
       h('div', { class: 'row' },
         menu({ label: t('settings.data.actions'), items: [
@@ -357,5 +376,66 @@ export function render(root) {
           { label: t('settings.data.review'), icon: 'tabler/trash', run: () => openCleanup({ download: exportAll }) },
           { label: t('settings.data.sign_out'), icon: 'tabler/logout', run: () => window.dispatchEvent(new Event('xo:sign-out')) }] })),
       h('p', { class: 'hint' }, t('settings.data.hint'))),
-  );
+  };
+
+  const groupKids = Object.fromEntries(SETTINGS_GROUPS.map(([k, , kids]) => [k, kids]));
+  const valid = new Set([...Object.keys(groupKids), ...Object.keys(sections)]);
+  let current = 'daily';
+  try { const saved = localStorage.getItem(SETTINGS_NODE_KEY); if (valid.has(saved)) current = saved; } catch { /* storage unavailable */ }
+  const label = (k) => (groupKids[k] ? t(`settings.groups.${k}`) : t(`settings.${k}.heading`));
+  const nodes = [
+    ...SETTINGS_GROUPS.map(([k, ico, kids]) => ({ key: k, label: label(k), icon: ico, open: true, children: kids.map((c) => ({ key: c, label: label(c) })) })),
+    { key: 'data', label: label('data'), icon: SETTINGS_LEAF_ICONS.data },
+    { key: 'notifications', label: label('notifications'), icon: SETTINGS_LEAF_ICONS.notifications },
+  ];
+  // Leaves of a group sit under it in the list; data and notifications stand alone.
+  const holder = h('div', { class: 'settings-body' });
+  let nav = null;
+  let picker = null;
+  const choose = (key) => {
+    if (!valid.has(key)) return;
+    current = key;
+    try { localStorage.setItem(SETTINGS_NODE_KEY, key); } catch { /* storage unavailable */ }
+    holder.replaceChildren(...(groupKids[key] || [key]).map((k) => sections[k]));
+    if (picker) picker.value = key;
+    if (nav) {
+      nav.select(key);
+      nav.el.querySelectorAll('li[role=treeitem]').forEach((li) => li.setAttribute('aria-selected', String(li.dataset.key === key)));
+    }
+  };
+  const wide = isWide(root);
+  let layout;
+  if (wide) {
+    nav = tree({ label: t('settings.tree_aria'), nodes, selected: current, onSelect: choose });
+    // The tree only reports leaves; a parent also shows all of its sections.
+    const onParent = (e) => {
+      const li = e.target.closest?.('li[role=treeitem]');
+      if (!li || !groupKids[li.dataset.key]) return;
+      if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+      if (e.type === 'click' && !e.target.closest('.tree-row')) return;
+      if (e.type === 'click' && li.querySelector(':scope > ul')?.contains(e.target)) return;
+      choose(li.dataset.key);
+      nav.expand(li.dataset.key, true);
+    };
+    nav.el.addEventListener('click', onParent);
+    nav.el.addEventListener('keydown', onParent);
+    layout = h('div', { class: 'settings-layout settings-cols' }, h('nav', { class: 'settings-nav' }, nav.el), holder);
+  } else {
+    const options = nodes.flatMap((n) => [[n.key, n.label], ...(n.children || []).map((c) => [c.key, `\u00a0\u00a0${c.label}`])]);
+    picker = select(options, { id: 's-settings-node', value: current, 'aria-label': t('settings.tree_aria'), onchange: (e) => choose(e.target.value) });
+    layout = h('div', { class: 'settings-layout settings-narrow' }, h('div', { class: 'settings-pick' }, picker), holder);
+  }
+  put(root,
+    h('header', { class: 'page-head' }, h('h1', {}, t('settings.heading')), h('div', { class: 'actions' }, status, h('a', { class: 'ghost', href: '#/appearance' }, t('settings.appearance_link')))),
+    layout);
+  choose(current);
+
+  if (root.xoWatch) root.xoWatch.disconnect();
+  if (typeof ResizeObserver === 'function') {
+    root.xoWatch = new ResizeObserver(() => {
+      if (!root.isConnected || !root.querySelector('.settings-layout')) { root.xoWatch.disconnect(); return; }
+      if (isWide(root) !== wide) { root.xoWatch.disconnect(); render(root); }
+    });
+    root.xoWatch.observe(root.parentElement || root);
+  }
 }

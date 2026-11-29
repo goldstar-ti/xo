@@ -58,6 +58,16 @@ def set_control(el, value):
         el.fill(str(value))
 
 
+def settings_node(pg, key):
+    """Show one Settings node: the section list on a narrow screen, the tree beside the sections on a wide one."""
+    pg.wait_for_selector(".settings-layout", timeout=20000)
+    sel = pg.locator("#s-settings-node")
+    if sel.count():
+        set_control(sel, key)
+    else:
+        pg.locator(f'li[role=treeitem][data-key="{key}"] > .tree-row').click()
+
+
 def fill_form(page, values, button="Save"):
     dlg = page.locator("dialog[open]")
     for name, value in values.items():
@@ -265,6 +275,7 @@ with sync_playwright() as p:
     # --- settings render, export is readable
     page.goto(f"{BASE}/#/settings")
     expect(page.locator("h1")).to_have_text("Settings")
+    settings_node(page, "data")
     with page.expect_download() as dl:
         _b = page.get_by_role("button", name="Data actions")
         _b.scroll_into_view_if_needed()
@@ -275,18 +286,45 @@ with sync_playwright() as p:
     assert "GP appointment" in exported and "Being someone my family can rely on." in exported
     page.screenshot(path=SHOTS / "09-settings.png", full_page=True)
     # every kind of control on the screen: a time, a choice, a tick box and a text box
+    settings_node(page, "daily")
     set_control(page.locator("#s-morningAt"), "07:30")
     expect(page.locator("#toast")).to_contain_text("Saved")
     set_control(page.locator("#s-weeklyDay"), "3")
+    settings_node(page, "checkins")
     set_control(page.locator("#s-showGuard"), False)
     set_control(page.locator("#view textarea, #view wa-textarea").first, "A line of my own")
     page.keyboard.press("Tab")  # a text box saves when it loses focus
     expect(page.locator("#toast")).to_contain_text("Saved")
     page.reload()
+    settings_node(page, "daily")
     expect(page.locator("#s-weeklyDay")).to_have_js_property("value", "3", timeout=20000)
     expect(page.locator("#s-morningAt")).to_have_js_property("value", "07:30")
+    settings_node(page, "checkins")
     expect(page.locator("#s-showGuard")).to_have_js_property("checked", False)
     expect(page.locator("#view textarea, #view wa-textarea").first).to_have_js_property("value", "A line of my own")
+
+    # --- settings tree at desktop width: a section at a time, Notifications last, one-line keys, one-row Dictation
+    page.set_viewport_size({"width": 1280, "height": 1000})
+    page.goto(f"{BASE}/#/settings")
+    page.wait_for_selector(".settings-cols", timeout=20000)
+    tops = page.locator("[role=tree] > li[role=treeitem]")
+    assert tops.last.get_attribute("data-key") == "notifications"
+    expect(page.get_by_role("treeitem", name="Notifications", exact=True)).to_have_attribute("aria-level", "1")
+    page.get_by_role("treeitem", name="Keyboard shortcuts", exact=True).locator("> .tree-row").click()
+    expect(page.locator(".keys-table")).to_be_visible()
+    expect(page.get_by_role("heading", name="Check-in times")).to_have_count(0)
+    kbd = page.locator(".keys-table kbd", has_text="No key").first
+    if kbd.count():
+        assert kbd.evaluate("e => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).fontSize)") < 1.8
+    expect(page.get_by_role("button", name="Restore all shortcuts")).to_be_visible()
+    page.get_by_role("treeitem", name="Typing and keys", exact=True).locator("> .tree-row").click()
+    expect(page.locator("#s-voice")).to_have_count(1)
+    expect(page.locator(".keys-table")).to_have_count(1)
+    page.get_by_role("treeitem", name="Dictation", exact=True).locator("> .tree-row").click()
+    top_switch = page.locator(".voice-switch").bounding_box()["y"]
+    top_lang = page.locator("#s-voiceLang").bounding_box()["y"]
+    assert abs(top_switch - top_lang) < 40, (top_switch, top_lang)
+    page.set_viewport_size({"width": 412, "height": 915})
 
     # --- check-in choices: grouped chips, then an edited list reaches the check-in, then back to the original
     def settings_saved():
@@ -296,6 +334,7 @@ with sync_playwright() as p:
     unstep(page)
     expect(page.locator(".chip-group h3", has_text="Negative").first).to_be_visible()
     page.goto(f"{BASE}/#/settings")
+    settings_node(page, "checkins")
     rows = page.locator(".lookup-table tbody tr")
     with settings_saved():
         rows.first.locator(".lk-remove").click()
@@ -309,6 +348,7 @@ with sync_playwright() as p:
     expect(page.get_by_role("checkbox", name="fed the cat", exact=True)).to_have_count(1)
     expect(page.get_by_role("checkbox", name="moved my body or went for a walk", exact=True)).to_have_count(0)
     page.goto(f"{BASE}/#/settings")
+    settings_node(page, "lookups")
     page.get_by_role("button", name="Go back to the original list").click()
     with settings_saved():
         page.get_by_role("button", name="Tap again to go back to the original list").click()
@@ -339,6 +379,7 @@ with sync_playwright() as p:
     look.get_by_role("button", name="Close").click()
     expect(look).to_have_count(0)
     page.goto(f"{BASE}/#/settings")
+    settings_node(page, "data")
 
     # --- sign out, wrong password, right password
     _b = page.get_by_role("button", name="Data actions")

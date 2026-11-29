@@ -21,6 +21,16 @@ errors = []
 offsite = []
 
 
+def settings_node(pg, key):
+    """Show one Settings node: the section list on a narrow screen, the tree beside the sections on a wide one."""
+    pg.wait_for_selector(".settings-layout", timeout=20000)
+    sel = pg.locator("#s-settings-node")
+    if sel.count():
+        set_control(sel, key)
+    else:
+        pg.locator(f'li[role=treeitem][data-key="{key}"] > .tree-row').click()
+
+
 def set_md(scope, value):
     """Set the Markdown editor's text through its CodeMirror (the real text area is hidden)."""
     scope.locator(".CodeMirror").evaluate("(e, v) => e.CodeMirror.setValue(v)", value)
@@ -104,6 +114,7 @@ with sync_playwright() as p:
 
     # 1. Shortcuts.
     pg.goto(f"{BASE}/#/settings")
+    settings_node(pg, "keys")
     pg.wait_for_selector("#s-key-scope", timeout=20000)
     set_control(pg.locator("#s-key-scope"), "tasks")
     done_row = pg.locator("tr", has_text="Mark done, or not done")
@@ -136,10 +147,11 @@ with sync_playwright() as p:
     expect(pg.locator("dialog[open]")).to_have_count(0)
 
     pg.goto(f"{BASE}/#/settings")
+    settings_node(pg, "keys")
     pg.wait_for_selector("#s-key-scope", timeout=20000)
     set_control(pg.locator("#s-key-scope"), "tasks")
-    pg.get_by_role("button", name="Put back every original key here").click()
-    pg.get_by_role("button", name="Tap again to put back every original key").click()
+    pg.get_by_role("button", name="Restore all shortcuts").click()
+    pg.get_by_role("button", name="Tap again to restore all shortcuts").click()
     expect(pg.locator("tr", has_text="Mark done, or not done").locator("kbd")).to_have_text("X")
 
     pg.goto(f"{BASE}/#/today")
@@ -156,6 +168,7 @@ with sync_playwright() as p:
 
     def add_field(kind, name, kind_type, choices=None):
         pg.goto(f"{BASE}/#/settings")
+        settings_node(pg, "fields")
         pg.wait_for_selector("#s-field-kind", timeout=20000)
         set_control(pg.locator("#s-field-kind"), kind)
         rows = pg.locator("table.fields-table tbody tr")
@@ -376,6 +389,7 @@ with sync_playwright() as p:
     vp.get_by_role("button", name="Tap again to delete this note").click()
 
     vp.goto(f"{BASE}/#/settings")
+    settings_node(vp, "voice")
     vp.wait_for_selector("#s-voice", timeout=20000)
     set_control(vp.locator("#s-voice"), False)
     expect(vp.locator("#toast")).to_contain_text("Saved")
@@ -383,6 +397,7 @@ with sync_playwright() as p:
     vp.wait_for_selector('[data-focus="task"]', timeout=20000)
     expect(vp.get_by_role("button", name="Dictate")).to_have_count(0)
     vp.goto(f"{BASE}/#/settings")
+    settings_node(vp, "voice")
     vp.wait_for_selector("#s-voice", timeout=20000)
     set_control(vp.locator("#s-voice"), True)
     expect(vp.locator("#toast")).to_contain_text("Saved")

@@ -16,6 +16,12 @@ settings:
   status_idle: Saved as you type.
   status_saved: 'Saved as you type. Last saved {time}'
   status_failed: Not saved
+  tree_aria: Settings sections
+  groups:
+    daily: Daily
+    checkins: Check-ins
+    typing: Typing and keys
+    records: Records
   checking: Checking…
   push:
     turn_on: Turn on notifications on this device
@@ -68,14 +74,14 @@ settings:
       notes: Notes
       canvas: Canvas
     change: Change
-    change_aria: 'Change the key for: {action}'
+    change_aria: 'Change the key for {name}'
     press: Press a key, or Esc to cancel
     clear: Clear
-    clear_aria: 'Remove the key for: {action}'
+    clear_aria: 'Clear the key for {name}'
     reset: Reset
-    reset_aria: 'Put back the original key for: {action}'
-    reset_all: Put back every original key here
-    reset_all_confirm: Tap again to put back every original key
+    reset_aria: 'Restore the original key for {name}'
+    reset_all: Restore all shortcuts
+    reset_all_confirm: Tap again to restore all shortcuts
     clash: '{key} is already used for "{action}". Choose another key or change that one first.'
   evening:
     heading: Evening check-in

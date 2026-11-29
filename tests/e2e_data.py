@@ -48,6 +48,16 @@ def set_control(el, value):
         el.fill(value)
 
 
+def settings_node(pg, key):
+    """Show one Settings node: the section list on a narrow screen, the tree beside the sections on a wide one."""
+    pg.wait_for_selector(".settings-layout", timeout=20000)
+    sel = pg.locator("#s-settings-node")
+    if sel.count():
+        set_control(sel, key)
+    else:
+        pg.locator(f'li[role=treeitem][data-key="{key}"] > .tree-row').click()
+
+
 def ids(pg):
     return pg.locator(".cleanup-table tbody tr[data-id]").evaluate_all("rs => rs.map(r => r.dataset.id)")
 
@@ -83,6 +93,7 @@ with sync_playwright() as p:
 
     # The list shows every entry, old ticks included, and filters by kind and search.
     pg.goto(f"{BASE}/#/settings")
+    settings_node(pg, "data")
     _b = pg.get_by_role("button", name="Data actions")
     _b.scroll_into_view_if_needed()
     pg.wait_for_timeout(600)  # let any smooth scroll finish: a scroll closes a menu

@@ -73,23 +73,23 @@ with sync_playwright() as p:
 
     # Settings: lines in a section are spaced apart (the push buttons are hidden here: no push service)
     pg.goto(BASE + "/#/settings")
-    pg.wait_for_selector("#view > section")
+    pg.wait_for_selector("#view .settings-body > section")
 
     def gap(sec, upper, lower):
         a, z = sec.locator(upper).bounding_box(), sec.locator(lower).bounding_box()
         return z["y"] - (a["y"] + a["height"])
 
-    notif, voice = pg.locator("#view > section").nth(0), pg.locator("#view > section").nth(1)
+    pg.locator('li[role=treeitem][data-key="notifications"] > .tree-row').click()
+    notif = pg.locator("#view .settings-body > section").first
     # The gap is 0.75rem times the Spacing dial: 0.8 by default, so 7.8 px at the 13 px desktop root (was 8 px at 1.0).
     assert gap(notif, "> .push-status", "> .opt") >= 7
-    assert gap(voice, "> .opt", "> .field") >= 7
 
     # collapse to icons, kept after a reload, names as tooltips; then open again
     pg.locator(".side-toggle").click()
     assert pg.evaluate("document.documentElement.dataset.side") == "icons"
     pg.wait_for_function("document.querySelector('aside.side').getBoundingClientRect().width < 90")
     pg.reload()
-    pg.wait_for_selector("#view > section")
+    pg.wait_for_selector("#view .settings-body > section")
     assert pg.evaluate("XOLook.prefs.side") == "icons"
     assert today.get_attribute("title") == "Today"
     expect(pg.locator(".side-toggle")).to_have_attribute("aria-expanded", "false")

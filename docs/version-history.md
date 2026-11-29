@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.59.0 | 2026-11-29 | Settings shows one section at a time from a tree (a list on a narrow screen), Notifications is last, Dictation sits on one row, and shortcut actions are icon buttons with Restore all shortcuts. |
 | 2.58.0 | 2026-11-29 | The Widgets list is a collapsible tree with a fold-all button: every widget sits under a heading (Screens, Today, Time and dates and so on), and a click anywhere on a row ticks it. |
 | 2.57.0 | 2026-11-29 | Popovers and the icon picker resize from their bottom-right corner and remember their size, and tooltips show the name in bold with a line of help and the key (Appearance, Effects, Tooltips switches back to plain). |
 | 2.56.0 | 2026-11-29 | Look and My plan card are icons in the side bar foot beside the collapse button, side bar links colour by module on hover, and the canvas bar is one centred row with a compact Board and Focus toggle and no line under it. |

@@ -173,10 +173,10 @@ button:disabled { opacity: 0.55; cursor: default; }
 #view:has(> .tr) { max-width: 90rem; min-width: 0; }
 .main:has(> #view > .tr) { min-width: 0; }
 #view > * + * { margin-top: var(--gap); }
-#view > section, #view > details, #view > .group { margin-top: calc(0.82rem * var(--d)); }
+#view > section, .settings-body > section + section, #view > details, #view > .group { margin-top: calc(0.82rem * var(--d)); }
 /* Lines inside a section stand apart: a note, a row of buttons, a tick box, a field. Zero specificity,
    so any screen's own spacing wins. Margins collapse, so the gap under a heading stays one gap. */
-:where(#view > section) > * + * { margin-top: calc(0.75rem * var(--d)); }
+:where(#view > section, .settings-body > section) > * + * { margin-top: calc(0.75rem * var(--d)); }
 
 .tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
@@ -637,11 +637,19 @@ html[data-kit="daisy"] :is(.tw\:input, .tw\:textarea, .tw\:select) { font-size: 
 /* daisyUI's label does not wrap, which pushed long hints past a phone's width. */
 html[data-kit="daisy"] .field small.tw\:label { white-space: normal; }
 
+/* Settings: a tree of sections beside the one shown, or a list above it on a narrow screen. */
+body[data-view="settings"] #view { max-width: 64rem; }
+.settings-cols { display: grid; grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr); gap: calc(2rem * var(--d, 0.8)); align-items: start; }
+.settings-nav { position: sticky; top: calc(1rem * var(--d, 0.8)); }
+.settings-pick { margin-bottom: calc(1rem * var(--d, 0.8)); }
+.voice-fields { align-items: end; }
+
 /* Keys in the shortcut list and Settings. */
 kbd { border: var(--rule) solid var(--line); border-radius: var(--radius); font-family: var(--font-num); padding: 0 calc(0.35em * var(--d, 0.8)); background: var(--surface); }
 .keys-table { width: 100%; border-collapse: collapse; margin-top: calc(0.75rem * var(--d, 0.8)); }
 .keys-table td { padding: calc(0.25rem * var(--d, 0.8)) calc(0.4rem * var(--d, 0.8)) calc(0.25rem * var(--d, 0.8)) 0; border-top: var(--rule) solid var(--line); vertical-align: middle; }
 .keys-table td.text { width: 100%; }
+.keys-table kbd { white-space: nowrap; }
 .keys-table td.tools { white-space: nowrap; }
 .keys-table td.tools button { min-width: 2.5rem; min-height: 2.5rem; padding: 0 calc(0.5rem * var(--d, 0.8)); }
 
