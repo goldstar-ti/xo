@@ -22,7 +22,7 @@ Build one at a time, with tests, and keep each first version small. Each section
   4. Bridge canvas layout (D-49).
   5. Phone screens in pattern C (D-50).
 
-## Built in polish batch 3 (2.55.0 to 2.66.0, D-54 to D-61)
+## Built in polish batch 3 (2.55.0 to 2.71.1, D-54 to D-66)
 
 - **2.55.0**: segmented toggles are content-width with equal segments in every kit; Theme accent pill and dot; Hints colour (`--faint`); `foldAllButton()`.
 - **2.56.0**: rail foot (collapse, Look, My plan card as icons); rail hover takes the module colour; tidier canvas bar.
@@ -36,6 +36,18 @@ Build one at a time, with tests, and keep each first version small. Each section
 - **2.64.0**: flowing columns on wide screens; fold-all on pages with folds.
 - **2.65.0**: rename any screen (synced) and rename a canvas by double-clicking its tab.
 - **2.66.0**: Colourful mode, five parts, each with strength and opacity.
+- **2.66.4** (D-62): segmented toggles draw one 1px stroke; the group clips the ends.
+- **2.67.0** (D-63): the command palette is a non-modal popover with grouped commands.
+- **2.68.0** (D-64): task priority as a traffic light (high red, normal amber, low green).
+- **2.69.0** (D-66): the task board and table use the full main width.
+- **2.70.0 and 2.70.1** (D-65): one filter row with icons and counts; Categories takes the first line when the filters wrap.
+- **2.71.0 and 2.71.1** (D-65): phone Tasks as design B, kept inside the screen in every kit.
+
+## Parked from this batch
+
+- Category and place icons chosen by the owner (Tasks, Manage categories); today they are fixed maps in `static/js/taskicons.js`.
+- Drag a card between board columns on a phone.
+- The card style for the desktop list (design B's card grid).
 
 ## Parked from the design handoff
 

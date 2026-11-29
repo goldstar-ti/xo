@@ -248,3 +248,23 @@ A renamed screen is stored as `screenNames` in the `settings` item and read thro
 ## D-61 (2026-11-29): Popovers remember their size per popover on this device
 
 A resizable popover stores its size under its own key in the browser, never synced, and the phone sheet is never resizable. Why: a wide Widgets list and a narrow Look panel want different sizes, and a size is a preference for one screen.
+
+## D-62 (2026-11-29): Segmented toggles draw one 1px stroke, the group clips the ends
+
+A segmented toggle draws a single 1px stroke around the group, and the group clips the end segments to its rounded corners, instead of each segment drawing its own border. Why: adjacent borders doubled up to 2px between segments and the corners showed gaps in some kits. Phase 2 of batch 3 renumbers its decisions from D-67.
+
+## D-63 (2026-11-29): The command palette is a non-modal popover, and modal dialogs are only for questions, warnings and errors
+
+The palette opens centred near the top (`place: 'top'` in `openPopover`) and groups its commands: Go to, Check-ins, Show tasks as, Tasks, Notes, Add a task. A modal dialog is kept for a question that needs an answer, a warning or an error. Why: a modal palette hid the screen it was about to change, and a popover keeps the page in view. Phase 2 of batch 3 renumbers its decisions from D-67.
+
+## D-64 (2026-11-29): Task priority is a traffic light on every task
+
+Priority shows as a coloured dot on every task: high red, normal amber, low green. Why: a colour is read faster than the word, and the same three colours on the list, board and table make the order consistent. Phase 2 of batch 3 renumbers its decisions from D-67.
+
+## D-65 (2026-11-29): Task filters are one row, and the phone follows design B
+
+The filters sit on one row: Categories with counts, Focus, and Where as a single choice with Anywhere first. With more than 5 places, Where keeps multi-select chips. A category count is the open tasks that match every other filter. On a phone, Tasks follows design B: no ribbon, a lead card, no folds and an add sheet. Why: one row saves height and the counts show where the tasks are, and the phone needs the first task and the add box without scrolling. Phase 2 of batch 3 renumbers its decisions from D-67.
+
+## D-66 (2026-11-29): The task board and table use the full main width, the list keeps 44rem
+
+The board and the table fill the main width, and the list stays at 44rem. Why: columns and table cells need the room, while a list line reads best at a narrower measure. Phase 2 of batch 3 renumbers its decisions from D-67.

@@ -52,7 +52,8 @@ static/js/kit.js           loads Web Awesome (and static/kit-wa.css) on demand
 static/js/forms.js         add/edit dialogs per kind
 static/js/tasks.js         pure task logic: normalise, sort, repeats, blocking, pace, quick-add parsing
 static/js/taskdata.js      store-bound task actions: taskMeta, saveTask, setStatus, pickTask, quickTask
-static/js/taskfields.js    task form controls: chipSet, subtaskEditor, blockedEditor, repeatEditor
+static/js/taskfields.js    task form controls: chipSet, subtaskEditor, blockedEditor, repeatEditor, prioDot(p)
+static/js/taskicons.js     tagIcon(id), placeIcon(id), focusIcon(v), ALL_ICON, TAG_ICONS, PLACE_ICONS, FOCUS_ICONS: fixed icon maps for task categories, places and focus, with tag and map-pin fallbacks
 static/js/palette.js       command palette (Ctrl+K, /), shortcut list (?), setScreenKeys for screen keys
 static/js/keymap.js        shortcut registry, owner's keys from settings, matchKey()
 static/js/customfields.js  custom field definitions and values: FIELD_KINDS, defs, formFields, readCustom, customMeta, customEditor
