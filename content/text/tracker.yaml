@@ -17,6 +17,8 @@ tracker:
   project_settings: Project settings
   all_projects: All projects
   projects_aria: Projects
+  tree_aria: Projects
+  archived: Archived
   views_aria: Views
   detail_aria: Item details
   no_projects: No projects yet. New project starts one.

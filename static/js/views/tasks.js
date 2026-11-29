@@ -15,6 +15,7 @@ import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { micButton } from '../voice.js';
 import { icon, iconButton } from '../icons.js';
+import { tree } from '../tree.js';
 import { ALL_ICON, focusIcon, placeIcon, tagIcon } from '../taskicons.js';
 import { badge, button, chip, focusControl, foldAllButton, input, menu, plainLink, segmented, tickBox, toggle as switchControl } from '../ui.js';
 import { addDays, fmtDay, fmtDuration, h, openDialog, put, relDay, toast, today, uid } from '../util.js';
@@ -22,11 +23,11 @@ import { addDays, fmtDay, fmtDuration, h, openDialog, put, relDay, toast, today,
 export const live = true;
 
 const KEY = 'xo-tasks';
-const VIEWS = ['list', 'board', 'table'];
-const views = () => VIEWS.filter((v) => v === 'list' || isOn(`tasks.${v}`)); // the views whose function is on
+const VIEWS = ['list', 'board', 'table', 'projects'];
+const views = () => VIEWS.filter((v) => v === 'list' || v === 'projects' || isOn(`tasks.${v}`)); // the views whose function is on
 const DEFAULT_PREFS = { view: 'list', tags: [], focus: '', places: [], readyOnly: false, custom: {} };
 const FOCUS_OK = { low: ['', 'low'], medium: ['', 'low', 'medium'] };
-const VIEW_ICONS = { list: 'tabler/list', board: 'tabler/layout-kanban', table: 'tabler/table' };
+const VIEW_ICONS = { list: 'tabler/list', board: 'tabler/layout-kanban', table: 'tabler/table', projects: 'tabler/folders' };
 const COLUMNS = ['done', 'title', 'priority', 'status', 'due', 'tags', 'energy', 'est', 'subtasks'];
 const BOARD_DAYS = 14;
 const BOARD_DONE_MAX = 30;
@@ -251,6 +252,42 @@ export function taskSections() {
   const ctx = gather();
   const base = ctx.items.filter((i) => !i.data.archived && (i.data.status !== 'done' || i.data.today === day));
   return listView(base, ctx, day);
+}
+
+// ---- projects ----
+
+/** The Projects view: a tree with one parent per project (the saved list, then any in use, then No project) and its open tasks as leaves. */
+function projectsView(visible, ctx) {
+  const groups = new Map();
+  for (const name of taskMeta().projects || []) groups.set(name, []);
+  for (const i of visible) {
+    const name = i.data.project || '';
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(i);
+  }
+  const none = groups.get('') || [];
+  groups.delete('');
+  const byId = new Map(visible.map((i) => [i.id, i]));
+  const node = (name, list, key) => ({
+    key,
+    label: name || t('lists.tasks.no_project'),
+    icon: name ? 'tabler/folder' : 'tabler/folder-off',
+    open: true,
+    extra: h('span', { class: 'note' }, String(list.length)),
+    children: list.sort(bySort).map((i) => {
+      const meta = metaParts(i.data, ctx);
+      return { key: i.id, label: i.data.title, icon: null, extra: [prioDot(i.data.priority), meta.length > 0 && h('small', {}, metaLine(meta))] };
+    }),
+  });
+  const nodes = [...groups].map(([name, list]) => node(name, list, `project:${name}`));
+  if (none.length) nodes.push(node('', none, 'project:'));
+  const api = tree({
+    label: t('lists.tasks.views.projects'),
+    nodes: nodes.filter((n) => n.children.length),
+    onSelect: (key) => { const item = byId.get(key); if (item) editTask(item); },
+  });
+  api.el.dataset.tasksProjects = '';
+  return api;
 }
 
 // ---- board ----
@@ -624,7 +661,7 @@ function taskKeys(root, e) {
   }
   if (action === 'tasks.next' || action === 'tasks.next_alt') { stepFocus(root, 1); return true; }
   if (action === 'tasks.prev' || action === 'tasks.prev_alt') { stepFocus(root, -1); return true; }
-  const view = { 'tasks.view_list': 'list', 'tasks.view_board': 'board', 'tasks.view_table': 'table' }[action];
+  const view = { 'tasks.view_list': 'list', 'tasks.view_board': 'board', 'tasks.view_table': 'table', 'tasks.view_projects': 'projects' }[action];
   if (view && !views().includes(view)) return false;
   if (view) { savePrefs({ view }); location.hash = `#/tasks/${view}`; return true; }
   if (action === 'tasks.edit_alt' && e.target.closest?.('button, a, summary, [role="button"]')) return false;
@@ -675,6 +712,7 @@ export function render(root, param) {
   const base = ctx.items.filter((i) => {
     if (i.data.archived) return false;
     if (mode === 'list') return i.data.status !== 'done' || i.data.today === day;
+    if (mode === 'projects') return i.data.status !== 'done';
     return i.data.status !== 'done' || recentlyDone(i.data, day);
   });
   const visible = base.filter((i) => matches(i.data, p, ctx.byId));
@@ -685,7 +723,8 @@ export function render(root, param) {
     watchPhone(root, param, window.matchMedia(PHONE));
   }
   const parts = phone && mode === 'list' ? listParts(ctx.items.filter((i) => !i.data.archived && (i.data.status !== 'done' || i.data.today === day)).filter((i) => matches(i.data, p, ctx.byId)), ctx, day) : null;
-  const body = mode === 'board' ? boardView(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw)
+  const projectTree = mode === 'projects' ? projectsView(visible, ctx) : null;
+  const body = projectTree ? projectTree.el : mode === 'board' ? boardView(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw)
     : phone ? h('div', { class: 'tasks-cards' }, phoneSections(parts, ctx, redraw)) : h('div', { class: 'flow tasks-list' }, listView(visible, ctx, day));
   const wrapped = mode === 'list' ? body : h('div', { class: `tasks-${mode}` }, body);
   put(root,
@@ -699,7 +738,7 @@ export function render(root, param) {
             { label: t('lists.tasks.manage'), run: manage },
           ].filter(Boolean),
         }),
-        !phone && foldAllButton(root))),
+        !phone && foldAllButton(projectTree || root))),
     quickAdd(t('lists.tasks.add_placeholder'), {}, 'task', { preview: true }),
     phone ? phoneFilters(p, ctx, redraw) : filterBar(p, ctx, redraw),
     hidden > 0 && h('p', { class: 'note' }, t('lists.tasks.filter.hidden', { count: hidden })),

@@ -22,6 +22,7 @@ import { loadNobbie, nobbieState, NOBBIE_ID, onNobbie } from '../tracker/nobbie.
 import { editProject, newItem, newProject } from '../tracker/projects.js';
 import { renderActivity, renderHandover, renderHistory, renderNeedsTest, renderPivot } from '../tracker/reports.js';
 import { tabStrip } from '../tabs.js';
+import { tree } from '../tree.js';
 import { screenName } from '../names.js';
 import { t } from '../text.js';
 import { button } from '../ui.js';
@@ -88,7 +89,23 @@ export function mount(root, refParam, { embedded = false } = {}) {
   const viewEl = h('div', { class: 'tw:min-w-0' });
   const detailEl = h('aside', { class: 'tw:min-w-0', 'aria-label': t('tracker.detail_aria') });
   const split = h('div', {}, viewEl, detailEl);
-  const wrap = h('div', { class: 'tr tw:flex tw:flex-col tw:gap-4' }, head, projectStrip.el, tabRow.el, split);
+  // On a wide screen the projects sit in a tree beside the view; on a phone (or embedded) the tab strip stays.
+  const sideEl = h('nav', { class: 'tr-side' });
+  const main = h('div', { class: 'tr-main tw:flex tw:flex-col tw:gap-4' }, tabRow.el, split);
+  if (!embedded) projectStrip.el.classList.add('tr-strip');
+  const wrap = h('div', { class: 'tr tw:flex tw:flex-col tw:gap-4' }, head, projectStrip.el, h('div', { class: embedded ? 'tr-cols-off' : 'tr-cols' }, !embedded && sideEl, main));
+  let treeSig = '';
+  function drawTree(all) {
+    const entry = (p) => ({ key: p.id, label: p.name });
+    const archived = M.projects({ archived: true }).filter((p) => p.archived);
+    const nodes = [{ key: 'all', label: t('tracker.all_projects') }, ...all.map(entry)];
+    if (archived.length) nodes.push({ key: 'group:archived', label: t('tracker.archived'), children: archived.map(entry) });
+    const sig = JSON.stringify([nodes, ui.project]);
+    if (sig === treeSig) return;
+    treeSig = sig;
+    const api = tree({ label: t('tracker.tree_aria'), nodes, selected: ui.project, onSelect: (id) => { ui.project = id; ui.checked.clear(); save(); draw(); } });
+    sideEl.replaceChildren(api.el);
+  }
   root.replaceChildren(wrap);
 
   const ctx = {
@@ -116,6 +133,7 @@ export function mount(root, refParam, { embedded = false } = {}) {
 
   function draw() {
     const all = M.projects();
+    if (!embedded) drawTree(all);
     projectStrip.set([{ key: 'all', label: t('tracker.all_projects') }, ...all.map((p) => ({ key: p.id, label: p.name }))], ui.project);
     tabRow.set(TABS.map((k) => ({ key: k, label: t(`tracker.tabs.${k}`) })), ui.tab);
     settingsBtn.hidden = ui.project === 'all' || ui.project === NOBBIE_ID;

@@ -270,6 +270,22 @@ with sync_playwright() as p:
     dlg.get_by_role("button", name="Save").click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
 
+    # Projects view: key 4, a Court parent holds the Court tasks, Enter opens one.
+    pg.locator("h1").first.click()
+    pg.keyboard.press("4")
+    ptree = pg.get_by_role("tree", name="Projects")
+    expect(ptree).to_be_visible()
+    court = ptree.locator("li[aria-level='1']", has_text="Court").first
+    expect(court.get_by_role("treeitem", name="File the motion")).to_be_visible()
+    court.get_by_role("treeitem", name="File the motion").focus()
+    pg.keyboard.press("Enter")
+    expect(pg.locator("dialog[open]")).to_have_count(1)
+    pg.keyboard.press("Escape")
+    expect(pg.locator("dialog[open]")).to_have_count(0)
+    pg.locator("h1").first.click()
+    pg.keyboard.press("1")
+    expect(pg.get_by_role("tree", name="Projects")).to_have_count(0)
+
     # Priority traffic light: the high row's dot is the danger colour, a normal row's is amber.
     def colour(token):
         return pg.evaluate(

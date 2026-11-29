@@ -60,6 +60,8 @@ lists:
       list: List
       board: Board
       table: Table
+      projects: Projects
+    no_project: No project
     columns:
       todo: To do
       doing: Doing

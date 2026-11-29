@@ -38,6 +38,7 @@ const ACTIONS = [
   { id: 'tasks.view_list', scope: 'tasks', key: '1' },
   { id: 'tasks.view_board', scope: 'tasks', key: '2' },
   { id: 'tasks.view_table', scope: 'tasks', key: '3' },
+  { id: 'tasks.view_projects', scope: 'tasks', key: '4' },
   { id: 'tracker.new', scope: 'tracker', key: 'n' },
   { id: 'tracker.next', scope: 'tracker', key: 'j' },
   { id: 'tracker.prev', scope: 'tracker', key: 'k' },

@@ -269,6 +269,13 @@ button:disabled { opacity: 0.55; cursor: default; }
 /* Tasks board and table use the whole main column on every width; the list keeps its own width. */
 body[data-view="tasks"] #view:has(.tasks-board, .tasks-table) { max-width: none; }
 .tasks-board { container: tasks / inline-size; }
+.tr-side { display: none; }
+@media (min-width: 60rem) {
+  .tr-cols { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+  .tr-side { display: block; }
+  .tr-strip { display: none; }
+}
+.tasks-projects .tree-extra small { color: var(--muted); }
 .task-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(0.75rem * var(--d, 0.8)); align-items: start; }
 @container tasks (max-width: 36rem) { .task-board { grid-template-columns: 1fr; } }
 .task-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: calc(0.5rem * var(--d, 0.8)); }

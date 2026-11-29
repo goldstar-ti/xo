@@ -52,6 +52,7 @@ keys:
     tasks_view_list: Show as a list
     tasks_view_board: Show as a board
     tasks_view_table: Show as a table
+    tasks_view_projects: Show the projects view
     tracker_new: New item
     tracker_next: Next item
     tracker_prev: Previous item

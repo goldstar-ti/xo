@@ -77,8 +77,8 @@ with sync_playwright() as p:
     expect(dialog(pg).locator(".form-error")).to_contain_text("starting with a letter")
     dialog(pg).locator("#f-key").fill("HO")
     dialog(pg).get_by_role("button", name="Create project").click()
-    projects = pg.get_by_role("tablist", name="Projects")
-    expect(projects.get_by_role("tab", name="Home office")).to_have_attribute("aria-selected", "true")
+    projects = pg.get_by_role("tree", name="Projects")
+    expect(projects.get_by_role("treeitem", name="Home office", exact=True)).to_have_attribute("aria-selected", "true")
 
     # Items: the first is overdue, the second due in three days.
     new_item(pg, "Fix the printer", yesterday)
@@ -218,7 +218,7 @@ with sync_playwright() as p:
     expect(detail.locator(".combo-list li")).to_have_count(0)
     detail.locator("#tr-f-labels").press("Escape")
     detail.get_by_role("button", name="Back to the list").click()
-    projects.get_by_role("tab", name="All projects").click()
+    projects.get_by_role("treeitem", name="All projects", exact=True).click()
     pg.get_by_role("checkbox", name="Open only").uncheck()
     expect(rows).to_have_count(3)
     pg.screenshot(path=SHOTS / "tracker-list.png")
@@ -285,7 +285,7 @@ with sync_playwright() as p:
     pg.route("**/api/tracker/nobbie/items/7", lambda route: route.fulfill(json=nobbie_item))
     pg.goto(f"{BASE}/#/tracker")
     pg.reload()
-    projects.get_by_role("tab", name="NOBBIE").click()
+    projects.get_by_role("treeitem", name="NOBBIE", exact=True).click()
     expect(pg.get_by_text("Fetched from NOBBIE at")).to_be_visible()
     expect(rows).to_have_count(1)
     expect(rows.first.get_by_role("checkbox")).to_have_count(0)
