@@ -806,14 +806,14 @@ input.xo-hex { width: 6.5rem; min-height: 2.5rem; padding: calc(0.3rem * var(--d
 .md.compact h1, .md.compact h2, .md.compact h3, .md.compact h4 { font-size: inherit; }
 textarea.md-text { width: 100%; box-sizing: border-box; padding: calc(0.6rem * var(--d, 0.8)) calc(0.8rem * var(--d, 0.8)); border: var(--rule) solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; }
 .EasyMDEContainer { color: var(--ink); font-family: var(--font-body); }
-.EasyMDEContainer .editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: calc(0.2rem * var(--d, 0.8)); padding: calc(0.3rem * var(--d, 0.8)); background: var(--paper); border: var(--rule) solid var(--line); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; opacity: 1; }
+.EasyMDEContainer .editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: calc(0.15rem * var(--d, 0.8)); padding: calc(0.3rem * var(--d, 0.8)); background: var(--paper); border: var(--rule) solid var(--line); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; opacity: 1; }
 .EasyMDEContainer .editor-toolbar::before, .EasyMDEContainer .editor-toolbar::after { content: none; }
 .EasyMDEContainer .editor-toolbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; height: 2.5rem; padding: 0; border: var(--rule) solid transparent; border-radius: var(--radius); color: var(--muted); }
 .EasyMDEContainer .editor-toolbar button:hover, .EasyMDEContainer .editor-toolbar button.active { background: var(--surface); border-color: var(--line); color: var(--ink); }
 .EasyMDEContainer .editor-toolbar button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .EasyMDEContainer .editor-toolbar button::after { content: none; }
 .EasyMDEContainer .editor-toolbar .voice { margin-left: auto; }
-.EasyMDEContainer .editor-toolbar .voice button { min-width: 0; padding: 0 calc(0.7rem * var(--d, 0.8)); color: var(--ink); }
+.EasyMDEContainer .editor-toolbar .voice button { color: var(--ink); }
 .EasyMDEContainer .CodeMirror { background: var(--surface); color: var(--ink); border: var(--rule) solid var(--line); border-radius: 0 0 var(--radius) var(--radius); font-family: var(--font-body); }
 .EasyMDEContainer .CodeMirror-cursor { border-left-color: var(--ink); }
 .EasyMDEContainer .CodeMirror-focused .CodeMirror-selected, .EasyMDEContainer .CodeMirror-selected { background: var(--line); }
@@ -824,7 +824,12 @@ textarea.md-text { width: 100%; box-sizing: border-box; padding: calc(0.6rem * v
 .EasyMDEContainer .cm-formatting, .EasyMDEContainer .cm-comment, .EasyMDEContainer .cm-url { color: var(--muted); }
 .EasyMDEContainer .editor-preview, .EasyMDEContainer .editor-preview-full { background: var(--surface); color: var(--ink); padding: calc(0.6rem * var(--d, 0.8)) calc(0.8rem * var(--d, 0.8)); border-radius: 0 0 var(--radius) var(--radius); }
 .EasyMDEContainer .editor-toolbar.disabled-for-preview button:not(.no-disable) { opacity: 0.5; }
+@media (pointer: fine) {
+  .EasyMDEContainer .editor-toolbar button, .EasyMDEContainer .editor-toolbar .voice .xo-icon-btn { min-width: 1.25rem; width: 1.25rem; height: 1.25rem; min-height: 1.25rem; }
+  .EasyMDEContainer .editor-toolbar button .ico, .EasyMDEContainer .editor-toolbar button svg, .EasyMDEContainer .editor-toolbar button i { width: 0.8125rem; height: 0.8125rem; font-size: 0.8125rem; }
+}
 @media (pointer: coarse) { .EasyMDEContainer .editor-toolbar button { min-width: 2.75rem; height: 2.75rem; } }
+@media (min-width: 64rem) { body[data-view="notes"] #view { max-width: 90rem; } body[data-view="notes"] .EasyMDEContainer .CodeMirror { min-height: 24rem; } }
 .list li[aria-current="true"] { background: var(--leaf-soft); }
 .family-picker .xo-tabs { overflow-x: auto; }
 .xo-tab-btn .badge, .xo-tab-btn [class*="badge"] { margin-left: calc(0.4rem * var(--d, 0.8)); }

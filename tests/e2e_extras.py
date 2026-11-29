@@ -315,6 +315,14 @@ with sync_playwright() as p:
     expect(pg.locator(".md")).to_contain_text("<b>x</b>")
     expect(pg.locator(".md b")).to_have_count(0)
 
+    # Desktop: the Notes screen uses the width, and the editor toolbar is compact with an icon-only mic.
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    assert pg.locator(".EasyMDEContainer").bounding_box()["width"] > 600
+    mic = pg.locator(".EasyMDEContainer .editor-toolbar .voice button")
+    expect(mic).to_have_attribute("aria-label", "Dictate")
+    assert mic.inner_text().strip() == ""
+    assert pg.locator(".EasyMDEContainer .editor-toolbar button").first.bounding_box()["height"] <= 22
+
     pg.get_by_role("button", name="Pin to the top").click()
     expect(pg.locator(".list li", has_text="Shopping")).to_contain_text("Pinned")
     expect(pg.locator("p.hint[role=status]")).to_have_text("Saved")

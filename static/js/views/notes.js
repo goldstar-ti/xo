@@ -12,7 +12,8 @@ import { plainText } from '../markdown.js';
 import { matchKey } from '../keymap.js';
 import { setScreenKeys } from '../palette.js';
 import { t } from '../text.js';
-import { badge, button, chip, input } from '../ui.js';
+import { iconButton } from '../icons.js';
+import { badge, button, input } from '../ui.js';
 import { h, uid } from '../util.js';
 
 export const live = false;
@@ -174,8 +175,8 @@ function buildEditor(root, id, { back, after }) {
   title.addEventListener('input', () => { note.title = title.value; changed(); });
   const body = mdEditor({ value: note.body, label: t('notes.body_aria'), rows: 14, onInput: (v) => { note.body = v; changed(); } });
 
-  const pin = () => chip(t(note.pinned ? 'notes.unpin' : 'notes.pin'), {
-    pressed: note.pinned,
+  const pin = () => iconButton(note.pinned ? 'tabler/pinned-off' : 'tabler/pin', t(note.pinned ? 'notes.unpin' : 'notes.pin'), {
+    'aria-pressed': String(note.pinned),
     onclick: () => { note.pinned = !note.pinned; pinSlot.replaceChildren(pin()); changed(); },
   });
   const pinSlot = h('div', {}, pin());
@@ -197,7 +198,7 @@ function buildEditor(root, id, { back, after }) {
   const custom = customEditor(KIND, note.custom, (next) => { note.custom = next; changed(); });
   root.append(h('div', { class: 'tw:flex tw:flex-col tw:gap-3' },
     h('div', { class: 'tw:flex tw:items-center tw:justify-between tw:gap-2' },
-      button(t('notes.back'), { class: 'small tw:lg:hidden', onclick: () => { flush().then(back); } }),
+      iconButton('tabler/arrow-left', t('notes.back'), { class: 'tw:lg:hidden', onclick: () => { flush().then(back); } }),
       pinSlot),
     title,
     body.node,

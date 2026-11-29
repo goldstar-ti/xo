@@ -6,7 +6,8 @@
 //                       el may also be { insertText(text) }, which writes the spoken text at its own caret (the Markdown editor).
 import * as store from './store.js';
 import { t } from './text.js';
-import { button, nativeField } from './ui.js';
+import { iconButton, setIcon, setLabel } from './icons.js';
+import { nativeField } from './ui.js';
 import { h, toast } from './util.js';
 
 const Recognition = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -119,11 +120,11 @@ export function dictateInto(target, hooks = {}) {
 export function micButton(target) {
   if (!voiceEnabled()) return null;
   const live = h('small', { class: 'voice-live', 'aria-live': 'polite' });
-  const btn = button(t('voice.start'), { class: 'small voice-btn', 'aria-label': t('voice.start'), 'aria-pressed': 'false' });
+  const btn = iconButton('tabler/microphone', t('voice.start'), { class: 'voice-btn', 'aria-pressed': 'false' });
   const hooks = {
     state(on) {
-      btn.textContent = on ? t('voice.stop') : t('voice.start');
-      btn.setAttribute('aria-label', on ? t('voice.stop') : t('voice.start'));
+      setIcon(btn, on ? 'tabler/microphone-off' : 'tabler/microphone');
+      setLabel(btn, on ? t('voice.stop') : t('voice.start'));
       btn.setAttribute('aria-pressed', String(on));
       btn.classList.toggle('listening', on);
     },
