@@ -222,6 +222,12 @@ with sync_playwright() as p:
     assert pg.evaluate("document.documentElement.dataset.figure") == "tint"
     assert pg.evaluate(css + "('--glass-alpha')").strip() == "0.3"
     pg.evaluate("XOLook.change((s, lk) => { lk.zoom = 100; lk.glassAlpha = 0; lk.figure = 'plain'; })")
+    # popover look: a half-clear red background has alpha below 0.5
+    pg.evaluate("XOLook.change((s, lk) => { lk.pop = { bg: '#ff000080', ink: '', op: 50 }; })")
+    popbg = pg.evaluate("(() => { const d = document.createElement('dialog'); d.className = 'xo-pop'; d.setAttribute('open', ''); document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; })()")
+    m = re.search(r"/\s*([0-9.]+)\)", popbg)
+    assert m and float(m.group(1)) < 0.5, popbg
+    pg.evaluate("XOLook.change((s, lk) => { lk.pop = { bg: '', ink: '', op: 100 }; })")
     same = pg.evaluate(
         "(() => { const l = XOLook.active().look;"
         " return JSON.stringify(XOLook.decode(XOLook.encode(l))) === JSON.stringify(l); })()"

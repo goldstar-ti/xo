@@ -531,6 +531,12 @@ appearance:
     alpha: Transparency
     blur: Blur
     hint: The page shows through the header, bars and dialogs.
+  pop:
+    bg: Popover background
+    ink: Popover text
+    op: Popover opacity
+    theme: The theme
+    clear: Use the theme colour
   figure:
     heading: Figures
     label: Figure style
@@ -630,6 +636,7 @@ appearance:
     lines_texture: Lines and texture
     today_layout: Today layout
     glass: Glass
+    popovers: Popovers
     figures: Figures
     pattern: Background pattern
     canvas_widgets: Canvas widgets

@@ -141,7 +141,7 @@
     body: 'gsflex', head: 'intertight', sub: 'same', num: 'same', base: null, wShift: 0, lhMul: 1, lsShift: 0,
     space: 0.8, chrome: 1, zoom: 100, mono: 'mono',
     fs: {}, colours: { light: {}, dark: {} }, rCard: null, rPill: null, rDialog: null,
-    glassAlpha: 0, glassBlur: 14, figure: 'plain', ident: { widgets: {}, tabs: {} },
+    glassAlpha: 0, glassBlur: 14, pop: { bg: '', ink: '', op: 100 }, figure: 'plain', ident: { widgets: {}, tabs: {} },
     corners: 'round', density: 'regular', rule: 'fine', texture: 'none',
     hero: 'plain', dayline: 'line', loud: 'regular', line: 'plain', kit: 'xo', axes: {}, motion: 'system', fluid: 'off', todayColour: 'module',
     wChrome: 'card', wHead: 'full', wTitleFont: 'head', wInner: 'hide', wScale: 100, wGap: 8, icoStroke: 1.75,
@@ -241,6 +241,9 @@
     out.icoStroke = Math.round(clamp(raw.icoStroke, 1, 2.5, 1.75) * 4) / 4;
     out.glassAlpha = clamp(raw.glassAlpha, 0, 60, 0);
     out.glassBlur = clamp(raw.glassBlur, 0, 30, 14);
+    const rp = raw.pop && typeof raw.pop === 'object' ? raw.pop : {};
+    const popHex = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v) ? v.toLowerCase() : '');
+    out.pop = { bg: popHex(rp.bg), ink: popHex(rp.ink), op: Math.round(clamp(rp.op, 40, 100, 100) / 5) * 5 };
     out.rCard = raw.rCard === null || raw.rCard === undefined ? null : clamp(raw.rCard, 0, 32, null);
     out.rPill = raw.rPill === null || raw.rPill === undefined ? null : clamp(raw.rPill, 0, 40, null);
     out.rDialog = raw.rDialog === null || raw.rDialog === undefined ? null : clamp(raw.rDialog, 0, 32, null);
@@ -425,6 +428,7 @@
     set('--d', look.space); set('--chrome', look.chrome); set('--zoom', look.zoom / 100);
     set('--ico-stroke', look.icoStroke);
     set('--glass-alpha', look.glassAlpha / 100); set('--glass-blur', look.glassBlur + 'px');
+    set('--pop-bg', look.pop.bg || 'var(--paper)'); set('--pop-ink', look.pop.ink || 'var(--ink)'); set('--pop-op', look.pop.op);
     root.dataset.glass = look.glassAlpha > 0 ? 'on' : 'off';
     // Every text style sets four variables (static/app.css reads them): size, weight (plus the shift), line height (times the
     // multiplier) and letter spacing (plus the shift). The older --fw-light and friends move with the weight shift too.

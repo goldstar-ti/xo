@@ -933,13 +933,14 @@ textarea.md-text { width: 100%; box-sizing: border-box; padding: calc(0.6rem * v
 /* Popover: non-modal, opens beside its button, drags by its title bar (static/js/popover.js). */
 dialog.xo-pop {
   position: fixed; margin: 0; z-index: 60; width: min(26rem, calc(100vw - 2rem)); padding: 0 calc(0.85rem * var(--d, 0.8)) calc(0.85rem * var(--d, 0.8));
-  background: var(--paper); color: var(--ink); border: var(--rule) solid var(--line); border-radius: var(--radius);
+  background: color-mix(in oklch, var(--pop-bg, var(--paper)) calc(var(--pop-op, 100) * 1%), transparent); color: var(--pop-ink, var(--ink));
+  border: var(--rule) solid var(--line); border-radius: var(--radius);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); overflow: auto;
 }
 dialog.xo-pop.wide { width: min(40rem, calc(100vw - 2rem)); }
 .xo-pop-head {
   display: flex; align-items: center; gap: calc(0.25rem * var(--d, 0.8)); position: sticky; top: 0; z-index: 1;
-  background: var(--paper); cursor: move; padding: calc(0.5rem * var(--d, 0.8)) 0; margin-bottom: calc(0.5rem * var(--d, 0.8)); touch-action: none;
+  background: transparent; cursor: move; padding: calc(0.5rem * var(--d, 0.8)) 0; margin-bottom: calc(0.5rem * var(--d, 0.8)); touch-action: none;
 }
 .xo-pop-head h2 { font-size: var(--fs-subhead, 1.0625rem); font-weight: var(--fw-subhead, 600); line-height: var(--lh-subhead, 1.35); letter-spacing: var(--ls-subhead, 0em); margin-right: auto; }
 .xo-pop-head button { cursor: pointer; }

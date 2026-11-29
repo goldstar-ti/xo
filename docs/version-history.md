@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.84.0 | 2026-11-30 | Popovers take their own background, text colour and opacity: Appearance, Effects, Popovers. |
 | 2.83.0 | 2026-11-30 | Icons have a line weight: a global Line weight dial in Appearance, Screens, Icons, and a per-icon weight in the icon picker for Tabler outline icons. |
 | 2.82.0 | 2026-11-30 | Colours are picked with Pickr in every kit, with an opacity slider, swatches and an eight-digit hex box. |
 | 2.81.0 | 2026-11-30 | Numeric Appearance dials are a slider with a reset icon, minus, plus and a number box. |

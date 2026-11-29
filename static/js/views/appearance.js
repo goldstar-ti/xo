@@ -760,6 +760,20 @@ function build(lk, d) {
     reg('effects', 'glass', t('appearance.glass.alpha'), dial(t('appearance.glass.alpha'), { id: 'd-glassalpha', min: 0, max: 60, step: 5, value: lk.glassAlpha, def: d.glassAlpha, unit: '%', apply: (v, o) => setLook({ glassAlpha: v }, o) }), { adv: true, changed: false });
     reg('effects', 'glass', t('appearance.glass.blur'), dial(t('appearance.glass.blur'), { id: 'd-glassblur', min: 0, max: 30, step: 1, value: lk.glassBlur, def: d.glassBlur, unit: 'px', apply: (v, o) => setLook({ glassBlur: v }, o) }), { adv: true, changed: false });
   }
+  defAcc('popovers', 'effects', A('popovers'), { reset: () => L.change((s, l) => { l.pop = { ...d.pop }; }) });
+  const popColour = (key, token) => {
+    const label = t(`appearance.pop.${key}`);
+    const pick = colourField({ value: lk.pop[key] || now.light[token] || '#808080', label, onchange: (v) => L.change((s, l) => { l.pop[key] = v; }) });
+    pick.dataset.fk = `pop-${key}`;
+    const clear = h('button', { type: 'button', class: 'dial-btn', title: t('appearance.pop.clear'), 'aria-label': `${t('appearance.pop.clear')}: ${label}`, 'data-fk': `pop-${key}-reset`,
+      onclick: () => L.change((s, l) => { l.pop[key] = ''; }) }, '↺');
+    clear.hidden = !lk.pop[key];
+    return h('div', { class: 'colour-row' }, h('span', { class: 'colour-name' }, label), h('span', { class: 'colour-cell' }, pick, clear),
+      !lk.pop[key] && h('small', { class: 'colour-mode' }, t('appearance.pop.theme')));
+  };
+  reg('effects', 'popovers', t('appearance.pop.bg'), popColour('bg', 'paper'), { adv: true, changed: !!lk.pop.bg });
+  reg('effects', 'popovers', t('appearance.pop.ink'), popColour('ink', 'ink'), { adv: true, changed: !!lk.pop.ink });
+  reg('effects', 'popovers', t('appearance.pop.op'), dial(t('appearance.pop.op'), { id: 'd-popop', min: 40, max: 100, step: 5, value: lk.pop.op, def: d.pop.op, unit: '%', apply: (v, o) => L.change((s, l) => { l.pop.op = v; }, o) }), { adv: true, changed: lk.pop.op !== d.pop.op });
   defAcc('figures', 'effects', A('figures'), { reset: () => setLook({ figure: d.figure }) });
   reg('effects', 'figures', t('appearance.figure.label'), cards(t('appearance.figure.label'), 'figure', (o) => drawn('fig-sample', o, '12')), { adv: true, changed: chg('figure') });
 
