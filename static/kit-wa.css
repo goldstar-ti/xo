@@ -129,6 +129,9 @@ wa-checkbox.xo-tick-wa { --checked-icon-color: var(--paper); }
 /* Segmented toggles: one width per button, the group no wider than its buttons. */
 wa-radio-group.xo-seg-wa { align-self: flex-start; width: max-content; max-width: 100%; }
 wa-radio-group.xo-seg-wa::part(form-control-input) { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+/* Icon and word sit on one centred line with a 0.3rem gap (the stacked phone variant keeps its column). */
+wa-radio-group.xo-seg-wa:not(.stack) wa-radio::part(label) { display: inline-flex; align-items: center; gap: 0.3rem; line-height: 1; }
+wa-radio-group.xo-seg-wa:not(.stack) wa-radio .ico { margin: 0; vertical-align: baseline; flex: none; }
 /* The phone's stacked Focus and Where toggles and the Ready only switch run the full width. */
 wa-radio-group.xo-seg-wa.stack { align-self: stretch; width: 100%; max-width: 100%; }
 wa-radio-group.xo-seg-wa.stack::part(form-control-input) { display: grid; grid-auto-columns: minmax(0, 1fr); width: 100%; }
