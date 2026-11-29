@@ -2,6 +2,49 @@
 
 ## Current state
 
+### Batch 4 (Tasks and palette)
+
+- Outcome: batch 4 is live as 2.71.2 (CACHE `xo-v69`), deployed 2026-11-29 22:2x after a database backup (`backups/xo-20261129_222224.dump`). Health is green directly and through nginx.
+- What changed:
+  - Segmented toggles draw one even 1px stroke in every kit (2.66.4, `7347a2c`).
+  - The command palette (Ctrl+K) is a non-modal popover near the top, with grouped commands (Go to, Check-ins, Show tasks as, Tasks, Notes, Add a task) and a visible selected row (2.67.0, `cdc69ee`).
+  - Task priority is a traffic light: a dot before the title in the list, board, table, Today's three and Coming up, plus coloured priority chips in the task form (2.68.0, `a811c64`). It has its own colours `c-prio-high`, `c-prio-normal` and `c-prio-low`, with fixed red, amber and green hues, editable under Appearance, Colours, Priority (2.71.2, `bef47f3`).
+  - The task board and table use the full main width; the list keeps 44rem (2.69.0, `9451e86`).
+  - The task filters are one row with icons and counts: Categories with All, Focus, Where (a single choice with Anywhere), and a Ready only switch (2.70.0, `0c7834f`). When they wrap, Categories takes the first line (2.70.1, `e71c9d4`). New file `static/js/taskicons.js`.
+  - Phone Tasks follows design B: the add box on top, scrolling category chips, Focus and Where as icon toggles, then task cards with a priority dot and a star Pick button (2.71.0, `76fee74`). It stays inside the screen in every kit (2.71.1, `2c7001e`).
+  - Fixes from the shot review: Web Awesome segmented icons are centred (`6fda657`), and the daisyUI stacked phone toggles are joined (`cd9ab8f`).
+  - Docs: D-62 to D-66 (`2fd6243`, corrected in `7e064b3`). Test lines wrapped for ruff (`6b053b9`).
+- Tests:
+  - `make test-api`: 16 passed.
+  - `make lint`: passed.
+  - `make test-e2e`: passed with exit 0. It covers e2e.py per kit, look, modules, pane, phone, canvas, tracker, kits, tasks, extras and data.
+  - Shots were read for tasks at 1280 and 360 in xo, wa and daisy, xo tasks at 1920, and the xo and wa task form.
+- Not verified in a browser:
+  - The palette popover: no shot shows it; it is checked only by the e2e tests.
+  - The full-width board and table: no shot shows them; checked only by the e2e width assertions.
+  - Dark mode, including the priority colours in dark.
+  - The priority dots on Today's three and Coming up.
+  - The Web Awesome unpressed priority chip dot.
+- Incident: the Docker daemon restarted at 21:38 during the run. `xo-app` and `xo-db` were left "Exited (0)" although their restart policy is `unless-stopped`. The orchestrator started them again with `docker start xo-db xo-app`. The cause is unknown.
+- Parked:
+  - Owner-chosen icons for categories and places (Manage categories would get the icon picker).
+  - Dragging a card between board columns on a phone.
+  - The card style for the desktop list (design B's card grid).
+- Defaults worth vetoing (most consequential first):
+  1. Where is a single choice with Anywhere first when there are 5 places or fewer; more than 5 keeps multi-select chips.
+  2. The phone lost the chip ribbon, the lead card, the folds and the + add sheet; adding is the add box at the top.
+  3. The board and table use the whole main width. The list stays 44rem below 84rem, so at 1280 the filters wrap over three lines and only sit on one row on wide screens.
+  4. Priority uses three new fixed-hue colours, not the theme accent and warm colours.
+  5. Category counts are open tasks that match every other filter.
+  6. The palette always opens centred near the top, even when opened from a button.
+  7. Normal priority shows an amber dot on every task; the words "High priority" and "Low priority" left the meta line. In the table, the Priority column shows only the word and the dot sits in the Task cell.
+  8. The task meta line now shows the first category and the first place, each with an icon.
+  9. Category icons: Home home, Money coin, Health heartbeat, Admin briefcase, People users. Place icons: Home home, Out walk, Phone phone, Computer laptop. A new category gets a tag icon and a new place a pin icon.
+  10. Focus icons: Any is a bolt; Low, Some and Full are batteries with 1, 2 and 4 bars.
+  11. The view toggle shows icons with words on a desktop and icons only on a phone.
+  12. On a phone, "Done this week (n)" toggles an inline Done section with Archived below it, and there is no fold-all button.
+  13. On a phone, the board and table views also show the filters and the add box.
+
 Polish batch 3 (2026-11-29) is built, tested and live at 2.66.3 (CACHE `xo-v62`). Plan: `~/.claude/plans/move-look-and-plan-cheeky-crayon-of-144c9b63-4113-4da8-ba6a-c02056ecda59.md`. Decisions D-54 to D-61 are in `docs/decisions.md`.
 
 What changed, by version and commit:
@@ -154,35 +197,41 @@ PJ to-do (items to add at the top of "Owner to-do"):
 
 ## Owner to-do
 
-1. Reload XO on each device so the service worker picks up `xo-v62`, then glance at Appearance, Settings and the task form in your usual theme, in dark mode and on the phone.
-2. Veto any default in the "Current state" section that you do not want; each is a small change.
-3. Phase 2 (side split modes, Messages, label picker, note folders, Projects view): to run it, start a new chat with the plan's own kickoff prompt. Tell the orchestrator that S1 to S11 are done, that its S18 docs must add only D-62 to D-65, and that the live version is 2.66.3 with CACHE `xo-v62`, so its version and CACHE numbers start at 2.67.0 and `xo-v63`.
-4. Check why Docker's restart at 18:39 on 2026-11-29 left `xo-app` and `xo-db` stopped: `docker inspect xo-app --format '{{.HostConfig.RestartPolicy.Name}}'` shows `unless-stopped`, so something stopped them first.
-5. Commits in this run carry a mix of Opus and Sonnet `Co-Authored-By` lines; nothing to do unless you want them uniform (that would rewrite history).
-6. To see NOBBIE's tracker in XO: create a NOBBIE reader account (`docker compose exec app python -m app.auth.cli create xo.reader@goldstartransport.com.au --role executive` in the NOBBIE folder, then set its password at first sign-in; executive and hseq are the roles that can open the tracker), add `NOBBIE_URL=https://nobbie.lan.tifunction.com/nobbie`, `NOBBIE_USER` and `NOBBIE_PASSWORD` to XO's `.env`, then `make up`.
+1. Reload XO on each device (close and reopen the PWA) so it picks up 2.71.2.
+2. On a phone, open Tasks and compare it with design B. On a desktop, switch to Board and Table and check they fill the width.
+3. Press Ctrl+K, use the arrow keys to move, and press Esc to close. Check the palette sits well near the top.
+4. Turn on the dark scheme and check the priority dots and chips. Adjust them under Appearance, Colours, Priority if needed.
+5. Why did `xo-app` and `xo-db` stay down after the Docker restart at 21:38? To check: `docker inspect -f '{{.State.FinishedAt}} {{.HostConfig.RestartPolicy.Name}}' xo-app xo-db` and `journalctl -u docker --since '2026-11-29 21:30' --until '2026-11-29 21:45'`.
+6. Phase 2 of batch 3 renumbers again before it runs. Live is now 2.71.2 and CACHE `xo-v69`, so its steps run 2.72.0 to 2.77.0 and `xo-v70` to `xo-v75`. Its decisions start at D-67. Its S13 toast work must keep the palette popover.
+7. Reload XO on each device so the service worker picks up `xo-v62`, then glance at Appearance, Settings and the task form in your usual theme, in dark mode and on the phone.
+8. Veto any default in the "Current state" section that you do not want; each is a small change.
+9. Phase 2 (side split modes, Messages, label picker, note folders, Projects view): to run it, start a new chat with the plan's own kickoff prompt. Tell the orchestrator that S1 to S11 are done, that its S18 docs must add only D-62 to D-65, and that the live version is 2.66.3 with CACHE `xo-v62`, so its version and CACHE numbers start at 2.67.0 and `xo-v63`.
+10. Check why Docker's restart at 18:39 on 2026-11-29 left `xo-app` and `xo-db` stopped: `docker inspect xo-app --format '{{.HostConfig.RestartPolicy.Name}}'` shows `unless-stopped`, so something stopped them first.
+11. Commits in this run carry a mix of Opus and Sonnet `Co-Authored-By` lines; nothing to do unless you want them uniform (that would rewrite history).
+12. To see NOBBIE's tracker in XO: create a NOBBIE reader account (`docker compose exec app python -m app.auth.cli create xo.reader@goldstartransport.com.au --role executive` in the NOBBIE folder, then set its password at first sign-in; executive and hseq are the roles that can open the tracker), add `NOBBIE_URL=https://nobbie.lan.tifunction.com/nobbie`, `NOBBIE_USER` and `NOBBIE_PASSWORD` to XO's `.env`, then `make up`.
 
-1. Create the XO account straight after the first sign-in at `https://xo.tifunction.com`. The first sign-in creates the only account, and sign in with a name and a password of at least 8 characters.
-2. Run `make db-backup` before every update. Nothing runs it on a schedule yet.
-3. Before production: reinstate CLAUDE.md rule 5 (no personal names or details) and remove every personal detail added while it was paused (decision D-8).
-4. Security is handled outside the codebase (decision D-6): the app sends no CSP or security headers.
-5. `content/workbook.json` now comes from glm branch `prose-revision-2026-11-20` (fe9f0dc6), `build/docx/relapse_prevention_workbook_complete.docx`. After the next glm change, rebuild with `python scripts/build_workbook.py --version "WORKBOOK / glm <sha> / <date>" <docx>`, then `make db-backup` and `docker compose up -d --build app`.
-6. Decide whether `plan.yaml`, `checkin.yaml` and `defaults.yaml` should follow the glm changes to `src/rp/03` to `06`. They were left as they were.
-7. Open `https://xo.tifunction.com/#/tasks`, switch to Board, drag a card, and press Ctrl+K. Nothing here was checked on a phone or by a person in a browser, only by the Playwright tests.
-8. Rename or replace the seed categories and places: Tasks, `Categories and places`.
-9. Decide whether to keep the evening `Close the day` step on: Settings, Tasks.
-10. `tests/e2e_tracker.py` is flaky: it fails now and then with `Checklist: 0 of 2 ticked` (the page shows "0 of 1 ticked") and passes on rerun. It failed in 3 of the 5 build steps on 2026-11-27. Fix the wait before relying on the suite as a gate. Since 6501657 the test asserts after the first step, and the failure now shows there: the first Enter in the checklist sometimes adds nothing (app race, not a test wait). It failed this way on 6501657 and 1c98cf4 on 2026-11-27.
-11. Open `https://xo.tifunction.com/#/settings`, change a key under Keyboard shortcuts, then press `?` on Tasks to see it.
-12. Add a custom field in Settings, Custom fields, and fill it in on a task.
-13. Open `https://xo.tifunction.com/#/notes`, write a note with a list, and check Preview.
-14. On your phone and desktop, tap Dictate once and allow the microphone. Nothing here was checked on a phone or with a real microphone; the tests use a fake speech engine.
-15. `tests/e2e_look.py` line 116 (the banner should read "Night") failed once on 2026-11-27 and passed on rerun. Not diagnosed.
-16. Another session's Settings, My data, "Review and delete entries" button (it claims 2.13.0 and D-25) was uncommitted at deploy time and is not in the deployed app. Commit it and run `make db-backup` then `docker compose up -d --build app` when that work is finished.
-17. Open `https://xo.tifunction.com/#/settings` on desktop: collapse the side bar with the arrows at the top, drag its right edge, and right-click Diary to pick a new icon. Checked only in headless Chromium screenshots and `tests/e2e_rail.py`.
-18. `tests/e2e_look.py` line 304 (`Reset Colours: Buttons` not found) fails whenever it runs after the Web Awesome run of `tests/e2e.py`, which is the order `make test-e2e` uses, so the chain stops there. It fails the same way on `7230835`, before 2.20.0. It passes after the XO kit run.
-19. Ticking Appearance in the Widgets popover closes the popover. Cause not found; `tests/e2e_canvas.py` closes it only if still open.
-20. Seen in canvas screenshots (2026-11-27, 2.21.0): the icon picker opened from the New canvas Icon field sits over the popover's Cancel and Create buttons (no room to its right, so it drops below the field), and it has no X in its title bar as the design guide asks. Escape or a pick closes it. Both belong to `static/js/iconpicker.js` placement and chrome.
-21. Reload XO twice on each device (the new service worker takes over on the second load), then check body text against Notepad, the Text styles table at 5K and in the side pane, the preview, and the populated screens.
-22. To undo the made-up data: `make seed-demo-remove`.
+13. Create the XO account straight after the first sign-in at `https://xo.tifunction.com`. The first sign-in creates the only account, and sign in with a name and a password of at least 8 characters.
+14. Run `make db-backup` before every update. Nothing runs it on a schedule yet.
+15. Before production: reinstate CLAUDE.md rule 5 (no personal names or details) and remove every personal detail added while it was paused (decision D-8).
+16. Security is handled outside the codebase (decision D-6): the app sends no CSP or security headers.
+17. `content/workbook.json` now comes from glm branch `prose-revision-2026-11-20` (fe9f0dc6), `build/docx/relapse_prevention_workbook_complete.docx`. After the next glm change, rebuild with `python scripts/build_workbook.py --version "WORKBOOK / glm <sha> / <date>" <docx>`, then `make db-backup` and `docker compose up -d --build app`.
+18. Decide whether `plan.yaml`, `checkin.yaml` and `defaults.yaml` should follow the glm changes to `src/rp/03` to `06`. They were left as they were.
+19. Open `https://xo.tifunction.com/#/tasks`, switch to Board, drag a card, and press Ctrl+K. Nothing here was checked on a phone or by a person in a browser, only by the Playwright tests.
+20. Rename or replace the seed categories and places: Tasks, `Categories and places`.
+21. Decide whether to keep the evening `Close the day` step on: Settings, Tasks.
+22. `tests/e2e_tracker.py` is flaky: it fails now and then with `Checklist: 0 of 2 ticked` (the page shows "0 of 1 ticked") and passes on rerun. It failed in 3 of the 5 build steps on 2026-11-27. Fix the wait before relying on the suite as a gate. Since 6501657 the test asserts after the first step, and the failure now shows there: the first Enter in the checklist sometimes adds nothing (app race, not a test wait). It failed this way on 6501657 and 1c98cf4 on 2026-11-27.
+23. Open `https://xo.tifunction.com/#/settings`, change a key under Keyboard shortcuts, then press `?` on Tasks to see it.
+24. Add a custom field in Settings, Custom fields, and fill it in on a task.
+25. Open `https://xo.tifunction.com/#/notes`, write a note with a list, and check Preview.
+26. On your phone and desktop, tap Dictate once and allow the microphone. Nothing here was checked on a phone or with a real microphone; the tests use a fake speech engine.
+27. `tests/e2e_look.py` line 116 (the banner should read "Night") failed once on 2026-11-27 and passed on rerun. Not diagnosed.
+28. Another session's Settings, My data, "Review and delete entries" button (it claims 2.13.0 and D-25) was uncommitted at deploy time and is not in the deployed app. Commit it and run `make db-backup` then `docker compose up -d --build app` when that work is finished.
+29. Open `https://xo.tifunction.com/#/settings` on desktop: collapse the side bar with the arrows at the top, drag its right edge, and right-click Diary to pick a new icon. Checked only in headless Chromium screenshots and `tests/e2e_rail.py`.
+30. `tests/e2e_look.py` line 304 (`Reset Colours: Buttons` not found) fails whenever it runs after the Web Awesome run of `tests/e2e.py`, which is the order `make test-e2e` uses, so the chain stops there. It fails the same way on `7230835`, before 2.20.0. It passes after the XO kit run.
+31. Ticking Appearance in the Widgets popover closes the popover. Cause not found; `tests/e2e_canvas.py` closes it only if still open.
+32. Seen in canvas screenshots (2026-11-27, 2.21.0): the icon picker opened from the New canvas Icon field sits over the popover's Cancel and Create buttons (no room to its right, so it drops below the field), and it has no X in its title bar as the design guide asks. Escape or a pick closes it. Both belong to `static/js/iconpicker.js` placement and chrome.
+33. Reload XO twice on each device (the new service worker takes over on the second load), then check body text against Notepad, the Text styles table at 5K and in the side pane, the preview, and the populated screens.
+34. To undo the made-up data: `make seed-demo-remove`.
 
 ## What worked
 
