@@ -6,6 +6,7 @@ import { icon, paintIcon, parseIcon } from './icons.js';
 import { openIconPicker } from './iconpicker.js';
 import { mdEditor, mdField } from './mdeditor.js';
 import { openTab, paneOn } from './pane.js';
+import { notify } from './notices.js';
 
 /** True when animation is off: the Motion setting says Reduce, or Follow device on a device that asks for less motion. */
 export const motionStill = () => document.documentElement.dataset.xoMotion === 'still';
@@ -90,17 +91,12 @@ export const fmtMoney = (n) =>
 export const uid = () => crypto.randomUUID();
 
 // ---- toast ----
-let toastTimer;
-export function toast(text, kind = '') {
-  let el = document.getElementById('toast');
-  if (!el) {
-    el = h('div', { id: 'toast', role: 'status', 'aria-live': 'polite' });
-    document.body.append(el);
-  }
-  el.replaceChildren(notice(text, kind));
-  el.className = `show ${kind}`;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (el.className = ''), kind === 'bad' ? 6000 : 2600);
+// toast(text, kind) is the one call site API. It shows a toast and keeps a line in the message history
+// (static/js/notices.js). kind is 'bad' for an error, anything else for a confirmation.
+export function toast(text, kind = '', opts = {}) {
+  const view = document.body.dataset.view;
+  const cat = opts.cat || (['tasks', 'checkin', 'canvas'].includes(view) ? view : ['settings', 'appearance'].includes(view) ? 'saved' : 'general');
+  notify(text, { kind: kind === 'bad' ? 'bad' : 'done', cat, ...opts });
 }
 
 // ---- dialogs ----
@@ -336,5 +332,6 @@ async function kvTx(mode, fn) {
     req.onerror = () => reject(req.error);
   });
 }
+export const kvGet = (k) => kvTx('readonly', (s) => s.get(k));
 export const kvSet = (k, v) => kvTx('readwrite', (s) => s.put(v, k));
 export const kvClear = () => kvTx('readwrite', (s) => s.clear());

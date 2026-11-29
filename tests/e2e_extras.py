@@ -406,7 +406,7 @@ with sync_playwright() as p:
     settings_node(vp, "voice")
     vp.wait_for_selector("#s-voice", timeout=20000)
     set_control(vp.locator("#s-voice"), False)
-    expect(vp.locator("#toast")).to_contain_text("Saved")
+    expect(vp.locator("#toasts .xo-toast").last).to_contain_text("Saved")
     vp.goto(f"{BASE}/#/tasks")
     vp.wait_for_selector('[data-focus="task"]', timeout=20000)
     expect(vp.get_by_role("button", name="Dictate")).to_have_count(0)
@@ -414,7 +414,7 @@ with sync_playwright() as p:
     settings_node(vp, "voice")
     vp.wait_for_selector("#s-voice", timeout=20000)
     set_control(vp.locator("#s-voice"), True)
-    expect(vp.locator("#toast")).to_contain_text("Saved")
+    expect(vp.locator("#toasts .xo-toast").last).to_contain_text("Saved")
     vp.close()
 
     b.close()

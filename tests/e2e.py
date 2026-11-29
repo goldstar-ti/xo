@@ -201,7 +201,7 @@ with sync_playwright() as p:
         page.locator(".list li", has_text=title).get_by_role("button", name="Pick").click()
         expect(page.locator(".list li", has_text=title).get_by_role("button", name="Today")).to_have_count(1)
     page.locator(".list li", has_text="Tidy desk").get_by_role("button", name="Pick").click()  # fourth: refused
-    expect(page.locator("#toast")).to_contain_text("Three is the limit")
+    expect(page.locator("#toasts .xo-toast").last).to_contain_text("Three is the limit")
     set_control(
         page.locator(".list li", has_text="Book dentist").locator("wa-checkbox, input[type=checkbox]").first, True
     )
@@ -293,13 +293,13 @@ with sync_playwright() as p:
     # every kind of control on the screen: a time, a choice, a tick box and a text box
     settings_node(page, "daily")
     set_control(page.locator("#s-morningAt"), "07:30")
-    expect(page.locator("#toast")).to_contain_text("Saved")
+    expect(page.locator("#toasts .xo-toast").last).to_contain_text("Saved")
     set_control(page.locator("#s-weeklyDay"), "3")
     settings_node(page, "checkins")
     set_control(page.locator("#s-showGuard"), False)
     set_control(page.locator("#view textarea, #view wa-textarea").first, "A line of my own")
     page.keyboard.press("Tab")  # a text box saves when it loses focus
-    expect(page.locator("#toast")).to_contain_text("Saved")
+    expect(page.locator("#toasts .xo-toast").last).to_contain_text("Saved")
     page.reload()
     settings_node(page, "daily")
     expect(page.locator("#s-weeklyDay")).to_have_js_property("value", "3", timeout=20000)
@@ -312,6 +312,26 @@ with sync_playwright() as p:
     page.set_viewport_size({"width": 1280, "height": 1000})
     page.goto(f"{BASE}/#/settings")
     page.wait_for_selector(".settings-cols", timeout=20000)
+    # messages: the same toast twice merges to one with x2, has an icon, and the history lists it once
+    page.locator(".side-foot .notices-btn").click()
+    expect(page.locator(".notice-head, .notice-none").first).to_be_visible()
+    if page.locator(".notice-clear-all").count():
+        page.locator(".notice-clear-all").click()
+    expect(page.locator(".notice-none")).to_be_visible()
+    page.keyboard.press("Escape")
+    settings_node(page, "daily")
+    set_control(page.locator("#s-morningAt"), "07:40")
+    set_control(page.locator("#s-morningAt"), "07:50")
+    expect(page.locator("#toasts .xo-toast")).to_have_count(1)
+    expect(page.locator("#toasts .xo-toast-n")).to_have_text("\u00d72")
+    assert page.locator("#toasts .xo-toast .xo-toast-icon > *").count() >= 1
+    page.locator(".side-foot .notices-btn").click()
+    row = page.locator(".notice-row", has_text="Saved")
+    expect(row).to_have_count(1)
+    expect(row.locator(".notice-n")).to_have_text("\u00d72")
+    page.locator(".notice-clear-all").click()
+    expect(page.locator(".notice-none")).to_be_visible()
+    page.keyboard.press("Escape")
     tops = page.locator("[role=tree] > li[role=treeitem]")
     assert tops.last.get_attribute("data-key") == "notifications"
     expect(page.get_by_role("treeitem", name="Notifications", exact=True)).to_have_attribute("aria-level", "1")

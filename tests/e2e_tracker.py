@@ -139,7 +139,7 @@ with sync_playwright() as p:
     pg.get_by_role("checkbox", name="Tick HO-1").check()
     pg.get_by_role("checkbox", name="Tick HO-2").check()
     pg.get_by_label("Set priority").select_option("high")
-    expect(pg.locator("#toast")).to_contain_text("2 items changed.")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("2 items changed.")
     expect(rows.filter(has_text="high")).to_have_count(2)
 
     # Keys: j opens the first row, j again the next, ? lists the keys.

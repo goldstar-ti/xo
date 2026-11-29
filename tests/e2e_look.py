@@ -147,7 +147,7 @@ with sync_playwright() as p:
     assert pg.evaluate("JSON.parse(localStorage.getItem('xo-look')).base.c.ah") == 360
     pg.fill('[data-fk="paste"]', "XO1-nope")
     pg.get_by_role("button", name="Apply code").click()
-    expect(pg.locator("#toast")).to_contain_text("look code is incomplete")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("look code is incomplete")
     # tabs: put Bills in position 2 (swaps with wherever it was)
     tab("screens")
     acc("bottom_tabs")
@@ -440,12 +440,12 @@ with sync_playwright() as p:
     pg.get_by_role("menuitem", name="Delete").evaluate("el => el.click()")
     expect(pg.locator(".theme-list li")).to_have_count(0)
     pg.set_input_files('[data-fk="theme-file"]', str(saved))
-    expect(pg.locator("#toast")).to_contain_text("1 imported, 0 skipped.")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("1 imported, 0 skipped.")
     expect(pg.locator(".theme-list li")).to_have_count(1)
     pg.locator("#acc-paste-theme summary").click()
     pg.fill('[data-fk="theme-paste"]', "{}")
     pg.locator('[data-fk="theme-import"]').click()
-    expect(pg.locator("#toast")).to_contain_text("not an XO colour theme")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("not an XO colour theme")
     expect(pg.locator(".theme-list li")).to_have_count(1)
     pg.evaluate("XOLook.change((s, l) => { s.myThemes = []; })")
     # desktop width: three columns, with the preview beside the settings
@@ -823,6 +823,18 @@ with sync_playwright() as p:
     assert pg.evaluate("XOLook.state.prefs.start") == "auto"
     # the control in Appearance sets it
     tab("effects")
+    # Where messages appear: top right puts a new toast in the top-right quarter of the window
+    assert pg.evaluate("XOLook.state.prefs.toastAt") == "bottom"
+    pg.locator('[data-fk="p-toast-at:top-right"]').first.click()
+    assert pg.evaluate("XOLook.state.prefs.toastAt") == "top-right"
+    pg.evaluate("XOLook.change((s) => { s.prefs.toastAt = 'sideways'; })")
+    assert pg.evaluate("XOLook.state.prefs.toastAt") == "bottom"
+    pg.evaluate("XOLook.change((s) => { s.prefs.toastAt = 'top-right'; })")
+    pg.evaluate("import('/js/notices.js').then((m) => m.notify('Placement check', { kind: 'done', cat: 'general' }))")
+    box = pg.locator("#toasts .xo-toast", has_text="Placement check").bounding_box()
+    vp = pg.viewport_size
+    assert box["x"] + box["width"] / 2 > vp["width"] / 2 and box["y"] + box["height"] / 2 < vp["height"] / 2, (box, vp)
+    pg.evaluate("XOLook.change((s) => { s.prefs.toastAt = 'bottom'; })")
     pg.locator('[data-fk="motion:full"]').click()
     assert pg.evaluate("XOLook.active().look.motion") == "full" and pg.evaluate(motion) == "full"
     # a dialog fades and rises in with Full, and runs no animation at all with Reduce

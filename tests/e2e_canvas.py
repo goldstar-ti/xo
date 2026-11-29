@@ -255,7 +255,7 @@ with sync_playwright() as p:
     )
     assert node(pg, "bills")["h"] != tall
     pg.keyboard.press("Control+z")
-    expect(pg.locator("#toast")).to_contain_text("Undone: fitting a widget.")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("Undone: fitting a widget.")
     assert node(pg, "bills")["h"] == tall
 
     # Zoom: Bills alone until Esc.
@@ -291,7 +291,7 @@ with sync_playwright() as p:
     assert node(pg, "bills")["h"] == 16
     expect(pg.get_by_role("button", name="Redo")).to_be_enabled()
     pg.keyboard.press("Control+Shift+Z")
-    expect(pg.locator("#toast")).to_contain_text("Redone: fitting a widget.")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("Redone: fitting a widget.")
     assert node(pg, "bills")["h"] == fitted
     pg.keyboard.press("Control+z")
     assert node(pg, "bills")["h"] == 16
@@ -374,7 +374,7 @@ with sync_playwright() as p:
     # Move Bills to Second, check it arrived, then undo the move.
     more(pg, "bills", "Second")
     expect(widget(pg, "bills")).to_have_count(0)
-    expect(pg.locator("#toast")).to_contain_text("Bills is now on Second.")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("Bills is now on Second.")
     tabs.get_by_role("tab", name="Second").click()
     expect(widget(pg, "bills")).to_have_count(1)
     pg.get_by_role("button", name="Undo").click()
@@ -457,7 +457,7 @@ with sync_playwright() as p:
     expect(widget(pg, "bills")).to_have_count(1)
     expect(widget(pg, "bills").locator(".xo-w-title")).to_have_text("Bills")
     pg.get_by_role("button", name="Undo").click()
-    expect(pg.locator("#toast")).to_contain_text("Undone: changing a widget's options.")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("Undone: changing a widget's options.")
     expect(widget(pg, "bills:2").locator(".xo-w-title")).to_have_text("Bills")
     expect(widget(pg, "bills:2").locator(".page-head h1")).to_be_visible()
     pg.get_by_role("button", name="Redo").click()
@@ -584,7 +584,7 @@ with sync_playwright() as p:
 
     # A check-in saved inside its widget stays on the canvas.
     widget(pg, "checkin-weekly").get_by_role("button", name="Save check-in").click()
-    expect(pg.locator("#toast")).to_be_visible()
+    expect(pg.locator("#toasts .xo-toast").last).to_be_visible()
     assert pg.evaluate("location.hash") == "#/canvas"
     tabs.get_by_role("tab", name="Home base").click()
     expect(tabs.get_by_role("tab", name="Home base")).to_have_attribute("aria-selected", "true")
@@ -649,7 +649,7 @@ with sync_playwright() as p:
     pg.get_by_role("button", name="Rename canvas").click()
     pop(pg).locator("#f-code").fill("XC1-not-a-layout")
     pop(pg).get_by_role("button", name="Paste layout code").click()
-    expect(pg.locator("#toast")).to_contain_text("not a layout code")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("not a layout code")
     expect(pg.locator(".xo-board [data-widget]")).to_have_count(0)
     pop(pg).locator("#f-code").fill(code)
     pop(pg).get_by_role("button", name="Paste layout code").click()

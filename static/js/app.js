@@ -22,6 +22,8 @@ import { CHROME, DEFAULT_ICONS, icon, iconButton, paintIcon } from './icons.js';
 import { pickScreenIcon } from './iconpicker.js';
 import { namesSignature, screenName } from './names.js';
 import { isOn } from './modules.js';
+import { markAllRead, noticeList, subscribe as onNotices, unreadCount } from './notices.js';
+import { openPopover } from './popover.js';
 import { openTab, paneElement, paneOn, redrawPages, setLauncher } from './pane.js';
 
 const NAV = Object.entries(text('app.nav')); // [key, label] in the order the sidebar lists them
@@ -222,11 +224,12 @@ function shell() {
   installPalette();
   const lookBtn = () => iconButton(CHROME.look, t('app.look'), { class: 'look-btn', tip: t('tips.look'), onclick: appearanceView.openLookPanel });
   const planBtn = () => iconButton(CHROME.plan_card, t('app.plan_card'), { class: 'plan-btn', tip: t('tips.plan_card'), onclick: planView.openPlanCard });
-  const actions = () => h('div', { class: 'head-actions' }, lookBtn(), planBtn());
+  const bellBtn = () => iconButton('tabler/bell', t('notices.open'), { class: 'notices-btn', tip: t('tips.notices'), onclick: (e) => openNotices(e.currentTarget) });
+  const actions = () => h('div', { class: 'head-actions' }, bellBtn(), lookBtn(), planBtn());
   const brand = () => h('p', { class: 'brand' }, L.prefs.title);
   const toggleSide = h('button', { type: 'button', class: 'xo-icon-btn side-toggle', onclick: () => L.change((s) => { s.prefs.side = s.prefs.side === 'icons' ? 'open' : 'icons'; }, { quiet: true }) }, icon(CHROME.collapse));
   app.replaceChildren(
-    h('aside', { class: 'side' }, h('div', { class: 'side-head' }, brand()), h('nav', { 'aria-label': t('app.sections_aria'), 'data-mods': visibleNav().join(',') }, visibleNav().map((k) => navLink(k))), h('div', { class: 'side-foot' }, toggleSide, lookBtn(), planBtn()), sideGrip()),
+    h('aside', { class: 'side' }, h('div', { class: 'side-head' }, brand()), h('nav', { 'aria-label': t('app.sections_aria'), 'data-mods': visibleNav().join(',') }, visibleNav().map((k) => navLink(k))), h('div', { class: 'side-foot' }, toggleSide, bellBtn(), lookBtn(), planBtn()), sideGrip()),
     h('div', { class: 'main' },
       h('header', { class: 'top' }, brand(), actions()),
       h('main', { id: 'view', tabindex: '-1' })),
@@ -235,7 +238,25 @@ function shell() {
   );
   syncNav();
   draw();
+  syncUnread();
 }
+
+// The message history: the bell opens it as a pane tab on a wide window, a popover otherwise. Opening marks all read.
+function openNotices(anchor) {
+  const fill = (el) => noticeList(el);
+  if (paneOn()) openTab({ key: 'notices', title: t('notices.open'), kind: 'page', icon: 'tabler/bell', fill });
+  else {
+    const body = h('div', { class: 'notice-pop' });
+    fill(body);
+    openPopover({ title: t('notices.open'), body, anchor, form: false });
+  }
+  markAllRead();
+}
+async function syncUnread() {
+  const n = await unreadCount();
+  document.querySelectorAll('.notices-btn').forEach((b) => { b.toggleAttribute('data-unread', n > 0); });
+}
+onNotices(syncUnread);
 
 // Rebuilds the side bar, the bottom bar and the plan button when a module is switched or the tabs change.
 function syncNav() {

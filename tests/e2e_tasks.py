@@ -231,7 +231,7 @@ with sync_playwright() as p:
     set_control(
         pg.locator(".list li", has_text="Plan the week").locator("wa-checkbox, input[type=checkbox]").first, True
     )
-    expect(pg.locator("#toast")).to_contain_text("The next one is due")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("The next one is due")
     expect(pg.locator(".list li", has_text="Plan the week")).to_have_count(2)
     expect(pg.locator(".list li.done", has_text="Plan the week")).to_have_count(1)
 
@@ -247,7 +247,7 @@ with sync_playwright() as p:
     dlg.get_by_role("button", name="Save").click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
     set_control(pg.locator(".list li", has_text="First thing").locator("wa-checkbox, input[type=checkbox]").first, True)
-    expect(pg.locator("#toast")).to_contain_text("Ready now: Second thing")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("Ready now: Second thing")
 
     # Priority traffic light: the high row's dot is the danger colour, a normal row's is amber.
     def colour(token):

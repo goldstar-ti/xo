@@ -154,7 +154,8 @@
   const SECTIONS = ['today', 'diary', 'tasks', 'obligations', 'routine', 'bills', 'checkin', 'plan', 'settings', 'appearance', 'canvas', 'tracker', 'notes'];
   const LOOK_TABS = ['theme', 'text', 'layout', 'effects', 'modules', 'screens', 'share']; // the Appearance screen's groups
   const BLOCKS = ['line', 'next', 'three', 'day', 'coming', 'plan'];
-  const DEFAULT_PREFS = { clock24: false, tabs: ['today', 'diary', 'tasks', 'obligations'], blocks: BLOCKS.slice(), hidden: [], title: 'XO', callMe: '', pop: true, view: 'standard', lookTab: 'theme', navIcons: true, conceptNav: true, tips: 'rich', icons: {}, sideW: 240, side: 'open', start: 'auto' };
+  const DEFAULT_PREFS = { clock24: false, tabs: ['today', 'diary', 'tasks', 'obligations'], blocks: BLOCKS.slice(), hidden: [], title: 'XO', callMe: '', pop: true, view: 'standard', lookTab: 'theme', navIcons: true, conceptNav: true, tips: 'rich', icons: {}, sideW: 240, side: 'open', start: 'auto', toastAt: 'bottom' };
+  const TOAST_AT = ['bottom', 'bottom-right', 'top-right', 'top']; // Where toasts sit (device only)
   const START_CHOICES = ['auto', 'canvas', 'today']; // Which screen opens when the address has none
   const ICON_KEYS = SECTIONS.concat(['more']); // screens whose icon the owner can change
   const ICON_RE = /^(tabler\/)?[a-z0-9-]{1,60}(:fill)?$/;
@@ -294,6 +295,7 @@
       sideW: Math.round(clamp(raw.sideW, 180, 420, 240)),
       side: raw.side === 'icons' ? 'icons' : 'open',
       start: START_CHOICES.includes(raw.start) ? raw.start : 'auto',
+      toastAt: TOAST_AT.includes(raw.toastAt) ? raw.toastAt : 'bottom',
     };
   }
   const isTime = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
@@ -476,6 +478,7 @@
     root.dataset.navIcons = state.prefs.navIcons ? 'on' : 'off';
     root.dataset.conceptNav = state.prefs.conceptNav ? 'on' : 'off';
     root.dataset.side = state.prefs.side;
+    root.dataset.toastAt = state.prefs.toastAt;
     set('--side-w', state.prefs.sideW + 'px');
     lastKey = (item ? item.id : 'base') + '|' + root.dataset.scheme;
   }
@@ -593,7 +596,7 @@
   }
 
   window.XOLook = {
-    THEMES, FONTS, CHOICES, START_CHOICES, PATTERN_KINDS, SECTIONS, BLOCKS, COLOUR_RANGE, DEFAULT_LOOK,
+    THEMES, FONTS, CHOICES, START_CHOICES, TOAST_AT, PATTERN_KINDS, SECTIONS, BLOCKS, COLOUR_RANGE, DEFAULT_LOOK,
     TYPE_ROLES, TYPE_GROUPS, TYPE_RANGE, COLOUR_GROUPS, COLOUR_TOKENS, SIZE_PRESETS, presetOf, stackOf, ensureFont,
     get state() { return state; },
     get prefs() { return state.prefs; },

@@ -484,6 +484,12 @@ appearance:
     rich: Rich
     plain: Plain
     hint: Rich tooltips show the name in bold, a line of help and the key, if there is one.
+  toast_at:
+    label: Where messages appear
+    bottom: Bottom
+    bottom-right: Bottom right
+    top-right: Top right
+    top: Top
   motion:
     label: Motion
     hint: Follow device uses your device's reduce-motion setting. Reduce turns every animation off. Full keeps them on.

@@ -7,6 +7,7 @@
 # - Keep the indentation. It uses two spaces and never tabs.
 # - Put quote marks around any text that starts with a special character.
 tips:
+  notices: Messages and reminders from this device, newest first.
   look: Change the theme, colours and text size on this device.
   plan_card: Your plan on one card, for a hard moment.
   side: Show only icons in the side bar, or the names too.

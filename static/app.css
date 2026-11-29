@@ -544,18 +544,6 @@ dialog.sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55%, t
 .plan-sec .field { margin-top: calc(1rem * var(--d, 0.8)); }
 .plan-sec { padding-top: calc(1.5rem * var(--d, 0.8)); border-top: var(--rule) solid var(--line); }
 
-/* ---- toast ---- */
-#toast {
-  position: fixed; left: 50%; bottom: 5rem; z-index: 50; transform: translate(-50%, 1rem);
-  max-width: calc(100% - 2rem); padding: calc(0.7rem * var(--d, 0.8)) calc(1.1rem * var(--d, 0.8));
-  background: var(--ink); color: var(--paper); border-radius: var(--radius); font-weight: var(--fw-semibold);
-  opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.15s;
-}
-#toast.show { opacity: 1; transform: translate(-50%, 0); }
-#toast.bad { background: var(--danger); color: #fff; }
-/* The other kits draw their own message box inside the toast. */
-:root:not([data-kit="xo"]) #toast, :root:not([data-kit="xo"]) #toast.bad { padding: 0; background: none; color: inherit; }
-:root[data-xo-motion="still"] #toast { transition: none; }
 
 /* ================= appearance variants (set by boot.js as data attributes) ================= */
 
@@ -1423,3 +1411,50 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
   .task-pick[aria-pressed="true"] { background: var(--leaf); color: var(--leaf-ink); border-color: var(--leaf); }
   .task-done-link { margin-top: calc(1rem * var(--d, 0.8)); }
 }
+
+/* ---- toasts and the message history ---- */
+#toasts {
+  position: fixed; left: 50%; bottom: 5rem; z-index: 50; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: calc(0.5rem * var(--d, 0.8));
+  width: max-content; max-width: calc(100% - 2rem); pointer-events: none;
+}
+:root[data-toast-at="top"] #toasts { top: 1rem; bottom: auto; }
+:root[data-toast-at="bottom-right"] #toasts, :root[data-toast-at="top-right"] #toasts {
+  left: auto; right: calc(1rem + var(--toast-inset, 0px)); transform: none; max-width: min(26rem, calc(100% - 2rem));
+}
+:root[data-toast-at="top-right"] #toasts { top: 1rem; bottom: auto; }
+@media (max-width: 59.99rem) {
+  :root:not([data-toast-at^="top"]) #toasts { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+  :root[data-toast-at$="right"] #toasts { right: 1rem; }
+}
+.xo-toast {
+  display: flex; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); pointer-events: auto;
+  padding: calc(0.5rem * var(--d, 0.8)) calc(0.5rem * var(--d, 0.8)) calc(0.5rem * var(--d, 0.8)) calc(0.9rem * var(--d, 0.8));
+  background: var(--ink); color: var(--paper); border-radius: var(--radius); font-weight: var(--fw-semibold);
+  animation: xo-toast-in 0.15s ease-out;
+}
+.xo-toast.bad { background: var(--danger); color: #fff; }
+.xo-toast-icon { display: inline-flex; flex: none; }
+.xo-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.xo-toast-n { flex: none; font-variant-numeric: tabular-nums; opacity: 0.85; }
+.xo-toast .xo-icon-btn, .xo-toast .xo-icon-btn:hover:not(:disabled) { color: inherit; flex: none; }
+.xo-toast-action { flex: none; }
+/* The other kits draw their own message box inside the toast. */
+:root:not([data-kit="xo"]) .xo-toast, :root:not([data-kit="xo"]) .xo-toast.bad { background: var(--surface); color: var(--ink); padding: 0 calc(0.25rem * var(--d, 0.8)) 0 calc(0.5rem * var(--d, 0.8)); border: var(--rule) solid var(--line); }
+@keyframes xo-toast-in { from { opacity: 0; transform: translateY(0.5rem); } to { opacity: 1; transform: none; } }
+:root[data-xo-motion="still"] .xo-toast { animation: none; }
+.notices-btn { position: relative; }
+.notices-btn[data-unread]::after {
+  content: ''; position: absolute; top: 0.45rem; right: 0.45rem; width: 0.55rem; height: 0.55rem;
+  border-radius: 50%; background: var(--danger); border: 2px solid var(--paper);
+}
+.notice-head { display: flex; justify-content: flex-end; margin-bottom: calc(0.5rem * var(--d, 0.8)); }
+.notice-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: calc(0.5rem * var(--d, 0.8)); }
+.notice-row { display: flex; align-items: flex-start; gap: calc(0.6rem * var(--d, 0.8)); padding: calc(0.6rem * var(--d, 0.8)); border: var(--rule) solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.notice-row.unread { border-color: var(--leaf); }
+.notice-row.bad .xo-toast-icon { color: var(--danger); }
+.notice-main { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 calc(0.5rem * var(--d, 0.8)); align-items: baseline; }
+.notice-cat { color: var(--muted); font-size: 0.85em; }
+.notice-text { overflow-wrap: anywhere; flex-basis: 100%; order: 3; }
+.notice-n { font-variant-numeric: tabular-nums; color: var(--muted); }
+.notice-when { color: var(--muted); font-size: 0.85em; margin-left: auto; }

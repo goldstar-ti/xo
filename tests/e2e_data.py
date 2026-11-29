@@ -116,7 +116,7 @@ with sync_playwright() as p:
     delete.click()
     expect(delete).to_have_text("Tap again to delete 2")
     delete.click()
-    expect(pg.locator("#toast")).to_contain_text("Deleted 2 entries.")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("Deleted 2 entries.")
     expect(dlg.locator(".cleanup-table tbody tr[data-id]")).to_have_count(0)
 
     # The kept task is still there, on the server and on the Tasks screen.

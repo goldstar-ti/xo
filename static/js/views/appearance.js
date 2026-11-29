@@ -755,6 +755,9 @@ function build(lk, d) {
   // 4. Effects
   reg('effects', null, t('appearance.behaviour.pop'), toggle(t('appearance.behaviour.pop'), { checked: p.pop, 'data-fk': 'p-pop', onchange: (on) => setPrefs({ pop: on }) }), { changed: !p.pop });
   reg('effects', null, t('appearance.motion.label'), h('div', { class: 'opt' }, seg(t('appearance.motion.label'), 'motion'), h('p', { class: 'hint' }, t('appearance.motion.hint'))), { changed: chg('motion') });
+  reg('effects', null, t('appearance.toast_at.label'), h('div', { class: 'opt' },
+    fkAll(segmented(t('appearance.toast_at.label'), L.TOAST_AT.map((o) => [o, t(`appearance.toast_at.${o}`)]),
+      { value: p.toastAt, onchange: (v) => setPrefs({ toastAt: v }) }), 'p-toast-at')), { changed: p.toastAt !== 'bottom' });
   reg('effects', null, t('appearance.tips.label'), h('div', { class: 'opt' },
     fkAll(segmented(t('appearance.tips.label'), [['rich', t('appearance.tips.rich')], ['plain', t('appearance.tips.plain')]],
       { value: p.tips, onchange: (v) => setPrefs({ tips: v }) }), 'p-tips'),

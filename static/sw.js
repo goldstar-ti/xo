@@ -1,6 +1,6 @@
 // Service worker: keeps the app shell available and shows reminders.
 // Classic script (no imports) so it works in every browser that supports push.
-const CACHE = 'xo-v70';
+const CACHE = 'xo-v71';
 const SHELL = [
   '/', '/app.css', '/tw.css', '/manifest.webmanifest', '/fonts/ahn-latin.woff2', '/fonts/inter-tight.woff2', '/fonts/google-sans-flex.woff2', '/icons/icon-192.png',
   '/js/boot.js', '/js/app.js', '/js/store.js', '/js/util.js', '/js/content.js', '/js/lookups.js', '/js/text.js', '/js/ui.js', '/js/sheet.js', '/js/kit.js', '/kit-wa.css', '/js/forms.js', '/js/tasks.js', '/js/taskdata.js', '/js/taskfields.js', '/js/taskicons.js', '/js/palette.js', '/js/modules.js', '/js/keymap.js', '/js/customfields.js', '/js/cleanup.js', '/js/family-themes.js',
@@ -10,7 +10,7 @@ const SHELL = [
   '/js/views/tracker.js', '/js/tracker/model.js', '/js/tracker/list.js', '/js/tracker/detail.js', '/js/tracker/board.js',
   '/js/tracker/reports.js', '/js/tracker/projects.js', '/js/tracker/keys.js', '/js/tracker/widgets.js',
   '/js/markdown.js', '/js/mdeditor.js', '/js/views/notes.js', '/vendor/marked/marked.esm.js', '/js/voice.js',
-  '/js/pattern.js', '/vendor/geopattern/geopattern.js', '/js/icons.js', '/js/icon-core.js', '/js/iconpicker.js', '/js/popover.js', '/js/tip.js', '/js/names.js', '/js/pane.js',
+  '/js/pattern.js', '/vendor/geopattern/geopattern.js', '/js/icons.js', '/js/icon-core.js', '/js/iconpicker.js', '/js/popover.js', '/js/tip.js', '/js/names.js', '/js/pane.js', '/js/notices.js',
   '/vendor/easymde/easymde.min.js', '/vendor/easymde/easymde.min.css',
 ];
 
@@ -110,6 +110,32 @@ function detailed(kind, d) {
   }
 }
 
+// ---- the message history: reminders are added to the same list the page keeps (kv key `notices`) ----
+function kvPut(name, value) {
+  return new Promise((resolve) => {
+    const req = indexedDB.open('xo', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('kv');
+    req.onerror = () => resolve();
+    req.onsuccess = () => {
+      const tx = req.result.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(value, name);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    };
+  });
+}
+async function addNotice(title, body, kind, msg) {
+  const list = (await kvGet('notices')) || [];
+  const cutoff = Date.now() - 30 * 86400000;
+  const entry = {
+    id: crypto.randomUUID(), at: new Date().toISOString(), text: title + (body ? '. ' + body : ''), kind: 'info',
+    cat: kind.startsWith('checkin') ? 'checkin' : 'reminder', read: false, source: 'push', n: 1, rid: msg.rid, item: msg.item,
+  };
+  await kvPut('notices', [entry, ...list].filter((e) => Date.parse(e.at) >= cutoff).slice(0, 200));
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  windows.forEach((w) => w.postMessage({ type: 'notice' }));
+}
+
 self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
     let msg = {};
@@ -137,6 +163,7 @@ self.addEventListener('push', (event) => {
       data: { url, rid: msg.rid, item: msg.item, kind },
       actions: msg.rid ? [...(canTick ? [{ action: 'done', title: 'Done' }] : []), { action: 'snooze', title: 'In 15 min' }] : [],
     });
+    try { await addNotice(title, body, kind, msg); } catch { /* the history is a convenience */ }
   })());
 });
 
