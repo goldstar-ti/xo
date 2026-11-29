@@ -162,6 +162,7 @@ with sync_playwright() as p:
     expect(tasks.locator(".nav-label")).to_have_text("Jobs")
     expect(pg.locator("h1")).to_have_text("Jobs")
     tasks.click(button="right")
+    expect(pop.locator("#ip-name")).to_have_value("Jobs")
     pop.locator("#ip-name").fill("")
     expect(tasks.locator(".nav-label")).to_have_text("Tasks")
     pg.keyboard.press("Escape")

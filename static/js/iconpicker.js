@@ -112,7 +112,8 @@ export function openIconPicker(anchor, { value, def, title, onpick, onclose, top
   pop.showPopover();
   place(pop, anchor);
   drawCats();
-  drawGrid().then(() => (grid.querySelector('[tabindex="0"]') || search).focus({ preventScroll: true }));
+  // Focus the grid once drawn, unless the owner has already moved into the popover (the Name field, say).
+  drawGrid().then(() => { if (!pop.contains(document.activeElement)) (grid.querySelector('[tabindex="0"]') || search).focus({ preventScroll: true }); });
   return pop;
 }
 
@@ -139,7 +140,7 @@ export function pickScreenIcon(anchor, k, after) {
   const title = screenName(k);
   const def = k === 'more' ? t('app.more') : text('app.nav')[k];
   const name = input({ type: 'text', id: 'ip-name', value: ownName(k), placeholder: def, autocomplete: 'off' });
-  // Save as the owner types (a wa-input fires no change on a cleared value until its inner field blurs), and on change.
+  // Save as the owner types, and on change.
   let nameTimer = 0;
   name.addEventListener('input', () => { clearTimeout(nameTimer); nameTimer = setTimeout(() => setScreenName(k, name.value), 300); });
   name.addEventListener('change', () => { clearTimeout(nameTimer); setScreenName(k, name.value); });

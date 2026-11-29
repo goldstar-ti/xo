@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.66.2 | 2026-11-29 | The icon picker no longer moves the cursor out of the Name field when its icons finish loading, so a name typed or cleared at once is kept. |
 | 2.66.1 | 2026-11-29 | A cleared or edited screen name now saves in every component kit, as you type. |
 | 2.66.0 | 2026-11-29 | Colourful mode (Appearance, Theme): widget title bars, borders, icons and lines, headings and backgrounds can each take their module's colour, with their own strength and opacity. Per device. |
 | 2.65.0 | 2026-11-29 | Any screen can be renamed (right-click it in the side bar, then Name), the name syncs across devices, and double-clicking a canvas tab opens its rename form. |
