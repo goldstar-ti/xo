@@ -899,18 +899,31 @@ with sync_playwright() as p:
     assert pg.evaluate("XOLook.state.prefs.start") == "auto"
     # the control in Appearance sets it
     tab("effects")
-    # Where messages appear: top right puts a new toast in the top-right quarter of the window
-    assert pg.evaluate("XOLook.state.prefs.toastAt") == "bottom"
-    pg.locator('[data-fk="p-toast-at:top-right"]').first.click()
-    assert pg.evaluate("XOLook.state.prefs.toastAt") == "top-right"
+    # Where messages appear: nine places; Middle left sits on the left edge, mid-height
+    acc("messages")
+    assert pg.evaluate("XOLook.state.prefs.toastAt") == "bottom-center"
+    pg.locator('[data-fk="p-toast-at-middle-left"]').first.click()
+    assert pg.evaluate("XOLook.state.prefs.toastAt") == "middle-left"
     pg.evaluate("XOLook.change((s) => { s.prefs.toastAt = 'sideways'; })")
-    assert pg.evaluate("XOLook.state.prefs.toastAt") == "bottom"
-    pg.evaluate("XOLook.change((s) => { s.prefs.toastAt = 'top-right'; })")
+    assert pg.evaluate("XOLook.state.prefs.toastAt") == "bottom-center"
+    pg.evaluate("XOLook.change((s) => { s.prefs.toastAt = 'top'; })")
+    assert pg.evaluate("XOLook.state.prefs.toastAt") == "top-center"
+    pg.evaluate("XOLook.change((s) => { s.prefs.toastAt = 'bottom'; })")
+    assert pg.evaluate("XOLook.state.prefs.toastAt") == "bottom-center"
+    pg.evaluate("XOLook.change((s) => { s.prefs.toastAt = 'middle-left'; })")
     pg.evaluate("import('/js/notices.js').then((m) => m.notify('Placement check', { kind: 'done', cat: 'general' }))")
     box = pg.locator("#toasts .xo-toast", has_text="Placement check").bounding_box()
     vp = pg.viewport_size
-    assert box["x"] + box["width"] / 2 > vp["width"] / 2 and box["y"] + box["height"] / 2 < vp["height"] / 2, (box, vp)
-    pg.evaluate("XOLook.change((s) => { s.prefs.toastAt = 'bottom'; })")
+    assert box["x"] < 40 and abs(box["y"] + box["height"] / 2 - vp["height"] / 2) < 40, (box, vp)
+    # a Warning background with alpha, and a different icon for Tasks
+    pg.evaluate("XOLook.change((s, l) => { l.toast.kinds.warn = { bg: '#00ff0080', ink: '' }; l.toast.icons.tasks = 'tabler/star'; })")
+    pg.evaluate("import('/js/notices.js').then((m) => { m.notify('Warn check', { kind: 'warn', cat: 'general' }); m.notify('Tasks check', { kind: 'info', cat: 'tasks' }); })")
+    bg = pg.locator("#toasts .xo-toast.warn", has_text="Warn check").evaluate("(e) => getComputedStyle(e).backgroundColor")
+    alpha = float(bg.split(",")[-1].strip(" )")) if bg.startswith("rgba") else 1.0
+    assert abs(alpha - 0.5) < 0.02, bg
+    assert pg.evaluate("document.querySelector('#toasts .xo-toast[data-cat=tasks] .xo-toast-icon .ico').dataset.icon") == "tabler/star"
+    assert pg.evaluate("XOLook.active().look.toast.icons.tasks") == "tabler/star"
+    pg.evaluate("XOLook.change((s, l) => { l.toast = { w: 100, fs: 100, op: 100, kinds: {}, icons: {} }; s.prefs.toastAt = 'bottom-center'; })")
     pg.locator('[data-fk="motion:full"]').click()
     assert pg.evaluate("XOLook.active().look.motion") == "full" and pg.evaluate(motion) == "full"
     # a dialog fades and rises in with Full, and runs no animation at all with Reduce

@@ -144,7 +144,7 @@
     body: 'gsflex', head: 'intertight', sub: 'same', num: 'same', base: null, wShift: 0, lhMul: 1, lsShift: 0,
     space: 0.8, chrome: 1, zoom: 100, mono: 'mono',
     fs: {}, colours: { light: {}, dark: {} }, rCard: null, rPill: null, rDialog: null,
-    glassAlpha: 0, glassBlur: 14, pop: { bg: '', ink: '', op: 100 }, figure: 'plain', fig: { radius: null, pad: 100, bg: '', ink: '', border: 0, align: 'start', label: 'below', size: 100 }, ident: { widgets: {}, tabs: {} },
+    glassAlpha: 0, glassBlur: 14, pop: { bg: '', ink: '', op: 100 }, toast: { w: 100, fs: 100, op: 100, kinds: {}, icons: {} }, figure: 'plain', fig: { radius: null, pad: 100, bg: '', ink: '', border: 0, align: 'start', label: 'below', size: 100 }, ident: { widgets: {}, tabs: {} },
     mark: { shape: 'none', size: 100, pad: 100, bg: '', ink: '', shadow: 'none', shadowColour: '', inner: false, outline: 0, outlineColour: '' },
     corners: 'round', density: 'regular', rule: 'fine', texture: 'none',
     hero: 'plain', dayline: 'line', loud: 'regular', line: 'plain', kit: 'xo', axes: {}, motion: 'system', fluid: 'off', todayColour: 'module',
@@ -158,8 +158,10 @@
   const SECTIONS = ['today', 'diary', 'tasks', 'obligations', 'routine', 'bills', 'checkin', 'plan', 'settings', 'appearance', 'canvas', 'tracker', 'notes'];
   const LOOK_TABS = ['theme', 'text', 'layout', 'effects', 'modules', 'screens', 'share']; // the Appearance screen's groups
   const BLOCKS = ['line', 'next', 'three', 'day', 'coming', 'plan'];
-  const DEFAULT_PREFS = { clock24: false, tabs: ['today', 'diary', 'tasks', 'obligations'], blocks: BLOCKS.slice(), hidden: [], title: 'XO', callMe: '', pop: true, view: 'standard', lookTab: 'theme', navIcons: true, conceptNav: true, tips: 'rich', icons: {}, nav: { order: [], hidden: [] }, sideW: 240, pvW: null, side: 'open', start: 'auto', toastAt: 'bottom' };
-  const TOAST_AT = ['bottom', 'bottom-right', 'top-right', 'top']; // Where toasts sit (device only)
+  const DEFAULT_PREFS = { clock24: false, tabs: ['today', 'diary', 'tasks', 'obligations'], blocks: BLOCKS.slice(), hidden: [], title: 'XO', callMe: '', pop: true, view: 'standard', lookTab: 'theme', navIcons: true, conceptNav: true, tips: 'rich', icons: {}, nav: { order: [], hidden: [] }, sideW: 240, pvW: null, side: 'open', start: 'auto', toastAt: 'bottom-center' };
+  const TOAST_AT = ['top-left', 'top-center', 'top-right', 'middle-left', 'middle-center', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right']; // Where toasts sit (device only)
+  const TOAST_KINDS = ['info', 'done', 'warn', 'bad']; // Toast kinds that take their own colours
+  const TOAST_ICONS = ['saved', 'reminder', 'checkin', 'tasks', 'canvas', 'voice', 'sync', 'general', 'bad']; // Toast icon slots
   const START_CHOICES = ['auto', 'canvas', 'today']; // Which screen opens when the address has none
   const ICON_KEYS = SECTIONS.concat(['more']); // screens whose icon the owner can change
   const ICON_RE = /^(tabler\/)?[a-z0-9-]{1,60}(:fill)?(@(1|1\.25|1\.5|1\.75|2|2\.25|2\.5))?$/;
@@ -248,6 +250,14 @@
     const rp = raw.pop && typeof raw.pop === 'object' ? raw.pop : {};
     const popHex = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v) ? v.toLowerCase() : '');
     out.pop = { bg: popHex(rp.bg), ink: popHex(rp.ink), op: Math.round(clamp(rp.op, 40, 100, 100) / 5) * 5 };
+    const rt = raw.toast && typeof raw.toast === 'object' ? raw.toast : {};
+    const rtk = rt.kinds && typeof rt.kinds === 'object' ? rt.kinds : {};
+    const rti = rt.icons && typeof rt.icons === 'object' ? rt.icons : {};
+    out.toast = {
+      w: Math.round(clamp(rt.w, 60, 200, 100) / 5) * 5, fs: Math.round(clamp(rt.fs, 80, 160, 100) / 5) * 5, op: Math.round(clamp(rt.op, 40, 100, 100) / 5) * 5,
+      kinds: Object.fromEntries(TOAST_KINDS.map((k) => [k, { bg: popHex(rtk[k] && rtk[k].bg), ink: popHex(rtk[k] && rtk[k].ink) }]).filter(([, v]) => v.bg || v.ink)),
+      icons: Object.fromEntries(TOAST_ICONS.filter((k) => typeof rti[k] === 'string' && ICON_RE.test(rti[k])).map((k) => [k, rti[k]])),
+    };
     const rfg = raw.fig && typeof raw.fig === 'object' ? raw.fig : {};
     out.fig = {
       radius: rfg.radius === null || rfg.radius === undefined ? null : clamp(rfg.radius, 0, 32, null), pad: Math.round(clamp(rfg.pad, 0, 200, 100) / 5) * 5,
@@ -321,7 +331,7 @@
       pvW: raw.pvW == null ? null : Math.round(clamp(raw.pvW, 240, 1200, 320)),
       side: raw.side === 'icons' ? 'icons' : 'open',
       start: START_CHOICES.includes(raw.start) ? raw.start : 'auto',
-      toastAt: TOAST_AT.includes(raw.toastAt) ? raw.toastAt : 'bottom',
+      toastAt: TOAST_AT.includes(raw.toastAt) ? raw.toastAt : ({ bottom: 'bottom-center', top: 'top-center' })[raw.toastAt] || 'bottom-center',
     };
   }
   const isTime = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
@@ -450,6 +460,12 @@
     set('--ico-stroke', look.icoStroke);
     set('--glass-alpha', look.glassAlpha / 100); set('--glass-blur', look.glassBlur + 'px');
     set('--pop-bg', look.pop.bg || 'var(--paper)'); set('--pop-ink', look.pop.ink || 'var(--ink)'); set('--pop-op', look.pop.op);
+    set('--toast-w', look.toast.w / 100); set('--toast-fs', look.toast.fs / 100); set('--toast-op', look.toast.op / 100);
+    root.dataset.toastSized = look.toast.w !== 100 ? 'on' : 'off';
+    TOAST_KINDS.forEach((k) => ['bg', 'ink'].forEach((part) => {
+      const v = look.toast.kinds[k] && look.toast.kinds[k][part];
+      if (v) set(`--toast-${k}-${part}`, v); else root.style.removeProperty(`--toast-${k}-${part}`);
+    }));
     root.dataset.glass = look.glassAlpha > 0 ? 'on' : 'off';
     // Every text style sets four variables (static/app.css reads them): size, weight (plus the shift), line height (times the
     // multiplier) and letter spacing (plus the shift). The older --fw-light and friends move with the weight shift too.
@@ -659,7 +675,7 @@
   }
 
   window.XOLook = {
-    THEMES, FONTS, CHOICES, MARK_SHAPES, MARK_SHADOWS, START_CHOICES, TOAST_AT, PATTERN_KINDS, SECTIONS, BLOCKS, COLOUR_RANGE, DEFAULT_LOOK,
+    THEMES, FONTS, CHOICES, MARK_SHAPES, MARK_SHADOWS, START_CHOICES, TOAST_AT, TOAST_KINDS, TOAST_ICONS, PATTERN_KINDS, SECTIONS, BLOCKS, COLOUR_RANGE, DEFAULT_LOOK,
     TYPE_ROLES, TYPE_GROUPS, TYPE_RANGE, COLOUR_GROUPS, COLOUR_TOKENS, SIZE_PRESETS, presetOf, stackOf, ensureFont,
     get state() { return state; },
     get prefs() { return state.prefs; },

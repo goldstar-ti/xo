@@ -11,11 +11,16 @@ const KEY = 'notices';
 const CAP = 200;
 const MAX_AGE = 30 * 86400000;
 const MAX_TOASTS = 4;
-const CAT_ICON = {
+export const CAT_ICON = {
   saved: 'tabler/device-floppy', reminder: 'tabler/bell', checkin: 'tabler/heart', tasks: 'tabler/checklist',
   canvas: 'tabler/layout-dashboard', voice: 'tabler/microphone', sync: 'tabler/refresh', general: 'tabler/info-circle',
 };
-const catIcon = (cat, kind) => (kind === 'bad' ? 'tabler/alert-triangle' : CAT_ICON[cat] || CAT_ICON.general);
+const ownIcons = () => { try { return window.XOLook.active().look.toast.icons || {}; } catch { return {}; } };
+export const catIcon = (cat, kind) => {
+  const own = ownIcons();
+  if (kind === 'bad') return own.bad || 'tabler/alert-triangle';
+  return own[cat] || CAT_ICON[cat] || own.general || CAT_ICON.general;
+};
 
 const subs = new Set();
 let channel = null;

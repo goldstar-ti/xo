@@ -1487,35 +1487,46 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
   .task-done-link { margin-top: calc(1rem * var(--d, 0.8)); }
 }
 
+/* The position grid in Appearance, Messages. */
+.toast-grid { display: inline-grid; grid-template-columns: repeat(3, 2.5rem); gap: 0.25rem; }
+.toast-grid-cell { width: 2.5rem; height: 2.5rem; padding: 0; border: var(--rule) solid var(--line); border-radius: calc(var(--radius) * 0.6); background: transparent; color: var(--ink); }
+.toast-grid-cell[aria-checked="true"] { background: var(--leaf); border-color: var(--leaf); color: var(--leaf-ink); }
+.toast-icon-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 /* ---- toasts and the message history ---- */
 #toasts {
-  position: fixed; left: 50%; bottom: 5rem; z-index: 50; transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: 5rem; z-index: 50; translate: var(--toast-tx, -50%) var(--toast-ty, 0);
   display: flex; flex-direction: column; gap: calc(0.5rem * var(--d, 0.8));
   width: max-content; max-width: calc(100% - 2rem); pointer-events: none;
 }
-:root[data-toast-at="top"] #toasts { top: 1rem; bottom: auto; }
-:root[data-toast-at="bottom-right"] #toasts, :root[data-toast-at="top-right"] #toasts {
-  left: auto; right: calc(1rem + var(--toast-inset, 0px)); transform: none; max-width: min(26rem, calc(100% - 2rem));
-}
-:root[data-toast-at="top-right"] #toasts { top: 1rem; bottom: auto; }
+:root[data-toast-sized="on"] #toasts { width: min(calc(26rem * var(--toast-w, 1)), calc(100% - 2rem)); }
+/* Top rows add a new toast at the top, so the newest sits nearest the edge. */
+:root[data-toast-at^="top"] #toasts { top: 1rem; bottom: auto; flex-direction: column-reverse; }
+:root[data-toast-at^="middle"] #toasts { top: 50%; bottom: auto; --toast-ty: -50%; }
+:root[data-toast-at$="right"] #toasts, :root[data-toast-at$="left"] #toasts { --toast-tx: 0; max-width: min(26rem, calc(100% - 2rem)); }
+:root[data-toast-at$="right"] #toasts { left: auto; right: calc(1rem + var(--toast-inset, 0px)); }
+:root[data-toast-at$="left"] #toasts { left: 1rem; right: auto; }
 @media (max-width: 59.99rem) {
-  :root:not([data-toast-at^="top"]) #toasts { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+  :root[data-toast-at^="bottom"] #toasts { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
   :root[data-toast-at$="right"] #toasts { right: 1rem; }
 }
 .xo-toast {
   display: flex; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); pointer-events: auto;
   padding: calc(0.5rem * var(--d, 0.8)) calc(0.5rem * var(--d, 0.8)) calc(0.5rem * var(--d, 0.8)) calc(0.9rem * var(--d, 0.8));
-  background: var(--ink); color: var(--paper); border-radius: var(--radius); font-weight: var(--fw-semibold);
+  background: var(--toast-k-bg, var(--ink)); color: var(--toast-k-ink, var(--paper)); border-radius: var(--radius); font-weight: var(--fw-semibold);
+  font-size: calc(1em * var(--toast-fs, 1)); opacity: var(--toast-op, 1);
   animation: xo-toast-in 0.15s ease-out;
 }
-.xo-toast.bad { background: var(--danger); color: #fff; }
+.xo-toast.info { --toast-k-bg: var(--toast-info-bg); --toast-k-ink: var(--toast-info-ink); }
+.xo-toast.done { --toast-k-bg: var(--toast-done-bg); --toast-k-ink: var(--toast-done-ink); }
+.xo-toast.warn { --toast-k-bg: var(--toast-warn-bg); --toast-k-ink: var(--toast-warn-ink); }
+.xo-toast.bad { --toast-k-bg: var(--toast-bad-bg); --toast-k-ink: var(--toast-bad-ink); background: var(--toast-k-bg, var(--danger)); color: var(--toast-k-ink, #fff); }
 .xo-toast-icon { display: inline-flex; flex: none; }
 .xo-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .xo-toast-n { flex: none; font-variant-numeric: tabular-nums; opacity: 0.85; }
 .xo-toast .xo-icon-btn, .xo-toast .xo-icon-btn:hover:not(:disabled) { color: inherit; flex: none; }
 .xo-toast-action { flex: none; }
 /* The other kits draw their own message box inside the toast. */
-:root:not([data-kit="xo"]) .xo-toast, :root:not([data-kit="xo"]) .xo-toast.bad { background: var(--surface); color: var(--ink); padding: 0 calc(0.25rem * var(--d, 0.8)) 0 calc(0.5rem * var(--d, 0.8)); border: var(--rule) solid var(--line); }
+:root:not([data-kit="xo"]) .xo-toast, :root:not([data-kit="xo"]) .xo-toast.bad { background: var(--toast-k-bg, var(--surface)); color: var(--toast-k-ink, var(--ink)); padding: 0 calc(0.25rem * var(--d, 0.8)) 0 calc(0.5rem * var(--d, 0.8)); border: var(--rule) solid var(--line); }
 @keyframes xo-toast-in { from { opacity: 0; transform: translateY(0.5rem); } to { opacity: 1; transform: none; } }
 :root[data-xo-motion="still"] .xo-toast { animation: none; }
 .notices-btn { position: relative; }

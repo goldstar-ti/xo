@@ -10,6 +10,8 @@ import { MODULES, functionsOf, isOn, setSwitch } from '../modules.js';
 import { WIDGETS } from '../widgets.js';
 import { DEFAULT_ICONS, icon, iconButton, paintIcon } from '../icons.js';
 import { openPopover } from '../popover.js';
+import { openIconPicker } from '../iconpicker.js';
+import { CAT_ICON, notify } from '../notices.js';
 import { pickScreenIcon } from '../iconpicker.js';
 import { previewPattern } from '../pattern.js';
 import { fmtTime, h, kvSet, openDialog, put, toast, uid } from '../util.js';
@@ -766,9 +768,55 @@ function build(lk, d) {
   // 4. Effects
   reg('effects', null, t('appearance.behaviour.pop'), toggle(t('appearance.behaviour.pop'), { checked: p.pop, 'data-fk': 'p-pop', onchange: (on) => setPrefs({ pop: on }) }), { changed: !p.pop });
   reg('effects', null, t('appearance.motion.label'), h('div', { class: 'opt' }, seg(t('appearance.motion.label'), 'motion'), h('p', { class: 'hint' }, t('appearance.motion.hint'))), { changed: chg('motion') });
-  reg('effects', null, t('appearance.toast_at.label'), h('div', { class: 'opt' },
-    fkAll(segmented(t('appearance.toast_at.label'), L.TOAST_AT.map((o) => [o, t(`appearance.toast_at.${o}`)]),
-      { value: p.toastAt, onchange: (v) => setPrefs({ toastAt: v }) }), 'p-toast-at')), { changed: p.toastAt !== 'bottom' });
+  // Messages: nine places, size, colours, opacity and an icon for each kind of message.
+  const tk = lk.toast;
+  const setToast = (fn, o) => L.change((s, l) => { fn(l.toast); }, o);
+  defAcc('messages', 'effects', A('messages'), { reset: () => L.change((s, l) => { s.prefs.toastAt = 'bottom-center'; l.toast = JSON.parse(JSON.stringify(d.toast)); }) });
+  const placeGrid = () => {
+    const cells = L.TOAST_AT.map((o) => h('button', { type: 'button', role: 'radio', class: 'toast-grid-cell', 'aria-checked': String(p.toastAt === o), 'aria-label': t(`appearance.toast_at.${o}`),
+      title: t(`appearance.toast_at.${o}`), tabindex: p.toastAt === o ? '0' : '-1', 'data-fk': `p-toast-at-${o}`, onclick: () => setPrefs({ toastAt: o }) }));
+    const grid = h('div', { class: 'toast-grid', role: 'radiogroup', 'aria-label': t('appearance.toast_at.label') }, ...cells);
+    grid.addEventListener('keydown', (e) => {
+      const i = cells.indexOf(document.activeElement);
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[e.key];
+      if (i < 0 || !step) return;
+      const n = i + step;
+      if (n < 0 || n > 8 || (Math.abs(step) === 1 && Math.floor(n / 3) !== Math.floor(i / 3))) return;
+      e.preventDefault();
+      setPrefs({ toastAt: L.TOAST_AT[n] });
+      requestAnimationFrame(() => document.querySelector(`[data-fk="p-toast-at-${L.TOAST_AT[n]}"]`)?.focus());
+    });
+    return h('div', { class: 'opt' }, grid);
+  };
+  reg('effects', 'messages', t('appearance.toast_at.label'), placeGrid(), { changed: p.toastAt !== 'bottom-center' });
+  const sample = button(t('appearance.messages.sample'), { variant: 'ghost', 'data-fk': 'toast-sample', onclick: () => {
+    L.TOAST_KINDS.forEach((k) => notify(t('appearance.messages.sample_text', { kind: t(`appearance.messages.kinds.${k}`) }), { kind: k, cat: 'general' }));
+  } });
+  reg('effects', 'messages', t('appearance.messages.sample'), h('div', { class: 'opt' }, sample), { changed: false });
+  [['w', 60, 200, 10], ['fs', 80, 160, 5], ['op', 40, 100, 5]].forEach(([key, min, max, step]) => {
+    const label = t(`appearance.messages.${key}`);
+    reg('effects', 'messages', label, dial(label, { id: `d-toast-${key}`, min, max, step, value: tk[key], def: d.toast[key], unit: '%', apply: (v, o) => setToast((x) => { x[key] = v; }, o) }), { adv: true, changed: tk[key] !== d.toast[key] });
+  });
+  L.TOAST_KINDS.forEach((kind) => ['bg', 'ink'].forEach((part) => {
+    const kindName = t(`appearance.messages.kinds.${kind}`);
+    const label = t(`appearance.messages.${part}`, { kind: kindName });
+    const cur = tk.kinds[kind] && tk.kinds[kind][part];
+    const pick = colourField({ value: cur || now.light[part === 'bg' ? 'ink' : 'paper'] || '#808080', label, onchange: (v) => setToast((x) => { x.kinds[kind] = { ...(x.kinds[kind] || {}), [part]: v }; }) });
+    pick.dataset.fk = `toast-${kind}-${part}`;
+    const clear = h('button', { type: 'button', class: 'dial-btn', title: t('appearance.messages.clear'), 'aria-label': `${t('appearance.messages.clear')}: ${label}`, 'data-fk': `toast-${kind}-${part}-reset`,
+      onclick: () => setToast((x) => { if (x.kinds[kind]) { x.kinds[kind] = { ...x.kinds[kind], [part]: '' }; if (!x.kinds[kind].bg && !x.kinds[kind].ink) delete x.kinds[kind]; } }) }, '↺');
+    clear.hidden = !cur;
+    reg('effects', 'messages', label, h('div', { class: 'colour-row' }, h('span', { class: 'colour-name' }, label), h('span', { class: 'colour-cell' }, pick, clear),
+      !cur && h('small', { class: 'colour-mode' }, t('appearance.messages.theme'))), { adv: true, changed: !!cur });
+  }));
+  L.TOAST_ICONS.forEach((cat) => {
+    const label = t('appearance.messages.icon', { cat: t(`appearance.messages.cats.${cat}`) });
+    const def = cat === 'bad' ? 'tabler/alert-triangle' : CAT_ICON[cat];
+    const btn = iconButton(tk.icons[cat] || def, label, { 'data-fk': `toast-icon-${cat}`, class: 'toast-icon-btn' });
+    btn.addEventListener('click', () => openIconPicker(btn, { value: tk.icons[cat] || def, def, title: label,
+      onpick: (v) => setToast((x) => { if (v) x.icons[cat] = v; else delete x.icons[cat]; }) }));
+    reg('effects', 'messages', label, h('div', { class: 'toast-icon-row' }, h('span', {}, label), btn), { adv: true, changed: !!tk.icons[cat] });
+  });
   reg('effects', null, t('appearance.tips.label'), h('div', { class: 'opt' },
     fkAll(segmented(t('appearance.tips.label'), [['rich', t('appearance.tips.rich')], ['plain', t('appearance.tips.plain')]],
       { value: p.tips, onchange: (v) => setPrefs({ tips: v }) }), 'p-tips'),
