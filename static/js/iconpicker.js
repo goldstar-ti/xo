@@ -3,6 +3,7 @@
 // openIconPicker(anchor, { value, def, title, onpick }) calls onpick(value) for each pick,
 // and onpick(null) for "Use the default". The popover stays open so the owner can compare.
 import { DEFAULT_ICONS, icon, iconValue, loadCatalogue, loadSet, paintIcon, parseIcon } from './icons.js';
+import { keepSize } from './popover.js';
 import { t, text } from './text.js';
 import { button, input, segmented, select } from './ui.js';
 import { h } from './util.js';
@@ -103,6 +104,7 @@ export function openIconPicker(anchor, { value, def, title, onpick, onclose }) {
     onclose?.();
     if (anchor.isConnected) anchor.focus({ preventScroll: true });
   });
+  keepSize(pop, 'xo-pop-size:icon-picker');
   document.body.append(pop);
   current = pop;
   pop.showPopover();

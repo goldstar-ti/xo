@@ -735,6 +735,10 @@ function build(lk, d) {
   // 4. Effects
   reg('effects', null, t('appearance.behaviour.pop'), toggle(t('appearance.behaviour.pop'), { checked: p.pop, 'data-fk': 'p-pop', onchange: (on) => setPrefs({ pop: on }) }), { changed: !p.pop });
   reg('effects', null, t('appearance.motion.label'), h('div', { class: 'opt' }, seg(t('appearance.motion.label'), 'motion'), h('p', { class: 'hint' }, t('appearance.motion.hint'))), { changed: chg('motion') });
+  reg('effects', null, t('appearance.tips.label'), h('div', { class: 'opt' },
+    fkAll(segmented(t('appearance.tips.label'), [['rich', t('appearance.tips.rich')], ['plain', t('appearance.tips.plain')]],
+      { value: p.tips, onchange: (v) => setPrefs({ tips: v }) }), 'p-tips'),
+    h('p', { class: 'hint' }, t('appearance.tips.hint'))), { adv: true, changed: p.tips !== 'rich' });
   defAcc('glass', 'effects', A('glass'), { reset: () => L.change((s, l) => { l.glassAlpha = d.glassAlpha; l.glassBlur = d.glassBlur; }) });
   const glassOn = lk.glassAlpha > 0;
   reg('effects', 'glass', t('appearance.glass_toggle'), h('div', { class: 'opt' }, toggle(t('appearance.glass_toggle'), { checked: glassOn, 'data-fk': 'glass-on', onchange: (on) => setLook({ glassAlpha: on ? 18 : 0 }) }), h('p', { class: 'hint' }, t('appearance.glass.hint'))), { adv: true, changed: glassOn || lk.glassBlur !== d.glassBlur });

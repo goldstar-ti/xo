@@ -1,0 +1,17 @@
+# Tips: the line of help in a rich tooltip, under the button's name.
+#
+# How to edit this file
+# - Save the file and reload the page. There is no build and no restart.
+# - Change the words after a colon. Keep the keys (the words before a colon) as they are:
+#   the app looks the text up by key, and a missing key shows the key itself.
+# - Keep the indentation. It uses two spaces and never tabs.
+# - Put quote marks around any text that starts with a special character.
+tips:
+  look: Change the theme, colours and text size on this device.
+  plan_card: Your plan on one card, for a hard moment.
+  side: Show only icons in the side bar, or the names too.
+  widgets: Tick a widget to put it on this canvas.
+  fit_all: Size every widget to fit what is in it.
+  reset_layout: Put the widgets back where they started.
+  arrange: Move and hide widgets on the phone.
+  fold: Opens or closes every section here.

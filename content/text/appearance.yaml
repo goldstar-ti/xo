@@ -470,6 +470,11 @@ appearance:
     inner: Screen headings inside widgets
     inner_hint: Hide removes a screen's own heading inside a widget when it repeats the widget's name.
     scale: Widget text size
+  tips:
+    label: Tooltips
+    rich: Rich
+    plain: Plain
+    hint: Rich tooltips show the name in bold, a line of help and the key, if there is one.
   motion:
     label: Motion
     hint: Follow device uses your device's reduce-motion setting. Reduce turns every animation off. Full keeps them on.

@@ -52,6 +52,25 @@ with sync_playwright() as p:
     pg.wait_for_timeout(200)
     assert tasks.evaluate("e => getComputedStyle(e).color") == want
 
+    # rich tooltips: the name in bold and a line of help show on hover, and the browser's title is gone
+    look = foot.locator(".look-btn")
+    look.hover()
+    pg.wait_for_timeout(700)
+    tip = pg.locator(".xo-tip")
+    expect(tip).to_be_visible()
+    expect(tip).to_contain_text("Look")
+    expect(tip).to_contain_text("Change the theme, colours and text size on this device.")
+    assert look.get_attribute("title") is None
+    # Plain leaves the browser's own tooltips: no rich tooltip shows
+    pg.mouse.move(640, 500)
+    expect(tip).not_to_be_visible()
+    pg.evaluate("XOLook.change((s) => { s.prefs.tips = 'plain'; }, { quiet: true })")
+    look.hover()
+    pg.wait_for_timeout(700)
+    expect(tip).not_to_be_visible()
+    pg.evaluate("XOLook.change((s) => { s.prefs.tips = 'rich'; }, { quiet: true })")
+    pg.mouse.move(640, 500)
+
     # Settings: lines in a section are spaced apart (the push buttons are hidden here: no push service)
     pg.goto(BASE + "/#/settings")
     pg.wait_for_selector("#view > section")

@@ -454,8 +454,14 @@ with sync_playwright() as p:
     # the Theme accent button is as tall as a colour circle's disc, and theme dots are one split disc
     saved_look = None
     if pg.locator(".hue.auto").count() == 0:  # the open look is not a built-in theme: use one for the check
-        saved_look = pg.evaluate("(() => { const o = {}; XOLook.change((s, l) => { o.theme = l.theme; o.c = JSON.parse(JSON.stringify(l.c)); }, { quiet: true }); return o; })()")
-        pg.evaluate("XOLook.change((s, l) => { l.theme = Object.keys(XOLook.THEMES).find((k) => XOLook.THEMES[k].ah !== undefined); })")
+        saved_look = pg.evaluate(
+            "(() => { const o = {}; XOLook.change((s, l) => {"
+            " o.theme = l.theme; o.c = JSON.parse(JSON.stringify(l.c)); }, { quiet: true }); return o; })()"
+        )
+        pg.evaluate(
+            "XOLook.change((s, l) => { l.theme = Object.keys(XOLook.THEMES)"
+            ".find((k) => XOLook.THEMES[k].ah !== undefined); })"
+        )
         fresh()
         pg.wait_for_selector(".hue.auto")
     pill_h = pg.locator(".hue.auto").bounding_box()["height"]

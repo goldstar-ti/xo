@@ -295,9 +295,9 @@ export async function mountCanvas(root) {
   const tool = (label, onclick, extra = {}) => button(label, { class: 'small', onclick, ...extra });
   const bar1 = (ico, label, onclick, extra = {}) => iconButton(ico, label, { onclick, ...extra });
   const widgetsBtn = bar1('squares-four', t('canvas.widgets_btn'), () => openWidgets(widgetsBtn),
-    { 'aria-haspopup': 'dialog', 'aria-expanded': 'false' });
-  const fitAllBtn = bar1('frame-corners', t('canvas.fit_all'), () => fitAll());
-  const resetBtn = bar1('arrows-counter-clockwise', t('canvas.reset_layout'), () => resetLayout());
+    { tip: t('tips.widgets'), 'aria-haspopup': 'dialog', 'aria-expanded': 'false' });
+  const fitAllBtn = bar1('frame-corners', t('canvas.fit_all'), () => fitAll(), { tip: t('tips.fit_all') });
+  const resetBtn = bar1('arrows-counter-clockwise', t('canvas.reset_layout'), () => resetLayout(), { tip: t('tips.reset_layout') });
   const starterBtn = dropMenu({
     label: t('canvas.starter'), icon: 'layout',
     items: [
@@ -305,7 +305,7 @@ export async function mountCanvas(root) {
       { label: t('canvas.starter_bridge'), run: () => applyStarter('bridge') },
     ],
   });
-  const arrangeBtn = bar1('arrows-down-up', t('canvas.arrange'), () => toggleArrange(), { 'aria-pressed': 'false' });
+  const arrangeBtn = bar1('arrows-down-up', t('canvas.arrange'), () => toggleArrange(), { tip: t('tips.arrange'), 'aria-pressed': 'false' });
   const undoBtn = bar1('arrow-u-up-left', t('canvas.undo'), () => undo(), { 'aria-keyshortcuts': ariaKeys(keyFor('canvas.undo')) });
   const redoBtn = bar1('arrow-u-up-right', t('canvas.redo'), () => redo(),
     { 'aria-keyshortcuts': `${ariaKeys(keyFor('canvas.redo'))} ${ariaKeys(keyFor('canvas.redo_alt'))}`.trim() });

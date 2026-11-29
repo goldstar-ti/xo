@@ -742,7 +742,7 @@ export function foldAllButton(scope, opts = {}) {
   const isEl = scope instanceof Element;
   const items = () => (isEl ? [...scope.querySelectorAll('details.xo-disc, wa-details.xo-disc, details')] : []);
   const allOpen = () => (isEl ? items().every((el) => el.open) : scope.all());
-  const btn = iconButton('tabler/fold-down', t('common.expand_all'), { class: join('xo-fold', opts.class), type: 'button' });
+  const btn = iconButton('tabler/fold-down', t('common.expand_all'), { class: join('xo-fold', opts.class), type: 'button', tip: t('tips.fold') });
   const sync = () => {
     const many = isEl ? items().length >= 2 : true;
     btn.hidden = !many;

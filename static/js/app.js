@@ -2,6 +2,7 @@
 import * as store from './store.js';
 import { DEFAULT_ROUTINES, DEFAULT_SETTINGS } from './content.js';
 import { loadWebAwesome } from './kit.js';
+import { installTips } from './tip.js';
 import { loadText, t, text } from './text.js';
 import { button, callout, field, focusControl, input, linkRow } from './ui.js';
 import { dialogOpen, h, kvClear, kvSet, put, toast, uid } from './util.js';
@@ -63,13 +64,16 @@ function refreshSide() {
     const inPane = !!dot && paneOn();
     if (dot) dot.style.display = inPane ? 'block' : 'none';
     const tip = [a.closest('.side') && collapsed ? labelOf(a.dataset.nav) : '', inPane ? t('canvas.rail_pane') : ''].filter(Boolean).join('. ');
+    a.removeAttribute('data-tip-title');
     if (tip) a.title = tip; else a.removeAttribute('title');
   });
   const btn = document.querySelector('.side-toggle');
   if (btn) {
     const label = collapsed ? t('app.side.expand') : t('app.side.collapse');
     btn.setAttribute('aria-label', label);
+    btn.removeAttribute('data-tip-title');
     btn.title = label;
+    btn.setAttribute('data-tip', t('tips.side'));
     btn.setAttribute('aria-expanded', String(!collapsed));
     paintIcon(btn.querySelector('.ico'), collapsed ? CHROME.expand : CHROME.collapse);
   }
@@ -211,8 +215,8 @@ function draw({ keepScroll = false, keepFocus = false } = {}) {
 
 function shell() {
   installPalette();
-  const lookBtn = () => iconButton(CHROME.look, t('app.look'), { class: 'look-btn', onclick: appearanceView.openLookPanel });
-  const planBtn = () => iconButton(CHROME.plan_card, t('app.plan_card'), { class: 'plan-btn', onclick: planView.openPlanCard });
+  const lookBtn = () => iconButton(CHROME.look, t('app.look'), { class: 'look-btn', tip: t('tips.look'), onclick: appearanceView.openLookPanel });
+  const planBtn = () => iconButton(CHROME.plan_card, t('app.plan_card'), { class: 'plan-btn', tip: t('tips.plan_card'), onclick: planView.openPlanCard });
   const actions = () => h('div', { class: 'head-actions' }, lookBtn(), planBtn());
   const brand = () => h('p', { class: 'brand' }, L.prefs.title);
   const toggleSide = h('button', { type: 'button', class: 'xo-icon-btn side-toggle', onclick: () => L.change((s) => { s.prefs.side = s.prefs.side === 'icons' ? 'open' : 'icons'; }, { quiet: true }) }, icon(CHROME.collapse));
@@ -315,6 +319,7 @@ async function start() {
   await kvSet('details', !!store.settings().details);
   await kvSet('clock24', L.prefs.clock24);
   shell();
+  installTips();
 }
 
 async function boot() {

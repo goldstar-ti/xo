@@ -1212,3 +1212,27 @@ dialog.fab-sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55
 .pv-module { display: flex; align-items: center; gap: calc(0.4rem * var(--d, 0.8)); padding: calc(0.5rem * var(--d, 0.8)) calc(0.6rem * var(--d, 0.8)); background: var(--m-soft, var(--leaf-soft)); color: var(--ink); border-left: 4px solid var(--m, var(--leaf)); border-radius: var(--radius); min-width: 0; }
 .pv-module .ico { color: var(--m, var(--leaf)); flex: none; }
 .pv-module span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Resizable popovers: the bottom-right corner drags (static/js/popover.js keeps the size). */
+dialog.xo-pop:not(.sheet), .icon-pop { resize: both; min-width: 16rem; min-height: 8rem; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+dialog.xo-pop:not(.sheet) { display: flex; flex-direction: column; }
+dialog.xo-pop:not(.sheet):not([open]) { display: none; }
+dialog.xo-pop:not(.sheet)[open] > :not(.xo-pop-head) { flex: 1 1 auto; min-height: 0; overflow: auto; }
+dialog.xo-pop:not(.sheet) > .xo-pop-head { flex: 0 0 auto; }
+
+/* Rich tooltips (static/js/tip.js). */
+.xo-tip {
+  position: fixed; z-index: 80; pointer-events: none; max-width: 18rem; visibility: hidden; opacity: 0;
+  background: var(--ink); color: var(--paper); border-radius: var(--radius);
+  padding: calc(0.4rem * var(--d, 0.8)) calc(0.6rem * var(--d, 0.8));
+  font-size: var(--fs-small, 0.75rem); line-height: var(--lh-small, 1.4);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+  transition: opacity 120ms, visibility 120ms;
+}
+.xo-tip.on { visibility: visible; opacity: 1; }
+.xo-tip strong { display: block; font-weight: var(--fw-semibold, 600); }
+.xo-tip p { margin: 0; }
+.xo-tip-keys { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.2rem; }
+.xo-tip kbd { color: inherit; border-color: currentColor; background: transparent; }
+@media (prefers-reduced-motion: reduce) { .xo-tip { transition: none; } }
+:root[data-xo-motion="still"] .xo-tip { transition: none; }

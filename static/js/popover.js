@@ -12,12 +12,52 @@ const PHONE = '(max-width: 39.99rem)';
 const readPin = (key) => { try { return localStorage.getItem(key) === '1'; } catch { return false; } };
 const writePin = (key, on) => { try { localStorage.setItem(key, on ? '1' : '0'); } catch { /* storage is optional */ } };
 
+const CORNER = 18;
+const readSize = (key) => {
+  try {
+    const o = JSON.parse(localStorage.getItem(key));
+    return o && o.w > 0 && o.h > 0 ? o : null;
+  } catch { return null; }
+};
+const writeSize = (key, w, h) => { try { localStorage.setItem(key, JSON.stringify({ w: Math.round(w), h: Math.round(h) })); } catch { /* storage is optional */ } };
+
+/**
+ * Applies the size saved under `key` to `el` and saves a new one when the owner drags its bottom-right corner
+ * (the browser's own resizer). Nothing is saved for any other size change.
+ */
+export function keepSize(el, key) {
+  const saved = readSize(key);
+  if (saved) { el.style.width = `${saved.w}px`; el.style.height = `${saved.h}px`; }
+  let resizing = false;
+  let timer = 0;
+  const save = () => {
+    clearTimeout(timer);
+    if (!resizing && !timer) return;
+    timer = 0;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) writeSize(key, r.width, r.height);
+  };
+  const obs = new ResizeObserver(() => {
+    if (!resizing) return;
+    clearTimeout(timer);
+    timer = setTimeout(save, 300);
+  });
+  obs.observe(el);
+  el.addEventListener('pointerdown', (e) => {
+    const r = el.getBoundingClientRect();
+    if (e.button !== 0 || e.clientX < r.right - CORNER || e.clientY < r.bottom - CORNER) return;
+    resizing = true;
+    window.addEventListener('pointerup', () => { save(); resizing = false; }, { once: true });
+  });
+}
+
 /**
  * Opens a popover under `anchor` and returns its dialog.
  * form: a form popover closes only on its X, Cancel, Save or Escape; a non-form one also closes on an outside press.
+ * sizeKey: where the size is remembered after the corner is dragged (default: the pin key, else the title).
  * pinKey: when set, a Pin button keeps the popover open through Escape and outside presses, remembered under that key.
  */
-export function openPopover({ title, body, anchor, form = true, pinKey = null, wide = false, onClose } = {}) {
+export function openPopover({ title, body, anchor, form = true, pinKey = null, wide = false, sizeKey = null, onClose } = {}) {
   const phone = window.matchMedia(PHONE).matches;
   let pinned = pinKey ? readPin(pinKey) : false;
   let dragged = false;
@@ -43,6 +83,7 @@ export function openPopover({ title, body, anchor, form = true, pinKey = null, w
   x.addEventListener('click', close);
   head.append(...[pin, phone ? null : reset, x].filter(Boolean));
   dlg.append(head, body);
+  if (!phone) keepSize(dlg, sizeKey || pinKey || `xo-pop-size:${title}`);
 
   function place() {
     if (phone) return;
@@ -62,7 +103,7 @@ export function openPopover({ title, body, anchor, form = true, pinKey = null, w
     const above = a.top - GAP - EDGE;
     const flip = dlg.offsetHeight > below && above > below;
     const room = Math.max(flip ? above : below, 120);
-    dlg.style.maxHeight = `${room}px`;
+    if (!dlg.style.height) dlg.style.maxHeight = `${room}px`;
     const hgt = Math.min(dlg.offsetHeight, room);
     const left = Math.min(Math.max(a.left, EDGE), Math.max(vw - w - EDGE, EDGE));
     const top = flip ? Math.max(a.top - GAP - hgt, EDGE) : a.bottom + GAP;

@@ -88,11 +88,12 @@ export function icon(value, cls = '') {
 }
 
 // A labelled icon-only button. Raw button on purpose: canvas chrome, not a kit form control.
+// attrs.tip is a line of help for the rich tooltip (static/js/tip.js).
 // attrs.class adds to xo-icon-btn (pass 'xo-w-btn' for a title-bar button); other attrs go on the button.
 export function iconButton(value, label, attrs = {}) {
-  const { class: cls, ...rest } = attrs;
+  const { class: cls, tip, ...rest } = attrs;
   return h('button', {
-    type: 'button', class: cls ? `xo-icon-btn ${cls}` : 'xo-icon-btn', 'aria-label': label, title: label, ...rest,
+    type: 'button', class: cls ? `xo-icon-btn ${cls}` : 'xo-icon-btn', 'aria-label': label, title: label, ...(tip ? { 'data-tip': tip } : {}), ...rest,
   }, icon(value));
 }
 
@@ -106,6 +107,7 @@ export function setIcon(button, value) {
 // Sets both the accessible name and the tooltip.
 export function setLabel(button, label) {
   button.setAttribute('aria-label', label);
-  button.title = label;
+  if (button.hasAttribute('data-tip-title')) button.setAttribute('data-tip-title', label);
+  else button.title = label;
   return button;
 }
