@@ -235,6 +235,17 @@ with sync_playwright() as p:
     figs = pg.evaluate("(() => { const c = getComputedStyle(document.querySelector('.figure')); return [c.borderRadius, c.textAlign]; })()")
     assert figs[0] == "0px" and figs[1] == "end", figs
     pg.evaluate("XOLook.change((s, lk) => { lk.fig = { radius: null, pad: 100, bg: '', ink: '', border: 0, align: 'start', label: 'below', size: 100 }; lk.figure = 'plain'; })")
+    # wordmark: a circle shape reaches the rail brand and survives a look code
+    pg.evaluate("XOLook.change((s, lk) => { lk.mark.shape = 'circle'; lk.mark.size = 150; lk.mark.outline = 2; })")
+    assert pg.evaluate("document.documentElement.dataset.markShape") == "circle"
+    pg.set_viewport_size({"width": 1280, "height": 800})
+    pg.wait_for_selector(".side .brand-mark")
+    br = pg.evaluate("getComputedStyle(document.querySelector('.side .brand-mark')).borderRadius")
+    assert br == "50%", br
+    mk = pg.evaluate("XOLook.decode(XOLook.encode(XOLook.active().look)).mark")
+    assert mk["shape"] == "circle" and mk["size"] == 150 and mk["outline"] == 2, mk
+    pg.evaluate("XOLook.change((s, lk) => { lk.mark = XOLook.defaultLook().mark; })")
+    assert pg.evaluate("document.documentElement.dataset.markShape") is None
     fresh()
     same = pg.evaluate(
         "(() => { const l = XOLook.active().look;"

@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.92.0 | 2026-11-30 | A wordmark designer for the app name: shape, size, padding, colours, outline and shadow, in Appearance under Screens. It travels in look codes. |
 | 2.91.0 | 2026-11-30 | The side bar can be reordered and screens hidden from it, in Appearance under Screens. The order and hidden list stay on the device. |
 | 2.90.0 | 2026-11-30 | The Shortcuts widget can be edited: add, remove and reorder shortcuts, give each an icon and label, point it at a form, check-in, screen or route, and show icons, labels or both. |
 | 2.89.0 | 2026-11-30 | A date calculator widget: the gap between two dates in days, weeks, months, years and weekdays, or a date a set time away, with a copy button on each result. |

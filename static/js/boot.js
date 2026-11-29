@@ -36,6 +36,9 @@
     serif: { name: 'System serif', stack: 'Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif' },
   };
 
+  // Wordmark shapes and shadows (the look's `mark`).
+  const MARK_SHAPES = ['none', 'rounded', 'pill', 'circle', 'square', 'hexagon', 'shield'];
+  const MARK_SHADOWS = ['none', 'soft', 'hard', 'glow'];
   const CHOICES = {
     mode: ['auto', 'light', 'dark'],
     corners: ['square', 'soft', 'round', 'pill'],
@@ -142,6 +145,7 @@
     space: 0.8, chrome: 1, zoom: 100, mono: 'mono',
     fs: {}, colours: { light: {}, dark: {} }, rCard: null, rPill: null, rDialog: null,
     glassAlpha: 0, glassBlur: 14, pop: { bg: '', ink: '', op: 100 }, figure: 'plain', fig: { radius: null, pad: 100, bg: '', ink: '', border: 0, align: 'start', label: 'below', size: 100 }, ident: { widgets: {}, tabs: {} },
+    mark: { shape: 'none', size: 100, pad: 100, bg: '', ink: '', shadow: 'none', shadowColour: '', inner: false, outline: 0, outlineColour: '' },
     corners: 'round', density: 'regular', rule: 'fine', texture: 'none',
     hero: 'plain', dayline: 'line', loud: 'regular', line: 'plain', kit: 'xo', axes: {}, motion: 'system', fluid: 'off', todayColour: 'module',
     wChrome: 'card', wHead: 'full', wTitleFont: 'head', wInner: 'hide', wScale: 100, wGap: 8, icoStroke: 1.75,
@@ -249,6 +253,12 @@
       radius: rfg.radius === null || rfg.radius === undefined ? null : clamp(rfg.radius, 0, 32, null), pad: Math.round(clamp(rfg.pad, 0, 200, 100) / 5) * 5,
       bg: popHex(rfg.bg), ink: popHex(rfg.ink), border: clamp(rfg.border, 0, 4, 0), align: ['start', 'center', 'end'].includes(rfg.align) ? rfg.align : 'start',
       label: rfg.label === 'above' ? 'above' : 'below', size: Math.round(clamp(rfg.size, 60, 200, 100) / 5) * 5,
+    };
+    const rmk = raw.mark && typeof raw.mark === 'object' ? raw.mark : {};
+    out.mark = {
+      shape: MARK_SHAPES.includes(rmk.shape) ? rmk.shape : 'none', size: Math.round(clamp(rmk.size, 60, 300, 100) / 5) * 5, pad: Math.round(clamp(rmk.pad, 0, 200, 100) / 5) * 5,
+      bg: popHex(rmk.bg), ink: popHex(rmk.ink), shadow: MARK_SHADOWS.includes(rmk.shadow) ? rmk.shadow : 'none', shadowColour: popHex(rmk.shadowColour),
+      inner: rmk.inner === true, outline: Math.round(clamp(rmk.outline, 0, 6, 0)), outlineColour: popHex(rmk.outlineColour),
     };
     out.rCard = raw.rCard === null || raw.rCard === undefined ? null : clamp(raw.rCard, 0, 32, null);
     out.rPill = raw.rPill === null || raw.rPill === undefined ? null : clamp(raw.rPill, 0, 40, null);
@@ -476,6 +486,26 @@
     figOpt('figAlign', fg.align !== 'start', { '--fig-align': fg.align });
     figOpt('figSize', fg.size !== 100, { '--fig-scale': fg.size / 100 });
     root.dataset.figLabel = fg.label;
+    // Wordmark: nothing is set while the shape is None, so the app name renders as plain text.
+    const mk = look.mark;
+    const markVars = ['--mark-size', '--mark-pad', '--mark-bg', '--mark-ink', '--mark-out', '--mark-inner', '--mark-filter'];
+    if (mk.shape === 'none') { delete root.dataset.markShape; markVars.forEach((k) => root.style.removeProperty(k)); } else {
+      root.dataset.markShape = mk.shape;
+      const clipped = mk.shape === 'hexagon' || mk.shape === 'shield';
+      const oc = mk.outlineColour || 'var(--line)';
+      const sc = mk.shadowColour || 'color-mix(in oklch, var(--ink) 45%, transparent)';
+      const opt = (k, v) => { if (v) set(k, v); else root.style.removeProperty(k); };
+      set('--mark-size', mk.size / 100); set('--mark-pad', mk.pad / 100);
+      opt('--mark-bg', mk.bg); opt('--mark-ink', mk.ink);
+      const filters = [];
+      if (mk.outline > 0 && clipped) { const n = mk.outline; [[n, 0], [-n, 0], [0, n], [0, -n]].forEach(([x, y]) => filters.push(`drop-shadow(${x}px ${y}px 0 ${oc})`)); }
+      if (mk.shadow === 'soft') filters.push(`drop-shadow(0 2px 6px ${sc})`);
+      if (mk.shadow === 'hard') filters.push(`drop-shadow(3px 3px 0 ${sc})`);
+      if (mk.shadow === 'glow') filters.push(`drop-shadow(0 0 8px ${mk.shadowColour || 'var(--leaf)'})`);
+      opt('--mark-filter', filters.join(' '));
+      opt('--mark-out', mk.outline > 0 && !clipped ? `0 0 0 ${mk.outline}px ${oc}` : '');
+      opt('--mark-inner', mk.inner ? `inset 0 2px 6px ${sc}` : '');
+    }
     root.dataset.fluid = look.fluid;
     root.dataset.todayColour = look.todayColour;
     root.dataset.colourful = look.colourful ? 'on' : 'off';
@@ -629,7 +659,7 @@
   }
 
   window.XOLook = {
-    THEMES, FONTS, CHOICES, START_CHOICES, TOAST_AT, PATTERN_KINDS, SECTIONS, BLOCKS, COLOUR_RANGE, DEFAULT_LOOK,
+    THEMES, FONTS, CHOICES, MARK_SHAPES, MARK_SHADOWS, START_CHOICES, TOAST_AT, PATTERN_KINDS, SECTIONS, BLOCKS, COLOUR_RANGE, DEFAULT_LOOK,
     TYPE_ROLES, TYPE_GROUPS, TYPE_RANGE, COLOUR_GROUPS, COLOUR_TOKENS, SIZE_PRESETS, presetOf, stackOf, ensureFont,
     get state() { return state; },
     get prefs() { return state.prefs; },

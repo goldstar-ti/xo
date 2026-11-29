@@ -860,6 +860,35 @@ function build(lk, d) {
     { value: p.start, onchange: (v) => setPrefs({ start: v }) }), 'start'), h('p', { class: 'hint' }, t('appearance.behaviour.start_hint'))), { changed: p.start !== 'auto' });
   reg('screens', null, t('appearance.behaviour.header_title'), field(t('appearance.behaviour.header_title'), input({ id: 'p-title', type: 'text', maxlength: 24, value: p.title, 'data-fk': 'p-title', onchange: (e) => setPrefs({ title: e.target.value }) }), null, { half: true }), { changed: p.title !== 'XO' });
   reg('screens', null, t('appearance.behaviour.call_me'), field(t('appearance.behaviour.call_me'), input({ id: 'p-call', type: 'text', maxlength: 30, value: p.callMe, placeholder: t('appearance.behaviour.call_me_placeholder'), 'data-fk': 'p-call', onchange: (e) => setPrefs({ callMe: e.target.value }) }), t('appearance.behaviour.call_me_hint'), { half: true }), { changed: p.callMe !== '' });
+  // Wordmark designer: the app name drawn in a shape. Font and weight stay in Text, App name.
+  defAcc('wordmark', 'screens', A('wordmark'), { reset: () => L.change((s, l) => { l.mark = { ...d.mark }; }) });
+  const mk = lk.mark;
+  const markSet = (patch, o) => L.change((s, l) => { Object.assign(l.mark, patch); }, o);
+  const markLabels = text('appearance.mark.shapes');
+  reg('screens', 'wordmark', t('appearance.mark.sample'), h('div', { class: 'mark-sample' }, h('p', { class: 'brand' }, h('span', { class: 'brand-mark' }, h('span', { class: 'brand-text' }, p.title)))), {});
+  reg('screens', 'wordmark', t('appearance.mark.shape'), h('div', { class: 'fig-opts' }, fkAll(optionCards(t('appearance.mark.shape'),
+    L.MARK_SHAPES.map((o) => ({ value: o, title: markLabels[o], sample: drawn('mark-card', o) })), { value: mk.shape, onchange: (v) => markSet({ shape: v }) }), 'mark-shape')), { changed: mk.shape !== d.mark.shape });
+  reg('screens', 'wordmark', t('appearance.mark.size'), dial(t('appearance.mark.size'), { id: 'd-marksize', min: 60, max: 300, step: 5, value: mk.size, def: d.mark.size, unit: '%', apply: (v, o) => markSet({ size: v }, o) }), { changed: mk.size !== d.mark.size });
+  reg('screens', 'wordmark', t('appearance.mark.pad'), dial(t('appearance.mark.pad'), { id: 'd-markpad', min: 0, max: 200, step: 5, value: mk.pad, def: d.mark.pad, unit: '%', apply: (v, o) => markSet({ pad: v }, o) }), { adv: true, changed: mk.pad !== d.mark.pad });
+  reg('screens', 'wordmark', t('appearance.mark.outline'), dial(t('appearance.mark.outline'), { id: 'd-markoutline', min: 0, max: 6, step: 1, value: mk.outline, def: d.mark.outline, unit: 'px', apply: (v, o) => markSet({ outline: v }, o) }), { adv: true, changed: mk.outline !== d.mark.outline });
+  const markColour = (key, token) => {
+    const label = t(`appearance.mark.${key}`);
+    const pick = colourField({ value: mk[key] || now.light[token] || '#808080', label, onchange: (v) => markSet({ [key]: v }) });
+    pick.dataset.fk = `mark-${key}`;
+    const clear = h('button', { type: 'button', class: 'dial-btn', title: t('appearance.mark.clear'), 'aria-label': `${t('appearance.mark.clear')}: ${label}`, 'data-fk': `mark-${key}-reset`,
+      onclick: () => markSet({ [key]: '' }) }, '↺');
+    clear.hidden = !mk[key];
+    return h('div', { class: 'colour-row' }, h('span', { class: 'colour-name' }, label), h('span', { class: 'colour-cell' }, pick, clear),
+      !mk[key] && h('small', { class: 'colour-mode' }, t('appearance.mark.theme')));
+  };
+  reg('screens', 'wordmark', t('appearance.mark.bg'), markColour('bg', 'leaf'), { adv: true, changed: !!mk.bg });
+  reg('screens', 'wordmark', t('appearance.mark.ink'), markColour('ink', 'ink'), { adv: true, changed: !!mk.ink });
+  reg('screens', 'wordmark', t('appearance.mark.outlineColour'), markColour('outlineColour', 'line'), { adv: true, changed: !!mk.outlineColour });
+  reg('screens', 'wordmark', t('appearance.mark.shadowColour'), markColour('shadowColour', 'ink'), { adv: true, changed: !!mk.shadowColour });
+  const shadowOpts = text('appearance.mark.shadows');
+  reg('screens', 'wordmark', t('appearance.mark.shadow'), fkAll(segmented(t('appearance.mark.shadow'), L.MARK_SHADOWS.map((o) => [o, shadowOpts[o]]), { value: mk.shadow, onchange: (v) => markSet({ shadow: v }) }), 'mark-shadow'), { adv: true, changed: mk.shadow !== d.mark.shadow });
+  reg('screens', 'wordmark', t('appearance.mark.inner'), toggle(t('appearance.mark.inner'), { checked: mk.inner, 'data-fk': 'mark-inner', onchange: (on) => markSet({ inner: on }) }), { adv: true, changed: mk.inner !== d.mark.inner });
+  reg('screens', 'wordmark', t('appearance.mark.hint'), h('p', { class: 'hint' }, t('appearance.mark.hint')), {});
   const sections = text('app.nav');
   const defTabs = ['today', 'diary', 'tasks', 'obligations'];
   const swapTab = (i, value) => L.change((s) => {

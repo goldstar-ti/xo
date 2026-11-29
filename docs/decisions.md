@@ -296,3 +296,7 @@ Shortcuts are stored per widget copy on the canvas. Why: copies can hold differe
 ## D-73 (2026-11-30): Side bar order and hidden items are kept per device
 
 Side bar order and hidden items are kept per device with the look. Why: a phone and a desktop want different side bars.
+
+## D-74 (2026-11-30): The wordmark travels in look codes
+
+The wordmark is part of the look, so it travels in look codes. Why: it is appearance, and appearance never leaves the device.

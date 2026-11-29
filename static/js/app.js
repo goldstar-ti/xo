@@ -233,7 +233,7 @@ function shell() {
   const planBtn = () => iconButton(CHROME.plan_card, t('app.plan_card'), { class: 'plan-btn', tip: t('tips.plan_card'), onclick: planView.openPlanCard });
   const bellBtn = () => iconButton('tabler/bell', t('notices.open'), { class: 'notices-btn', tip: t('tips.notices'), onclick: (e) => openNotices(e.currentTarget) });
   const actions = () => h('div', { class: 'head-actions' }, bellBtn(), lookBtn(), planBtn());
-  const brand = () => h('p', { class: 'brand' }, L.prefs.title);
+  const brand = () => h('p', { class: 'brand' }, h('span', { class: 'brand-mark' }, h('span', { class: 'brand-text' }, L.prefs.title)));
   const toggleSide = h('button', { type: 'button', class: 'xo-icon-btn side-toggle', onclick: () => L.change((s) => { s.prefs.side = s.prefs.side === 'icons' ? 'open' : 'icons'; }, { quiet: true }) }, icon(CHROME.collapse));
   app.replaceChildren(
     h('aside', { class: 'side' }, h('div', { class: 'side-head' }, brand()), h('nav', { 'aria-label': t('app.sections_aria'), 'data-mods': visibleNav().join(',') }, visibleNav().map((k) => navLink(k))), h('div', { class: 'side-foot' }, toggleSide, bellBtn(), lookBtn(), planBtn()), sideGrip()),
@@ -287,7 +287,7 @@ function syncNav() {
 // Appearance changed: update the frame, then the screen (unless a slider is mid-drag).
 window.addEventListener('xo:look', async (e) => {
   if (!document.getElementById('view')) return;
-  document.querySelectorAll('.brand').forEach((el) => { el.textContent = L.prefs.title; });
+  document.querySelectorAll('.brand-text').forEach((el) => { el.textContent = L.prefs.title; });
   syncNav();
   if (e.detail.quiet) return;
   await ensureKit();

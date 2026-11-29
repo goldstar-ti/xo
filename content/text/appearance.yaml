@@ -545,6 +545,23 @@ appearance:
     op: Popover opacity
     theme: The theme
     clear: Use the theme colour
+  mark:
+    sample: Sample
+    shape: Shape
+    size: Size
+    pad: Padding
+    outline: Outline
+    bg: Background
+    ink: Text
+    outlineColour: Outline colour
+    shadowColour: Shadow colour
+    shadow: Shadow
+    inner: Inner shadow
+    theme: The theme
+    clear: Use the theme colour
+    hint: The font and weight are under Text, App name.
+    shapes: {none: None, rounded: Rounded, pill: Pill, circle: Circle, square: Square, hexagon: Hexagon, shield: Shield}
+    shadows: {none: None, soft: Soft, hard: Hard, glow: Glow}
   figure:
     heading: Figures
     label: Figure style
@@ -659,6 +676,7 @@ appearance:
     glass: Glass
     popovers: Popovers
     figures: Figures
+    wordmark: Wordmark
     pattern: Background pattern
     canvas_widgets: Canvas widgets
     motion: Motion

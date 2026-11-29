@@ -163,6 +163,25 @@ button:disabled { opacity: 0.55; cursor: default; }
 .loading { padding: calc(3rem * var(--d, 0.8)) calc(1.25rem * var(--d, 0.8)); color: var(--muted); }
 .side { display: none; }
 .brand { font-size: calc(var(--fs-brand, 0.9375rem) * var(--chrome)); font-weight: var(--fw-brand, 700); line-height: var(--lh-brand, 1.5); letter-spacing: var(--ls-brand, -0.01em); }
+/* Wordmark designer: with shape None nothing below applies. Font, weight and size of the name stay on .brand. */
+.brand-mark { display: inline; }
+:root[data-mark-shape] .brand { filter: var(--mark-filter, none); }
+:root[data-mark-shape] .side-head .brand { overflow: visible; }
+:root[data-mark-shape] .brand-mark { display: inline-grid; place-items: center; box-sizing: border-box; font-size: calc(1em * var(--mark-size, 1)); line-height: 1.2; padding: calc(0.3em * var(--mark-pad, 1)) calc(0.7em * var(--mark-pad, 1)); background: var(--mark-bg, var(--leaf)); color: var(--mark-ink, var(--leaf-ink)); box-shadow: var(--mark-out, 0 0 0 0 transparent), var(--mark-inner, 0 0 0 0 transparent); white-space: nowrap; }
+:root[data-mark-shape="rounded"] .brand-mark { border-radius: var(--radius); }
+:root[data-mark-shape="pill"] .brand-mark { border-radius: 999px; }
+:root[data-mark-shape="circle"] .brand-mark { border-radius: 50%; aspect-ratio: 1; padding: calc(0.45em * var(--mark-pad, 1)); }
+:root[data-mark-shape="square"] .brand-mark { border-radius: 0; aspect-ratio: 1; padding: calc(0.45em * var(--mark-pad, 1)); }
+:root[data-mark-shape="hexagon"] .brand-mark { aspect-ratio: 1.15; padding: calc(0.45em * var(--mark-pad, 1)) calc(0.7em * var(--mark-pad, 1)); clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+:root[data-mark-shape="shield"] .brand-mark { padding: calc(0.3em * var(--mark-pad, 1)) calc(0.7em * var(--mark-pad, 1)) calc(0.7em * var(--mark-pad, 1)); clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%); }
+.mark-card { display: block; width: 2.5rem; height: 2.5rem; margin-inline: auto; background: var(--leaf); }
+.mark-card-none { background: transparent; border: 2px dashed var(--line); }
+.mark-card-rounded { border-radius: var(--radius); }
+.mark-card-pill { border-radius: 999px; height: 1.5rem; width: 3.5rem; margin-block: 0.5rem; }
+.mark-card-circle { border-radius: 50%; }
+.mark-card-hexagon { clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+.mark-card-shield { clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%); }
+.mark-sample { margin: 0 0 calc(0.5rem * var(--d, 0.8)); }
 .top {
   position: sticky; top: 0; z-index: 5;
   display: flex; align-items: center; justify-content: space-between;
