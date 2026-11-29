@@ -12,8 +12,10 @@ import { buildClockFace, setClockHands } from './clockface.js';
 import { WEEKLY_QUESTIONS } from './content.js';
 import { addPeriod, daysInYear, diff, yearFacts } from './datecalc.js';
 import { editAppointment, editBill, editObligation, editReport, editRoutine, editTask } from './forms.js';
+import { strftime } from './strftime.js';
 import { t, text } from './text.js';
 import { VALUE_RE, icon, iconButton } from './icons.js';
+import { formatBuilder } from './formatbuilder.js';
 import { openIconPicker } from './iconpicker.js';
 import { screenName } from './names.js';
 import { isOn } from './modules.js';
@@ -139,6 +141,23 @@ function editShortcuts(ctx, opener) {
   openPopover({ title: cw('launcher.edit'), body, anchor: opener?.isConnected ? opener : null, form: false, wide: true });
 }
 
+// ---- Clock lines ----
+// A clock with no saved `rows` keeps the look it always had (time by hour24 and seconds, date by date). Saving lines
+// in the builder switches it to rows: each row is a strftime(3) pattern, the first in the large time style.
+export const DEFAULT_ROWS = ['%-I:%M %p', '%A %-d %B'];
+const cleanRows = (v) => (Array.isArray(v) ? v.filter((r) => typeof r === 'string').slice(0, 20).map((r) => r.slice(0, 120)) : undefined);
+function editClockRows(ctx, opener) {
+  const body = h('div', { class: 'cw-fmt-edit' });
+  const draw = () => {
+    const saved = cleanRows(ctx.fresh().rows);
+    const builder = formatBuilder({ rows: saved || DEFAULT_ROWS, onChange: (rows) => ctx.setOpts({ rows }, 'clock_rows') });
+    const reset = button(t('canvas.fmt.reset'), { variant: 'row', class: 'link', onclick: () => { ctx.setOpts({ rows: null }, 'clock_rows'); draw(); } });
+    body.replaceChildren(builder, h('div', { class: 'row' }, reset));
+  };
+  draw();
+  openPopover({ title: t('canvas.fmt.title'), body, anchor: opener?.isConnected ? opener : null, form: false, wide: true });
+}
+
 // Appointments, bills and tasks that fall on one day, for the week strip and the month calendar.
 export function dayItems(day) {
   const out = [];
@@ -189,7 +208,9 @@ export const BRIDGE_WIDGETS = [
       { k: 'greet', type: 'bool', def: true },
       { k: 'scale', type: 'choice', def: 'm', values: ['s', 'm', 'l', 'xl'] },
       ...CLOCK_FACTS.map((f) => ({ k: `f_${f}`, type: 'bool', def: true })),
+      { k: 'rows', type: 'list', def: null, clean: cleanRows, hidden: true },
     ],
+    tools: (ctx) => (ctx.canvasId ? [tool('format', 'tabler/clock-edit', cw('clock.format'), (e) => editClockRows(ctx, e?.currentTarget))] : []),
     draw(el, o) {
       const now = new Date();
       const prefs = window.XOLook.prefs;
@@ -201,9 +222,14 @@ export const BRIDGE_WIDGETS = [
         n: { quarter: facts.quarter, week: facts.week, days_done: facts.daysDone, weeks_done: facts.weeksDone, days_left: facts.daysLeft, weeks_left: facts.weeksLeft }[f],
         total: daysInYear(now.getFullYear()),
       })));
+      const lines = Array.isArray(o.rows)
+        ? o.rows.map((pattern, i) => h('p', { class: i === 0 ? 'cw-time cw-row' : 'cw-date cw-row' }, strftime(pattern, now)))
+        : [
+          h('p', { class: 'cw-time' }, o.hour24 ? hhmm : fmtTime(hhmm), o.seconds && h('span', { class: 'cw-sec' }, pad(now.getSeconds()))),
+          o.date && h('p', { class: 'cw-date' }, fmtLong(today())),
+        ];
       const digital = o.face !== 'analogue' && [
-        h('p', { class: 'cw-time' }, o.hour24 ? hhmm : fmtTime(hhmm), o.seconds && h('span', { class: 'cw-sec' }, pad(now.getSeconds()))),
-        o.date && h('p', { class: 'cw-date' }, fmtLong(today())),
+        ...lines,
         greet && h('p', { class: 'cw-greet' }, greet),
         factLines.length > 0 && h('div', { class: 'cw-facts' }, ...factLines),
       ];

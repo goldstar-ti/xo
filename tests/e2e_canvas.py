@@ -570,6 +570,38 @@ with sync_playwright() as p:
     pop(pg).locator("#f-seconds").check()
     pop(pg).get_by_role("button", name="Save options").click()
     expect(widget(pg, "clock").locator(".cw-sec")).to_have_text(re.compile(r"^\d\d$"))
+    # strftime: the conversions, checked on a fixed date.
+    sf = pg.evaluate(
+        """async () => {
+          const { strftime } = await import('/js/strftime.js');
+          const d = new Date(2026, 10, 30, 13, 5, 9);
+          return ['%A %-d %B %Y', '%I:%M %p', '%-I:%M %P', '%V', '%j', '%^a', '%Q', '%F %T', '%%', '%q'].map((p) => strftime(p, d));
+        }"""
+    )
+    assert sf == ["Monday 30 November 2026", "01:05 PM", "1:05 pm", "49", "334", "MON", "4", "2026-11-30 13:05:09", "%", "%q"], sf
+    # The line builder: an old clock starts on the two default lines, add a third from chips, reload keeps three.
+    tool(pg, "clock", "Edit time and date lines")
+    pb = pop(pg)
+    expect(pb.locator(".cw-fmt-pat")).to_have_count(2)
+    expect(pb.locator(".cw-fmt-pat").nth(0)).to_have_value("%-I:%M %p")
+    pb.get_by_role("button", name="Add row", exact=True).click()
+    expect(pb.locator(".cw-fmt-pat")).to_have_count(3)
+    pb.locator("[data-pat='%A']").click()
+    pb.locator("[data-pat=' ']").click()
+    pb.locator("[data-pat='%Y']").click()
+    expect(pb.locator(".cw-fmt-pat").nth(2)).to_have_value("%A %Y")
+    pb.get_by_role("button", name="Help", exact=True).click()
+    expect(pg.get_by_text("Offset from UTC")).to_be_visible()
+    pg.keyboard.press("Escape")
+    want = pg.evaluate("async () => (await import('/js/strftime.js')).strftime('%A %Y', new Date())")
+    expect(widget(pg, "clock").locator(".cw-digital .cw-row").nth(2)).to_have_text(want)
+    pg.wait_for_timeout(1200)  # the canvas saves half a second after a change
+    pg.reload()
+    open_canvas(pg)
+    tool(pg, "clock", "Edit time and date lines")
+    expect(pop(pg).locator(".cw-fmt-pat")).to_have_count(3)
+    expect(pop(pg).locator(".cw-fmt-pat").nth(2)).to_have_value("%A %Y")
+    pg.keyboard.press("Escape")
     # The date calculator: between two dates, then add a month.
     dc = widget(pg, "datecalc")
     dc.get_by_label("From", exact=True).fill("2026-01-01")

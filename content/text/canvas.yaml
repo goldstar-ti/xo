@@ -115,6 +115,135 @@ canvas:
     to_pane: opening a widget in a side tab
     options: changing a widget's options
     shortcuts: editing shortcuts
+    clock_rows: editing clock lines
+  # The clock's line builder (static/js/formatbuilder.js). Each chip inserts a strftime(3) conversion.
+  fmt:
+    title: Time and date lines
+    pattern: Pattern
+    pattern_hint: For example %A %-d %B
+    sample: 'Shows: {text}'
+    sample_empty: Nothing yet
+    up: Move line up
+    down: Move line down
+    remove: Remove line
+    add: Add row
+    help: Help
+    reset: Use the default lines
+    palette: Elements to add
+    help_title: Pattern help
+    help_intro: 'Each line is written with codes that start with %. Anything else prints as typed. A code can take a flag after the %, and a width: %-d is the day with no padding, %_d pads with a space, %05Y pads with zeros to five characters, %^a prints in capitals.'
+    help_extras: 'XO adds three codes of its own: %Q is the quarter (1 to 4), %J is the days left in the year, %K is the whole weeks left in the year.'
+    help_flags: Flags
+    help_codes: Codes
+    groups:
+      day: Day
+      month: Month
+      year: Year
+      week: Week
+      time: Time
+      zone: Zone
+      ready: Ready made
+      text: Text
+    chips:
+      weekday: Weekday
+      short_weekday: Short weekday
+      day: Day
+      day2: Day (2 digits)
+      day_space: Day (space padded)
+      day_of_year: Day of the year
+      wd_mon: Weekday number (Mon 1)
+      wd_sun: Weekday number (Sun 0)
+      month: Month
+      short_month: Short month
+      month_num: Month number
+      month2: Month (2 digits)
+      year: Year
+      short_year: Short year
+      century: Century
+      iso_year: ISO year
+      quarter: Quarter
+      iso_week: ISO week
+      week_sun: Week (Sun start)
+      week_mon: Week (Mon start)
+      weeks_left: Weeks left
+      days_left: Days left
+      hour12: Hour (12)
+      hour12_2: Hour (12, 2 digits)
+      hour24: Hour (24)
+      hour24_nopad: Hour (24, no pad)
+      minute: Minute
+      second: Second
+      ampm_upper: AM/PM
+      ampm_lower: am/pm
+      epoch: Seconds since 1970
+      zone_name: Zone name
+      offset: Offset
+      iso_date: Year-month-day
+      us_date: Month/day/year
+      time24: Time (24-hour)
+      hhmm: Hour and minute
+      time12: Time (12-hour)
+      date_time: Date and time
+      date: Date
+      time: Time
+      space: Space
+      comma: Comma
+      colon: Colon
+      slash: Slash
+      hyphen: Hyphen
+      percent: Percent sign
+      newline: New line
+    flag_list:
+      - { c: '-', d: 'No padding: %-d prints 5, not 05.' }
+      - { c: '_', d: 'Pad with spaces: %_d prints " 5".' }
+      - { c: '0', d: 'Pad with zeros: %0e prints 05.' }
+      - { c: '^', d: 'Capitals: %^a prints MON.' }
+      - { c: '12', d: 'A width, such as %10A, pads to that many characters.' }
+    code_list:
+      - { c: '%a', d: 'Short weekday name (Mon).' }
+      - { c: '%A', d: 'Full weekday name (Monday).' }
+      - { c: '%b', d: 'Short month name (Nov).' }
+      - { c: '%B', d: 'Full month name (November).' }
+      - { c: '%c', d: 'Date and time (Mon 30 Nov 2026 1:05:09 pm).' }
+      - { c: '%C', d: 'Century, the year divided by 100 (20).' }
+      - { c: '%d', d: 'Day of the month, 01 to 31.' }
+      - { c: '%D', d: 'Month/day/year, the same as %m/%d/%y (11/30/26).' }
+      - { c: '%e', d: 'Day of the month, padded with a space ( 5).' }
+      - { c: '%F', d: 'Year-month-day, the same as %Y-%m-%d (2026-11-30).' }
+      - { c: '%g', d: 'ISO week-based year without the century (26).' }
+      - { c: '%G', d: 'ISO week-based year (2026).' }
+      - { c: '%h', d: 'The same as %b.' }
+      - { c: '%H', d: 'Hour on the 24-hour clock, 00 to 23.' }
+      - { c: '%I', d: 'Hour on the 12-hour clock, 01 to 12.' }
+      - { c: '%j', d: 'Day of the year, 001 to 366.' }
+      - { c: '%k', d: 'Hour on the 24-hour clock, padded with a space.' }
+      - { c: '%l', d: 'Hour on the 12-hour clock, padded with a space.' }
+      - { c: '%m', d: 'Month number, 01 to 12.' }
+      - { c: '%M', d: 'Minute, 00 to 59.' }
+      - { c: '%n', d: 'A new line.' }
+      - { c: '%p', d: 'AM or PM.' }
+      - { c: '%P', d: 'am or pm.' }
+      - { c: '%r', d: 'Time on the 12-hour clock (1:05:09 pm).' }
+      - { c: '%R', d: 'Hour and minute on the 24-hour clock, the same as %H:%M.' }
+      - { c: '%s', d: 'Seconds since 1 January 1970.' }
+      - { c: '%S', d: 'Second, 00 to 60.' }
+      - { c: '%t', d: 'A tab.' }
+      - { c: '%T', d: 'Time on the 24-hour clock, the same as %H:%M:%S.' }
+      - { c: '%u', d: 'Weekday number, 1 to 7, Monday is 1.' }
+      - { c: '%U', d: 'Week of the year, 00 to 53, weeks start on Sunday.' }
+      - { c: '%V', d: 'ISO week number, 01 to 53, weeks start on Monday.' }
+      - { c: '%w', d: 'Weekday number, 0 to 6, Sunday is 0.' }
+      - { c: '%W', d: 'Week of the year, 00 to 53, weeks start on Monday.' }
+      - { c: '%x', d: 'Date (30/11/26).' }
+      - { c: '%X', d: 'Time (1:05:09 pm).' }
+      - { c: '%y', d: 'Year without the century, 00 to 99.' }
+      - { c: '%Y', d: 'Year (2026).' }
+      - { c: '%z', d: 'Offset from UTC (+1100).' }
+      - { c: '%Z', d: 'Time zone name.' }
+      - { c: '%%', d: 'A percent sign.' }
+      - { c: '%Q', d: 'XO: the quarter, 1 to 4.' }
+      - { c: '%J', d: 'XO: days left in the year.' }
+      - { c: '%K', d: 'XO: whole weeks left in the year.' }
   # Group headings in the Widgets list: add 'key: Heading' for each `group` a widget names in widgets.js.
   groups:
     screens: Screens
@@ -387,6 +516,7 @@ canvas:
       weeks_done: '{n} weeks done'
       days_left: '{n} days left'
       weeks_left: '{n} weeks left'
+      format: Edit time and date lines
     week:
       free: Nothing booked
     month:

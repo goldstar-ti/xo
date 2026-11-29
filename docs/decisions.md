@@ -300,3 +300,7 @@ Side bar order and hidden items are kept per device with the look. Why: a phone 
 ## D-74 (2026-11-30): The wordmark travels in look codes
 
 The wordmark is part of the look, so it travels in look codes. Why: it is appearance, and appearance never leaves the device.
+
+## D-75 (2026-11-30): Clock lines use strftime(3) patterns with three XO extras
+
+Clock lines use strftime(3) patterns with three XO extras (%Q, %J, %K). Why: the owner asked for strftime, and the extras cover the year facts.

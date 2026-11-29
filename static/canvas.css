@@ -195,6 +195,25 @@ dialog.xo-pop:not(.sheet)[open] .xo-wgroups { flex: 1 1 auto; max-height: none; 
 .cw-sec { font-size: 0.42em; margin-left: calc(0.2em * var(--d, 0.8)); color: var(--muted); vertical-align: 0.9em; }
 .cw-date { margin-top: calc(0.4rem * var(--d, 0.8)); font-weight: var(--fw-semibold); }
 .cw-greet { color: var(--muted); }
+.cw-row { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cw-fmt-edit { padding: 0.75rem; display: grid; gap: 0.75rem; }
+.cw-fmt { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 52rem) { .cw-fmt { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); } }
+.cw-fmt-main { display: grid; gap: 0.5rem; align-content: start; }
+.cw-fmt-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.cw-fmt-line { display: flex; align-items: center; gap: 0.4rem; }
+.cw-fmt-pat { flex: 1 1 8rem; min-width: 0; font-family: ui-monospace, monospace; }
+.cw-fmt-sample { margin: 0.2rem 0 0; overflow-wrap: anywhere; }
+.cw-fmt-palette { display: grid; gap: 0.6rem; align-content: start; }
+.cw-fmt-group h3 { margin: 0 0 0.25rem; font-size: 0.8125rem; color: var(--muted); }
+.cw-fmt-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.cw-fmt-chip { display: inline-flex; flex-direction: column; align-items: flex-start; min-height: 2.5rem; padding: 0.25rem 0.6rem; border: var(--rule) solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; }
+.cw-fmt-chip:hover { background: var(--leaf-soft); }
+.cw-fmt-chip-sample { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cw-fmt-help { padding: 0.75rem; display: grid; gap: 0.75rem; max-height: 70vh; overflow: auto; }
+.cw-fmt-help h3 { margin: 0 0 0.25rem; font-size: 0.9rem; }
+.cw-fmt-help-list { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 0.75rem; }
+.cw-fmt-help-list dd { margin: 0; }
 
 .cw-ev .row-main, .cw-count .row-main {
   display: flex; align-items: center; width: 100%; min-width: 0; margin: 0; border: 0; background: transparent;
