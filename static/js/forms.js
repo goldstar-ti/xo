@@ -3,10 +3,12 @@ import { customValues, formFields, readCustom } from './customfields.js';
 import { mdEditor } from './mdeditor.js';
 import { isOn } from './modules.js';
 import * as store from './store.js';
-import { saveTask, taskMeta } from './taskdata.js';
+import { askAddLabel } from './labels.js';
+import { allTasks, saveMeta, saveTask, taskMeta } from './taskdata.js';
 import { blockedEditor, chipSet, repeatEditor, subtaskEditor } from './taskfields.js';
 import { normaliseTask } from './tasks.js';
 import { t, text } from './text.js';
+import { combo } from './ui.js';
 import { addDays, openForm, toast, today, toDate, uid } from './util.js';
 
 // A field spec whose label (and, with hint: true, its hint) comes from forms.<form>.labels / .hints.
@@ -21,6 +23,20 @@ const choices = (key) => Object.entries(text(key));
 const withCustom = (kind, values) => ({ ...values, ...customValues(kind, values.custom) });
 const saved = () => toast(t('forms.saved'));
 const deleted = () => toast(t('forms.deleted'));
+
+// The task Project field: a single-value combo over the saved project names and every project in use.
+function projectPicker(value) {
+  const names = () => [...new Set([...taskMeta().projects, ...allTasks().map((i) => i.data.project)].filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const c = combo(t('forms.task.labels.project'), {
+    id: 'f-project', value: value || '', options: names, placeholder: t('forms.task.placeholders.project'),
+    async onNew(name) {
+      const answer = await askAddLabel(name, { anchor: c.input, listName: t('forms.task.projects_list') });
+      if (answer === 'add') { const meta = taskMeta(); await saveMeta({ ...meta, projects: [...meta.projects, name] }); }
+      return answer !== 'cancel';
+    },
+  });
+  return c;
+}
 
 export function editAppointment(item, preset = {}) {
   const values = item ? item.data : { date: today(), travel: 30, prep: 30, ...preset };
@@ -71,7 +87,7 @@ export function editTask(item, preset = {}) {
       fld('task', 'energy', { type: 'custom', tab: 'effort', build: (v) => chipSet(Object.entries(text('forms.task.energies')), v) }),
       fld('task', 'places', { type: 'custom', tab: 'effort', build: (v) => chipSet(labelled(meta.places), v, { multi: true }) }),
       isOn('tasks.dependencies') && { name: 'blockedBy', tab: 'links', label: t('forms.task.labels.blocked_by'), hint: t('forms.task.hints.blocked_by'), type: 'custom', build: (v) => blockedEditor(v, item?.id) },
-      fld('task', 'project', { tab: 'links', placeholder: t('forms.task.placeholders.project') }),
+      fld('task', 'project', { type: 'custom', tab: 'links', build: (v) => projectPicker(v) }),
       ...formFields('task', values.custom).map((f) => ({ ...f, tab: 'links' })),
       fld('task', 'notes', { type: 'custom', tab: 'notes', hint: true, build: (v) => mdEditor({ value: v || '', label: t('forms.task.labels.notes'), rows: 5 }) }),
     ].filter(Boolean),

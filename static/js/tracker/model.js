@@ -7,7 +7,7 @@
 //                                  resolution, created, updated, closed_at }
 //   tracker   id tracker         { views: [{ id, name, filters }] }   saved list views
 //
-// lists is the project's own pick lists: { status, kind, priority, area, owner, link }, each a list
+// lists is the project's own pick lists: { status, kind, priority, area, owner, link, labels }, each a list
 // of { v } (status adds closed: true for statuses that close an item; link adds inverse). New
 // projects start from `tracker.default_lists` in content/text/tracker.yaml.
 //
@@ -64,6 +64,7 @@ export function lists(projectId) {
   const own = project(projectId)?.lists || {};
   const out = {};
   for (const k of LIST_KEYS) out[k] = Array.isArray(own[k]) && own[k].length ? own[k] : fallback[k];
+  out.labels = Array.isArray(own.labels) ? own.labels : fallback.labels;
   return out;
 }
 export const values = (projectId, key) => lists(projectId)[key].map((x) => x.v);
@@ -77,8 +78,16 @@ export function defaultLists() {
     const list = Array.isArray(raw?.[k]) ? raw[k] : [];
     out[k] = list.map((x) => (typeof x === 'string' ? { v: x } : { ...x }));
   }
+  out.labels = (Array.isArray(raw?.labels) ? raw.labels : []).map((x) => (typeof x === 'string' ? { v: x } : { ...x }));
   if (!out.status.some((s) => s.closed)) out.status.push({ v: 'done', closed: true });
   return out;
+}
+
+// Adds a label to a project's own label list (the ones offered when labelling an item).
+export async function addProjectLabel(projectId, name) {
+  const p = project(projectId);
+  if (!p || lists(projectId).labels.some((x) => x.v === name)) return;
+  await saveProject(projectId, { ...strip(p), lists: { ...(p.lists || defaultLists()), labels: [...lists(projectId).labels, { v: name }] } });
 }
 
 // Links in both directions: { item, type, label, own }; own is true for links this item made.

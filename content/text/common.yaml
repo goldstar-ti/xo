@@ -11,6 +11,14 @@
 # - If a file has a mistake, the app keeps the last good version of that file and logs a note.
 #
 common:
+  labels:
+    title: Add to the list?
+    ask: 'Add "{name}" to the {list} list?'
+    add: Add to the list
+    once: Just this once
+    cancel: Cancel
+    none: No matches. Press Enter to add it.
+    remove: Remove {name}
   expand_all: Expand all
   collapse_all: Collapse all
   save: Save

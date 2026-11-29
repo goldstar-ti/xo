@@ -7,12 +7,12 @@ import { isBlocked, nextRepeat, normaliseTask, pace, parseQuick } from './tasks.
 
 const nowIso = () => new Date().toISOString();
 
-/** The categories and places: the saved `taskmeta` item, or the seed from defaults.yaml until it is first saved. */
+/** The categories, places and project names: the saved `taskmeta` item, or the seed from defaults.yaml until it is first saved. */
 export function taskMeta() {
   const saved = store.get('taskmeta')?.data;
-  if (saved) return { tags: saved.tags || [], places: saved.places || [] };
+  if (saved) return { tags: saved.tags || [], places: saved.places || [], projects: saved.projects || [] };
   const seed = (key) => text(key).map((name) => ({ id: name.toLowerCase(), name }));
-  return { tags: seed('defaults.task_tags'), places: seed('defaults.task_places') };
+  return { tags: seed('defaults.task_tags'), places: seed('defaults.task_places'), projects: [] };
 }
 
 export const saveMeta = (meta) => store.save('taskmeta', 'taskmeta', meta);
@@ -80,7 +80,7 @@ export async function quickTask(raw, extra = {}) {
   const places = [...parsed.places];
   if (parsed.newTags.length || parsed.newPlaces.length) {
     const grow = (list, names, ids) => names.forEach((name) => { const id = uid(); list.push({ id, name }); ids.push(id); });
-    const next = { tags: [...meta.tags], places: [...meta.places] };
+    const next = { ...meta, tags: [...meta.tags], places: [...meta.places] };
     grow(next.tags, parsed.newTags, tags);
     grow(next.places, parsed.newPlaces, places);
     await saveMeta(next);

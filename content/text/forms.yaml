@@ -41,6 +41,7 @@ forms:
       prep: Be generous. These set your get-ready and leave reminders.
       court: Adds a reminder one week before.
   task:
+    projects_list: projects
     heading_edit: Edit task
     heading_add: Add task
     tabs:

@@ -5,7 +5,8 @@ import * as M from './model.js';
 import { customEditor } from '../customfields.js';
 import { loadNobbieItem, nobbieLink } from './nobbie.js';
 import { t } from '../text.js';
-import { button, checkbox, field, foldAllButton, input, select, textarea } from '../ui.js';
+import { askAddLabel } from '../labels.js';
+import { button, checkbox, combo, field, foldAllButton, input, select, textarea } from '../ui.js';
 import { mdEditor, mdField } from '../mdeditor.js';
 import { renderMarkdown } from '../markdown.js';
 import { fmtDay, fmtTime, h, hm, put, toast } from '../util.js';
@@ -34,11 +35,21 @@ function fields(it, id) {
     return field(t(`tracker.fields.${key}`), s, null, { half: true });
   };
   const due = saving(input({ type: 'date', id: 'tr-f-due', value: it.due || '' }), (v) => M.updateItem(id, { due: v }));
-  const labels = saving(input({ id: 'tr-f-labels', value: (it.labels || []).join(', '), placeholder: t('tracker.detail.labels_hint') }),
-    (v) => { labels.value = M.normaliseLabels(v).join(', '); return M.updateItem(id, { labels: v }); });
+  const known = () => [...new Set([...M.lists(it.project).labels.map((x) => x.v), ...M.labelsIn(it.project)])].sort();
+  const labels = combo(t('tracker.fields.labels'), {
+    id: 'tr-f-labels', value: it.labels || [], multi: true, options: known, placeholder: t('tracker.detail.labels_hint'),
+    onchange: (v) => M.updateItem(id, { labels: v }).catch(fail),
+    async onNew(raw) {
+      const name = M.normaliseLabels(raw)[0];
+      if (!name) return false;
+      const answer = await askAddLabel(name, { anchor: labels.input, listName: t('tracker.detail.labels_list') });
+      if (answer === 'add') await M.addProjectLabel(it.project, name);
+      return answer === 'cancel' ? false : name;
+    },
+  });
   return h('div', { class: 'fields' }, ...M.FIELDS.map(pick),
     field(t('tracker.fields.due'), due, M.isOverdue(it) ? t('tracker.detail.overdue') : null, { half: true }),
-    field(t('tracker.fields.labels'), labels, null, { half: true }));
+    field(t('tracker.fields.labels'), labels.node, null, { half: true }));
 }
 
 function checklist(it, id) {

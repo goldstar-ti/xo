@@ -7,7 +7,7 @@
 // daisyUI class below is a complete literal string. Never build one from pieces.
 import { t } from './text.js';
 import { icon, iconButton, setIcon, setLabel } from './icons.js';
-import { h } from './util.js';
+import { h, put } from './util.js';
 
 export const kit = () => document.documentElement.dataset.kit || 'xo';
 
@@ -96,6 +96,118 @@ export function chip(label, { pressed = false, onclick, ...attrs } = {}) {
     return h('button', { ...attrs, ...state, type: 'button', class: join(cls, attrs.class) }, label);
   }
   return h('button', { ...attrs, ...state, type: 'button', class: join('chip', pressed && 'on', attrs.class) }, label);
+}
+
+// A text box with a list of matching options under it. Not a native datalist, so every kit looks the same.
+//   label: the accessible name. options: a list of strings, or a function returning one (read at each use).
+//   value: a string (single) or a list of strings (multi). multi shows the chosen values as removable chips.
+//   onchange(value): fires when a value is chosen or removed. id: the text box's id. placeholder: its hint.
+//   onNew(text): called on Enter or blur with text that matches no option. It returns a promise of true (keep
+//   the text), a string (keep that name instead) or false (drop the text and restore the previous value).
+// Returns { node, read, focus, input }. read() gives the string, or the list in multi.
+let comboCount = 0;
+export function combo(label, { id, value, options = [], multi = false, onchange, placeholder, onNew } = {}) {
+  const listId = `combo-list-${++comboCount}`;
+  const lower = (s) => String(s).toLowerCase();
+  const all = () => {
+    const seen = new Set();
+    return (typeof options === 'function' ? options() : options).filter((o) => o && !seen.has(lower(o)) && seen.add(lower(o)));
+  };
+  let chosen = multi ? [...(value || [])] : String(value || '');
+  let shown = [];
+  let active = -1;
+  let asking = false;
+  const ctl = input({
+    id, role: 'combobox', 'aria-label': label, 'aria-expanded': 'false', 'aria-controls': listId,
+    'aria-autocomplete': 'list', autocomplete: 'off', placeholder, value: multi ? '' : chosen,
+  });
+  const list = h('ul', { id: listId, role: 'listbox', class: 'combo-list', 'aria-label': label, hidden: true });
+  const chips = multi ? h('div', { class: 'combo-chips' }) : null;
+  const node = h('div', { class: 'combo' }, chips, ctl, list);
+
+  const drawChips = () => {
+    if (!chips) return;
+    chips.textContent = '';
+    put(chips, chosen.map((c) => chip(`${c} ×`, { pressed: true, 'aria-label': t('common.labels.remove', { name: c }), onclick: () => { chosen = chosen.filter((x) => x !== c); drawChips(); onchange?.([...chosen]); } })));
+  };
+  const setOpen = (on) => {
+    list.hidden = !on;
+    ctl.setAttribute('aria-expanded', String(on));
+    if (!on || active < 0) ctl.removeAttribute('aria-activedescendant');
+  };
+  const draw = () => {
+    const q = lower(ctl.value.trim());
+    shown = all().filter((o) => !(multi && chosen.some((c) => lower(c) === lower(o))) && lower(o).includes(q)).slice(0, 50);
+    if (active >= shown.length) active = shown.length - 1;
+    list.textContent = '';
+    put(list, shown.map((o, i) => {
+      const li = h('li', { id: `${listId}-${i}`, role: 'option', 'aria-selected': String(i === active), class: i === active ? 'on' : null }, o);
+      li.addEventListener('mousedown', (e) => e.preventDefault());
+      li.addEventListener('click', () => take(o));
+      return li;
+    }));
+    if (!shown.length && q && onNew) put(list, h('li', { role: 'presentation', class: 'combo-none' }, t('common.labels.none')));
+    if (active >= 0) ctl.setAttribute('aria-activedescendant', `${listId}-${active}`);
+    setOpen(shown.length > 0 || (!!q && !!onNew));
+  };
+  function take(o) {
+    if (multi) {
+      if (!chosen.some((c) => lower(c) === lower(o))) { chosen = [...chosen, o]; drawChips(); onchange?.([...chosen]); }
+      ctl.value = '';
+    } else {
+      ctl.value = o;
+      if (chosen !== o) { chosen = o; onchange?.(o); }
+    }
+    active = -1;
+    setOpen(false);
+  }
+  async function commit() {
+    const text = ctl.value.trim();
+    if (!text) {
+      if (!multi && chosen) { chosen = ''; onchange?.(''); }
+      return;
+    }
+    if (!multi && lower(text) === lower(chosen)) return;
+    const hit = all().find((o) => lower(o) === lower(text));
+    if (hit || !onNew) { take(hit || text); return; }
+    if (asking) return;
+    asking = true;
+    let res = false;
+    try { res = await onNew(text); } finally { asking = false; }
+    if (res) take(typeof res === 'string' ? res : text);
+    else { ctl.value = multi ? '' : chosen; setOpen(false); }
+  }
+  ctl.addEventListener('input', () => { active = -1; draw(); });
+  ctl.addEventListener('focus', draw);
+  ctl.addEventListener('click', draw);
+  ctl.addEventListener('focusout', (e) => {
+    if (node.contains(e.relatedTarget) || asking || !node.isConnected) return;
+    setOpen(false);
+    commit();
+  });
+  ctl.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (list.hidden) draw();
+      if (!shown.length) return;
+      active = e.key === 'ArrowDown' ? (active + 1) % shown.length : (active - 1 + shown.length) % shown.length;
+      draw();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!list.hidden && active >= 0 && shown[active]) take(shown[active]);
+      else commit();
+    } else if (e.key === 'Escape' && !list.hidden) {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+    } else if (e.key === 'Backspace' && multi && !ctl.value && chosen.length) {
+      chosen = chosen.slice(0, -1);
+      drawChips();
+      onchange?.([...chosen]);
+    }
+  });
+  drawChips();
+  return { node, read: () => (multi ? [...chosen] : ctl.value.trim()), focus: () => ctl.focus(), input: ctl };
 }
 
 // A labelled control with an optional hint. opts.half puts it in half a row of a .fields grid.

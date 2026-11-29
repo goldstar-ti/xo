@@ -38,6 +38,7 @@ tracker:
     priority: [high, medium, low]
     area: [general]
     owner: [me, unassigned]
+    labels: []
     link:
       - {v: blocks, inverse: blocked by}
       - {v: relates to, inverse: relates to}
@@ -129,7 +130,8 @@ tracker:
 
   detail:
     back: Back to the list
-    labels_hint: Separate labels with commas
+    labels_hint: Type a label and press Enter
+    labels_list: labels
     overdue: Overdue
     checklist: Checklist
     checklist_n: 'Checklist: {done} of {all} ticked'

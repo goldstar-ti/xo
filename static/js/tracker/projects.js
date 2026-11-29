@@ -120,6 +120,7 @@ export function editProject(projectId) {
       lists[k] = draft[k].filter((x) => x.v).map((x) => { const c = { ...x }; delete c._was; return c; });
       if (!lists[k].length) { error.textContent = t('tracker.lists.empty_list', { list: t(`tracker.lists.names.${k}`) }); return; }
     }
+    lists.labels = M.lists(projectId).labels;
     if (!lists.status.some((s) => s.closed) || lists.status.every((s) => s.closed)) { error.textContent = t('tracker.lists.status_rule'); return; }
     save.disabled = true;
     try {

@@ -1458,3 +1458,16 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
 .notice-text { overflow-wrap: anywhere; flex-basis: 100%; order: 3; }
 .notice-n { font-variant-numeric: tabular-nums; color: var(--muted); }
 .notice-when { color: var(--muted); font-size: 0.85em; margin-left: auto; }
+
+/* Combo: a text box with a list of matching options under it (ui.js combo()). */
+.combo { position: relative; display: flex; flex-direction: column; gap: calc(0.4rem * var(--d, 1)); }
+.combo-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.combo-list {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 50; margin: 0.2rem 0 0; padding: 0.25rem; list-style: none;
+  max-height: 14rem; overflow: auto; background: var(--paper); border: var(--rule, 1px) solid var(--line); border-radius: var(--radius);
+}
+.combo-list[hidden] { display: none; }
+.combo-list li { display: flex; align-items: center; min-height: 2.5rem; padding: 0 0.6rem; border-radius: var(--radius); cursor: pointer; }
+.combo-list li.on, .combo-list li:hover { background: var(--leaf-soft); }
+.combo-list li.combo-none { cursor: default; color: var(--muted); }
+.combo-list li.combo-none:hover { background: none; }

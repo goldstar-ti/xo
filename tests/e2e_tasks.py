@@ -249,6 +249,27 @@ with sync_playwright() as p:
     set_control(pg.locator(".list li", has_text="First thing").locator("wa-checkbox, input[type=checkbox]").first, True)
     expect(pg.locator("#toasts .xo-toast").last).to_contain_text("Ready now: Second thing")
 
+    # Project is a pick list: a new name asks before it joins the list.
+    quick_add("Draft the affidavit")
+    dlg = open_row("Draft the affidavit")
+    dlg.get_by_role("tab", name="Links").click()
+    dlg.locator("#f-project").fill("Court")
+    dlg.locator("#f-project").press("Enter")
+    expect(pg.locator("dialog[open]").last).to_contain_text('Add "Court" to the projects list?')
+    pg.get_by_role("button", name="Add to the list", exact=True).click()
+    expect(dlg.locator("#f-project")).to_have_value("Court")
+    dlg.get_by_role("button", name="Save").click()
+    expect(pg.locator("dialog[open]")).to_have_count(0)
+    quick_add("File the motion")
+    dlg = open_row("File the motion")
+    dlg.get_by_role("tab", name="Links").click()
+    dlg.locator("#f-project").click()
+    expect(dlg.get_by_role("option", name="Court")).to_have_count(1)
+    dlg.get_by_role("option", name="Court").click()
+    expect(dlg.locator("#f-project")).to_have_value("Court")
+    dlg.get_by_role("button", name="Save").click()
+    expect(pg.locator("dialog[open]")).to_have_count(0)
+
     # Priority traffic light: the high row's dot is the danger colour, a normal row's is amber.
     def colour(token):
         return pg.evaluate(
