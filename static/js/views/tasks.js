@@ -16,7 +16,7 @@ import { t, text } from '../text.js';
 import { micButton } from '../voice.js';
 import { icon, iconButton } from '../icons.js';
 import { tree } from '../tree.js';
-import { ALL_ICON, focusIcon, placeIcon, tagIcon } from '../taskicons.js';
+import { ALL_ICON, focusIcon, placeIcon, tagIcon, withIcon } from '../taskicons.js';
 import { badge, button, chip, focusControl, foldAllButton, input, menu, plainLink, segmented, tickBox, toggle as switchControl } from '../ui.js';
 import { addDays, fmtDay, fmtDuration, h, openDialog, put, relDay, toast, today, uid } from '../util.js';
 
@@ -422,8 +422,6 @@ function categoryCounts(ctx, p) {
   }
   return { all, counts };
 }
-
-const withIcon = (name, label) => [icon(name), h('span', {}, label)];
 
 /** The Categories chips: All, then each category with its icon and open-task count. Multi-select. */
 export function categoryChips(ctx, p, set) {

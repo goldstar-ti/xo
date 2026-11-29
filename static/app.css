@@ -1390,6 +1390,10 @@ wa-tag[data-prio]::before { content: none; }
 :is(button, wa-tag)[data-prio="normal"][aria-pressed="true"] { background: var(--c-prio-normal); border-color: var(--c-prio-normal); color: var(--prio-on-normal); }
 :is(button, wa-tag)[data-prio="low"][aria-pressed="true"] { background: var(--c-prio-low); border-color: var(--c-prio-low); color: var(--prio-on-low); }
 wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); border-color: var(--prio-c); color: inherit; }
+:is(button, wa-tag)[data-prio]:has(.ico)::before, wa-tag[data-prio]:has(.ico)::part(base)::before { content: none; }
+:is(button, wa-tag)[data-prio="high"][aria-pressed="false"] .ico { color: var(--danger); }
+:is(button, wa-tag)[data-prio="normal"][aria-pressed="false"] .ico { color: var(--ochre); }
+:is(button, wa-tag)[data-prio="low"][aria-pressed="false"] .ico { color: var(--muted); }
 
 /* ---- Tasks on a phone (design B): scrolling category chips, stacked Focus and Where toggles, task cards ---- */
 @media (max-width: 39.99rem) {

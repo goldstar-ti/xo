@@ -5,6 +5,7 @@ import { isOn } from './modules.js';
 import * as store from './store.js';
 import { askAddLabel } from './labels.js';
 import { allTasks, saveMeta, saveTask, taskMeta } from './taskdata.js';
+import { placeIcon, prioIcon, tagIcon, withIcon } from './taskicons.js';
 import { blockedEditor, chipSet, repeatEditor, subtaskEditor } from './taskfields.js';
 import { normaliseTask } from './tasks.js';
 import { t, text } from './text.js';
@@ -68,7 +69,7 @@ const TASK_TAB_ICONS = { task: 'tabler/pencil', steps: 'tabler/checklist', when:
 export function editTask(item, preset = {}) {
   const values = item ? normaliseTask(item.data) : normaliseTask({ est: 30, ...preset });
   const meta = taskMeta();
-  const labelled = (list) => list.map((x) => [x.id, x.name]);
+  const iconed = (list, pick) => list.map((x) => [x.id, withIcon(pick(x.id), x.name)]);
   openForm({
     title: t(item ? 'forms.task.heading_edit' : 'forms.task.heading_add'),
     values: withCustom('task', values),
@@ -76,8 +77,8 @@ export function editTask(item, preset = {}) {
     fields: [
       fld('task', 'title', { required: true, tab: 'task' }),
       fld('task', 'step', { hint: true, tab: 'task' }),
-      fld('task', 'priority', { type: 'custom', tab: 'task', build: (v) => chipSet(Object.entries(text('forms.task.priorities')).map(([key, label]) => [key, label, { 'data-prio': key }]), v) }),
-      fld('task', 'tags', { type: 'custom', tab: 'task', build: (v) => chipSet(labelled(meta.tags), v, { multi: true }) }),
+      fld('task', 'priority', { type: 'custom', tab: 'task', build: (v) => chipSet(Object.entries(text('forms.task.priorities')).map(([key, label]) => [key, withIcon(prioIcon(key), label), { 'data-prio': key }]), v) }),
+      fld('task', 'tags', { type: 'custom', tab: 'task', build: (v) => chipSet(iconed(meta.tags, tagIcon), v, { multi: true }) }),
       isOn('tasks.subtasks') && fld('task', 'subtasks', { type: 'custom', tab: 'steps', hint: true, build: (v) => subtaskEditor(v) }),
       fld('task', 'due', { type: 'date', tab: 'when', half: true }),
       isOn('tasks.timeblocks') && fld('task', 'at', { type: 'time', tab: 'when', half: true }),
@@ -85,7 +86,7 @@ export function editTask(item, preset = {}) {
       fld('task', 'est', { type: 'number', tab: 'effort', half: true, hint: true }),
       fld('task', 'actual', { type: 'number', tab: 'effort', half: true, hint: true }),
       fld('task', 'energy', { type: 'custom', tab: 'effort', build: (v) => chipSet(Object.entries(text('forms.task.energies')), v) }),
-      fld('task', 'places', { type: 'custom', tab: 'effort', build: (v) => chipSet(labelled(meta.places), v, { multi: true }) }),
+      fld('task', 'places', { type: 'custom', tab: 'effort', build: (v) => chipSet(iconed(meta.places, placeIcon), v, { multi: true }) }),
       isOn('tasks.dependencies') && { name: 'blockedBy', tab: 'links', label: t('forms.task.labels.blocked_by'), hint: t('forms.task.hints.blocked_by'), type: 'custom', build: (v) => blockedEditor(v, item?.id) },
       fld('task', 'project', { type: 'custom', tab: 'links', build: (v) => projectPicker(v) }),
       ...formFields('task', values.custom).map((f) => ({ ...f, tab: 'links' })),

@@ -303,6 +303,18 @@ with sync_playwright() as p:
     dlg = open_row("Plan the week")
     high_chip = dlg.get_by_role("button", name="High", exact=True)
     assert bg(high_chip) == colour("--c-prio-high"), (bg(high_chip), colour("--c-prio-high"))
+    # Priority, Categories and Where chips carry icons.
+    for group in ("Priority", "Categories"):
+        chips = dlg.locator("fieldset", has_text=group).locator(".chips > *")
+        assert chips.count() >= 3, group
+        for i in range(chips.count()):
+            expect(chips.nth(i).locator(".ico svg")).to_have_count(1)
+    dlg.get_by_role("tab", name="Effort").click()
+    where = dlg.locator("fieldset", has_text="Where").locator(".chips > *")
+    assert where.count() >= 1
+    for i in range(where.count()):
+        expect(where.nth(i).locator(".ico svg")).to_have_count(1)
+    dlg.get_by_role("tab", name="Task").click()
     dlg.get_by_role("button", name="Cancel").click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
 
