@@ -344,3 +344,7 @@ A layout the owner saves from the canvas bar's Layouts button is an item of kind
 ## D-85 (2026-11-30): D-48 is complete
 
 The app shell and sign-in now build their buttons, fields and links with `static/js/ui.js`. Three kinds of control stay as their own elements: tab strips (`role=tab` buttons in `pane.js`, `sheet.js`, `tabs.js`, `helm.js` and the `.form-tab` strip in `util.js`), the sheet Cancel button (`.sheet-cancel`) and the icon field button (`.xo-iconfield-btn`). `ui.js` has no tab control, and these look the same in every kit, so moving them would add a control without changing what the owner sees.
+
+## D-86 (2026-12-01): Check-in layout follows the check-in's own width (container queries); stepper is a setting
+
+Check-ins open as pane tabs and canvas widgets, so the window width says nothing about the space they have. The layout reads the width of the check-in itself (container `ci` on `.checkin-host`; a container cannot query itself, so the query sits on a wrapper). The one-question-at-a-time stepper was phone only; it is now Settings `checkinSteps`: `auto` (below 640 px, the old behaviour and the default), `always`, `never`. A missing value reads as `auto`, so no data changes. The new `pager()` in `ui.js` is generic so other long lists can reuse it.
