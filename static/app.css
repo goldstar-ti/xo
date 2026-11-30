@@ -785,11 +785,22 @@ body[data-view="settings"] #view { max-width: 64rem; }
 .voice-fields { align-items: end; }
 
 /* Keys in the shortcut list and Settings. */
-kbd { border: var(--rule) solid var(--line); border-radius: var(--radius); font-family: var(--font-num); padding: 0 calc(0.35em * var(--d, 0.8)); background: var(--surface); }
+.xo-kbd {
+  display: inline-grid; place-items: center;
+  min-width: 1.9em; height: 1.9em; padding: 0 0.45em;
+  border: var(--rule) solid var(--line);
+  border-bottom-width: calc(var(--rule) + 2px);
+  border-radius: 0.35em;
+  background: var(--surface); color: var(--ink);
+  font-family: var(--font-num); font-size: 0.85em; line-height: 1;
+  white-space: nowrap;
+}
+.xo-keys { display: inline-flex; align-items: center; gap: 0.25em; }
+.xo-keys-plus { color: var(--muted); font-size: 0.8em; }
+kbd { font-family: var(--font-num); }
 .keys-table { width: 100%; border-collapse: collapse; margin-top: calc(0.75rem * var(--d, 0.8)); }
 .keys-table td { padding: calc(0.25rem * var(--d, 0.8)) calc(0.4rem * var(--d, 0.8)) calc(0.25rem * var(--d, 0.8)) 0; border-top: var(--rule) solid var(--line); vertical-align: middle; }
 .keys-table td.text { width: 100%; }
-.keys-table kbd { white-space: nowrap; }
 .keys-table td.tools { white-space: nowrap; }
 .keys-table td.tools button { min-width: 2.5rem; min-height: 2.5rem; padding: 0 calc(0.5rem * var(--d, 0.8)); }
 
@@ -1445,7 +1456,7 @@ dialog.xo-pop:not(.sheet) > .xo-pop-head { flex: 0 0 auto; }
 .xo-tip strong { display: block; font-weight: var(--fw-semibold, 600); }
 .xo-tip p { margin: 0; }
 .xo-tip-keys { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.2rem; }
-.xo-tip kbd { color: inherit; border-color: currentColor; background: transparent; }
+.xo-tip .xo-kbd { color: inherit; border-color: currentColor; background: transparent; }
 @media (prefers-reduced-motion: reduce) { .xo-tip { transition: none; } }
 :root[data-xo-motion="still"] .xo-tip { transition: none; }
 

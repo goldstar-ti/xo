@@ -1,6 +1,6 @@
 import * as store from '../store.js';
 import { fmtTime, h, kvSet, toast, today, put, uid } from '../util.js';
-import { button, callout, field, focusControl, input, menu, select, textarea, toggle } from '../ui.js';
+import { button, callout, field, keyCaps, focusControl, input, menu, select, textarea, toggle } from '../ui.js';
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { icon, iconButton } from '../icons.js';
@@ -170,7 +170,7 @@ function keysEditor(s) {
     if (recording === a.id) change.addEventListener('keydown', onDown(a.id), { capture: true });
     return h('tr', {},
       h('td', { class: 'text' }, name),
-      h('td', {}, h('kbd', {}, keyLabel(keyFor(a.id)))),
+      h('td', {}, keyFor(a.id) ? keyCaps(keyLabel(keyFor(a.id))) : h('span', { class: 'muted' }, keyLabel(''))),
       h('td', { class: 'tools' }, change,
         iconButton('tabler/eraser', t('settings.keys.clear_aria', { name }), { class: 'kb-clear', tip: t('settings.keys.clear'), disabled: !keyFor(a.id), onclick: () => done(() => saveKey(a.id, ''), a.id) }),
         iconButton('tabler/restore', t('settings.keys.reset_aria', { name }), { class: 'kb-reset', tip: t('settings.keys.reset'), disabled: !own(a.id), onclick: () => done(() => resetKeys([a.id]), a.id) })));

@@ -1488,6 +1488,26 @@ with sync_playwright() as p:
     tipbox = pg.locator(".xo-tip.on").bounding_box()
     assert tipbox["y"] + tipbox["height"] <= 415 - 16 + 0.5, tipbox
     pg.screenshot(path=SHOTS / "tip-pointer.png")
+    # shortcuts are drawn as keycaps (rounded rectangles, one per key), not circles, in every kit
+    for width, name in ((1280, "keys-1280"), (390, "keys-390")):
+        pg.set_viewport_size({"width": width, "height": 900})
+        pg.goto(BASE + "/#/settings")
+        pg.reload()
+        pg.wait_for_selector("h1")
+        if width >= 1000:
+            pg.wait_for_selector(".settings-cols", timeout=20000)
+            pg.get_by_role("treeitem", name=W("settings.keys.heading"), exact=True).locator("> .tree-row").click()
+        else:
+            pg.locator("#s-settings-node").select_option(label=W("settings.keys.heading"))
+        pg.wait_for_selector(".keys-table .xo-kbd")
+        ctrl_k = pg.locator(".keys-table tr", has=pg.locator(".xo-kbd", has_text=re.compile(r"^Ctrl$"))).filter(
+            has=pg.locator(".xo-kbd", has_text=re.compile(r"^K$"))
+        )
+        assert ctrl_k.first.locator(".xo-kbd").count() == 2, "Ctrl+K is two keycaps"
+        slash = pg.locator(".keys-table .xo-kbd", has_text=re.compile(r"^/$")).first
+        radius = pg.evaluate("e => parseFloat(getComputedStyle(e).borderTopLeftRadius)", slash.element_handle())
+        assert radius < 8, radius
+        pg.locator(".keys-table").screenshot(path=SHOTS / f"{name}.png")
     b.close()
 print("errors:", errs or "none")
 assert not errs

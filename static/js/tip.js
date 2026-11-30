@@ -3,6 +3,7 @@
 // data-tip-title so the browser's own tooltip never shows. The Appearance option Tooltips (prefs.tips)
 // set to Plain leaves the browser's tooltips as they were.
 import { h } from './util.js';
+import { keyCaps } from './ui.js';
 
 const SEL = '[title], [data-tip-title], [data-tip]';
 const GAP = 6;
@@ -60,7 +61,7 @@ function show(el) {
   box.replaceChildren(
     ...(title ? [h('strong', {}, title)] : []),
     ...(help ? [h('p', {}, help)] : []),
-    ...(keys.length ? [h('span', { class: 'xo-tip-keys' }, keys.map((k) => h('kbd', {}, k)))] : []),
+    ...(keys.length ? [h('span', { class: 'xo-tip-keys' }, keys.map((k) => keyCaps(k)))] : []),
   );
   if (help) el.setAttribute('aria-describedby', 'xo-tip');
   target = el;

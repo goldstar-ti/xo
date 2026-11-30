@@ -211,6 +211,17 @@ export function combo(label, { id, value, options = [], multi = false, onchange,
   return { node, read: () => (multi ? [...chosen] : ctl.value.trim()), focus: () => ctl.focus(), input: ctl };
 }
 
+// A shortcut as keycaps: "Ctrl+K" becomes two keys joined by a plus; a lone "+" key stays one part.
+export function keyCaps(label) {
+  const parts = String(label).split(/\+(?=.)/);
+  const nodes = [];
+  parts.forEach((p, i) => {
+    if (i) nodes.push(h('span', { class: 'xo-keys-plus', 'aria-hidden': 'true' }, '+'));
+    nodes.push(h('kbd', { class: 'xo-kbd' }, p));
+  });
+  return h('span', { class: 'xo-keys' }, ...nodes);
+}
+
 // A labelled control with an optional hint. opts.half puts it in half a row of a .fields grid.
 // The control's own id (set it in its attrs) ties the label to it.
 export function field(label, control, hint, { half = false } = {}) {
