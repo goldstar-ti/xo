@@ -132,18 +132,36 @@ export function openIconPicker(anchor, { value, def, title, onpick, onclose, top
   return pop;
 }
 
-// Beside the anchor when there is room on the right, else below it; always inside the window.
+// Beside the anchor: right if it fits, else left. Failing that below it when it fits, else above it
+// when there is more room there. A below or above placement caps the height to the room, so the grid scrolls.
 function place(pop, anchor) {
   const a = anchor.getBoundingClientRect();
   const w = pop.offsetWidth;
   const hgt = pop.offsetHeight;
   const vw = document.documentElement.clientWidth;
   const vh = window.innerHeight;
-  let left = a.right + 8;
+  let left;
   let top = a.top;
-  if (left + w > vw - 8) { left = a.left; top = a.bottom + 6; }
+  const roomBelow = vh - a.bottom - 6 - 8;
+  const roomAbove = a.top - 6 - 8;
+  pop.style.maxHeight = '';
+  if (a.right + 8 + w <= vw - 8) left = a.right + 8;
+  else if (a.left - w - 8 >= 8) left = a.left - w - 8;
+  else {
+    left = a.left;
+    if (roomBelow >= hgt) top = a.bottom + 6;
+    else if (roomAbove > roomBelow) {
+      const room = Math.max(200, roomAbove);
+      pop.style.maxHeight = `${room}px`;
+      top = a.top - 6 - Math.min(hgt, room);
+    } else {
+      pop.style.maxHeight = `${Math.max(200, roomBelow)}px`;
+      top = a.bottom + 6;
+    }
+  }
+  const h2 = pop.offsetHeight || hgt;
   left = Math.max(8, Math.min(left, vw - w - 8));
-  top = Math.max(8, Math.min(top, vh - hgt - 8));
+  top = Math.max(8, Math.min(top, vh - h2 - 8));
   pop.style.left = `${left}px`;
   pop.style.top = `${top}px`;
 }

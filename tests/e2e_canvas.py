@@ -394,6 +394,37 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape")
     expect(pop(pg)).to_have_count(0)
 
+    # B4: the icon picker never covers the New canvas form's submit button.
+    vp0 = pg.viewport_size
+    for vw, vh in ((1280, 900), (390, 844)):
+        pg.set_viewport_size({"width": vw, "height": vh})
+        pg.get_by_role("button", name=W("canvas.new")).click()
+        form = pg.locator("dialog.xo-pop[open], dialog.form-sheet[open]")
+        expect(form).to_have_count(1)
+        form.get_by_role(
+            "button",
+            name=re.compile(
+                "^" + re.escape(W("canvas.icon_button", label=W("canvas.icon_label"), name=W("canvas.icon_none")))
+            ),
+        ).click()
+        expect(pg.locator(".icon-pop:popover-open")).to_be_visible()
+        pk = pg.locator(".icon-pop:popover-open").bounding_box()
+        sb = form.get_by_role("button", name=W("canvas.new_save")).bounding_box()
+        apart = (
+            pk["x"] + pk["width"] <= sb["x"]
+            or sb["x"] + sb["width"] <= pk["x"]
+            or pk["y"] + pk["height"] <= sb["y"]
+            or sb["y"] + sb["height"] <= pk["y"]
+        )
+        assert apart, f"icon picker {pk} covers the submit button {sb} at {vw}x{vh}"
+        pg.keyboard.press("Escape")
+        expect(pg.locator(".icon-pop")).to_be_hidden()
+        expect(form).to_have_count(1)
+        form.locator("#f-title").focus()
+        pg.keyboard.press("Escape")
+        expect(form).to_have_count(0)
+    pg.set_viewport_size(vp0)
+
     # A second canvas: created with an icon from the picker, selected and empty; the arrow keys switch back.
     pg.get_by_role("button", name=W("canvas.new")).click()
     pop(pg).get_by_role(
