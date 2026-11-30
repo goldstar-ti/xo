@@ -5,7 +5,7 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 ## Current state
 
 - Live: 2.95.0, service worker CACHE `xo-v78`, deployed 2026-11-30 with `make up` after the backup `backups/xo-20261130_034230.dump`. Health is green directly and through the tunnel.
-- `main` is pushed and level with `origin/main` (75f0fe6 at the time of writing).
+- `main` is pushed to 75f0fe6. After it, not pushed or deployed: 377ee0a (2.95.1, the wording load retries once), 37c8c85 (2.95.2, clock facts in a full-width two-column row, default height 10), 0e21c63 (tests use the staged wording), bdb2d2a (lint clean), a96fc54 (2.95.3, CACHE `xo-v81`, tracker saves queued per item).
 - Decisions are logged to D-75. The next one is D-76.
 - Built since the design port (see `docs/ROADMAP.md` for the full list):
   - the design handoff items 1 to 5 (D-39 to D-53);
@@ -17,17 +17,18 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 ## Tests
 
-- Last full run (batch 5): `make test-api` 16 passed; `make lint` clean; `make test-e2e` passed in full (e2e.py in xo, daisy and wa, then look, modules, pane, phone, canvas, tracker, kits, tasks, extras and data); `tests/e2e_rail.py` passed.
+- Last full run (2026-11-30, a96fc54): `make test-api` 16 passed; `make lint` clean; `make test-e2e` passed in full.
+- The test app reads `.scratch/test-text` (git's index), so unstaged wording edits never fail a test. Committed wording changes still can, until the tests look wording up by key (proposed, not planned yet).
 - Sequencing: `e2e_look`, `e2e_kits`, `e2e_canvas` and `e2e_rail` need the account that `e2e.py` has just created, so no reset before them. `e2e_extras` needs `reset_db` first. JS modules are served at `/js/...`, not `/static/js/...`.
 - Known flakes (each passed on rerun, cause not found):
-  1. `tests/e2e_tracker.py` checklist: "Checklist: 0 of 1 ticked". The first Enter in the checklist sometimes adds nothing, which points to an app race, not a test wait.
+  1. Fixed in a96fc54: the tracker checklist flake was two saves to one item racing in `updateItem` (`static/js/tracker/model.js`); saves now queue per item. The tracker file passed 12 of 12 runs; the old failure was never caught live.
   2. `tests/e2e_extras.py` line 207: custom field select "Partner".
   3. `tests/e2e_look.py` line 116: the banner should read "Night".
-  4. `make shots` once showed "missing text" for every key, as if `/api/text` failed. `loadText()` in `static/js/text.js` sets `data = {}` on failure and never retries.
+  4. `make shots` once showed "missing text" for every key. Since 377ee0a, `loadText()` retries once after 500 ms.
 
 ## Known issues
 
-1. The Clock card at its default height cuts off the last year fact ("weeks left") when face is Both.
+1. Clock facts (37c8c85): a new clock fits them; a clock already placed keeps its old height and still cuts them off until resized. Not seen at desktop width in a screenshot.
 2. Narrow starter-layout cards at 1280 px are cramped (may be older than batch 5).
 3. In one test, a look change left the Canvas screen on a different, empty canvas. Not confirmed in the app.
 4. Ticking Appearance in the Widgets popover closes the popover. `tests/e2e_canvas.py` closes it only if still open. Not rechecked since 2.21.0.
