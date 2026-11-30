@@ -551,20 +551,29 @@ function identRow(kind, id, name, lk) {
     ? dial(t('appearance.ident.opacity'), { id: `d-ident-${key}-${id}`, min: 20, max: 100, step: 5, value: e.op, def: 100, unit: '%', apply: (v, o) => set((m) => { m[id].op = v; }, o) })
     : null;
   const title = kind === 'widgets' && e
-    ? toggle(`${t('appearance.ident.title')}: ${name}`, { checked: e.title, 'data-fk': `ident-title-${id}`, onchange: (on) => set((m) => { m[id].title = on; }) })
+    ? toggle(t('appearance.ident.title'), { checked: e.title, 'data-fk': `ident-title-${id}`, 'aria-label': t('appearance.ident.title_for', { name }), onchange: (on) => set((m) => { m[id].title = on; }) })
     : null;
-  return h('tr', {}, h('th', { scope: 'row' }, name), h('td', {}, swatch), h('td', {}, op), kind === 'widgets' && h('td', {}, title, title && ` ${t('appearance.ident.title')}`));
+  return h('div', { class: 'ident-row' },
+    h('span', { class: 'ident-name' }, name), swatch, op && h('div', { class: 'ident-dial' }, op), title && h('div', { class: 'ident-title' }, title));
 }
 
+// Group order for the widget list; a widget with no group (or one not listed) goes under 'other'.
+const IDENT_GROUPS = ['screens', 'today', 'time', 'lists', 'money', 'checkins', 'plan', 'other'];
+
 function identBody(lk) {
-  const table = (rows, head) => h('table', { class: 'ident-table' }, h('caption', {}, head), h('tbody', {}, rows));
-  const widgets = Object.keys(WIDGETS).map((id) => identRow('widgets', id, t(WIDGETS[id].title), lk));
+  const section = (rows, head) => h('section', { class: 'ident-list' }, h('h3', { class: 'ident-head' }, head), rows);
+  const groupOf = (k) => { const g = WIDGETS[k].group || 'other'; return IDENT_GROUPS.includes(g) ? g : 'other'; };
+  const groups = IDENT_GROUPS.map((g) => {
+    const ids = Object.keys(WIDGETS).filter((k) => groupOf(k) === g)
+      .map((k) => ({ k, name: t(WIDGETS[k].title) })).sort((a, b) => a.name.localeCompare(b.name));
+    return ids.length ? h('div', { class: 'ident-grp' }, h('h4', { class: 'ident-group' }, t(`canvas.groups.${g}`)), ids.map(({ k, name }) => identRow('widgets', k, name, lk))) : null;
+  });
   const canvases = store.byKind('canvas').slice().sort((a, b) => (a.data?.order ?? 0) - (b.data?.order ?? 0));
   const tabs = canvases.map((c) => identRow('tabs', c.id, c.data?.title || t('canvas.untitled'), lk));
   return h('div', { class: 'look-tools' },
     h('p', { class: 'hint' }, t('appearance.ident.hint')),
-    table(widgets, t('appearance.ident.widgets')),
-    tabs.length ? table(tabs, t('appearance.ident.tabs')) : h('p', { class: 'note' }, t('appearance.ident.no_tabs')));
+    section(groups, t('appearance.ident.widgets')),
+    tabs.length ? section(tabs, t('appearance.ident.tabs')) : h('p', { class: 'note' }, t('appearance.ident.no_tabs')));
 }
 
 // Corner radii the Corners choice gives: card, button and chip (40 reads as Round), dialog. Keep in step with CORNERS in boot.js.

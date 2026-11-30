@@ -896,6 +896,27 @@ with sync_playwright() as p:
     pg.locator('[data-fk="ident-title-tasks"]').check()
     assert pg.evaluate("XOLook.active().look.ident.widgets.tasks.title") is True
     assert pg.locator("#xo-ident").evaluate("e => e.textContent").count("tasks") >= 2
+    # the Today row: colour set and title toggle on; the label shows once and the toggle and number box do not overlap
+    pg.locator('[data-fk="ident-w-today-none"]').click()
+    pg.locator('[data-fk="ident-pick-raspberry-tart"]').click()
+    pg.locator('[data-fk="ident-title-today"]').check()
+    row = pg.locator("#acc-ident .ident-row", has=pg.locator('[data-fk="ident-title-today"]'))
+    expect(row.get_by_text(W("appearance.ident.title"), exact=True)).to_have_count(1)
+    tb = row.locator(".xo-toggle").bounding_box()
+    nb = row.locator(".xo-range-num input").bounding_box()
+    apart_y = tb and nb and (tb["y"] + tb["height"] <= nb["y"] or nb["y"] + nb["height"] <= tb["y"])
+    apart_x = tb and nb and (tb["x"] + tb["width"] <= nb["x"] or nb["x"] + nb["width"] <= tb["x"])
+    assert apart_y or apart_x, (tb, nb)
+    heads = pg.locator("#acc-ident h4.ident-group").all_inner_texts()
+    keys = ["screens", "today", "time", "lists", "money", "checkins", "plan", "other"]
+    order = [W(f"canvas.groups.{g}") for g in keys]
+    shown = [x for x in order if x in heads]
+    assert heads == shown and len(heads) >= 3, (heads, order)
+    for width, name in ((1280, "ident-1280"), (390, "ident-390")):
+        pg.set_viewport_size({"width": width, "height": 900})
+        row.scroll_into_view_if_needed()
+        pg.locator("#acc-ident").screenshot(path=SHOTS / f"{name}.png")
+    pg.set_viewport_size({"width": 412, "height": 880})
     pg.get_by_role("button", name=W("appearance.acc.reset_one", name=W("appearance.acc.ident"))).click()
     assert pg.evaluate("XOLook.active().look.ident") == {"widgets": {}, "tabs": {}}
     # theme families: 30 families, 151 themes, every number inside the look's ranges

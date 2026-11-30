@@ -485,6 +485,7 @@ appearance:
     none: None
     opacity: Opacity
     title: Colour the title
+    title_for: 'Colour the title: {name}'
     no_tabs: No canvases yet.
     reset: Reset widget and tab colours
     name: Name

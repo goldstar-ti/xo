@@ -479,10 +479,13 @@
     const mix = (e) => 'color-mix(in oklch,var(--ident) ' + e.op + '%,transparent)';
     const rules = [];
     Object.keys(ident.widgets).forEach((id) => {
-      const e = ident.widgets[id], frame = '[data-widget=' + q(id) + ']';
-      ['light', 'dark'].forEach((m) => rules.push(':root[data-scheme="' + m + '"] ' + frame + '{--ident:' + e[m] + ';}'));
-      rules.push(frame + ' > .xo-w{border-top:3px solid ' + mix(e) + ';}');
-      if (e.title) rules.push(frame + ' .xo-w-title{color:var(--ident);}');
+      const e = ident.widgets[id],
+        own = '[data-widget=' + q(id) + ']', copy = '[data-widget^=' + q(id + ':') + ']';
+      [own, copy].forEach((frame) => {
+        ['light', 'dark'].forEach((m) => rules.push(':root[data-scheme="' + m + '"] ' + frame + '{--ident:' + e[m] + ';}'));
+        rules.push(frame + ' > .xo-w{border-top:3px solid ' + mix(e) + ';}');
+        if (e.title) rules.push(frame + ' .xo-w-title{color:var(--ident);}');
+      });
     });
     Object.keys(ident.tabs).forEach((id) => {
       const e = ident.tabs[id], tab = '.xo-tab:has(> [data-tid=' + q(id) + '])';
