@@ -324,3 +324,7 @@ Per-widget overrides of background, opacity, blur, frame, title bar, title font 
 ## D-80 (2026-11-30): The date calculator treats times as UTC wall-clock
 
 At precisions finer than a date, the Date calculator reads From and To as wall-clock times with no time zone, and does its arithmetic in UTC, so a daylight saving change never adds or removes an hour. Microseconds are kept as a remainder beside epoch milliseconds, and the total is a BigInt string. Why: the owner asked for precision down to microseconds, and a gap between two clock readings is what people expect to see; time zones would make the same two readings give different answers on different devices.
+
+## D-81 (2026-11-30): Tooltips sit above the pointer
+
+A tooltip opened by the mouse or pen is placed with its bottom edge a set gap above the pointer, centred on it, and drops below only when there is no room at the top. A tooltip opened by keyboard focus sits above its control. The gap is `prefs.tipGap` (0 to 384 px, default 16). Why: the owner found the pointer covering tooltips placed below the control; above the pointer keeps the text in view wherever the control is.
