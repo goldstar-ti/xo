@@ -134,7 +134,7 @@ with sync_playwright() as p:
         "async () => { const m = await import('/js/canvas.js'); const b = document.querySelector('.xo-board');"
         " const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;"
         " const s = m.starter(b.clientWidth / rem, 'default', b.clientWidth);"
-        " const el = document.querySelector(`.xo-board .grid-stack-item[data-widget=\"${s[0].id}\"]`);"
+        ' const el = document.querySelector(`.xo-board .grid-stack-item[data-widget="${s[0].id}"]`);'
         " return { w: s[0].w, got: el ? Number(el.getAttribute('gs-w')) : null, id: s[0].id }; }"
     )
     assert want["w"] == want["got"], f"first canvas width differs from the board-sized starter: {want}"
