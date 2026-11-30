@@ -3,6 +3,7 @@ import { allTasks } from './taskdata.js';
 import { wouldCycle } from './tasks.js';
 import { t, text } from './text.js';
 import { h, put, uid } from './util.js';
+import { iconButton } from './icons.js';
 import { button, chip, field, input, select, tickBox } from './ui.js';
 
 /** The priority traffic light: a coloured dot with a visually hidden word. p is high, normal or low. */
@@ -42,7 +43,7 @@ export function subtaskEditor(list) {
     const row = { id: s.id || uid() };
     row.cb = tickBox({ checked: !!s.done, label: t('forms.task.labels.subtasks') });
     row.inp = input({ type: 'text', value: s.title || '', placeholder: t('forms.task.subtask_placeholder'), autocomplete: 'off', 'aria-label': t('forms.task.subtask_placeholder') });
-    row.remove = button('x', { class: 'small', 'aria-label': t('forms.task.subtask_remove', { title: s.title || '' }), onclick: () => { rows.splice(rows.indexOf(row), 1); draw(); } });
+    row.remove = iconButton('tabler/cancel', t('forms.task.subtask_remove', { title: s.title || '' }), { class: 'small', onclick: () => { rows.splice(rows.indexOf(row), 1); draw(); } });
     row.el = h('div', { class: 'tw:flex tw:items-center tw:gap-2 tw:mt-2' }, row.cb, row.inp, row.remove);
     return row;
   };
@@ -73,7 +74,7 @@ export function blockedEditor(ids, selfId) {
       known.length
         ? h('ul', { class: 'tw:m-0 tw:p-0 tw:list-none' }, known.map((id) => h('li', { class: 'tw:flex tw:items-center tw:gap-2 tw:mt-1' },
           h('span', {}, byId.get(id).title),
-          button('x', { class: 'small', 'aria-label': t('forms.task.blocked_remove', { title: byId.get(id).title }), onclick: () => { chosen = chosen.filter((x) => x !== id); draw(); } }))))
+          iconButton('tabler/cancel', t('forms.task.blocked_remove', { title: byId.get(id).title }), { class: 'small', onclick: () => { chosen = chosen.filter((x) => x !== id); draw(); } }))))
         : h('p', { class: 'note' }, t('forms.task.blocked_none')),
       h('div', { class: 'tw:flex tw:items-center tw:gap-2 tw:mt-2' }, pick,
         button(t('forms.task.blocked_add'), { class: 'small', onclick: () => { if (pick.value) { chosen = [...chosen, pick.value]; draw(); } } })),

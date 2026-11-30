@@ -494,8 +494,8 @@ function colourRow(token, lk, now, names) {
     const label = `${names[token]}, ${t(`appearance.colours.${m}`)}`;
     const pick = colourField({ value: set || now[m][token], label, onchange: (v) => L.change((s, l) => { l.colours[m][token] = v; }) });
     pick.dataset.fk = `col-${token}-${m}`;
-    const reset = h('button', { type: 'button', class: 'dial-btn', title: t('appearance.colours.reset_one'), 'aria-label': `${t('appearance.colours.reset_one')}: ${label}`, 'data-fk': `col-${token}-${m}-reset`,
-      onclick: () => L.change((s, l) => { delete l.colours[m][token]; }) }, '↺');
+    const reset = iconButton('arrow-counter-clockwise', `${t('appearance.colours.reset_one')}: ${label}`, { class: 'dial-btn', 'data-fk': `col-${token}-${m}-reset`,
+      onclick: () => L.change((s, l) => { delete l.colours[m][token]; }) });
     reset.hidden = !set;
     return h('span', { class: 'colour-cell' }, h('small', { class: 'colour-mode' }, t(`appearance.colours.${m}`)), pick, reset);
   };
@@ -804,8 +804,8 @@ function build(lk, d) {
     const cur = tk.kinds[kind] && tk.kinds[kind][part];
     const pick = colourField({ value: cur || now.light[part === 'bg' ? 'ink' : 'paper'] || '#808080', label, onchange: (v) => setToast((x) => { x.kinds[kind] = { ...(x.kinds[kind] || {}), [part]: v }; }) });
     pick.dataset.fk = `toast-${kind}-${part}`;
-    const clear = h('button', { type: 'button', class: 'dial-btn', title: t('appearance.messages.clear'), 'aria-label': `${t('appearance.messages.clear')}: ${label}`, 'data-fk': `toast-${kind}-${part}-reset`,
-      onclick: () => setToast((x) => { if (x.kinds[kind]) { x.kinds[kind] = { ...x.kinds[kind], [part]: '' }; if (!x.kinds[kind].bg && !x.kinds[kind].ink) delete x.kinds[kind]; } }) }, '↺');
+    const clear = iconButton('arrow-counter-clockwise', `${t('appearance.messages.clear')}: ${label}`, { class: 'dial-btn', 'data-fk': `toast-${kind}-${part}-reset`,
+      onclick: () => setToast((x) => { if (x.kinds[kind]) { x.kinds[kind] = { ...x.kinds[kind], [part]: '' }; if (!x.kinds[kind].bg && !x.kinds[kind].ink) delete x.kinds[kind]; } }) });
     clear.hidden = !cur;
     reg('effects', 'messages', label, h('div', { class: 'colour-row' }, h('span', { class: 'colour-name' }, label), h('span', { class: 'colour-cell' }, pick, clear),
       !cur && h('small', { class: 'colour-mode' }, t('appearance.messages.theme'))), { adv: true, changed: !!cur });
@@ -834,8 +834,8 @@ function build(lk, d) {
     const label = t(`appearance.pop.${key}`);
     const pick = colourField({ value: lk.pop[key] || now.light[token] || '#808080', label, onchange: (v) => L.change((s, l) => { l.pop[key] = v; }) });
     pick.dataset.fk = `pop-${key}`;
-    const clear = h('button', { type: 'button', class: 'dial-btn', title: t('appearance.pop.clear'), 'aria-label': `${t('appearance.pop.clear')}: ${label}`, 'data-fk': `pop-${key}-reset`,
-      onclick: () => L.change((s, l) => { l.pop[key] = ''; }) }, '↺');
+    const clear = iconButton('arrow-counter-clockwise', `${t('appearance.pop.clear')}: ${label}`, { class: 'dial-btn', 'data-fk': `pop-${key}-reset`,
+      onclick: () => L.change((s, l) => { l.pop[key] = ''; }) });
     clear.hidden = !lk.pop[key];
     return h('div', { class: 'colour-row' }, h('span', { class: 'colour-name' }, label), h('span', { class: 'colour-cell' }, pick, clear),
       !lk.pop[key] && h('small', { class: 'colour-mode' }, t('appearance.pop.theme')));
@@ -862,8 +862,8 @@ function build(lk, d) {
     const label = t(`appearance.figure.${key}`);
     const pick = colourField({ value: fg[key] || now.light[token] || '#808080', label, onchange: (v) => figSet({ [key]: v }) });
     pick.dataset.fk = `fig-${key}`;
-    const clear = h('button', { type: 'button', class: 'dial-btn', title: t('appearance.figure.clear'), 'aria-label': `${t('appearance.figure.clear')}: ${label}`, 'data-fk': `fig-${key}-reset`,
-      onclick: () => figSet({ [key]: '' }) }, '↺');
+    const clear = iconButton('arrow-counter-clockwise', `${t('appearance.figure.clear')}: ${label}`, { class: 'dial-btn', 'data-fk': `fig-${key}-reset`,
+      onclick: () => figSet({ [key]: '' }) });
     clear.hidden = !fg[key];
     return h('div', { class: 'colour-row' }, h('span', { class: 'colour-name' }, label), h('span', { class: 'colour-cell' }, pick, clear),
       !fg[key] && h('small', { class: 'colour-mode' }, t('appearance.figure.theme')));
@@ -924,8 +924,8 @@ function build(lk, d) {
     const label = t(`appearance.mark.${key}`);
     const pick = colourField({ value: mk[key] || now.light[token] || '#808080', label, onchange: (v) => markSet({ [key]: v }) });
     pick.dataset.fk = `mark-${key}`;
-    const clear = h('button', { type: 'button', class: 'dial-btn', title: t('appearance.mark.clear'), 'aria-label': `${t('appearance.mark.clear')}: ${label}`, 'data-fk': `mark-${key}-reset`,
-      onclick: () => markSet({ [key]: '' }) }, '↺');
+    const clear = iconButton('arrow-counter-clockwise', `${t('appearance.mark.clear')}: ${label}`, { class: 'dial-btn', 'data-fk': `mark-${key}-reset`,
+      onclick: () => markSet({ [key]: '' }) });
     clear.hidden = !mk[key];
     return h('div', { class: 'colour-row' }, h('span', { class: 'colour-name' }, label), h('span', { class: 'colour-cell' }, pick, clear),
       !mk[key] && h('small', { class: 'colour-mode' }, t('appearance.mark.theme')));

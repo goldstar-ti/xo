@@ -462,8 +462,8 @@ export function searchBox({ placeholder = '', oninput, value = '', label, ...att
     ...attrs, type: 'search', placeholder, 'aria-label': label || placeholder, value,
     class: join(k === 'daisy' && 'tw:input tw:w-full', attrs.class),
   });
-  const clear = h('button', { type: 'button', class: 'xo-search-x', 'aria-label': t('common.clear'), title: t('common.clear'), hidden: !value || null,
-    onclick: () => { box.value = ''; fire(); box.focus(); } }, '×');
+  const clear = iconButton('tabler/cancel', t('common.clear'), { class: 'xo-search-x', hidden: !value || null,
+    onclick: () => { box.value = ''; fire(); box.focus(); } });
   const fire = () => { clear.hidden = !box.value; oninput?.(box.value); };
   box.addEventListener('input', fire);
   const el = h('div', { class: 'xo-search' }, box, clear);
@@ -591,7 +591,7 @@ export function colourField({ value = '#000000', onchange, label, ...attrs } = {
 export function sortList(items, { onmove, render, label } = {}) {
   let list = items.slice();
   const ul = h('ul', { class: 'xo-sort', 'aria-label': label || null });
-  const btn = (cls, text, name, fn, off) => h('button', { type: 'button', class: `xo-sort-btn ${cls}`, 'aria-label': name, title: name, disabled: off || null, onclick: fn }, text);
+  const arrow = (cls, ic, name, fn, off) => iconButton(ic, name, { class: `xo-sort-btn ${cls}`, disabled: off || null, onclick: fn });
   function move(from, to, focus) {
     if (to < 0 || to >= list.length || from === to) return;
     list.splice(to, 0, list.splice(from, 1)[0]);
@@ -601,10 +601,10 @@ export function sortList(items, { onmove, render, label } = {}) {
   }
   function draw() {
     ul.replaceChildren(...list.map((item, i) => {
-      const grip = btn('xo-sort-grip', '⋮⋮', t('common.drag'), null);
+      const grip = iconButton('tabler/grip-vertical', t('common.drag'), { class: 'xo-sort-btn xo-sort-grip' });
       const li = h('li', { class: 'xo-sort-row' }, grip, h('div', { class: 'xo-sort-body' }, render ? render(item, i) : String(item)),
-        btn('xo-sort-up', '↑', t('common.up'), () => move(i, i - 1, 'xo-sort-up'), i === 0),
-        btn('xo-sort-down', '↓', t('common.down'), () => move(i, i + 1, 'xo-sort-down'), i === list.length - 1));
+        arrow('xo-sort-up', 'tabler/chevron-up', t('common.up'), () => move(i, i - 1, 'xo-sort-up'), i === 0),
+        arrow('xo-sort-down', 'tabler/chevron-down', t('common.down'), () => move(i, i + 1, 'xo-sort-down'), i === list.length - 1));
       grip.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         grip.setPointerCapture(e.pointerId);
@@ -870,12 +870,12 @@ export function numStep({ value, min, max, step = 1, format = String, inherited 
   let cur = value;
   const box = h('input', { type: 'text', inputmode: 'decimal', class: 'xo-num-in', 'aria-label': label, autocomplete: 'off' });
   const mk = (sign, name, delta) => {
-    const text = sign;
+    const text = icon(sign);
     if (k === 'wa') return h('wa-button', { type: 'button', size: 'small', appearance: 'outlined', variant: 'neutral', class: 'xo-num-btn', 'aria-label': name, onclick: () => bump(delta) }, text);
     return h('button', { type: 'button', class: join('xo-num-btn', k === 'daisy' && 'tw:btn tw:btn-outline tw:btn-square'), 'aria-label': name, onclick: () => bump(delta) }, text);
   };
-  const less = mk('-', t('common.decrease', { label }), -1);
-  const more = mk('+', t('common.increase', { label }), 1);
+  const less = mk('tabler/minus', t('common.decrease', { label }), -1);
+  const more = mk('tabler/plus', t('common.increase', { label }), 1);
   const el = h('span', { ...attrs, class: join('xo-num', k === 'wa' && 'xo-num-wa', attrs.class), role: 'group', 'aria-label': label }, less, box, more);
   function paint(inh) {
     box.value = format(cur);

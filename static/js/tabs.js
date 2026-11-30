@@ -13,7 +13,7 @@
 // static/canvas.css: they are part of the strip's look, not form controls, so ui.js and the
 // Kit choice leave them alone.
 import { t } from './text.js';
-import { icon } from './icons.js';
+import { icon, iconButton } from './icons.js';
 import { badge } from './ui.js';
 import { h } from './util.js';
 
@@ -62,14 +62,11 @@ export function tabStrip({ items = [], active = null, label, onSelect, onClose, 
         ondblclick: onRename ? () => onRename(item.key) : null,
       }, item.icon ? icon(item.icon) : null, item.label, item.badge != null && item.badge !== '' ? badge(String(item.badge), 'accent') : null);
       const close = item.closable && onClose
-        ? h('button', {
-          type: 'button',
+        ? iconButton('tabler/cancel', t('canvas.tab_close', { name: item.label }), {
           class: 'xo-tab-x',
           tabindex: '-1',
-          'aria-label': t('canvas.tab_close', { name: item.label }),
-          title: t('canvas.tab_close', { name: item.label }),
           onclick: () => onClose(item.key),
-        }, '×')
+        })
         : null;
       return h('span', { class: on ? 'xo-tab on' : 'xo-tab' }, tab, close);
     }));

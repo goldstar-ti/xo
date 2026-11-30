@@ -101,9 +101,6 @@ settings:
       sleep: About how much sleep
     choice: Choice
     group: Group
-    up: '↑'
-    down: '↓'
-    cross: '×'
     move_up: Move up
     move_down: Move down
     remove: Remove

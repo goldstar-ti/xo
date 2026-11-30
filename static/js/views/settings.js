@@ -91,9 +91,9 @@ function lookupEditor(s, saveSettings) {
       h('td', { class: 'text' }, input({ value: row.text, 'aria-label': t('settings.lookups.choice'), onchange: (e) => { row.text = e.target.value; persist(); } })),
       isGrouped && h('td', {}, select(groups, { value: row.group, 'aria-label': t('settings.lookups.group'), onchange: (e) => { row.group = e.target.value; persist(); } })),
       h('td', { class: 'tools' },
-        button(t('settings.lookups.up'), { variant: 'row', class: 'lk-up', 'aria-label': t('settings.lookups.move_up'), title: t('settings.lookups.move_up'), disabled: i === 0, onclick: () => move(i, -1) }),
-        button(t('settings.lookups.down'), { variant: 'row', class: 'lk-down', 'aria-label': t('settings.lookups.move_down'), title: t('settings.lookups.move_down'), disabled: i === rows.length - 1, onclick: () => move(i, 1) }),
-        button(t('settings.lookups.cross'), { variant: 'row', class: 'lk-remove', 'aria-label': t('settings.lookups.remove'), title: t('settings.lookups.remove'), onclick: () => { rows.splice(i, 1); draw(); persist(); } })))));
+        iconButton('tabler/chevron-up', t('settings.lookups.move_up'), { class: 'lk-up', disabled: i === 0, onclick: () => move(i, -1) }),
+        iconButton('tabler/chevron-down', t('settings.lookups.move_down'), { class: 'lk-down', disabled: i === rows.length - 1, onclick: () => move(i, 1) }),
+        iconButton('tabler/cancel', t('settings.lookups.remove'), { class: 'lk-remove', onclick: () => { rows.splice(i, 1); draw(); persist(); } })))));
   };
   const load = () => {
     rows = structuredClone(lookups.rows(key));
@@ -223,16 +223,16 @@ function fieldsEditor() {
     empty.hidden = rows.length > 0;
     body.replaceChildren(...rows.map((r, i) => {
       const isChoice = r.type === 'choice' || r.type === 'choices';
-      const removeBtn = button(armed === r.id ? t('settings.fields.remove_confirm') : t('settings.lookups.cross'), {
-        variant: 'row', 'data-f': `remove-${r.id}`, 'aria-label': aria('remove_aria', r), title: aria('remove_aria', r),
-        onclick: () => {
-          if (armed !== r.id) { armed = r.id; draw(`remove-${r.id}`); return; }
-          armed = '';
-          rows.splice(i, 1);
-          draw();
-          persist();
-        },
-      });
+      const removeClick = () => {
+        if (armed !== r.id) { armed = r.id; draw(`remove-${r.id}`); return; }
+        armed = '';
+        rows.splice(i, 1);
+        draw();
+        persist();
+      };
+      const removeBtn = armed === r.id
+        ? button(t('settings.fields.remove_confirm'), { variant: 'row', 'data-f': `remove-${r.id}`, 'aria-label': aria('remove_aria', r), title: aria('remove_aria', r), onclick: removeClick })
+        : iconButton('tabler/cancel', aria('remove_aria', r), { 'data-f': `remove-${r.id}`, onclick: removeClick });
       return h('tr', {},
         cell(input({ value: r.name, 'data-f': `name-${r.id}`, 'aria-label': t('settings.fields.name_aria'), onchange: (e) => { r.name = e.target.value; persist(); } })),
         cell(select(TYPES.map((ty) => [ty, t(`fields.types.${ty}`)]), {
@@ -245,8 +245,8 @@ function fieldsEditor() {
         })),
         cell(toggle(t('settings.fields.show'), { checked: r.show !== false, onchange: (on) => { r.show = on; persist(); } })),
         cell(
-          button(t('settings.lookups.up'), { variant: 'row', 'data-f': `up-${r.id}`, 'aria-label': aria('up_aria', r), title: aria('up_aria', r), disabled: i === 0, onclick: () => move(i, -1, `up-${r.id}`) }),
-          button(t('settings.lookups.down'), { variant: 'row', 'data-f': `down-${r.id}`, 'aria-label': aria('down_aria', r), title: aria('down_aria', r), disabled: i === rows.length - 1, onclick: () => move(i, 1, `down-${r.id}`) }),
+          iconButton('tabler/chevron-up', aria('up_aria', r), { 'data-f': `up-${r.id}`, disabled: i === 0, onclick: () => move(i, -1, `up-${r.id}`) }),
+          iconButton('tabler/chevron-down', aria('down_aria', r), { 'data-f': `down-${r.id}`, disabled: i === rows.length - 1, onclick: () => move(i, 1, `down-${r.id}`) }),
           removeBtn));
     }));
     if (focus) focusControl(body.querySelector(`[data-f="${focus}"]`));
@@ -256,7 +256,13 @@ function fieldsEditor() {
     rows = defs(kind).map((d) => ({ ...d, options: [...(d.options || [])] }));
     draw();
   };
-  const picker = select(FIELD_KINDS.map(([k, key]) => [k, t(key)]), { id: 's-field-kind', value: kind, onchange: (e) => { kind = e.target.value; load(); } });
+  const kinds = tree({
+    label: t('settings.fields.kind'),
+    nodes: FIELD_KINDS.map(([k, key]) => ({ key: k, label: t(key) })),
+    selected: kind,
+    onSelect: (k) => { kind = k; load(); },
+  });
+  const picker = h('div', { class: 'kind-tree', id: 's-field-kind' }, kinds.el);
   const add = button(t('settings.fields.add'), { onclick: () => {
     const row = { id: uid(), name: t('settings.fields.new_name'), type: 'text', options: [], show: true };
     rows.push(row);
@@ -267,7 +273,7 @@ function fieldsEditor() {
   load();
   return h('section', {}, h('h2', {}, t('settings.fields.heading')),
     h('p', { class: 'hint' }, t('settings.fields.hint')),
-    field(t('settings.fields.kind'), picker, null, { half: true }),
+    field(t('settings.fields.kind'), picker),
     h('div', { class: 'tw:overflow-x-auto' }, h('table', { class: 'fields-table tw:w-full' },
       h('thead', {}, h('tr', {}, ['name', 'type', 'options', 'show'].map((c) => h('th', { class: 'tw:text-left tw:p-1' }, t(`settings.fields.${c}`))), h('th', {}))), body)),
     empty,

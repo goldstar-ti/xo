@@ -2,6 +2,7 @@
 // project's own pick lists, after NOBBIE's lists editor).
 import * as M from './model.js';
 import { t } from '../text.js';
+import { iconButton } from '../icons.js';
 import { button, checkbox, field, input } from '../ui.js';
 import { h, openDialog, openForm, toast } from '../util.js';
 
@@ -81,9 +82,9 @@ function listEditor(key, draft, renames) {
       }
       const move = (d) => { const j = i + d; if (j < 0 || j >= draft[key].length) return; [draft[key][i], draft[key][j]] = [draft[key][j], draft[key][i]]; draw(); };
       return h('div', { class: 'tw:flex tw:flex-wrap tw:items-center tw:gap-1' }, name, extra,
-        button('↑', { class: 'small', 'aria-label': t('tracker.lists.up', { name: entry.v }), onclick: () => move(-1) }),
-        button('↓', { class: 'small', 'aria-label': t('tracker.lists.down', { name: entry.v }), onclick: () => move(1) }),
-        button('×', { class: 'small', 'aria-label': t('tracker.lists.remove', { name: entry.v }), onclick: () => { draft[key].splice(i, 1); draw(); } }));
+        iconButton('tabler/chevron-up', t('tracker.lists.up', { name: entry.v }), { class: 'small', onclick: () => move(-1) }),
+        iconButton('tabler/chevron-down', t('tracker.lists.down', { name: entry.v }), { class: 'small', onclick: () => move(1) }),
+        iconButton('tabler/cancel', t('tracker.lists.remove', { name: entry.v }), { class: 'small', onclick: () => { draft[key].splice(i, 1); draw(); } }));
     }), h('div', {}, button(t('tracker.lists.add'), { class: 'small', onclick: () => { draft[key].push({ v: '', _was: '' }); draw(); box.querySelector('div:nth-last-child(2) input')?.focus(); } })));
   };
   draw();

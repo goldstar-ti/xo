@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.95.6 | 2026-11-30 | Remove, reset, move and step buttons show Tabler icons (cancel, chevrons, plus, minus, counter-clockwise arrow) instead of text glyphs. |
 | 2.95.5 | 2026-11-30 | Board cards show their details on their own line, and the task form's Focus chips carry icons. Every Clear filters control is already an icon button. |
 | 2.95.4 | 2026-11-30 | The clock card is taller by default so the year facts fit, and Clear filters on Tasks and the tracker list is an icon button. |
 | 2.95.3 | 2026-11-30 | Saves to one tracker item run in turn, so a checklist line added just after another edit is no longer lost. |

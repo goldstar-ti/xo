@@ -6,6 +6,7 @@ import { customEditor } from '../customfields.js';
 import { loadNobbieItem, nobbieLink } from './nobbie.js';
 import { t } from '../text.js';
 import { askAddLabel } from '../labels.js';
+import { iconButton } from '../icons.js';
 import { button, checkbox, combo, field, foldAllButton, input, select, textarea } from '../ui.js';
 import { mdEditor, mdField } from '../mdeditor.js';
 import { renderMarkdown } from '../markdown.js';
@@ -58,7 +59,7 @@ function checklist(it, id) {
   const rows = list.map((c, i) => {
     const box = checkbox({ checked: !!c.done, 'aria-label': c.t });
     box.addEventListener('change', () => { list[i].done = box.checked; save(); });
-    const del = button('×', { class: 'small', 'aria-label': t('tracker.detail.check_remove', { name: c.t }), onclick: () => { list.splice(i, 1); save(); } });
+    const del = iconButton('tabler/cancel', t('tracker.detail.check_remove', { name: c.t }), { class: 'small', onclick: () => { list.splice(i, 1); save(); } });
     return h('li', { class: 'tw:flex tw:items-center tw:gap-2' }, box,
       h('span', { class: `tw:flex-1 ${c.done ? 'tw:line-through tw:text-muted' : ''}` }, c.t), del);
   });
@@ -81,9 +82,8 @@ function links(it, id, ctx) {
     h('span', { class: 'tw:text-muted tw:text-sm tw:w-28' }, x.label),
     h('button', { type: 'button', class: 'tw:border-0 tw:bg-transparent tw:p-0 tw:flex-1 tw:text-left tw:cursor-pointer tw:text-leaf', onclick: () => ctx.select(x.item.id) },
       `${M.ref(x.item)} ${x.item.title}`, M.isClosed(x.item) ? ` (${x.item.status})` : ''),
-    button('×', {
+    iconButton('tabler/cancel', t('tracker.detail.link_remove', { ref: M.ref(x.item) }), {
       class: 'small',
-      'aria-label': t('tracker.detail.link_remove', { ref: M.ref(x.item) }),
       onclick: () => (x.own ? M.removeLink(id, x.item.id, x.type) : M.removeLink(x.item.id, id, x.type)).catch(fail),
     })));
   const type = select(l.link.map((x) => [x.v, x.v]), { 'aria-label': t('tracker.detail.link_type'), class: 'tw:w-auto' });
