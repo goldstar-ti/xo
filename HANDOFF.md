@@ -24,7 +24,7 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 ### Appearance and canvas batch (2026-11-30, 2.101.1 to 2.112.0)
 
 - Plan: `/home/pj/.claude/plans/wordmark-add-14-more-expressive-feigenbaum-of-2d891e82-e74d-4dd0-b510-79ea4cdf4e75.md` (13 items, two lanes L and C).
-- Live on xo.tifunction.com since 2026-11-30 21:10: version 2.112.0, service worker CACHE `xo-v85`. Backup before deploy: `backups/xo-20261130_210828.dump`. Health green directly and through the tunnel; `xo-app` mounts `/home/pj/projects/xo/content/text`.
+- Was live from 2026-11-30 21:10 (superseded by 2.115.0 above): version 2.112.0, service worker CACHE `xo-v85`. Backup before deploy: `backups/xo-20261130_210828.dump`. Health green directly and through the tunnel; `xo-app` mounts `/home/pj/projects/xo/content/text`.
 - Before the deploy, `xo-app` and `xo-db` had been stopped since 20:44 (both exit 0, 2 s apart, `unless-stopped`), so the site returned 502. No test job touched them; cause unknown (same pattern as Known issue 6).
 - Decisions D-79 (per-widget look in `opts.look`), D-80 (date calculator times are UTC wall-clock), D-81 (tooltips above the pointer), D-82 (named looks and wordmark shapes on the server; CLAUDE.md rule 4 narrowed). The next one is D-83.
 - Commits per step (each followed by an orchestrator `Bump to ...` commit):
@@ -169,7 +169,7 @@ Checked only by Playwright asserts and screenshots:
     1. On desktop, drag a chooser card to reorder, use a card's menu, and press `[` and `]`.
     2. Save a layout on one device, then load it on the phone (Layouts, Load here or New canvas).
     3. Say whether the Layouts popover should close on an outside press, and whether the Add from a layout code box needs a visible label.
-24. Reload XO twice on each device so the service worker `xo-v85` takes over.
+24. Reload XO twice on each device so the service worker `xo-v88` takes over.
 25. Old My themes and the old wordmark shape are gone (no migration). Draw a new wordmark: Appearance, Wordmark, Start from, then Save this shape. Save a look: Appearance, My looks, name it, pick the device, Save this look.
 26. On the phone and desktop, try: dragging a side bar row several places; a dial in Appearance (the page should not jump); hovering a button (tooltip above the pointer); Settings, Keyboard shortcuts (keycaps).
 27. Canvas: press the canvas name, then Canvas settings; a widget's Options, Look of this widget; the clock's title button, Clock colours; the Date calculator's Precision.
