@@ -173,7 +173,9 @@ dialog.xo-pop:not(.sheet)[open] .xo-wgroups { flex: 1 1 auto; max-height: none; 
 .cw-face { display: flex; justify-content: center; min-width: 0; }
 .cw-face svg { width: 100%; max-width: 16rem; aspect-ratio: 1; display: block; }
 .cw-dc { display: flex; flex-direction: column; gap: calc(0.5rem * var(--d, 0.8)); }
-.cw-dc-field { display: flex; flex-direction: column; gap: 0.15rem; }
+.cw-dc-field { display: flex; flex-wrap: wrap; gap: 0.15rem calc(0.5rem * var(--d, 0.8)); }
+.cw-dc-field label { flex: 0 0 100%; }
+.cw-dc-field > :not(label) { flex: 1 1 8rem; min-width: 0; }
 .cw-dc-field label { color: var(--muted); font-size: var(--fs-nav, 0.8125rem); }
 .cw-dc-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(0.5rem * var(--d, 0.8)); }
 .cw-dc-list { list-style: none; margin: 0; padding: 0; }

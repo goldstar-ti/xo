@@ -374,6 +374,14 @@ canvas:
       o_years: Show years
       o_ymd: Show years, months and days
       o_weekdays: Show weekdays
+      grain: Precision
+      grain_year: Year
+      grain_month: Year and month
+      grain_day: Date
+      grain_hour: Date and hour
+      grain_minute: Date and time to the minute
+      grain_second: Date and time to the second
+      grain_micro: Date and time to the microsecond
     countdown:
       what: Count down to
       what_court: Court dates
@@ -621,6 +629,39 @@ canvas:
       unit_months: months
       unit_weekday: weekday
       unit_weekdays: weekdays
+      unit_year: year
+      unit_years: years
+      unit_hour: hour
+      unit_hours: hours
+      unit_minute: minute
+      unit_minutes: minutes
+      unit_second: second
+      unit_seconds: seconds
+      unit_micro: microsecond
+      unit_micros: microseconds
+      grain: Precision
+      grains:
+        year: Year
+        month: Year and month
+        day: Date
+        hour: Date and hour
+        minute: Date and time to the minute
+        second: Date and time to the second
+        micro: Date and time to the microsecond
+      hour: Hour
+      micros: Microseconds
+      n_hours: Hours
+      n_minutes: Minutes
+      n_seconds: Seconds
+      n_micros: Microseconds
+      r_years: Years
+      r_ym: Years and months
+      r_months: Months in all
+      r_dhms: Days and time
+      r_hours: Hours in all
+      r_minutes: Minutes in all
+      r_seconds: Seconds in all
+      r_micros: Microseconds in all
     countdown:
       empty: No dates ahead.
       day: day

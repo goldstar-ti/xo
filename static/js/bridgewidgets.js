@@ -10,7 +10,7 @@
 import * as store from './store.js';
 import { buildClockFace, runClock } from './clockface.js';
 import { WEEKLY_QUESTIONS } from './content.js';
-import { addPeriod, daysInYear, diff, yearFacts } from './datecalc.js';
+import { GRAINS, addAt, addPeriod, convertAt, daysInYear, diff, diffAt, parseAt, unitsAt, yearFacts } from './datecalc.js';
 import { editAppointment, editBill, editObligation, editReport, editRoutine, editTask } from './forms.js';
 import { strftime } from './strftime.js';
 import { t, text } from './text.js';
@@ -243,7 +243,15 @@ const DC_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
 const DC_WEEKDAY = new Intl.DateTimeFormat('en-AU', { weekday: 'long' });
 const dcLong = (d) => `${DC_DAYS[d.getDay()]} ${d.getDate()} ${DC_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 const dcNum = (n) => String(n);
-const dcUnit = (n, unit) => `${dcNum(n)} ${cw(`datecalc.unit_${unit}${n === 1 ? '' : 's'}`)}`;
+const dcUnit = (n, unit) => `${dcNum(n)} ${cw(`datecalc.unit_${unit}${String(n) === '1' ? '' : 's'}`)}`;
+// A value at a grain as words: the date as dcLong draws it, then the time down to the grain.
+const dcShow = (grain, v) => {
+  if (grain === 'year') return v;
+  if (grain === 'month') return `${DC_MONTHS[Number(v.slice(5, 7)) - 1]} ${v.slice(0, 4)}`;
+  const day = dcLong(toDate(v.slice(0, 10)));
+  if (grain === 'day') return day;
+  return `${day} ${grain === 'hour' ? `${v.slice(11, 13)}:00` : v.slice(11)}`;
+};
 const dcCopy = (value) => {
   const done = () => notify(cw('datecalc.copied'), { kind: 'done' });
   const fail = () => notify(cw('datecalc.copy_failed'), { kind: 'bad' });
@@ -320,26 +328,56 @@ export const BRIDGE_WIDGETS = [
     group: 'time', w: 6, h: 10,
     opts: [
       { k: 'mode', type: 'choice', def: 'between', values: ['between', 'add'] },
+      { k: 'grain', type: 'choice', def: 'day', values: GRAINS },
       ...DC_OUT.map((k) => ({ k: `o_${k}`, type: 'bool', def: true })),
     ],
     // The inputs live in ctx.state (not saved), so a redraw keeps them; they start at today.
     draw(el, o, ctx) {
       const st = ctx.state;
       const now = today();
-      Object.assign(st, { from: now, to: now, start: now, end: false, take: false, years: 0, months: 0, weeks: 0, days: 0, ...st });
+      Object.assign(st, { from: now, to: now, start: now, at: 'day', end: false, take: false, years: 0, months: 0, weeks: 0, days: 0, hours: 0, minutes: 0, seconds: 0, micros: 0, ...st });
       if (st.modeFor !== o.mode) Object.assign(st, { modeFor: o.mode, mode: o.mode });
+      if (st.grainFor !== o.grain) Object.assign(st, { grainFor: o.grain, grain: o.grain });
+      // Switching Precision converts From, To and Start together, so they always match.
+      const setGrain = (g) => {
+        for (const k of ['from', 'to', 'start']) st[k] = convertAt(st.at, g, st[k]);
+        Object.assign(st, { at: g, grain: g });
+      };
+      if (st.at !== st.grain) setGrain(st.grain);
       let mode = st.mode;
       const results = h('div', { class: 'cw-dc-out', 'aria-live': 'polite' });
       const row = (label, value) => h('li', { class: 'cw-dc-row' },
         h('span', { class: 'cw-dc-label' }, label), h('strong', {}, value),
         iconButton('tabler/copy', `${cw('datecalc.copy')}: ${label}`, { onclick: () => dcCopy(value) }));
+      const pick = () => { results.replaceChildren(); put(results, h('p', { class: 'note' }, cw('datecalc.pick'))); };
+      // The rows for two values finer or coarser than a day.
+      const gapRows = (g, d) => {
+        if (g === 'year') return [row(cw('datecalc.r_years'), dcUnit(d.years, 'year'))];
+        if (g === 'month') return [row(cw('datecalc.r_ym'), `${dcUnit(d.years, 'year')} ${dcUnit(d.months, 'month')}`), row(cw('datecalc.r_months'), dcUnit(d.totalMonths, 'month'))];
+        const mix = [dcUnit(d.days, 'day'), dcUnit(d.hours, 'hour')];
+        const totals = [row(cw('datecalc.r_hours'), dcUnit(d.totalHours, 'hour'))];
+        if (d.minutes !== undefined) { mix.push(dcUnit(d.minutes, 'minute')); totals.push(row(cw('datecalc.r_minutes'), dcUnit(d.totalMinutes, 'minute'))); }
+        if (d.seconds !== undefined) { mix.push(dcUnit(d.seconds, 'second')); totals.push(row(cw('datecalc.r_seconds'), dcUnit(d.totalSeconds, 'second'))); }
+        if (d.micros !== undefined) { mix.push(dcUnit(d.micros, 'micro')); totals.push(row(cw('datecalc.r_micros'), dcUnit(d.totalMicros, 'micro'))); }
+        return [row(cw('datecalc.r_dhms'), mix.join(' ')), ...totals];
+      };
       const paint = () => {
         const rows = [];
+        const g = st.grain;
         const ok = (d) => d instanceof Date && !Number.isNaN(d.getTime());
         if (mode === 'between') {
+          if (g !== 'day') {
+            const a = parseAt(g, st.from);
+            const b = parseAt(g, st.to);
+            if (!a || !b) return pick();
+            rows.push(...gapRows(g, diffAt(g, a, b)));
+            results.replaceChildren();
+            put(results, h('ul', { class: 'cw-dc-list' }, rows));
+            return;
+          }
           const a = toDate(st.from || now);
           let b = toDate(st.to || now);
-          if (!st.from || !st.to || !ok(a) || !ok(b)) { results.replaceChildren(); put(results, h('p', { class: 'note' }, cw('datecalc.pick'))); return; }
+          if (!st.from || !st.to || !ok(a) || !ok(b)) return pick();
           if (st.end) b = addPeriod(b, { days: st.to < st.from ? -1 : 1 });
           const d = diff(a, b);
           if (o.o_days) rows.push(row(cw('datecalc.days'), dcUnit(d.days, 'day')));
@@ -349,34 +387,72 @@ export const BRIDGE_WIDGETS = [
           if (o.o_ymd) rows.push(row(cw('datecalc.ymd'), cw('datecalc.ymd_value', { y: d.ymd.y, m: d.ymd.m, d: d.ymd.d })));
           if (o.o_weekdays) rows.push(row(cw('datecalc.weekdays'), dcUnit(d.weekdays, 'weekday')));
         } else {
-          const a = toDate(st.start || now);
-          if (!st.start || !ok(a)) { results.replaceChildren(); put(results, h('p', { class: 'note' }, cw('datecalc.pick'))); return; }
+          if (!parseAt(g, st.start)) return pick();
           const k = st.take ? -1 : 1;
           const n = (v) => k * Math.max(0, Math.floor(Number(v) || 0));
-          const r = addPeriod(a, { years: n(st.years), months: n(st.months), weeks: n(st.weeks), days: n(st.days) });
-          rows.push(row(cw('datecalc.result'), dcLong(r)), row(cw('datecalc.weekday'), DC_WEEKDAY.format(r)));
+          let r = st.start;
+          for (const u of unitsAt(g)) r = addAt(g, r, n(st[u]), u);
+          rows.push(row(cw('datecalc.result'), dcShow(g, r)));
+          if (g !== 'year' && g !== 'month') rows.push(row(cw('datecalc.weekday'), DC_WEEKDAY.format(toDate(r.slice(0, 10)))));
         }
         results.replaceChildren();
         put(results, h('ul', { class: 'cw-dc-list' }, rows));
       };
-      const date = (key, label) => h('div', { class: 'cw-dc-field' }, h('label', { for: `dc-${key}-${ctx.id}` }, label),
-        input({ id: `dc-${key}-${ctx.id}`, type: 'date', value: st[key], oninput: (e) => { st[key] = e.target.value; paint(); } }));
+      // One date field at the current Precision: a single input, or a date with the hour or microseconds beside it.
+      const date = (key, label) => {
+        const id = `dc-${key}-${ctx.id}`;
+        const g = st.grain;
+        const v = String(st[key] ?? '');
+        const write = (x) => { st[key] = x; paint(); };
+        if (g === 'year' || g === 'month' || g === 'day') {
+          const type = { year: 'number', month: 'month', day: 'date' }[g];
+          const extra = g === 'year' ? { min: '1', max: '9999', step: '1', inputmode: 'numeric' } : {};
+          return h('div', { class: 'cw-dc-field' }, h('label', { for: id }, label),
+            input({ id, type, ...extra, value: v, oninput: (e) => write(e.target.value) }));
+        }
+        const withSecs = (x) => (g !== 'minute' && x.length === 16 ? `${x}:00` : x);
+        const main = input(g === 'hour'
+          ? { id, type: 'date', value: v.slice(0, 10) }
+          : { id, type: 'datetime-local', step: g === 'minute' ? '60' : '1', value: g === 'micro' ? v.slice(0, 19) : v });
+        const extraAttrs = g === 'hour'
+          ? { type: 'number', min: '0', max: '23', step: '1', inputmode: 'numeric', 'aria-label': cw('datecalc.hour'), placeholder: cw('datecalc.hour'), value: String(Number(v.slice(11, 13)) || 0) }
+          : g === 'micro'
+            ? { type: 'number', min: '0', max: '999999', step: '1', inputmode: 'numeric', 'aria-label': cw('datecalc.micros'), placeholder: cw('datecalc.micros'), value: String(Number(v.slice(20)) || 0) }
+            : null;
+        const extra = extraAttrs && input(extraAttrs);
+        const sync = () => {
+          const m = main.value;
+          if (!extra) return write(m ? withSecs(m) : '');
+          const x = extra.value;
+          if (!m || x === '' || !/^\d+$/.test(x)) return write('');
+          write(g === 'hour' ? `${m}T${pad(Number(x))}` : `${withSecs(m)}.${x.padStart(6, '0')}`);
+        };
+        main.oninput = sync;
+        if (extra) extra.oninput = sync;
+        return h('div', { class: 'cw-dc-field' }, h('label', { for: id }, label), main, extra);
+      };
       const num = (key, label) => h('div', { class: 'cw-dc-field' }, h('label', { for: `dc-${key}-${ctx.id}` }, label),
         input({ id: `dc-${key}-${ctx.id}`, type: 'number', min: '0', step: '1', inputmode: 'numeric', value: String(st[key]), oninput: (e) => { st[key] = e.target.value; paint(); } }));
       const again = () => { el.replaceChildren(); draw(el); };
+      const precision = () => {
+        const id = `dc-grain-${ctx.id}`;
+        const sel = select(GRAINS.map((g) => [g, cw(`datecalc.grains.${g}`)]), { id, onchange: (e) => { setGrain(e.target.value); again(); } });
+        sel.value = st.grain;
+        return h('div', { class: 'cw-dc-field' }, h('label', { for: id }, cw('datecalc.grain')), sel);
+      };
       const draw = (host) => {
         const form = mode === 'between'
           ? [date('from', cw('datecalc.from')), date('to', cw('datecalc.to')),
-            toggle(cw('datecalc.end_day'), { checked: st.end, onchange: (v) => { st.end = v; paint(); } })]
+            st.grain === 'day' && toggle(cw('datecalc.end_day'), { checked: st.end, onchange: (v) => { st.end = v; paint(); } })]
           : [date('start', cw('datecalc.start')),
             segmented(cw('datecalc.direction'), [['add', cw('datecalc.add')], ['take', cw('datecalc.take')]], { value: st.take ? 'take' : 'add', bare: true, onchange: (v) => { st.take = v === 'take'; paint(); } }),
-            h('div', { class: 'cw-dc-nums' }, num('years', cw('datecalc.n_years')), num('months', cw('datecalc.n_months')), num('weeks', cw('datecalc.n_weeks')), num('days', cw('datecalc.n_days')))];
+            h('div', { class: 'cw-dc-nums' }, unitsAt(st.grain).map((u) => num(u, cw(`datecalc.n_${u}`))))];
         put(host, h('div', { class: 'cw-dc' },
           segmented(cw('datecalc.mode'), [['between', cw('datecalc.between')], ['add', cw('datecalc.addmode')]], {
             value: mode, bare: true,
             onchange: (v) => { mode = v; st.mode = v; again(); },
           }),
-          ...form, results));
+          precision(), ...form, results));
         paint();
       };
       draw(el);

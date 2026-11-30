@@ -98,3 +98,164 @@ export function diff(a, b) {
     ymd: { y, m, d: monthRestDays }, weekdays, sign,
   };
 }
+
+// ---- Precision: the date calculator by year, month, date, hour, minute, second or microsecond. ----
+// A value is a string at one grain ('2026', '2026-03', '2026-03-15', '2026-03-15T09', '2026-03-15T09:30',
+// '2026-03-15T09:30:05', '2026-03-15T09:30:05.123456'). Wall-clock times are read as UTC: no time zone or
+// daylight saving shift.
+
+export const GRAINS = ['year', 'month', 'day', 'hour', 'minute', 'second', 'micro'];
+
+const GRAIN_RE = {
+  year: /^(\d{4})$/,
+  month: /^(\d{4})-(\d{2})$/,
+  day: /^(\d{4})-(\d{2})-(\d{2})$/,
+  hour: /^(\d{4})-(\d{2})-(\d{2})T(\d{2})$/,
+  minute: /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/,
+  second: /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/,
+  micro: /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\.(\d{1,6})$/,
+};
+// What each part holds when a coarser value is made finer: month, day, hour, minute, second, microsecond.
+const PART_FILL = ['01', '01', '00', '00', '00', '000000'];
+const PART_JOIN = ['', '-', '-', 'T', ':', ':', '.'];
+
+const MICRO_PER = { micros: 1n, seconds: 1000000n, minutes: 60000000n, hours: 3600000000n, days: 86400000000n, weeks: 604800000000n };
+// The units each grain can add or take away, coarsest first.
+const GRAIN_UNITS = {
+  year: ['years'],
+  month: ['years', 'months'],
+  day: ['years', 'months', 'weeks', 'days'],
+  hour: ['years', 'months', 'weeks', 'days', 'hours'],
+  minute: ['years', 'months', 'weeks', 'days', 'hours', 'minutes'],
+  second: ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds'],
+  micro: ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds', 'micros'],
+};
+
+/** The units addAt allows at a grain, coarsest first. */
+export function unitsAt(grain) {
+  return GRAIN_UNITS[grain] || [];
+}
+
+const utcMs = (y, m, d, hh, mi, ss) => {
+  const t = new Date(0);
+  t.setUTCFullYear(y, m - 1, d);
+  t.setUTCHours(hh, mi, ss, 0);
+  return t.getTime();
+};
+
+// The parts of a value as strings (year first), or null when the value is not one of that grain.
+function partsAt(grain, value) {
+  const m = GRAIN_RE[grain]?.exec(String(value ?? ''));
+  return m ? m.slice(1) : null;
+}
+
+const pad2 = (n) => String(n).padStart(2, '0');
+
+/**
+ * Read a value at a grain.
+ * @param {string} grain One of GRAINS.
+ * @param {string} value The state string for that grain.
+ * @returns {{ms:number, us:number}|null} UTC epoch milliseconds plus a 0 to 999 microsecond remainder, or null.
+ */
+export function parseAt(grain, value) {
+  const p = partsAt(grain, value);
+  if (!p) return null;
+  const [y, mo = 1, d = 1, hh = 0, mi = 0, ss = 0] = p.slice(0, 6).map(Number);
+  if (mo < 1 || mo > 12 || d < 1 || hh > 23 || mi > 59 || ss > 59) return null;
+  const ms = utcMs(y, mo, d, hh, mi, ss);
+  const back = new Date(ms);
+  if (back.getUTCMonth() + 1 !== mo || back.getUTCDate() !== d) return null;
+  const micros = p[6] === undefined ? 0 : Number(p[6].padEnd(6, '0'));
+  return { ms: ms + Math.floor(micros / 1000), us: micros % 1000 };
+}
+
+/**
+ * Change a value from one grain to another: finer grains are padded with zeros (01 for month and day),
+ * coarser ones cut short.
+ * @returns {string} The value at the new grain, or '' when the value is not valid at the old one.
+ */
+export function convertAt(from, to, value) {
+  const p = partsAt(from, value);
+  if (!p) return '';
+  const full = [...p];
+  while (full.length < 7) full.push(PART_FILL[full.length - 1]);
+  const keep = full.slice(0, GRAINS.indexOf(to) + 1);
+  if (to === 'micro') keep[6] = keep[6].padEnd(6, '0');
+  return keep.map((s, i) => PART_JOIN[i] + s).join('');
+}
+
+const microsOf = (v) => BigInt(v.ms) * 1000n + BigInt(v.us);
+
+/**
+ * The difference between two parsed values at a grain, always positive; `sign` says which came first.
+ * @param {string} grain One of GRAINS.
+ * @param {{ms:number, us:number}} a From parseAt.
+ * @param {{ms:number, us:number}} b From parseAt.
+ * @returns {object} year: {years}; month: {years, months, totalMonths}; day: the diff() result;
+ *   finer: {days, hours, minutes?, seconds?, micros?, totalHours, totalMinutes?, totalSeconds?, totalMicros?}
+ *   down to the grain (totalMicros is a string, so it never loses digits). All carry sign.
+ */
+export function diffAt(grain, a, b) {
+  const sign = Math.sign(Number(microsOf(b) - microsOf(a)));
+  const [lo, hi] = sign < 0 ? [b, a] : [a, b];
+  const ymOf = (v) => new Date(v.ms).getUTCFullYear() * 12 + new Date(v.ms).getUTCMonth();
+  if (grain === 'year') return { years: Math.abs(new Date(b.ms).getUTCFullYear() - new Date(a.ms).getUTCFullYear()), sign };
+  if (grain === 'month') {
+    const totalMonths = ymOf(hi) - ymOf(lo);
+    return { years: Math.floor(totalMonths / 12), months: totalMonths % 12, totalMonths, sign };
+  }
+  if (grain === 'day') {
+    const local = (v) => {
+      const d = new Date(v.ms);
+      return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    };
+    return diff(local(a), local(b));
+  }
+  const total = microsOf(hi) - microsOf(lo);
+  const per = (u) => total / MICRO_PER[u];
+  const out = { sign, days: Number(per('days')), hours: Number((total % MICRO_PER.days) / MICRO_PER.hours), totalHours: Number(per('hours')) };
+  if (grain === 'hour') return out;
+  out.minutes = Number((total % MICRO_PER.hours) / MICRO_PER.minutes);
+  out.totalMinutes = Number(per('minutes'));
+  if (grain === 'minute') return out;
+  out.seconds = Number((total % MICRO_PER.minutes) / MICRO_PER.seconds);
+  out.totalSeconds = Number(per('seconds'));
+  if (grain === 'second') return out;
+  out.micros = Number(total % MICRO_PER.seconds);
+  out.totalMicros = String(total);
+  return out;
+}
+
+/**
+ * Add or take away an amount of one unit.
+ * @param {string} grain One of GRAINS.
+ * @param {string} a A value at that grain.
+ * @param {number} n Whole units; negative goes back.
+ * @param {string} unit One of unitsAt(grain).
+ * @returns {string|null} A value at the same grain, or null when the value or unit does not fit.
+ */
+export function addAt(grain, a, n, unit) {
+  const start = parseAt(grain, a);
+  if (!start || !GRAIN_UNITS[grain].includes(unit)) return null;
+  const amount = Math.trunc(Number(n) || 0);
+  let ms = start.ms;
+  let us = start.us;
+  if (unit === 'years' || unit === 'months') {
+    const d = new Date(ms);
+    const total = d.getUTCMonth() + (unit === 'years' ? amount * 12 : amount);
+    const y = d.getUTCFullYear() + Math.floor(total / 12);
+    const m = ((total % 12) + 12) % 12;
+    const last = new Date(0);
+    last.setUTCFullYear(y, m + 1, 0);
+    const day = Math.min(d.getUTCDate(), last.getUTCDate());
+    ms = utcMs(y, m + 1, day, d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()) + (ms % 1000 + 1000) % 1000;
+  } else {
+    const t = microsOf({ ms, us }) + BigInt(amount) * MICRO_PER[unit];
+    ms = Number(t / 1000n - (t % 1000n < 0n ? 1n : 0n));
+    us = Number(((t % 1000n) + 1000n) % 1000n);
+  }
+  const d = new Date(ms);
+  const sub = ((ms % 1000) + 1000) % 1000;
+  const parts = [String(d.getUTCFullYear()).padStart(4, '0'), pad2(d.getUTCMonth() + 1), pad2(d.getUTCDate()), pad2(d.getUTCHours()), pad2(d.getUTCMinutes()), pad2(d.getUTCSeconds()), String(sub * 1000 + us).padStart(6, '0')];
+  return parts.slice(0, GRAINS.indexOf(grain) + 1).map((s, i) => PART_JOIN[i] + s).join('');
+}

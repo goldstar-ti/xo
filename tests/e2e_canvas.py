@@ -701,6 +701,27 @@ with sync_playwright() as p:
         facts
     )
     assert facts["e"] == [2026, 1, 28], facts
+    prec = pg.evaluate(
+        """async () => {
+          const m = await import('/js/datecalc.js');
+          const P = m.parseAt;
+          return {
+            y: m.diffAt('year', P('year', '2020'), P('year', '2026')).years,
+            mo: m.diffAt('month', P('month', '2025-11'), P('month', '2026-02')).totalMonths,
+            s: m.diffAt('second', P('second', '2026-01-01T00:00:00'), P('second', '2026-01-02T01:01:01')).totalSeconds,
+            us: m.diffAt(
+              'micro', P('micro', '2026-01-01T00:00:05.000001'), P('micro', '2026-01-01T00:00:05.000011'),
+            ).totalMicros,
+            c: m.convertAt('day', 'year', '2026-03-15'),
+            p: m.convertAt('day', 'micro', '2026-03-15'),
+            a: m.addAt('micro', '2026-03-15T09:30:05.999999', 1, 'micros'),
+          };
+        }"""
+    )
+    assert prec == {
+        "y": 6, "mo": 3, "s": 90061, "us": "10", "c": "2026",
+        "p": "2026-03-15T00:00:00.000000", "a": "2026-03-15T09:30:06.000000",
+    }, prec
     expect(widget(pg, "clock").locator(".cw-sec")).to_have_count(0)
     tool(pg, "clock", W("canvas.m_options"))
     pop(pg).locator("#f-seconds").check()
@@ -824,6 +845,7 @@ with sync_playwright() as p:
         "() => document.querySelector('.xo-board [data-widget=clock] .cw-clock').getAttribute('style') || ''"
     ).strip(), "colours left on the clock"
     pg.keyboard.press("Escape")
+    pg.set_viewport_size({"width": 1400, "height": 900})
     # The date calculator: between two dates, then add a month.
     dc = widget(pg, "datecalc")
     dc.get_by_label(W("canvas.cw.datecalc.from"), exact=True).fill("2026-01-01")
@@ -834,6 +856,33 @@ with sync_playwright() as p:
     dc.get_by_label(W("canvas.cw.datecalc.start"), exact=True).fill("2026-01-31")
     dc.get_by_label(W("canvas.cw.datecalc.n_months"), exact=True).fill("1")
     expect(dc).to_contain_text("Sat 28 Feb 2026")
+    # Precision: Year turns both inputs into number boxes and gives the gap in years.
+    dc.get_by_role("radio", name=W("canvas.cw.datecalc.between"), exact=True).click()
+    dc.get_by_label(W("canvas.cw.datecalc.grain"), exact=True).select_option("year")
+    for key in ("from", "to"):
+        assert dc.get_by_label(W(f"canvas.cw.datecalc.{key}"), exact=True).get_attribute("type") == "number"
+    dc.get_by_label(W("canvas.cw.datecalc.from"), exact=True).fill("2020")
+    dc.get_by_label(W("canvas.cw.datecalc.to"), exact=True).fill("2026")
+    expect(dc.locator(".cw-dc-row", has_text=W("canvas.cw.datecalc.r_years"))).to_contain_text("6")
+    for vw, tag in ((1280, "1280"), (390, "390")):
+        pg.set_viewport_size({"width": vw, "height": 900})
+        dc.scroll_into_view_if_needed()
+        dc.screenshot(path=SHOTS / f"datecalc-year-{tag}.png")
+    pg.set_viewport_size({"width": 1400, "height": 900})
+    # Precision to the microsecond: a date and time box with a microseconds box beside it.
+    dc.get_by_label(W("canvas.cw.datecalc.grain"), exact=True).select_option("micro")
+    dc.get_by_label(W("canvas.cw.datecalc.from"), exact=True).fill("2026-01-01T00:00:05")
+    dc.get_by_label(W("canvas.cw.datecalc.to"), exact=True).fill("2026-01-01T00:00:05")
+    us = dc.get_by_label(W("canvas.cw.datecalc.micros"), exact=True)
+    us.nth(0).fill("1")
+    us.nth(1).fill("11")
+    expect(dc.locator(".cw-dc-row", has_text=W("canvas.cw.datecalc.r_micros"))).to_contain_text("10 ")
+    for vw, tag in ((1280, "1280"), (390, "390")):
+        pg.set_viewport_size({"width": vw, "height": 900})
+        dc.scroll_into_view_if_needed()
+        dc.screenshot(path=SHOTS / f"datecalc-micro-{tag}.png")
+    pg.set_viewport_size({"width": 1400, "height": 900})
+    dc.get_by_label(W("canvas.cw.datecalc.grain"), exact=True).select_option("day")
     title = widget(pg, "month").locator(".cw-month-title")
     first = title.inner_text()
     tool(pg, "month", W("canvas.cw.month.next"))
