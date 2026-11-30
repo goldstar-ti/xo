@@ -408,7 +408,7 @@ const guessDevice = () => {
   return touch && innerWidth < 600 ? 'mobile' : touch && innerWidth < 1100 ? 'tablet' : 'desktop';
 };
 const shortDate = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); };
-const deviceControl = (value, onchange, fk) => fkAll(segmented(t(`${MY}.device`), Object.entries(DEVICE_NAMES()), { value, onchange, size: 'sm' }), fk);
+const deviceControl = (value, onchange, fk) => h('div', { class: 'look-device' }, fkAll(segmented(t(`${MY}.device`), Object.entries(DEVICE_NAMES()), { value, onchange, size: 'sm' }), fk));
 // Copies the saved looks' colours to the device cache. Returns true when the cache changed.
 function syncLooks(extra) {
   const before = JSON.stringify(L.state.myThemes);
@@ -433,13 +433,13 @@ function saveRow() {
     writeLook(`look:${id}`, { name: n, device, saved: new Date().toISOString(), ...L.snapshot() }, t(`${MY}.saved`, { name: n }), (lk) => { lk.theme = `my:${id}`; });
   };
   return h('div', { class: 'opt' }, h('span', {}, t(`${MY}.save`)),
-    h('form', { class: 'quick', onsubmit: (e) => { e.preventDefault(); saveIt(); } }, name, deviceControl(device, (v) => { device = v; }, 'mytheme-device'), button(t(`${MY}.save`), { type: 'submit' })),
+    h('form', { class: 'quick look-save', onsubmit: (e) => { e.preventDefault(); saveIt(); } }, name, deviceControl(device, (v) => { device = v; }, 'mytheme-device'), button(t(`${MY}.save`), { type: 'submit' })),
     h('p', { class: 'hint' }, t(`${MY}.save_hint`)));
 }
 
 function themeRow(it) {
   const m = { id: it.id.replace(/^look:/, ''), name: it.data.name, c: it.data.look.c || {} };
-  const dot = h('span', { class: 'swatch themed theme-dot', role: 'img', 'aria-label': t(`${MY}.swatch`, { name: m.name }) });
+  const dot = h('span', { class: 'themed theme-dot', role: 'img', 'aria-label': t(`${MY}.swatch`, { name: m.name }) });
   for (const [k, v] of Object.entries(m.c)) dot.style.setProperty(`--${k}`, v);
   const li = h('li', { 'data-device': it.data.device }, dot, h('span', { class: 'theme-name' }, m.name), tag(DEVICE_NAMES()[it.data.device] || DEVICE_NAMES().other, 'neutral'), h('span', { class: 'theme-date' }, shortDate(it.data.saved)));
   const apply = () => { L.applySaved(it.data); toast(t(`${MY}.applied`, { name: m.name })); };

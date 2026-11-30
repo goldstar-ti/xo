@@ -738,6 +738,13 @@ with sync_playwright() as p:
     tab("theme")
     acc("my_themes")
     assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    assert pg.locator('[data-fk="mytheme-name"]').bounding_box()["width"] >= 160
+    assert not pg.evaluate(
+        "[...document.querySelectorAll('[data-fk^=\"mytheme-device:\"]')].filter(b => b.scrollWidth > b.clientWidth)"
+        ".map(b => b.textContent)"
+    )
+    for li in pg.locator(".theme-list li").all():
+        assert li.locator('[data-fk^="theme-menu-"]').count() == 1
     pg.locator("#acc-my_themes").screenshot(path=SHOTS / "looks-390.png")
     pg.set_viewport_size({"width": 1280, "height": 900})
     fresh()
