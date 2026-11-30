@@ -597,6 +597,22 @@ appearance:
     tools: {rect: Rectangle, ellipse: Ellipse, polygon: Polygon, polyline: Line, clear: Clear the shape}
     start: Start from
     templates: {none: None, rounded: Rounded, pill: Pill, circle: Circle, square: Square, hexagon: Hexagon, shield: Shield, star: Star, bubble: Speech bubble}
+    my_shapes:
+      heading: My shapes
+      placeholder: Name for this shape
+      save: Save this shape
+      need_name: Give the shape a name first.
+      saved: 'Saved “{name}”'
+      use: Use
+      update: Update with this shape
+      update_confirm: 'Replace “{name}” with the shape you have now?'
+      rename: Rename
+      delete: Delete
+      delete_confirm: 'Delete “{name}”? This cannot be undone.'
+      actions: 'Actions for {name}'
+      none: No saved shapes yet.
+      pick: My shapes
+      offline: Could not save to your account. Check the connection and try again.
     fill: Fill
     fill_op: Fill opacity
     stroke: Stroke

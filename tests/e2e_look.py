@@ -378,6 +378,74 @@ with sync_playwright() as p:
     assert mk["draw"]["kind"] == "polygon" and len(mk["draw"]["pts"]) == 4, mk
     rt = pg.evaluate("XOLook.decode(XOLook.encode(XOLook.active().look)).mark")
     assert rt == mk, (rt, mk)
+    # saved wordmark shapes: save, use, rename and delete on the account
+    MY = "appearance.mark.my_shapes."
+    srv = "fetch('/api/items?kinds=mark_shape').then(r => r.json()).then(j => (Array.isArray(j) ? j : j.items).length)"
+
+    def open_wordmark():
+        fresh()
+        tab("screens")
+        acc("wordmark")
+        pg.wait_for_selector(".mark-stage svg")
+
+    def row_menu(item):
+        pg.wait_for_timeout(500)  # a late redraw would close a menu opened too soon
+        for _ in range(3):
+            pg.locator('[data-fk^="markshape-menu:"]').first.click()
+            try:
+                pg.get_by_role("menuitem", name=W(MY + item), exact=True).click(timeout=3000)
+                return
+            except Exception:
+                pg.keyboard.press("Escape")
+        raise AssertionError(f"menu item {item} never opened")
+
+    pg.evaluate(
+        "XOLook.change((s, lk) => { lk.mark.size = 100; lk.mark.pad = 100; lk.mark.draw.blur = 0;"
+        " lk.mark.draw.strokeW = 6; })"
+    )
+    open_wordmark()
+    heads = pg.locator("#acc-wordmark").get_by_text(W("appearance.mark.start"), exact=True)
+    assert heads.count() == 1, "Start from shown once"
+    pg.locator('[data-fk="mark-start:star"]').click()
+    pg.wait_for_function("XOLook.active().look.mark.draw.pts.length === 10")
+    pg.locator('[data-fk="markshape-save"]').click()  # no name yet
+    pg.locator('[data-fk="markshape-name"]').fill("Test star")
+    pg.locator('[data-fk="markshape-save"]').click()
+    pg.wait_for_selector('[data-fk^="markshape-menu:"]')
+    assert pg.evaluate(srv) == 1
+    pg.locator("#acc-wordmark .mark-start").screenshot(path=SHOTS / "mark-start-1280.png")
+    pg.locator("#acc-wordmark .mark-shapes").screenshot(path=SHOTS / "mark-shapes-1280.png")
+    pg.set_viewport_size({"width": 390, "height": 800})
+    open_wordmark()
+    pg.locator("#acc-wordmark .mark-start").scroll_into_view_if_needed()
+    cut = pg.evaluate(
+        "[...document.querySelectorAll('.mark-start-row > button')].filter(b => b.scrollWidth > b.clientWidth + 1 "
+        "|| b.getBoundingClientRect().right > 390).map(b => b.textContent)"
+    )
+    assert not cut, cut
+    assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    pg.locator("#acc-wordmark .mark-start").screenshot(path=SHOTS / "mark-start-390.png")
+    pg.locator("#acc-wordmark .mark-shapes").screenshot(path=SHOTS / "mark-shapes-390.png")
+    pg.set_viewport_size({"width": 1280, "height": 800})
+    open_wordmark()
+    pg.locator('[data-fk="mark-start:rounded"]').click()
+    pg.wait_for_function("XOLook.active().look.mark.draw.pts.length !== 10")
+    row_menu("use")
+    pg.wait_for_function(
+        "XOLook.active().look.mark.draw.kind === 'polygon' && XOLook.active().look.mark.draw.pts.length === 10"
+    )
+    row_menu("rename")
+    pg.locator('[data-fk="markshape-rename"]').fill("Test star 2")
+    pg.locator('[data-fk="markshape-rename-ok"]').click()
+    pg.wait_for_function("document.querySelector('.mark-shape-name')?.textContent === 'Test star 2'")
+    pg.reload()
+    pg.wait_for_selector(".dayline", state="attached")
+    open_wordmark()
+    expect(pg.locator(".mark-shape-name")).to_have_text("Test star 2")
+    row_menu("delete")
+    pg.locator('[data-fk="markshape-confirm"]').click()
+    pg.wait_for_function("document.querySelectorAll('.mark-shape-row').length === 0")
+    assert pg.evaluate(srv) == 0
     pg.evaluate("XOLook.change((s, lk) => { lk.mark = XOLook.defaultLook().mark; })")
     assert pg.evaluate("document.documentElement.dataset.markShape") is None
     fresh()

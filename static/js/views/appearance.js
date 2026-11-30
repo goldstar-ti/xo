@@ -928,16 +928,79 @@ function build(lk, d) {
   const tplName = Object.keys(L.MARK_TEMPLATES).find((k) => isTpl(L.MARK_TEMPLATES[k])) || '';
   const tplLabels = text('appearance.mark.templates');
   const tplOpts = ['none', ...Object.keys(L.MARK_TEMPLATES)].map((k) => [k, tplLabels[k]]);
+  // Saved shapes live on the account as `mark_shape` items, newest first.
+  const myShapes = () => store.byKind('mark_shape').filter((i) => i.data && i.data.draw).sort((x, y) => String(y.data.saved).localeCompare(String(x.data.saved)));
+  const offline = () => toast(t('appearance.mark.my_shapes.offline'), 'bad');
+  const useShape = (it) => markSet({ shape: 'drawn', draw: L.cleanMarkDraw(it.data.draw) });
+  const writeShape = (id, data, msg) => store.save('mark_shape', id, data).then(() => { if (msg) toast(msg); redraw(); }, offline);
+  const startRow = (key, label, on, run) => button(label, { variant: on ? 'primary' : 'ghost', 'aria-pressed': String(on), 'data-fk': `mark-start:${key}`, onclick: run });
+  // The "Start from" row: a wrapping row of pressed buttons, so every name shows in full. Saved shapes follow the templates (a list when there are many).
+  const markStart = () => {
+    const saved = myShapes();
+    const many = saved.length > 8;
+    const cur = mk.shape === 'none' ? 'none' : tplName;
+    const row = h('div', { class: 'mark-start-row', role: 'group', 'aria-label': t('appearance.mark.start') },
+      tplOpts.map(([k, label]) => startRow(k, label, k === cur, () => {
+        if (k === 'none') markSet({ shape: 'none' });
+        else L.change((s, l) => { l.mark.shape = 'drawn'; Object.assign(l.mark.draw, JSON.parse(JSON.stringify(L.MARK_TEMPLATES[k]))); });
+      })),
+      !many && saved.map((it) => startRow(`saved:${it.id}`, it.data.name, false, () => useShape(it))));
+    const pick = many && field(t('appearance.mark.my_shapes.pick'),
+      select([['', t('appearance.mark.my_shapes.pick')], ...saved.map((it) => [it.id, it.data.name])], { id: 'mark-pick', 'data-fk': 'markshape-pick', value: '',
+        onchange: (e) => { const it = saved.find((x) => x.id === e.target.value); if (it) useShape(it); } }), null, { half: true });
+    return h('div', { class: 'opt mark-start' }, h('span', {}, t('appearance.mark.start')), row, pick);
+  };
+  // The My shapes box: a name field with Save, then the list with a menu on each row.
+  const markShapesBox = () => {
+    const my = 'appearance.mark.my_shapes';
+    const name = input({ id: 'mark-shape-name', type: 'text', maxlength: 40, placeholder: t(`${my}.placeholder`), 'aria-label': t(`${my}.heading`), 'data-fk': 'markshape-name' });
+    const save = button(t(`${my}.save`), { variant: 'primary', disabled: mk.shape === 'none' || null, 'data-fk': 'markshape-save', onclick: () => {
+      const nm = (name.value || '').trim().slice(0, 40);
+      if (!nm) { toast(t(`${my}.need_name`)); name.focus(); return; }
+      writeShape(`mark_shape:${uid().slice(0, 8)}`, { name: nm, saved: new Date().toISOString(), draw: L.cleanMarkDraw(mk.draw) }, t(`${my}.saved`, { name: nm }));
+    } });
+    const rename = (it, anchor) => {
+      const box = input({ type: 'text', maxlength: 40, value: it.data.name, 'aria-label': t(`${my}.rename`), 'data-fk': 'markshape-rename' });
+      let pop = null;
+      const go = () => {
+        const nm = (box.value || '').trim().slice(0, 40);
+        if (!nm) { box.focus(); return; }
+        pop.close();
+        writeShape(it.id, { ...it.data, name: nm });
+      };
+      box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+      pop = openPopover({ title: t(`${my}.rename`), anchor, body: h('div', { class: 'panel' }, box,
+        h('div', { class: 'row' }, button(t(`${my}.rename`), { variant: 'primary', 'data-fk': 'markshape-rename-ok', onclick: go }), button(t('common.cancel'), { onclick: () => pop.close() }))) });
+      box.focus();
+    };
+    const confirm = (text, label, variant, run) => {
+      let dlg = null;
+      dlg = openDialog(label, h('div', { class: 'panel' }, h('p', {}, text),
+        h('div', { class: 'row' }, button(label, { variant, 'data-fk': 'markshape-confirm', onclick: () => { dlg.close(); run(); } }), button(t('common.cancel'), { onclick: () => dlg.close() }))));
+    };
+    const rows = myShapes().map((it) => {
+      const nm = it.data.name;
+      const dr = L.cleanMarkDraw(it.data.draw);
+      const src = `data:image/svg+xml;utf8,${encodeURIComponent(L.markSvg(dr, { fill: dr.fill || '#808080', stroke: dr.stroke || '#1a1a1a', inner: '' }))}`;
+      const mn = menu({ label: t(`${my}.actions`, { name: nm }), 'data-fk': `markshape-menu:${it.id}`, items: [
+        { label: t(`${my}.use`), run: () => useShape(it) },
+        { label: t(`${my}.update`), disabled: mk.shape === 'none', run: () => confirm(t(`${my}.update_confirm`, { name: nm }), t(`${my}.update`), 'primary', () => writeShape(it.id, { ...it.data, saved: new Date().toISOString(), draw: L.cleanMarkDraw(mk.draw) })) },
+        { label: t(`${my}.rename`), run: () => rename(it, mn) },
+        { label: t(`${my}.delete`), run: () => confirm(t(`${my}.delete_confirm`, { name: nm }), t(`${my}.delete`), 'danger', () => store.remove(it.id).then(redraw, offline)) },
+      ] });
+      return h('li', { class: 'mark-shape-row' }, h('img', { class: 'mark-shape-thumb', src, alt: nm, width: 40, height: 40 }), h('span', { class: 'mark-shape-name' }, nm), mn);
+    });
+    return h('div', { class: 'opt mark-shapes' }, h('span', {}, t(`${my}.heading`)),
+      h('div', { class: 'mark-shape-save' }, name, save),
+      rows.length ? h('ul', { class: 'mark-shape-list' }, rows) : h('p', { class: 'hint' }, t(`${my}.none`)));
+  };
   reg('screens', 'wordmark', t('appearance.mark.sample'), h('div', { class: 'mark-sample' }, h('p', { class: 'brand' }, h('span', { class: 'brand-mark' }, h('span', { class: 'brand-text' }, p.title)))), {});
   reg('screens', 'wordmark', t('appearance.mark.editor'), h('div', { class: 'mark-editor' },
     h('p', { class: 'hint' }, t('appearance.mark.editor_hint')),
     markToolbar(() => L.change((s, l) => { l.mark.shape = 'none'; l.mark.draw = JSON.parse(JSON.stringify(d.mark.draw)); })),
     markStage(mk, (kind, pts) => L.change((s, l) => { l.mark.shape = 'drawn'; Object.assign(l.mark.draw, { kind, pts }); })),
-    h('div', { class: 'opt' },
-      fkAll(segmented(t('appearance.mark.start'), tplOpts, { value: mk.shape === 'none' ? 'none' : tplName, onchange: (v) => {
-        if (v === 'none') markSet({ shape: 'none' });
-        else L.change((s, l) => { l.mark.shape = 'drawn'; Object.assign(l.mark.draw, JSON.parse(JSON.stringify(L.MARK_TEMPLATES[v]))); });
-      } }), 'mark-start'))), { changed: mk.shape !== d.mark.shape });
+    markStart(),
+    markShapesBox()), { changed: mk.shape !== d.mark.shape });
   reg('screens', 'wordmark', t('appearance.mark.size'), dial(t('appearance.mark.size'), { id: 'd-marksize', min: 60, max: 1200, step: 5, value: mk.size, def: d.mark.size, unit: '%', apply: (v, o) => markSet({ size: v }, o) }), { changed: mk.size !== d.mark.size });
   reg('screens', 'wordmark', t('appearance.mark.pad'), dial(t('appearance.mark.pad'), { id: 'd-markpad', min: 0, max: 1000, step: 5, value: mk.pad, def: d.mark.pad, unit: '%', apply: (v, o) => markSet({ pad: v }, o) }), { adv: true, changed: mk.pad !== d.mark.pad });
   const drawDial = (key, id, label, max, unit) => reg('screens', 'wordmark', label, dial(label, { id, min: 0, max, step: 1, value: mk.draw[key], def: d.mark.draw[key], unit, apply: (v, o) => drawSet({ [key]: v }, o) }), { changed: mk.draw[key] !== d.mark.draw[key] });

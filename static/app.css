@@ -180,6 +180,15 @@ button:disabled { opacity: 0.55; cursor: default; }
 .mark-stage .mark-grid { stroke: var(--line); stroke-width: 1px; vector-effect: non-scaling-stroke; opacity: 0.6; }
 .mark-stage .mark-live { fill: var(--leaf-soft); stroke: var(--leaf); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .mark-stage-note { margin: 0; }
+.mark-start-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.mark-start-row > button { white-space: nowrap; }
+.mark-shapes { display: grid; gap: calc(0.5rem * var(--d, 0.8)); }
+.mark-shape-save { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.mark-shape-save > input, .mark-shape-save > wa-input { flex: 1 1 10rem; min-width: 0; }
+.mark-shape-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.mark-shape-row { display: flex; align-items: center; gap: 0.6rem; min-height: 2.5rem; }
+.mark-shape-thumb { width: 40px; height: 40px; flex: none; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.mark-shape-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .mark-tools .xo-icon-btn[aria-pressed="true"] { background: var(--leaf-soft); outline: 2px solid var(--leaf); }
 .mark-sample { margin: 0 0 calc(0.5rem * var(--d, 0.8)); }
 .top {
