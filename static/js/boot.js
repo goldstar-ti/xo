@@ -104,7 +104,7 @@
   const TYPE_GROUPS = [['headlines', ['display', 'page', 'quote', 'figure', 'dialog']], ['headings', ['section', 'subhead', 'lead', 'brand', 'sub']],
     ['body', ['body', 'large', 'label', 'control']], ['small', ['small', 'small_btn', 'nav', 'tag', 'tiny']], ['code', ['code']]];
   // The part ranges and steps: size in rem (Appearance shows whole px), weight, line height, letter spacing (em); then the three global dials.
-  const TYPE_RANGE = { size: [0.4, 4.8], weight: [100, 900, 100], lh: [1, 2, 0.05], ls: [-0.05, 0.15, 0.01], wShift: [-200, 200, 50], lhMul: [0.8, 1.4, 0.05], lsShift: [-0.03, 0.05, 0.01] };
+  const TYPE_RANGE = { size: [0.4, 19.2], weight: [100, 900, 100], lh: [1, 8, 0.05], ls: [-0.2, 0.6, 0.01], wShift: [-200, 200, 50], lhMul: [0.8, 5.6, 0.05], lsShift: [-0.12, 0.2, 0.01] };
   // Colour tokens by group, in the order Appearance shows them: [groupKey, [token, ...]]. The first two groups are the
   // base colours; the rest are component colours (static/app.css) that start as a base colour. Names live in appearance.yaml.
   const COLOUR_GROUPS = [
@@ -304,7 +304,7 @@
     if (raw.base === null || raw.base === undefined) {
       const pct = Number(raw.size);
       out.base = Number.isFinite(pct) && pct !== 100 ? Math.round(clamp(Math.round(13 * clamp(pct, 85, 135, 100) / 100), 10, 24, 13)) : null;
-    } else out.base = Math.round(clamp(raw.base, 10, 24, 13));
+    } else out.base = Math.round(clamp(raw.base, 10, 96, 13));
     // Weight, line height and letter spacing are a shift, a multiplier and a shift on every text style. An older look had
     // one weight (400), one line height (1.5) and one letter spacing: they convert once, and the code size and spacing become fs.code.
     const snap = (n, [lo, hi, step], fallback) => { n = Number(n); return Number.isFinite(n) ? Number((Math.round(Math.min(hi, Math.max(lo, n)) / step) * step).toFixed(4)) : fallback; };
@@ -313,14 +313,14 @@
     out.lhMul = snap(raw.lhMul !== undefined ? raw.lhMul : Number(raw.lh) / 1.5, R.lhMul, 1);
     out.lsShift = snap(raw.lsShift !== undefined ? raw.lsShift : raw.ls, R.lsShift, 0);
     // Spacing replaces the three density steps: an older look or XO1 code keeps its spacing.
-    out.space = clamp(raw.space !== undefined ? raw.space : DENSITY[raw.density], 0.5, 1.6, 0.8);
-    out.chrome = clamp(raw.chrome, 0.5, 1.5, 1);
-    out.zoom = clamp(raw.zoom, 25, 175, 100);
-    out.wScale = Math.round(clamp(raw.wScale, 60, 150, 100));
-    out.wGap = Math.round(clamp(raw.wGap, 0, 24, 8));
-    out.icoStroke = Math.round(clamp(raw.icoStroke, 1, 2.5, 1.75) * 4) / 4;
+    out.space = clamp(raw.space !== undefined ? raw.space : DENSITY[raw.density], 0.5, 6.4, 0.8);
+    out.chrome = clamp(raw.chrome, 0.5, 6, 1);
+    out.zoom = clamp(raw.zoom, 25, 700, 100);
+    out.wScale = Math.round(clamp(raw.wScale, 60, 600, 100));
+    out.wGap = Math.round(clamp(raw.wGap, 0, 96, 8));
+    out.icoStroke = Math.round(clamp(raw.icoStroke, 1, 10, 1.75) * 4) / 4;
     out.glassAlpha = clamp(raw.glassAlpha, 0, 60, 0);
-    out.glassBlur = clamp(raw.glassBlur, 0, 30, 14);
+    out.glassBlur = clamp(raw.glassBlur, 0, 120, 14);
     const rp = raw.pop && typeof raw.pop === 'object' ? raw.pop : {};
     const popHex = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v) ? v.toLowerCase() : '');
     out.pop = { bg: popHex(rp.bg), ink: popHex(rp.ink), op: Math.round(clamp(rp.op, 40, 100, 100) / 5) * 5 };
@@ -328,15 +328,15 @@
     const rtk = rt.kinds && typeof rt.kinds === 'object' ? rt.kinds : {};
     const rti = rt.icons && typeof rt.icons === 'object' ? rt.icons : {};
     out.toast = {
-      w: Math.round(clamp(rt.w, 60, 200, 100) / 5) * 5, fs: Math.round(clamp(rt.fs, 80, 160, 100) / 5) * 5, op: Math.round(clamp(rt.op, 40, 100, 100) / 5) * 5,
+      w: Math.round(clamp(rt.w, 60, 800, 100) / 5) * 5, fs: Math.round(clamp(rt.fs, 80, 640, 100) / 5) * 5, op: Math.round(clamp(rt.op, 40, 100, 100) / 5) * 5,
       kinds: Object.fromEntries(TOAST_KINDS.map((k) => [k, { bg: popHex(rtk[k] && rtk[k].bg), ink: popHex(rtk[k] && rtk[k].ink) }]).filter(([, v]) => v.bg || v.ink)),
       icons: Object.fromEntries(TOAST_ICONS.filter((k) => typeof rti[k] === 'string' && ICON_RE.test(rti[k])).map((k) => [k, rti[k]])),
     };
     const rfg = raw.fig && typeof raw.fig === 'object' ? raw.fig : {};
     out.fig = {
-      radius: rfg.radius === null || rfg.radius === undefined ? null : clamp(rfg.radius, 0, 32, null), pad: Math.round(clamp(rfg.pad, 0, 200, 100) / 5) * 5,
-      bg: popHex(rfg.bg), ink: popHex(rfg.ink), border: clamp(rfg.border, 0, 4, 0), align: ['start', 'center', 'end'].includes(rfg.align) ? rfg.align : 'start',
-      label: rfg.label === 'above' ? 'above' : 'below', size: Math.round(clamp(rfg.size, 60, 200, 100) / 5) * 5,
+      radius: rfg.radius === null || rfg.radius === undefined ? null : clamp(rfg.radius, 0, 128, null), pad: Math.round(clamp(rfg.pad, 0, 800, 100) / 5) * 5,
+      bg: popHex(rfg.bg), ink: popHex(rfg.ink), border: clamp(rfg.border, 0, 16, 0), align: ['start', 'center', 'end'].includes(rfg.align) ? rfg.align : 'start',
+      label: rfg.label === 'above' ? 'above' : 'below', size: Math.round(clamp(rfg.size, 60, 800, 100) / 5) * 5,
     };
     const rmk = raw.mark && typeof raw.mark === 'object' ? raw.mark : {};
     out.mark = {
@@ -344,9 +344,9 @@
       bg: popHex(rmk.bg), ink: popHex(rmk.ink), shadow: MARK_SHADOWS.includes(rmk.shadow) ? rmk.shadow : 'none', shadowColour: popHex(rmk.shadowColour),
       inner: rmk.inner === true, draw: cleanMarkDraw(rmk.draw),
     };
-    out.rCard = raw.rCard === null || raw.rCard === undefined ? null : clamp(raw.rCard, 0, 32, null);
-    out.rPill = raw.rPill === null || raw.rPill === undefined ? null : clamp(raw.rPill, 0, 40, null);
-    out.rDialog = raw.rDialog === null || raw.rDialog === undefined ? null : clamp(raw.rDialog, 0, 32, null);
+    out.rCard = raw.rCard === null || raw.rCard === undefined ? null : clamp(raw.rCard, 0, 128, null);
+    out.rPill = raw.rPill === null || raw.rPill === undefined ? null : clamp(raw.rPill, 0, 160, null);
+    out.rDialog = raw.rDialog === null || raw.rDialog === undefined ? null : clamp(raw.rDialog, 0, 128, null);
     out.fs = {};
     const rf = raw.fs && typeof raw.fs === 'object' ? { ...raw.fs } : {};
     if (!rf.code && (Number.isFinite(Number(raw.monoSize)) || Number.isFinite(Number(raw.monoLs)))) rf.code = { size: Number(raw.monoSize) / 100, ls: raw.monoLs };
@@ -530,7 +530,7 @@
     set('--base-n', look.base === null ? autoBase() : look.base);
     set('--radius', CORNERS[look.corners][0]); set('--pill', CORNERS[look.corners][1]);
     if (look.rCard !== null) set('--radius', look.rCard + 'px');
-    if (look.rPill !== null) set('--pill', look.rPill >= 40 ? '999px' : look.rPill + 'px');
+    if (look.rPill !== null) set('--pill', look.rPill >= 160 ? '999px' : look.rPill + 'px');
     set('--radius-dialog', look.rDialog !== null ? look.rDialog + 'px' : DIALOG_RADIUS[look.corners]);
     set('--d', look.space); set('--chrome', look.chrome); set('--zoom', look.zoom / 100);
     set('--ico-stroke', look.icoStroke);

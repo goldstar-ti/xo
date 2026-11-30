@@ -137,7 +137,7 @@ function accentRow() {
 // The base size dial: whole px, with Auto (13 on a desktop, 16 on a phone) as its default. Choosing the auto figure stores null.
 const sizeDial = () => {
   const auto = L.autoBase();
-  return dial(t('appearance.type.size'), { id: 'd-size', min: 10, max: 24, step: 1, value: look().base ?? auto, def: auto, unit: 'px', presets: [['smaller', 12], ['standard', 13], ['larger', 16], ['largest', 20]], apply: (v, o) => setLook({ base: v === auto ? null : v }, o) });
+  return dial(t('appearance.type.size'), { id: 'd-size', min: 10, max: 96, step: 1, value: look().base ?? auto, def: auto, unit: 'px', presets: [['smaller', 12], ['standard', 13], ['larger', 16], ['largest', 20]], apply: (v, o) => setLook({ base: v === auto ? null : v }, o) });
 };
 const modeSeg = () => seg(t('appearance.mode'), 'mode');
 
@@ -600,7 +600,7 @@ function typeStyles(lk, d) {
   // All text: the base size, then the three shifts that apply to every kind.
   const allSum = t('appearance.text_styles.summary', { size: base, weight: signed(lk.wShift), line: `x${r2(lk.lhMul)}`, letter: signed(lk.lsShift, 2) });
   const allRow = rowEl('all', T.all, 'body', [
-    cell(T.cols.size, numStep({ value: base, min: 10, max: 24, step: 1, format: fmtPx, inherited: lk.base === null, label: `${T.all}, ${T.cols.size}`, onChange: (v) => setLook({ base: v === L.autoBase() ? null : v }) })),
+    cell(T.cols.size, numStep({ value: base, min: 10, max: 96, step: 1, format: fmtPx, inherited: lk.base === null, label: `${T.all}, ${T.cols.size}`, onChange: (v) => setLook({ base: v === L.autoBase() ? null : v }) })),
     cell(T.cols.weight, numStep({ value: lk.wShift, min: R.wShift[0], max: R.wShift[1], step: R.wShift[2], format: (v) => signed(v), inherited: lk.wShift === d.wShift, label: `${T.all}, ${T.cols.weight}`, onChange: (v) => setLook({ wShift: v }) })),
     cell(T.cols.line, numStep({ value: lk.lhMul, min: R.lhMul[0], max: R.lhMul[1], step: R.lhMul[2], format: (v) => `x${r2(v)}`, inherited: lk.lhMul === d.lhMul, label: `${T.all}, ${T.cols.line}`, onChange: (v) => setLook({ lhMul: v }) })),
     cell(T.cols.letter, numStep({ value: lk.lsShift, min: R.lsShift[0], max: R.lsShift[1], step: R.lsShift[2], format: (v) => signed(v, 2), inherited: lk.lsShift === d.lsShift, label: `${T.all}, ${T.cols.letter}`, onChange: (v) => setLook({ lsShift: v }) })),
@@ -613,7 +613,7 @@ function typeStyles(lk, d) {
     const part = (key, col, fmt, o2) => cell(T.cols[col], numStep({ value: o2.value, min: o2.min, max: o2.max, step: o2.step, format: fmt, inherited: o[key] === undefined, label: `${name}, ${T.cols[col]}`,
       onChange: (v) => L.change((s, l) => { const cur = { ...(l.fs[k] || {}) }; cur[key] = o2.toStore(v); l.fs[k] = cur; }) }));
     const cells = [
-      part('size', 'size', fmtPx, { value: px(eff.size), min: 9, max: 48, step: 1, toStore: (v) => Number((v / base).toFixed(4)) }),
+      part('size', 'size', fmtPx, { value: px(eff.size), min: 9, max: 192, step: 1, toStore: (v) => Number((v / base).toFixed(4)) }),
       part('weight', 'weight', String, { value: eff.weight, min: R.weight[0], max: R.weight[1], step: R.weight[2], toStore: (v) => v }),
       part('lh', 'line', fmtLh, { value: eff.lh, min: R.lh[0], max: R.lh[1], step: R.lh[2], toStore: (v) => v }),
       part('ls', 'letter', fmtLs, { value: eff.ls, min: R.ls[0], max: R.ls[1], step: R.ls[2], toStore: (v) => v }),
@@ -701,18 +701,18 @@ function build(lk, d) {
   // 3. Layout
   reg('layout', null, t('appearance.shape.corners'), cards(t('appearance.shape.corners'), 'corners', cornerSample), { changed: chg('corners') });
   defAcc('spacing_size', 'layout', A('spacing_size'), { reset: () => L.change((s, l) => { ['space', 'chrome', 'zoom', 'base'].forEach((k) => { l[k] = d[k]; }); }) });
-  reg('layout', 'spacing_size', t('appearance.display.spacing'), pct(t('appearance.display.spacing'), 'd-space', 'space', 0.5, 1.6, 0.05), { adv: true, changed: chg('space') });
-  reg('layout', 'spacing_size', t('appearance.display.chrome'), pct(t('appearance.display.chrome'), 'd-chrome', 'chrome', 0.5, 1.5, 0.05), { adv: true, changed: chg('chrome') });
-  reg('layout', 'spacing_size', t('appearance.display.zoom'), pct(t('appearance.display.zoom'), 'd-zoom', 'zoom', 25, 175, 5), { adv: true, changed: chg('zoom') });
+  reg('layout', 'spacing_size', t('appearance.display.spacing'), pct(t('appearance.display.spacing'), 'd-space', 'space', 0.5, 6.4, 0.05), { adv: true, changed: chg('space') });
+  reg('layout', 'spacing_size', t('appearance.display.chrome'), pct(t('appearance.display.chrome'), 'd-chrome', 'chrome', 0.5, 6, 0.05), { adv: true, changed: chg('chrome') });
+  reg('layout', 'spacing_size', t('appearance.display.zoom'), pct(t('appearance.display.zoom'), 'd-zoom', 'zoom', 25, 700, 5), { adv: true, changed: chg('zoom') });
   reg('layout', 'spacing_size', t('appearance.type.size'), sizeDial(), { adv: true, changed: chg('base') });
   defAcc('radius', 'layout', A('radius'), { reset: () => L.change((s, l) => { Object.assign(l, { rCard: null, rPill: null, rDialog: null }); }) });
   const radius = (label, id, key, max, i, maxLabel) => {
     const def = CORNER_PX[lk.corners][i];
     reg('layout', 'radius', label, dial(label, { id, min: 0, max, step: 1, value: lk[key] ?? def, def, unit: 'px', maxLabel, apply: (v, o) => setLook({ [key]: v === def ? null : v }, o) }), { adv: true, changed: lk[key] !== null });
   };
-  radius(t('appearance.shape.card_radius'), 'd-rcard', 'rCard', 32, 0, '');
-  radius(t('appearance.shape.pill_radius'), 'd-rpill', 'rPill', 40, 1, t('appearance.shape.round'));
-  radius(t('appearance.shape.dialog_radius'), 'd-rdialog', 'rDialog', 32, 2, '');
+  radius(t('appearance.shape.card_radius'), 'd-rcard', 'rCard', 128, 0, '');
+  radius(t('appearance.shape.pill_radius'), 'd-rpill', 'rPill', 160, 1, t('appearance.shape.round'));
+  radius(t('appearance.shape.dialog_radius'), 'd-rdialog', 'rDialog', 128, 2, '');
   defAcc('lines_texture', 'layout', A('lines_texture'), { reset: () => L.change((s, l) => { l.rule = d.rule; l.texture = d.texture; }) });
   reg('layout', 'lines_texture', t('appearance.shape.rule'), seg(t('appearance.shape.rule'), 'rule'), { adv: true, changed: chg('rule') });
   reg('layout', 'lines_texture', t('appearance.shape.texture'), cards(t('appearance.shape.texture'), 'texture', (o) => drawn('tex-sample', o)), { adv: true, changed: chg('texture') });
@@ -758,8 +758,8 @@ function build(lk, d) {
   reg('layout', 'canvas_widgets', t('appearance.widgets_look.head'), seg(t('appearance.widgets_look.head'), 'wHead'), { adv: true, changed: chg('wHead') });
   reg('layout', 'canvas_widgets', t('appearance.widgets_look.title_font'), seg(t('appearance.widgets_look.title_font'), 'wTitleFont'), { adv: true, changed: chg('wTitleFont') });
   reg('layout', 'canvas_widgets', t('appearance.widgets_look.inner'), h('div', { class: 'opt' }, seg(t('appearance.widgets_look.inner'), 'wInner'), h('p', { class: 'hint' }, t('appearance.widgets_look.inner_hint'))), { adv: true, changed: chg('wInner') });
-  reg('layout', 'canvas_widgets', t('appearance.widgets_look.scale'), dl(t('appearance.widgets_look.scale'), 'd-wscale', 'wScale', { min: 60, max: 150, step: 5, unit: '%', presets: [['smaller', 80], ['standard', 100], ['larger', 125], ['largest', 150]] }), { adv: true, changed: chg('wScale') });
-  reg('layout', 'canvas_widgets', t('appearance.widgets_look.gap'), dl(t('appearance.widgets_look.gap'), 'd-wgap', 'wGap', { min: 0, max: 24, step: 1, unit: 'px' }), { adv: true, changed: chg('wGap') });
+  reg('layout', 'canvas_widgets', t('appearance.widgets_look.scale'), dl(t('appearance.widgets_look.scale'), 'd-wscale', 'wScale', { min: 60, max: 600, step: 5, unit: '%', presets: [['smaller', 80], ['standard', 100], ['larger', 125], ['largest', 150]] }), { adv: true, changed: chg('wScale') });
+  reg('layout', 'canvas_widgets', t('appearance.widgets_look.gap'), dl(t('appearance.widgets_look.gap'), 'd-wgap', 'wGap', { min: 0, max: 96, step: 1, unit: 'px' }), { adv: true, changed: chg('wGap') });
 
   // Colourful mode: parts of the screen take their module's colour. Per device, in the look.
   defAcc('colourful', 'theme', A('colourful'), { reset: () => L.change((s, l) => { l.colourful = d.colourful; l.cf = JSON.parse(JSON.stringify(d.cf)); }) });
@@ -804,7 +804,7 @@ function build(lk, d) {
     L.TOAST_KINDS.forEach((k) => notify(t('appearance.messages.sample_text', { kind: t(`appearance.messages.kinds.${k}`) }), { kind: k, cat: 'general' }));
   } });
   reg('effects', 'messages', t('appearance.messages.sample'), h('div', { class: 'opt' }, sample), { changed: false });
-  [['w', 60, 200, 10], ['fs', 80, 160, 5], ['op', 40, 100, 5]].forEach(([key, min, max, step]) => {
+  [['w', 60, 800, 10], ['fs', 80, 640, 5], ['op', 40, 100, 5]].forEach(([key, min, max, step]) => {
     const label = t(`appearance.messages.${key}`);
     reg('effects', 'messages', label, dial(label, { id: `d-toast-${key}`, min, max, step, value: tk[key], def: d.toast[key], unit: '%', apply: (v, o) => setToast((x) => { x[key] = v; }, o) }), { adv: true, changed: tk[key] !== d.toast[key] });
   });
@@ -837,7 +837,7 @@ function build(lk, d) {
   reg('effects', 'glass', t('appearance.glass_toggle'), h('div', { class: 'opt' }, toggle(t('appearance.glass_toggle'), { checked: glassOn, 'data-fk': 'glass-on', onchange: (on) => setLook({ glassAlpha: on ? 18 : 0 }) }), h('p', { class: 'hint' }, t('appearance.glass.hint'))), { adv: true, changed: glassOn || lk.glassBlur !== d.glassBlur });
   if (glassOn) {
     reg('effects', 'glass', t('appearance.glass.alpha'), dial(t('appearance.glass.alpha'), { id: 'd-glassalpha', min: 0, max: 60, step: 5, value: lk.glassAlpha, def: d.glassAlpha, unit: '%', apply: (v, o) => setLook({ glassAlpha: v }, o) }), { adv: true, changed: false });
-    reg('effects', 'glass', t('appearance.glass.blur'), dial(t('appearance.glass.blur'), { id: 'd-glassblur', min: 0, max: 30, step: 1, value: lk.glassBlur, def: d.glassBlur, unit: 'px', apply: (v, o) => setLook({ glassBlur: v }, o) }), { adv: true, changed: false });
+    reg('effects', 'glass', t('appearance.glass.blur'), dial(t('appearance.glass.blur'), { id: 'd-glassblur', min: 0, max: 120, step: 1, value: lk.glassBlur, def: d.glassBlur, unit: 'px', apply: (v, o) => setLook({ glassBlur: v }, o) }), { adv: true, changed: false });
   }
   defAcc('popovers', 'effects', A('popovers'), { reset: () => L.change((s, l) => { l.pop = { ...d.pop }; }) });
   const popColour = (key, token) => {
@@ -862,12 +862,12 @@ function build(lk, d) {
     reg('effects', 'figures', label, dial(label, { id, min, max, step, value: fg[extra.field || key], def: d.fig[extra.field || key], unit, ...extra.dial,
       apply: (v, o) => figSet({ [extra.field || key]: v }, o) }), { adv: true, changed: fg[extra.field || key] !== d.fig[extra.field || key] });
   };
-  figDial('size', 'd-figsize', 60, 200, 5, '%');
+  figDial('size', 'd-figsize', 60, 800, 5, '%');
   const themeR = CORNER_PX[lk.corners][0];
-  reg('effects', 'figures', t('appearance.figure.corners'), dial(t('appearance.figure.corners'), { id: 'd-figradius', min: 0, max: 32, step: 1, value: fg.radius ?? themeR, def: themeR, unit: 'px',
+  reg('effects', 'figures', t('appearance.figure.corners'), dial(t('appearance.figure.corners'), { id: 'd-figradius', min: 0, max: 128, step: 1, value: fg.radius ?? themeR, def: themeR, unit: 'px',
     presets: [['theme', themeR]], apply: (v, o) => figSet({ radius: v === themeR ? null : v }, o) }), { adv: true, changed: fg.radius !== null });
-  figDial('pad', 'd-figpad', 0, 200, 5, '%');
-  figDial('border', 'd-figborder', 0, 4, 0.5, 'px');
+  figDial('pad', 'd-figpad', 0, 800, 5, '%');
+  figDial('border', 'd-figborder', 0, 16, 0.5, 'px');
   const figColour = (key, token) => {
     const label = t(`appearance.figure.${key}`);
     const pick = colourField({ value: fg[key] || now.light[token] || '#808080', label, onchange: (v) => figSet({ [key]: v }) });
@@ -1055,7 +1055,7 @@ function build(lk, d) {
   defAcc('icons', 'screens', A('icons'), { reset: () => L.change((s, l) => { s.prefs.icons = {}; s.prefs.navIcons = true; l.icoStroke = d.icoStroke; }) });
   reg('screens', 'icons', t('appearance.icons.show'), h('div', { class: 'opt' }, toggle(t('appearance.icons.show'), { checked: p.navIcons, 'data-fk': 'p-navicons', onchange: (on) => setPrefs({ navIcons: on }) }),
     h('p', { class: 'hint' }, t('appearance.icons.hint'))), { changed: !p.navIcons });
-  reg('screens', 'icons', t('appearance.icons.stroke'), dl(t('appearance.icons.stroke'), 'd-icostroke', 'icoStroke', { min: 1, max: 2.5, step: 0.25 }), { changed: chg('icoStroke') });
+  reg('screens', 'icons', t('appearance.icons.stroke'), dl(t('appearance.icons.stroke'), 'd-icostroke', 'icoStroke', { min: 1, max: 10, step: 0.25 }), { changed: chg('icoStroke') });
   reg('screens', 'icons', A('icons'), h('ul', { class: 'icon-list' }, [...L.SECTIONS, 'more'].map((k) => {
     const ico = icon(p.icons[k] || DEFAULT_ICONS[k]);
     const name = k === 'more' ? t('app.more') : sections[k];

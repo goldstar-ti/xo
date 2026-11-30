@@ -1107,7 +1107,7 @@ with sync_playwright() as p:
           return [b.wChrome, b.wHead, b.wTitleFont, b.wInner, b.wScale, hi.wScale];
         }"""
     )
-    assert junk == ["card", "full", "head", "hide", 100, 150], junk
+    assert junk == ["card", "full", "head", "hide", 100, 600], junk
     # the controls in Appearance: Layout, Canvas widgets
     tab("layout")
     acc("canvas_widgets")
@@ -1121,6 +1121,42 @@ with sync_playwright() as p:
         "XOLook.change((s, l) => { Object.assign(l, { wChrome: 'card', wHead: 'full',"
         " wTitleFont: 'head', wInner: 'hide', cvNav: 'helm', wScale: 100 }); })"
     )
+    # the dial ranges are four times what they were: the range input shows them, and a top value survives a reload
+    tab("layout")
+    acc("spacing_size")
+    zr = pg.locator('[data-fk="d-zoom"]')
+    assert (zr.get_attribute("min"), zr.get_attribute("max")) == ("25", "700")
+    pg.locator('[data-fk="d-zoom-n"]').fill("700")
+    pg.locator('[data-fk="d-zoom-n"]').press("Enter")
+    pg.wait_for_function("XOLook.active().look.zoom === 700")
+    acc("canvas_widgets")
+    gr = pg.locator('[data-fk="d-wgap"]')
+    assert (gr.get_attribute("min"), gr.get_attribute("max")) == ("0", "96")
+    pg.evaluate("XOLook.change((s, lk) => { lk.zoom = 100; })")
+    pg.locator('[data-fk="d-wgap-n"]').fill("96")
+    pg.locator('[data-fk="d-wgap-n"]').press("Enter")
+    pg.wait_for_function("XOLook.active().look.wGap === 96")
+    pg.evaluate("XOLook.change((s, lk) => { lk.zoom = 700; })")
+    pg.reload()
+    pg.wait_for_selector(".dayline", state="attached")
+    assert pg.evaluate("[XOLook.active().look.zoom, XOLook.active().look.wGap]") == [700, 96]
+    pg.evaluate("XOLook.change((s, lk) => { lk.zoom = 100; lk.wGap = 8; })")
+    # the letter spacing stepper of a text style: the negative minimum is four times lower, and the top is kept
+    fresh()
+    tab("text")
+    acc("type")
+    open_row("all")
+    letter = pg.get_by_role(
+        "textbox", name=f"{W('appearance.text_styles.all')}, {W('appearance.text_styles.cols.letter')}", exact=True
+    )
+    for want in (-0.12, 0.2):
+        letter.fill(str(want))
+        letter.blur()
+        pg.wait_for_function(f"XOLook.active().look.lsShift === {want}")
+    pg.reload()
+    pg.wait_for_selector(".dayline", state="attached")
+    assert pg.evaluate("XOLook.active().look.lsShift") == 0.2
+    pg.evaluate("XOLook.change((s, lk) => { lk.lsShift = 0; })")
     # Colourful mode: the toggle sets the root attribute, the parts set their variables, and the look code carries it
     tab("theme")
     acc("colourful")
