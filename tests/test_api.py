@@ -17,7 +17,7 @@ from app import push, text
 from app.db import SessionLocal, engine
 from app.logging_setup import _JsonFormatter
 from app.main import app
-from app.models import Base, Reminder
+from app.models import Base, Item, Reminder
 
 H = {"X-XO": "1"}
 PASSWORD = "correct horse battery"
@@ -74,6 +74,28 @@ async def test_payload_round_trips_as_json(client):
         assert (await client.get(f"/api/items/p{i}")).json()["payload"] == value
     await client.put("/api/items/p9", json={"kind": "tick"}, headers=H)
     assert (await client.get("/api/items/p9")).json()["payload"] is None
+
+
+@pytest.mark.asyncio
+async def test_look_kind_round_trips(client):
+    await register(client)
+    payload = {
+        "name": "Tablet look",
+        "device": "tablet",
+        "saved": "2026-11-30T01:02:03.000Z",
+        "look": {"theme": "ink", "c": {"nh": 200}, "mark": {"shape": "drawn", "draw": {"pts": [[0, 0], [1, 1]]}}},
+        "prefs": {"title": "XO", "tabs": ["today", "tasks"]},
+    }
+    r = await client.put("/api/items/look:abc12345", json={"kind": "look", "payload": payload}, headers=H)
+    assert r.status_code == 200 and r.json()["payload"] == payload
+    assert (await client.get("/api/items/look:abc12345")).json()["payload"] == payload
+    assert [i["id"] for i in (await client.get("/api/items?kinds=look")).json()] == ["look:abc12345"]
+    assert (await client.delete("/api/items/look:abc12345", headers=H)).status_code == 200
+    assert (await client.get("/api/items/look:abc12345")).status_code == 404
+    assert (await client.get("/api/items?kinds=look")).json() == []
+    async with SessionLocal() as db:
+        row = (await db.execute(select(Item).where(Item.id == "look:abc12345"))).scalar_one()
+        assert row.deleted is True and row.payload is None
 
 
 @pytest.mark.asyncio

@@ -150,13 +150,13 @@ appearance:
     theme: Theme
     hue: 'Accent hue {hue}'
   my_themes:
-    heading: My themes
-    placeholder: Name for these colours
-    save: Save current colours
+    heading: My looks
+    placeholder: Name for this look
+    save: Save this look
     remove: Remove
     need_name: Give the theme a name first.
     saved: 'Saved “{name}”'
-    save_hint: Saves the colours, strength and every colour you set by hand.
+    save_hint: Saves every Appearance setting, wordmark and side bar included, to your account so any device can use it.
     apply: Apply
     rename: Rename
     export: Export
@@ -165,16 +165,30 @@ appearance:
     tools: Export and import
     export_all: Export all
     copy_text: Copy as text
-    copied: Themes copied.
+    copied: Looks copied.
     copy_failed: Select the text and copy it by hand.
     import_file: Import from file
-    paste_heading: Paste a theme
-    paste_label: Theme text
+    paste_heading: Paste a look
+    paste_label: Look text
     import: Import
     imported: '{added} imported, {skipped} skipped.'
-    import_bad: That file is not an XO colour theme.
-    hint: A theme keeps its colours, strength and every colour you set by hand. Export one to keep it or use it on another device.
-    none: You have no saved themes yet.
+    import_bad: That file is not a set of XO looks.
+    hint: A look keeps every Appearance setting. Export one to keep a copy as a file.
+    none: You have no saved looks yet.
+    device: Made on
+    devices:
+      desktop: Desktop
+      mobile: Mobile
+      tablet: Tablet
+      other: Other
+    all: All
+    update: Update with this look
+    update_confirm: 'Replace “{name}” with the look you have now?'
+    delete_confirm: 'Delete “{name}”? This cannot be undone.'
+    applied: 'Applied “{name}”'
+    updated: 'Updated “{name}”'
+    full_tip: Picking it here applies its colours only. Use Apply in My looks for the whole look.
+    offline: Could not save to your account. Check the connection and try again.
     new_name: New name
     name_aria: 'Name for {name}'
     swatch: 'Colours of {name}'
@@ -762,7 +776,7 @@ appearance:
   acc:
     families: Theme families
     fine_tune: Strength and fine-tune
-    my_themes: My themes
+    my_themes: My looks
     colours_prefix: 'Colours: {group}'
     concepts: Module colours
     scheduled: Scheduled looks

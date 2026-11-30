@@ -258,7 +258,6 @@ with sync_playwright() as p:
     assert (
         st["base"]["theme"] == "ink"
         and st["scheduled"] == []
-        and st["myThemes"] == []
         and st["prefs"]["title"] == "XO"
         and st["prefs"]["lookTab"] == "theme"
     ), st
@@ -693,32 +692,115 @@ with sync_playwright() as p:
         ),
     ).click()
     assert pg.evaluate("XOLook.active().look.colours.light") == {}
-    # my themes: save, export to a file, delete, import it back, then a bad paste
+    # my looks: saved on the account with the device they were made on, then apply, update, rename, delete
+    MYL = "appearance.my_themes."
+    LK = "fetch('/api/items?kinds=look').then(r => r.json())"
+    pg.evaluate(
+        f"{LK}.then(l => Promise.all(l.map(i => fetch('/api/items/' + encodeURIComponent(i.id),"
+        " { method: 'DELETE', headers: { 'X-XO': '1' } }))))"
+    )
+    pg.reload()  # the page's own copy of the list forgets the deleted looks
+    pg.wait_for_selector(".dayline", state="attached")
+    pg.evaluate(
+        "XOLook.change((s, l) => { s.prefs.tipGap = 40; l.mark.shape = 'drawn';"
+        " Object.assign(l.mark.draw, XOLook.MARK_TEMPLATES.star); })"
+    )
+    fresh()
+    tab("theme")
     acc("my_themes")
-    pg.fill('[data-fk="mytheme-name"]', "e2e theme")
-    pg.get_by_role("button", name=W("appearance.my_themes.save")).click()
+    pg.fill('[data-fk="mytheme-name"]', "e2e look")
+    pg.locator('[data-fk="mytheme-device:tablet"]').click()
+    pg.get_by_role("button", name=W(MYL + "save"), exact=True).click()
     expect(pg.locator(".theme-list li")).to_have_count(1)
+    got = pg.evaluate(LK)
+    assert len(got) == 1 and got[0]["id"].startswith("look:"), got
+    pay = got[0]["payload"]
+    assert pay["name"] == "e2e look" and pay["device"] == "tablet" and pay["saved"], pay
+    assert pay["look"]["mark"]["shape"] == "drawn" and len(pay["look"]["mark"]["draw"]["pts"]) == 10, pay["look"][
+        "mark"
+    ]
+    assert pay["prefs"]["tipGap"] == 40 and not {"view", "lookTab", "pvW"} & set(pay["prefs"]), pay["prefs"]
+    lid = got[0]["id"].replace("look:", "")
+    cache = pg.evaluate("XOLook.state.myThemes")
+    assert [c["id"] for c in cache] == [lid] and cache[0]["device"] == "tablet" and cache[0]["colours"] is not None, (
+        cache
+    )
+    pg.reload()
+    pg.wait_for_selector(".dayline", state="attached")
+    fresh()
+    tab("theme")
+    acc("my_themes")
+    expect(pg.locator(".theme-list li")).to_have_count(1)
+    expect(pg.locator(".theme-list li")).to_contain_text(W(MYL + "devices.tablet"))
+    pg.locator("#acc-my_themes").screenshot(path=SHOTS / "looks-1280.png")
+    pg.set_viewport_size({"width": 390, "height": 800})
+    fresh()
+    tab("theme")
+    acc("my_themes")
+    assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    pg.locator("#acc-my_themes").screenshot(path=SHOTS / "looks-390.png")
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    fresh()
+    tab("theme")
+    acc("my_themes")
+
+    def look_menu(item):
+        pg.wait_for_timeout(500)  # a late redraw would close a menu opened too soon
+        for _ in range(3):
+            pg.locator('[data-fk^="theme-menu-"]').first.click()
+            try:
+                pg.get_by_role("menuitem", name=W(MYL + item), exact=True).click(timeout=3000)
+                return
+            except Exception:
+                pg.keyboard.press("Escape")
+        raise AssertionError(f"menu item {item} never opened")
+
+    # a changed wordmark shape and tip gap come back with Apply
+    pg.evaluate("XOLook.change((s, l) => { s.prefs.tipGap = 16; l.mark.shape = 'none'; })")
+    pg.locator(f'[data-fk="apply-{lid}"]').click()
+    pg.wait_for_function(
+        "XOLook.active().look.mark.shape === 'drawn' && XOLook.active().look.mark.draw.pts.length === 10"
+    )
+    assert pg.evaluate("XOLook.prefs.tipGap") == 40
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W(MYL + "applied", name="e2e look"))
+    # update with the look now, then rename and change the device
+    pg.evaluate("XOLook.change((s, l) => { s.prefs.tipGap = 50; })")
+    look_menu("update")
+    pg.locator('[data-fk="look-confirm"]').click()
+    pg.wait_for_function(f"{LK}.then(l => l[0].payload.prefs.tipGap === 50 && l[0].payload.device === 'tablet')")
+    look_menu("rename")
+    pg.locator(f'[data-fk="rename-{lid}"]').fill("e2e look 2")
+    pg.locator(f'[data-fk="rename-device-{lid}:mobile"]').click()
+    pg.locator(f'[data-fk="rename-ok-{lid}"]').click()
+    pg.wait_for_function(f"{LK}.then(l => l[0].payload.name === 'e2e look 2' && l[0].payload.device === 'mobile')")
+    expect(pg.locator(".theme-list li .theme-name")).to_have_text("e2e look 2")
+    assert pg.evaluate("XOLook.state.myThemes.map(m => m.name)") == ["e2e look 2"]
+    # export, then import it back as a second look; a bad paste is refused
     with pg.expect_download() as dl:
-        pg.locator('.theme-list [data-fk^="theme-menu-"]').click()
-        pg.get_by_role("menuitem", name=W("appearance.my_themes.export")).evaluate("el => el.click()")
+        look_menu("export")
     saved = Path(dl.value.path())
-    assert dl.value.suggested_filename == "e2e-theme.xo-theme.json"
+    assert dl.value.suggested_filename == "e2e-look-2.xo-theme.json"
     import json
 
     file = json.loads(saved.read_text())
-    assert file["xo"] == "colour-themes" and len(file["themes"]) == 1 and file["themes"][0]["name"] == "e2e theme"
-    pg.locator('.theme-list [data-fk^="theme-menu-"]').click()
-    pg.get_by_role("menuitem", name=W("appearance.my_themes.delete")).evaluate("el => el.click()")
-    expect(pg.locator(".theme-list li")).to_have_count(0)
+    assert file["v"] == 2 and len(file["themes"]) == 1 and file["themes"][0]["name"] == "e2e look 2"
     pg.set_input_files('[data-fk="theme-file"]', str(saved))
-    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W("appearance.my_themes.imported", added=1, skipped=0))
-    expect(pg.locator(".theme-list li")).to_have_count(1)
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W(MYL + "imported", added=1, skipped=0))
+    expect(pg.locator(".theme-list li")).to_have_count(2)
     pg.locator("#acc-paste-theme summary").click()
-    pg.fill('[data-fk="theme-paste"]', "{}")
+    pg.fill('[data-fk="theme-paste"]', json.dumps({"xo": "colour-themes", "version": 1, "themes": []}))
     pg.locator('[data-fk="theme-import"]').click()
-    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W("appearance.my_themes.import_bad"))
-    expect(pg.locator(".theme-list li")).to_have_count(1)
-    pg.evaluate("XOLook.change((s, l) => { s.myThemes = []; })")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W(MYL + "import_bad"))
+    expect(pg.locator(".theme-list li")).to_have_count(2)
+    # delete both, with a confirm
+    for _ in range(2):
+        look_menu("delete")
+        pg.locator('[data-fk="look-confirm"]').click()
+        pg.wait_for_timeout(300)
+    expect(pg.locator(".theme-list li")).to_have_count(0)
+    assert pg.evaluate(LK) == []
+    assert pg.evaluate("XOLook.state.myThemes") == []
+    pg.evaluate("XOLook.change((s, l) => { s.prefs.tipGap = 16; l.mark = XOLook.defaultLook().mark; })")
     # desktop width: three columns, with the preview beside the settings
     pg.set_viewport_size({"width": 1280, "height": 900})
     fresh()
@@ -949,29 +1031,19 @@ with sync_playwright() as p:
     # complete colour themes: export with one override, reset, import, apply
     pg.locator('[data-fk="mode:light"]').click()
     pg.evaluate("XOLook.change((s, l) => { l.colours.light.leaf = '#aa0000'; l.strength = 1.3; })")
-    file = pg.evaluate("XOLook.exportThemes([])")
-    assert file["xo"] == "colour-themes" and file["version"] == 1 and len(file["themes"]) == 1, file
-    assert file["themes"][0]["colours"]["light"] == {"leaf": "#aa0000"} and file["themes"][0]["strength"] == 1.3
+    snap = pg.evaluate("XOLook.snapshot()")
+    assert snap["look"]["colours"]["light"] == {"leaf": "#aa0000"} and snap["look"]["strength"] == 1.3, snap["look"]
+    assert (
+        not {"view", "lookTab", "pvW"} & set(snap["prefs"]) and "tipGap" in snap["prefs"] and "title" in snap["prefs"]
+    ), snap["prefs"]
     pg.evaluate("XOLook.change((s, l) => { l.colours = { light: {}, dark: {} }; l.strength = 1; })")
-    before = pg.evaluate("XOLook.state.myThemes.length")
-    r = pg.evaluate("f => XOLook.importThemes(f)", file)
-    assert r == {"added": 1, "skipped": 0}, r
-    assert pg.evaluate("XOLook.state.myThemes.length") == before + 1
-    mine = pg.evaluate("XOLook.state.myThemes[XOLook.state.myThemes.length - 1]")
-    pg.evaluate(
-        "id => XOLook.change((s, l) => { const m = s.myThemes.find(x => x.id === id);"
-        " l.theme = 'my:' + id; l.c = m.c; l.strength = m.strength; l.colours = m.colours; })",
-        mine["id"],
-    )
+    pg.evaluate("p => XOLook.applySaved(p)", snap)
     got = pg.evaluate("XOLook.active().look")
     assert (
-        got["strength"] == 1.3 and got["colours"]["light"] == {"leaf": "#aa0000"} and got["c"] == file["themes"][0]["c"]
+        got["strength"] == 1.3 and got["colours"]["light"] == {"leaf": "#aa0000"} and got["c"] == snap["look"]["c"]
     ), got
-    bad = pg.evaluate("XOLook.importThemes({ xo: 'other' })")
-    assert bad["error"] is True and bad["added"] == 0 and pg.evaluate("XOLook.state.myThemes.length") == before + 1
-    pg.evaluate("f => XOLook.importThemes(f)", file)
-    names = pg.evaluate("XOLook.state.myThemes.map(m => m.name)")
-    assert names[-1] == names[-2] + " (2)", names
+    pg.evaluate("XOLook.applySaved({ look: 5, prefs: 'x' })")  # bad parts fall back to defaults
+    assert pg.evaluate("XOLook.active().look.strength") == 1
     pg.evaluate("XOLook.change((s, l) => { s.myThemes = []; l.colours = { light: {}, dark: {} }; l.strength = 1; })")
     # screenshots for a look at layout: 1280 and 412 wide, light and dark, Advanced
     for width, height in ((1280, 900), (412, 880)):

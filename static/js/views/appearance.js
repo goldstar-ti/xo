@@ -67,15 +67,15 @@ const colourDial = (label, key, scale, unit) => {
     apply: (v, opts) => L.change((s, lk) => { lk.c[key] = v; lk.theme = 'custom'; }, opts) });
 };
 
-function themeSwatch(id, name, c, extra = {}) {
+function themeSwatch(id, name, c, extra = {}, tip = null) {
   const on = look().theme === id;
-  const el = h('button', { type: 'button', class: `swatch themed${on ? ' on' : ''}`, 'aria-pressed': String(on), 'data-fk': `theme:${id}`, onclick: () => setLook({ theme: id, c: { ...c }, ...extra }) }, h('span', { class: 'swatch-dot', 'aria-hidden': 'true' }), name);
+  const el = h('button', { type: 'button', title: tip, class: `swatch themed${on ? ' on' : ''}`, 'aria-pressed': String(on), 'data-fk': `theme:${id}`, onclick: () => setLook({ theme: id, c: { ...c }, ...extra }) }, h('span', { class: 'swatch-dot', 'aria-hidden': 'true' }), name);
   for (const [k, v] of Object.entries(c)) el.style.setProperty(`--${k}`, v);
   return el;
 }
 function themeSwatches() {
   const named = Object.entries(L.THEMES).map(([id, theme]) => themeSwatch(id, theme.name, L.colourOf(id)));
-  const mine = L.state.myThemes.map((m) => themeSwatch(`my:${m.id}`, m.name, m.c, { strength: m.strength, colours: JSON.parse(JSON.stringify(m.colours)) }));
+  const mine = L.state.myThemes.map((m) => themeSwatch(`my:${m.id}`, m.name, m.c, { strength: m.strength, colours: JSON.parse(JSON.stringify(m.colours)) }, t('appearance.my_themes.full_tip')));
   return h('div', { class: 'swatches' }, named, mine);
 }
 // ---- Theme families: every NOBBIE palette as a colour theme (static/js/family-themes.js, loaded when first needed) ----
@@ -397,67 +397,119 @@ const download = (name, obj) => {
 };
 const fileName = (name) => `${name.replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/\s+/g, '-') || 'theme'}.xo-theme.json`;
 
-// ---- Colour group ----
-function saveRow() {
-  const name = input({ type: 'text', placeholder: t('appearance.my_themes.placeholder'), 'aria-label': t('appearance.my_themes.placeholder'), maxlength: 30, 'data-fk': 'mytheme-name' });
-  const saveIt = () => {
-    const n = name.value.trim();
-    if (!n) { toast(t('appearance.my_themes.need_name'), 'bad'); focusControl(name); return; }
-    const id = uid().slice(0, 8);
-    L.change((s, lk) => { s.myThemes.push({ id, name: n, c: { ...lk.c }, strength: lk.strength, colours: JSON.parse(JSON.stringify(lk.colours)) }); lk.theme = `my:${id}`; });
-    toast(t('appearance.my_themes.saved', { name: n }));
-  };
-  return h('div', { class: 'opt' }, h('span', {}, t('appearance.my_themes.save')),
-    h('form', { class: 'quick', onsubmit: (e) => { e.preventDefault(); saveIt(); } }, name, button(t('appearance.my_themes.save'), { type: 'submit' })),
-    h('p', { class: 'hint' }, t('appearance.my_themes.hint')));
+// ---- My looks: whole looks saved on the account as `look` items; the theme grid reads a device cache of their colours ----
+const MY = 'appearance.my_themes';
+const DEVICE_NAMES = () => text(`${MY}.devices`);
+const lookItems = () => store.byKind('look').filter((i) => i.data && i.data.look && typeof i.data.name === 'string').sort((x, y) => String(y.data.saved).localeCompare(String(x.data.saved)));
+const lookOffline = () => toast(t(`${MY}.offline`), 'bad');
+let lookFilter = 'all';
+const guessDevice = () => {
+  const touch = matchMedia('(pointer: coarse)').matches;
+  return touch && innerWidth < 600 ? 'mobile' : touch && innerWidth < 1100 ? 'tablet' : 'desktop';
+};
+const shortDate = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); };
+const deviceControl = (value, onchange, fk) => fkAll(segmented(t(`${MY}.device`), Object.entries(DEVICE_NAMES()), { value, onchange, size: 'sm' }), fk);
+// Copies the saved looks' colours to the device cache. Returns true when the cache changed.
+function syncLooks(extra) {
+  const before = JSON.stringify(L.state.myThemes);
+  const list = lookItems().map((i) => ({ id: i.id.replace(/^look:/, ''), name: i.data.name, device: i.data.device, c: i.data.look.c, strength: i.data.look.strength, colours: i.data.look.colours }));
+  L.change((s, lk) => { s.myThemes = list; if (extra) extra(lk); }, { quiet: true, sameStep: true });
+  return before !== JSON.stringify(L.state.myThemes);
+}
+const writeLook = (id, data, msg, extra) => store.save('look', id, data).then(() => { syncLooks(extra); if (msg) toast(msg); redraw(); }, lookOffline);
+function askConfirm(msg, label, variant, run) {
+  let dlg = null;
+  dlg = openDialog(label, h('div', { class: 'panel' }, h('p', {}, msg),
+    h('div', { class: 'row' }, button(label, { variant, 'data-fk': 'look-confirm', onclick: () => { dlg.close(); run(); } }), button(t('common.cancel'), { onclick: () => dlg.close() }))));
 }
 
-function themeRow(m) {
-  const dot = h('span', { class: 'swatch themed theme-dot', role: 'img', 'aria-label': t('appearance.my_themes.swatch', { name: m.name }) });
+function saveRow() {
+  const name = input({ type: 'text', placeholder: t(`${MY}.placeholder`), 'aria-label': t(`${MY}.placeholder`), maxlength: 40, 'data-fk': 'mytheme-name' });
+  let device = guessDevice();
+  const saveIt = () => {
+    const n = name.value.trim().slice(0, 40);
+    if (!n) { toast(t(`${MY}.need_name`), 'bad'); focusControl(name); return; }
+    const id = uid().slice(0, 8);
+    writeLook(`look:${id}`, { name: n, device, saved: new Date().toISOString(), ...L.snapshot() }, t(`${MY}.saved`, { name: n }), (lk) => { lk.theme = `my:${id}`; });
+  };
+  return h('div', { class: 'opt' }, h('span', {}, t(`${MY}.save`)),
+    h('form', { class: 'quick', onsubmit: (e) => { e.preventDefault(); saveIt(); } }, name, deviceControl(device, (v) => { device = v; }, 'mytheme-device'), button(t(`${MY}.save`), { type: 'submit' })),
+    h('p', { class: 'hint' }, t(`${MY}.save_hint`)));
+}
+
+function themeRow(it) {
+  const m = { id: it.id.replace(/^look:/, ''), name: it.data.name, c: it.data.look.c || {} };
+  const dot = h('span', { class: 'swatch themed theme-dot', role: 'img', 'aria-label': t(`${MY}.swatch`, { name: m.name }) });
   for (const [k, v] of Object.entries(m.c)) dot.style.setProperty(`--${k}`, v);
-  const li = h('li', {}, dot, h('span', { class: 'theme-name' }, m.name));
-  const rename = () => {
-    const box = input({ type: 'text', maxlength: 30, value: m.name, 'aria-label': t('appearance.my_themes.name_aria', { name: m.name }), 'data-fk': `rename-${m.id}` });
-    const done = () => {
-      const n = box.value.trim();
-      if (n && n !== m.name) L.change((s) => { const x = s.myThemes.find((y) => y.id === m.id); if (x) x.name = n.slice(0, 30); });
-      else redraw();
+  const li = h('li', { 'data-device': it.data.device }, dot, h('span', { class: 'theme-name' }, m.name), tag(DEVICE_NAMES()[it.data.device] || DEVICE_NAMES().other, 'neutral'), h('span', { class: 'theme-date' }, shortDate(it.data.saved)));
+  const apply = () => { L.applySaved(it.data); toast(t(`${MY}.applied`, { name: m.name })); };
+  const rename = (anchor) => {
+    const box = input({ type: 'text', maxlength: 40, value: m.name, 'aria-label': t(`${MY}.name_aria`, { name: m.name }), 'data-fk': `rename-${m.id}` });
+    let device = DEVICE_NAMES()[it.data.device] ? it.data.device : 'other';
+    let pop = null;
+    const go = () => {
+      const n = box.value.trim().slice(0, 40);
+      if (!n) { box.focus(); return; }
+      pop.close();
+      writeLook(it.id, { ...it.data, name: n, device });
     };
-    box.addEventListener('change', done);
-    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') redraw(); });
-    li.querySelector('.theme-name').replaceWith(box);
+    box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    pop = openPopover({ title: t(`${MY}.rename`), anchor, body: h('div', { class: 'panel' }, box, deviceControl(device, (v) => { device = v; }, `rename-device-${m.id}`),
+      h('div', { class: 'row' }, button(t(`${MY}.rename`), { variant: 'primary', 'data-fk': `rename-ok-${m.id}`, onclick: go }), button(t('common.cancel'), { onclick: () => pop.close() }))) });
     box.focus();
   };
-  li.append(
-    button(t('appearance.my_themes.apply'), { class: 'small', 'data-fk': `apply-${m.id}`, onclick: () => L.change((s, lk) => { lk.theme = `my:${m.id}`; lk.c = { ...m.c }; lk.strength = m.strength; lk.colours = JSON.parse(JSON.stringify(m.colours)); }) }),
-    menu({ label: t('appearance.my_themes.actions', { name: m.name }), 'data-fk': `theme-menu-${m.id}`, items: [
-      { label: t('appearance.my_themes.rename'), icon: 'tabler/pencil', run: rename },
-      { label: t('appearance.my_themes.export'), icon: 'tabler/download', run: () => download(fileName(m.name), L.exportThemes([m.id])) },
-      { label: t('appearance.my_themes.delete'), icon: 'tabler/trash', run: () => L.change((s) => { s.myThemes = s.myThemes.filter((x) => x.id !== m.id); }) }] }));
+  const mn = menu({ label: t(`${MY}.actions`, { name: m.name }), 'data-fk': `theme-menu-${m.id}`, items: [
+    { label: t(`${MY}.update`), icon: 'tabler/refresh', run: () => askConfirm(t(`${MY}.update_confirm`, { name: m.name }), t(`${MY}.update`), 'primary', () => writeLook(it.id, { ...it.data, saved: new Date().toISOString(), ...L.snapshot() }, t(`${MY}.updated`, { name: m.name }))) },
+    { label: t(`${MY}.rename`), icon: 'tabler/pencil', run: () => rename(mn) },
+    { label: t(`${MY}.export`), icon: 'tabler/download', run: () => download(fileName(m.name), { v: 2, themes: [it.data] }) },
+    { label: t(`${MY}.delete`), icon: 'tabler/trash', run: () => askConfirm(t(`${MY}.delete_confirm`, { name: m.name }), t(`${MY}.delete`), 'danger', () => store.remove(it.id).then(() => { syncLooks(); redraw(); }, lookOffline)) }] });
+  li.append(button(t(`${MY}.apply`), { class: 'small', 'data-fk': `apply-${m.id}`, onclick: apply }), mn);
   return li;
 }
 
 function themeTools() {
-  const ids = () => L.state.myThemes.map((m) => m.id);
-  const result = (obj) => {
-    const r = L.importThemes(obj);
-    if (r.error) toast(t('appearance.my_themes.import_bad'), 'bad');
-    else toast(t('appearance.my_themes.imported', { added: r.added, skipped: r.skipped }));
+  const items = lookItems();
+  const used = new Set(items.map((i) => i.data.device));
+  if (used.size < 2) lookFilter = 'all';
+  const shown = items.filter((i) => lookFilter === 'all' || i.data.device === lookFilter);
+  const result = async (obj) => {
+    const list = obj && typeof obj === 'object' && obj.v === 2 && Array.isArray(obj.themes) && obj.themes.length <= 100 ? obj.themes : null;
+    if (!list) { toast(t(`${MY}.import_bad`), 'bad'); return; }
+    const names = new Set(items.map((i) => i.data.name));
+    let added = 0, skipped = 0;
+    for (const x of list) {
+      if (!x || typeof x !== 'object' || typeof x.name !== 'string' || !x.name.trim() || !x.look || typeof x.look !== 'object' || !x.prefs || typeof x.prefs !== 'object') { skipped += 1; continue; }
+      let base = x.name.trim().slice(0, 40), n = base, k = 2;
+      while (names.has(n)) { n = `${base.slice(0, 40 - ` (${k})`.length)} (${k})`; k += 1; }
+      names.add(n);
+      try {
+        await store.save('look', `look:${uid().slice(0, 8)}`, { name: n, device: DEVICE_NAMES()[x.device] ? x.device : 'other', saved: typeof x.saved === 'string' ? x.saved : new Date().toISOString(), look: x.look, prefs: x.prefs });
+        added += 1;
+      } catch { lookOffline(); break; }
+    }
+    syncLooks();
+    toast(t(`${MY}.imported`, { added, skipped }));
+    redraw();
   };
   const parse = (txt) => { try { return JSON.parse(txt); } catch { return null; } };
-  const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, 'data-fk': 'theme-file', 'aria-label': t('appearance.my_themes.import_file'),
+  const all = () => ({ v: 2, themes: items.map((i) => i.data) });
+  const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, 'data-fk': 'theme-file', 'aria-label': t(`${MY}.import_file`),
     onchange: () => { const f = file.files[0]; file.value = ''; if (f) f.text().then((txt) => result(parse(txt)), () => result(null)); } });
-  const paste = textarea({ rows: 4, class: 'code', 'aria-label': t('appearance.my_themes.paste_label'), 'data-fk': 'theme-paste' });
+  const paste = textarea({ rows: 4, class: 'code', 'aria-label': t(`${MY}.paste_label`), 'data-fk': 'theme-paste' });
+  const chips = used.size > 1 && h('div', { class: 'row', role: 'group', 'aria-label': t(`${MY}.device`) },
+    [['all', t(`${MY}.all`)], ...Object.entries(DEVICE_NAMES()).filter(([k]) => used.has(k))].map(([k, label]) =>
+      chip(label, { pressed: lookFilter === k, 'data-fk': `look-filter:${k}`, onclick: () => { lookFilter = k; redraw(); } })));
   return h('div', { class: 'look-tools' },
-    L.state.myThemes.length > 0
-      ? h('ul', { class: 'blocks theme-list' }, L.state.myThemes.map(themeRow))
-      : h('p', { class: 'note' }, t('appearance.my_themes.none')),
+    chips,
+    shown.length > 0
+      ? h('ul', { class: 'blocks theme-list' }, shown.map(themeRow))
+      : h('p', { class: 'note' }, t(`${MY}.none`)),
     h('div', { class: 'row' },
-      menu({ label: t('appearance.my_themes.tools'), 'data-fk': 'theme-tools', items: [
-        { label: t('appearance.my_themes.export_all'), icon: 'tabler/download', run: () => download('xo-themes.json', L.exportThemes(ids())) },
-        { label: t('appearance.my_themes.copy_text'), icon: 'tabler/copy', run: () => navigator.clipboard.writeText(JSON.stringify(L.exportThemes(ids()))).then(() => toast(t('appearance.my_themes.copied')), () => toast(t('appearance.my_themes.copy_failed'), 'bad')) },
-        { label: t('appearance.my_themes.import_file'), icon: 'tabler/upload', run: () => file.click() }] }), file),
-    disclosure(t('appearance.my_themes.paste_heading'), [paste, h('div', { class: 'row' }, button(t('appearance.my_themes.import'), { 'data-fk': 'theme-import', onclick: () => result(parse(paste.value)) }))], { id: 'acc-paste-theme', open: accOpen.get('paste-theme') === true, onToggle: (o) => accOpen.set('paste-theme', o) }));
+      menu({ label: t(`${MY}.tools`), 'data-fk': 'theme-tools', items: [
+        { label: t(`${MY}.export_all`), icon: 'tabler/download', run: () => download('xo-looks.json', all()) },
+        { label: t(`${MY}.copy_text`), icon: 'tabler/copy', run: () => navigator.clipboard.writeText(JSON.stringify(all())).then(() => toast(t(`${MY}.copied`)), () => toast(t(`${MY}.copy_failed`), 'bad')) },
+        { label: t(`${MY}.import_file`), icon: 'tabler/upload', run: () => file.click() }] }), file),
+    disclosure(t(`${MY}.paste_heading`), [paste, h('div', { class: 'row' }, button(t(`${MY}.import`), { 'data-fk': 'theme-import', onclick: () => result(parse(paste.value)) }))], { id: 'acc-paste-theme', open: accOpen.get('paste-theme') === true, onToggle: (o) => accOpen.set('paste-theme', o) }));
 }
 
 // The colour a token has now in each mode, as #rrggbb, read by painting one pixel. The scheme is flipped
@@ -682,6 +734,7 @@ function build(lk, d) {
   [['paper_hue', 'nh', 1, '°'], ['paper_amount', 'nc', 1 / 0.05 * 100, '%'], ['accent_hue', 'ah', 1, '°'], ['accent_vivid', 'ac', 100 / 0.22, '%'], ['attention_hue', 'wh', 1, '°']].forEach(([k, key, scale, unit]) => {
     reg('theme', 'fine_tune', t(`appearance.colour.${k}`), colourDial(t(`appearance.colour.${k}`), key, scale, unit), { adv: true, changed: lk.theme === 'custom' || lk.c[key] !== theme[key] });
   });
+  if (store.all().length > 0 && syncLooks()) queueMicrotask(redraw);
   defAcc('my_themes', 'theme', A('my_themes'));
   reg('theme', 'my_themes', t('appearance.my_themes.save'), saveRow());
   reg('theme', 'my_themes', t('appearance.my_themes.heading'), themeTools());

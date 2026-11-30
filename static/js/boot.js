@@ -383,6 +383,7 @@
     });
     return out;
   }
+  const DEVICES = ['desktop', 'mobile', 'tablet', 'other'];
   function cleanPrefs(raw) {
     raw = raw && typeof raw === 'object' ? raw : {};
     const tabs = Array.isArray(raw.tabs) ? raw.tabs.filter((t, i, a) => SECTIONS.includes(t) && a.indexOf(t) === i).slice(0, 4) : [];
@@ -430,9 +431,10 @@
       base,
       scheduled: (Array.isArray(raw.scheduled) ? raw.scheduled : []).filter((s) => s && isTime(s.from) && isTime(s.to)).slice(0, 8)
         .map((s) => ({ id: text(s.id, 40, String(Math.random()).slice(2)), name: text(s.name, 30, 'Scheduled').trim() || 'Scheduled', from: s.from, to: s.to, look: tighten(cleanLook(s.look)) })),
-      myThemes: (Array.isArray(raw.myThemes) ? raw.myThemes : []).slice(0, 100).map((t) => {
-        const l = cleanLook({ c: t && t.c, strength: t && t.strength, colours: t && t.colours });
-        return { id: text(t && t.id, 40, String(Math.random()).slice(2)), name: text(t && t.name, 30, 'Mine').trim() || 'Mine', c: l.c, strength: l.strength, colours: l.colours };
+      // The device cache the theme grid reads; the saved looks themselves are `look` items on the server.
+      myThemes: (Array.isArray(raw.myThemes) ? raw.myThemes : []).slice(0, 100).filter((t) => t && typeof t === 'object' && typeof t.id === 'string' && t.id && typeof t.name === 'string' && t.c && typeof t.c === 'object' && t.colours && typeof t.colours === 'object').map((t) => {
+        const l = cleanLook({ c: t.c, strength: t.strength, colours: t.colours });
+        return { id: text(t.id, 40, ''), name: text(t.name, 40, 'Mine').trim() || 'Mine', device: DEVICES.includes(t.device) ? t.device : 'other', c: l.c, strength: l.strength, colours: l.colours };
       }),
       prefs: cleanPrefs(raw.prefs),
     };
@@ -743,31 +745,18 @@
     });
   }
 
-  // Colour themes as a file: the colours only (palette numbers, strength, per-token overrides), nothing else of the look.
-  function exportThemes(ids) {
-    const mine = state.myThemes.filter((m) => Array.isArray(ids) && ids.includes(m.id));
-    const list = mine.length ? mine : [{ name: ((THEMES[active().look.theme] || {}).name || active().look.theme.replace(/^(fam|my):/, '').replace(/-/g, ' ')).slice(0, 30), ...pickColours(active().look) }];
-    return { xo: 'colour-themes', version: 1, themes: list.map((m) => ({ name: m.name, c: { ...m.c }, strength: m.strength, colours: JSON.parse(JSON.stringify(m.colours)) })) };
+  // A whole look as the account keeps it: every Appearance setting, and the device preferences that travel with it.
+  function snapshot() {
+    const { view, lookTab, pvW, ...prefs } = cleanPrefs(state.prefs);
+    return { look: cleanLook(state.base), prefs: JSON.parse(JSON.stringify(prefs)) };
   }
-  const pickColours = (l) => ({ c: l.c, strength: l.strength, colours: l.colours });
-  function importThemes(obj) {
-    const bad = (n) => ({ added: 0, skipped: n, error: true });
-    if (!obj || typeof obj !== 'object' || obj.xo !== 'colour-themes' || obj.version !== 1 || !Array.isArray(obj.themes) || obj.themes.length > 100) return bad(Array.isArray(obj && obj.themes) ? obj.themes.length : 1);
-    let added = 0, skipped = 0;
-    change((s) => {
-      const used = new Set(s.myThemes.map((m) => m.name));
-      obj.themes.forEach((t) => {
-        if (!t || typeof t !== 'object' || s.myThemes.length >= 100) { skipped += 1; return; }
-        const l = cleanLook({ c: t.c, strength: t.strength, colours: t.colours });
-        const base = text(t.name, 30, 'Mine').trim() || 'Mine';
-        let name = base, n = 2;
-        while (used.has(name)) { name = text(base, 30 - (' (' + n + ')').length, base).trim() + ' (' + n + ')'; n += 1; }
-        used.add(name);
-        s.myThemes.push({ id: String(Math.random()).slice(2, 12), name, c: l.c, strength: l.strength, colours: l.colours });
-        added += 1;
-      });
+  // Puts a saved look back as the active one. Missing or bad parts fall back to their defaults.
+  function applySaved(p) {
+    p = p && typeof p === 'object' ? p : {};
+    change((s, l) => {
+      Object.assign(l, cleanLook(p.look));
+      Object.assign(s.prefs, cleanPrefs({ ...s.prefs, ...(p.prefs && typeof p.prefs === 'object' ? p.prefs : {}) }));
     });
-    return { added, skipped };
   }
 
   window.XOLook = {
@@ -778,7 +767,7 @@
     get canUndo() { return undoStack.length > 0; },
     get editing() { return editing; },
     patternKey: () => patternKey(active().look),
-    autoBase, active, scheduledNow, apply, change, undo, encode, decode, surprise, colourOf, exportThemes, importThemes,
+    autoBase, active, scheduledNow, apply, change, undo, encode, decode, surprise, colourOf, snapshot, applySaved, DEVICES,
     defaultLook: () => cleanLook({}),
     setEditing(id) { editing = id; apply(); announce(false); },
     reset() { change((s) => { s.base = cleanLook({}); s.scheduled = []; s.prefs = cleanPrefs({}); }); editing = null; apply(); announce(false); },
