@@ -4,9 +4,23 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 ## Current state
 
-- Live: 2.95.0, service worker CACHE `xo-v78`, deployed 2026-11-30 with `make up` after the backup `backups/xo-20261130_034230.dump`. Health is green directly and through the tunnel. Version in the tree: 2.99.1, not deployed.
+### The helm (2026-11-30)
+
+- Batch: the helm, a new Canvas switcher in place of the tab row. Plan: `/home/pj/.claude/plans/canvas-tab-group-main-iterative-pebble-of-f63380db-6096-4558-b7ed-7ca4a99c4db1.md`.
+- Live on xo.tifunction.com since 2026-11-30 17:37, after the backup `backups/xo-20261130_173656.dump`.
+- Versions: 2.100.0 (the helm, CACHE `xo-v82`); 2.101.0 (Appearance, Layout, Canvas widgets: Canvas switcher, Helm or Tabs, look key `cvNav`, CACHE `xo-v83`).
+- b7dabf5 keeps the chooser cards inside the popover at desktop width (CACHE `xo-v84`, no version bump, as 2.101.0 was not yet deployed when it was made). Whether b7dabf5 is in the live build is not recorded here; check the served CACHE name.
+- Commits: 480ede1 helm component (`static/js/helm.js`: `helm()`, `planSvg()`); 6fa4a80 Canvas switcher choice; df3868b docs (D-78, CLAUDE.md file map, README); b7dabf5 chooser card fix.
+- Decision D-78: the Canvas switcher is the helm, with the tab row kept as a choice.
+- Tests: full `make test-e2e` passed on all three kits before the one-line CSS fix (E2E OK x3, LOOK, RAIL, canvas, tracker, KITS, tasks, extras, data x3). After the fix, `e2e.py`, `e2e_canvas.py` and `e2e_kits.py` passed again. `make lint` clean.
+- Checked in screenshots (`make shots`): closed helm at 1280 and 360 px (xo kit); chooser at 1280 and 360 px (xo kit, light); dark Ink canvas at 360 and 1920 px.
+- Not checked in a browser: the chooser in the daisy and wa kits; the chooser in dark; Tabs mode by eye (by test only); the slide animation; touch-size dots on a real phone.
+- Parked: keys for previous and next canvas (`[` and `]` in the canvas scope); drag chooser cards to reorder canvases; Rename and Delete from a chooser card; plans tinted by module colour, and tab colours on the cards; the helm in `tests/e2e_kits.py`; the other three sketches (deck plans, signal pennants, card fan) as more Canvas switcher choices.
+- PJ to-do: Owner to-do items 21 to 23.
+
+- Before the helm batch, live was 2.95.0, service worker CACHE `xo-v78`, deployed 2026-11-30 with `make up` after the backup `backups/xo-20261130_034230.dump`. Health was green directly and through the tunnel.
 - `main` is pushed to 75f0fe6. After it, not pushed or deployed: 377ee0a (2.95.1, the wording load retries once), 37c8c85 (2.95.2, clock facts in a full-width two-column row, default height 10), 0e21c63 (tests use the staged wording), bdb2d2a (lint clean), a96fc54 (2.95.3, CACHE `xo-v81`, tracker saves queued per item).
-- Decisions are logged to D-77. The next one is D-78.
+- Decisions are logged to D-78. The next one is D-79.
 - 7699b62 (2.96.0, D-76): chips have one soft look in every kit, and check-in chips take their group's hue.
 - 2026-11-30, `main` merged with `origin/design-handoff-5k` (9672e8e, docs only). Local `main` is 22 or more commits ahead of `origin/main`, not pushed. New since 2.96.0: 2.97.0 clock hands animate (d9dc835), 2.98.0 shortcuts for the side split tabs, theme and canvas layout (792b48a), 2.99.0 chip styles and Colourful chips (bb6ad5d, D-77), 2.99.1 shorter wording, Bills renamed to Expenses, tests read wording from the app. A `make up` now ships all of it.
 - `origin/bridge-and-large-screens` is superseded by the Canvas screen (its day line and Web Awesome fixes are already on `main`); do not merge it. `origin/design-port` and `origin/ui-text-cleanup` are fully merged and can be deleted.
@@ -89,6 +103,9 @@ Checked only by Playwright asserts and screenshots:
 18. Before production: reinstate CLAUDE.md rule 5 (no personal names or details) and remove every personal detail added while it was paused (D-8).
 19. Veto any default worth vetoing from earlier batches (`git show 75f0fe6:HANDOFF.md`); each is a small change.
 20. Chips (2.96.0, after deploy): open the morning check-in on the phone and desktop; check the green, yellow and amber groups, and that chosen chips read clearly.
+21. Canvas on desktop and phone: press the canvas name, then check the chooser and the arrows.
+22. If you prefer the old tab row on a device: Appearance, Layout, Canvas widgets, Canvas switcher: Tabs.
+23. Pick which parked helm items to do next.
 
 ## What worked
 
