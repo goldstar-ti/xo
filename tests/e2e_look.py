@@ -177,6 +177,37 @@ with sync_playwright() as p:
     pg.reload()
     pg.wait_for_selector(".dayline", state="attached")
     assert pg.evaluate("document.documentElement.dataset.hero") == "banner"
+    # a dial or list change keeps the scroll position and the focused control
+    fresh()
+    tab("screens")
+    acc("wordmark")
+    acc("side_bar")
+    pg.locator("#d-marksize").scroll_into_view_if_needed()
+    pg.locator('[data-fk="d-marksize-n"]').scroll_into_view_if_needed()
+    pg.evaluate("window.scrollBy(0, 40)")
+    keep_js = "({ y: window.scrollY, inner: [...document.querySelectorAll('[data-keep-scroll]')].map((e) => [e.dataset.keepScroll, e.scrollTop]), fk: document.activeElement?.dataset?.fk || null })"
+
+    def kept(before, what, fk=None):
+        pg.wait_for_timeout(300)
+        after = pg.evaluate(keep_js)
+        assert abs(after["y"] - before["y"]) <= 4, (what, before, after)
+        for (k0, v0), (k1, v1) in zip(before["inner"], after["inner"]):
+            assert k0 == k1 and abs(v0 - v1) <= 4, (what, before, after)
+        if fk:
+            assert after["fk"] == fk, (what, after["fk"], fk)
+
+    before = pg.evaluate(keep_js)
+    pg.locator('[data-fk="d-marksize-n"]').fill("200")
+    pg.locator('[data-fk="d-marksize-n"]').press("Enter")
+    kept(before, "number box")
+    pg.locator("#d-marksize").focus()
+    before = pg.evaluate(keep_js)
+    pg.keyboard.press("ArrowRight")
+    kept(before, "range arrow", "d-marksize")
+    pg.locator('[data-fk^="nav-sort-down-"]').first.scroll_into_view_if_needed()
+    before = pg.evaluate(keep_js)
+    pg.locator('[data-fk^="nav-sort-down-"]').first.click()
+    kept(before, "side bar arrow")
     # scheduled look covering now
     fresh()
     tab("theme")

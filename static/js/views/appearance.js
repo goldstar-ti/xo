@@ -48,11 +48,7 @@ function cards(label, key, sample = null, labels = text(`appearance.choices.${ke
 function dial(label, { id, min, max, step, value, def, scale = 1, unit = '', maxLabel = '', presets = null, apply }) {
   const snap = (v) => Number(Math.min(max, Math.max(min, v)).toFixed(6));
   let dragging = false;
-  const settle = () => {
-    const keep = document.activeElement && document.activeElement.id === id;
-    redraw();
-    if (keep) document.getElementById(id)?.focus();
-  };
+  const settle = () => redraw(); // draw() in app.js restores scroll and refocuses by data-fk
   const range = rangeDial({
     id, label, min, max, step, value, def, factor: scale, unit,
     format: (v) => (maxLabel && v >= max ? maxLabel : `${Number((v * scale).toFixed(3))}${unit}`),
@@ -968,7 +964,7 @@ function build(lk, d) {
   navKeys.forEach((k) => { if (!navList.includes(k)) navList.push(k); });
   defAcc('side_bar', 'screens', A('side_bar'), { reset: () => L.change((s) => { s.prefs.nav = { order: [], hidden: [] }; }) });
   reg('screens', 'side_bar', A('side_bar'), h('div', { class: 'look-tools' }, h('p', { class: 'hint' }, t('appearance.side_bar.hint')),
-    sortList(navList, { label: A('side_bar'),
+    sortList(navList, { label: A('side_bar'), fk: 'nav-sort',
       render: (k) => h('div', { class: 'nav-row' }, icon(p.icons[k] || DEFAULT_ICONS[k]),
         toggle(sections[k], { checked: !p.nav.hidden.includes(k), disabled: k === 'appearance' || null, 'aria-label': t('appearance.side_bar.show', { name: sections[k] }), 'data-fk': `nav:${k}`,
           onchange: (on) => L.change((s) => { s.prefs.nav.hidden = on ? s.prefs.nav.hidden.filter((x) => x !== k) : [...s.prefs.nav.hidden, k]; }) })),
@@ -1264,7 +1260,7 @@ export function render(root) {
     } else sections.filter('');
     panel.replaceChildren(...[q ? resultsBody(q) : groupBody(cur, view)].flat(Infinity).filter(Boolean));
   }
-  panel = h('div', { class: 'look-panel', id: 'look-panel', role: 'region', 'aria-label': t('appearance.heading') });
+  panel = h('div', { class: 'look-panel', id: 'look-panel', 'data-keep-scroll': 'look-panel', role: 'region', 'aria-label': t('appearance.heading') });
   const views = [['standard', t('appearance.view.standard')], ['advanced', advChanged > 0 ? t('appearance.view.advanced_changed', { n: advChanged }) : t('appearance.view.advanced')]];
   const viewSeg = fkAll(segmented(t('appearance.view.label'), views, { value: view, onchange: (v) => setPrefs({ view: v }) }), 'view');
   const undo = iconButton('tabler/arrow-back-up', t('appearance.quick.undo'), { disabled: !L.canUndo, 'data-fk': 'undo', onclick: () => L.undo() });
@@ -1280,5 +1276,5 @@ export function render(root) {
     h('div', { class: 'look-bar' }, viewSeg, search, undo),
     h('p', { class: 'hint' }, t('appearance.view.hint')),
     previewDisc,
-    h('div', { class: wide ? `look-cols look-wide${pvDialog ? ' pv-out' : ''}` : 'look-cols' }, wide ? sections.el : narrowDisc, panel, wide && !pvDialog && h('aside', { class: 'look-preview', 'aria-label': t('appearance.preview_label') }, pvGrip(), h('h2', {}, t('appearance.preview_label')), previewBody(() => root.querySelector('.look-preview'), false, root)))));
+    h('div', { class: wide ? `look-cols look-wide${pvDialog ? ' pv-out' : ''}` : 'look-cols' }, wide ? sections.el : narrowDisc, panel, wide && !pvDialog && h('aside', { class: 'look-preview', 'data-keep-scroll': 'look-preview', 'aria-label': t('appearance.preview_label') }, pvGrip(), h('h2', {}, t('appearance.preview_label')), previewBody(() => root.querySelector('.look-preview'), false, root)))));
 }

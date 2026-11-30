@@ -203,6 +203,7 @@ function draw({ keepScroll = false, keepFocus = false } = {}) {
   view?.leave?.(); // A screen that holds resources (the canvas) lets them go.
   view = VIEWS[name];
   const y = window.scrollY;
+  const inner = [...document.querySelectorAll('[data-keep-scroll]')].map((el) => [el.dataset.keepScroll, el.scrollTop]);
   root.replaceChildren();
   setScreenKeys(null);
   if (enter) {
@@ -216,7 +217,6 @@ function draw({ keepScroll = false, keepFocus = false } = {}) {
     a.classList.toggle('on', on);
     on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   });
-  if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
   const refocus = sessionStorage.getItem('refocus');
   if (refocus) {
     sessionStorage.removeItem('refocus');
@@ -224,6 +224,22 @@ function draw({ keepScroll = false, keepFocus = false } = {}) {
     if (target) focusControl(target);
   }
   if (focusKey) document.querySelector(`[data-fk="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
+  if (keepScroll) {
+    // Restore now, again after layout and again once fonts load; a later pass is skipped if the reader has scrolled since.
+    let set = { y };
+    const restore = (first) => {
+      if (!first && Math.abs(window.scrollY - set.y) > 2) return; // the reader scrolled: leave it
+      window.scrollTo(0, y);
+      set = { y: window.scrollY };
+      inner.forEach(([key, top]) => {
+        const el = document.querySelector(`[data-keep-scroll="${CSS.escape(key)}"]`);
+        if (el && (first || Math.abs(el.scrollTop - top) > 0)) el.scrollTop = top;
+      });
+    };
+    restore(true);
+    requestAnimationFrame(() => restore(false));
+    document.fonts?.ready?.then(() => restore(false));
+  } else window.scrollTo(0, 0);
   pending = false;
 }
 

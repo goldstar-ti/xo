@@ -581,10 +581,10 @@ export function colourField({ value = '#000000', onchange, label, ...attrs } = {
 
 // A list the reader can reorder by dragging the handle or with the Up and Down buttons.
 // render(item, index) returns the row's content. onmove(from, to, items) runs after each move.
-export function sortList(items, { onmove, render, label } = {}) {
+export function sortList(items, { onmove, render, label, fk } = {}) {
   let list = items.slice();
   const ul = h('ul', { class: 'xo-sort', 'aria-label': label || null });
-  const arrow = (cls, ic, name, fn, off) => iconButton(ic, name, { class: `xo-sort-btn ${cls}`, disabled: off || null, onclick: fn });
+  const arrow = (cls, ic, name, fn, off, extra = {}) => iconButton(ic, name, { class: `xo-sort-btn ${cls}`, disabled: off || null, onclick: fn, ...extra });
   function move(from, to, focus) {
     if (to < 0 || to >= list.length || from === to) return;
     list.splice(to, 0, list.splice(from, 1)[0]);
@@ -594,10 +594,12 @@ export function sortList(items, { onmove, render, label } = {}) {
   }
   function draw() {
     ul.replaceChildren(...list.map((item, i) => {
-      const grip = iconButton('tabler/grip-vertical', t('common.drag'), { class: 'xo-sort-btn xo-sort-grip' });
+      const key = String(item?.key ?? item);
+      const fkOf = (part) => (fk ? { 'data-fk': `${fk}-${part}-${key}` } : {});
+      const grip = iconButton('tabler/grip-vertical', t('common.drag'), { class: 'xo-sort-btn xo-sort-grip', ...fkOf('grip') });
       const li = h('li', { class: 'xo-sort-row' }, grip, h('div', { class: 'xo-sort-body' }, render ? render(item, i) : String(item)),
-        arrow('xo-sort-up', 'tabler/chevron-up', t('common.up'), () => move(i, i - 1, 'xo-sort-up'), i === 0),
-        arrow('xo-sort-down', 'tabler/chevron-down', t('common.down'), () => move(i, i + 1, 'xo-sort-down'), i === list.length - 1));
+        arrow('xo-sort-up', 'tabler/chevron-up', t('common.up'), () => move(i, i - 1, 'xo-sort-up'), i === 0, fkOf('up')),
+        arrow('xo-sort-down', 'tabler/chevron-down', t('common.down'), () => move(i, i + 1, 'xo-sort-down'), i === list.length - 1, fkOf('down')));
       grip.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         grip.setPointerCapture(e.pointerId);
@@ -738,18 +740,19 @@ export function stepScale({ label, steps, value, onchange, ...attrs } = {}) {
 // value, min, max and step are stored units; factor turns them into what is shown (0.05 -> 5 with factor 100) and unit follows
 // the number box. format(v) gives the spoken value text. onInput fires while dragging, onChange on release, a button or a typed
 // number. A blank or non-numeric box reverts. Returns { node, set(v) } (set draws without firing).
-export function rangeDial({ id, label, min, max, step = 1, value, def, unit = '', factor = 1, format, onInput, onChange, ...attrs } = {}) {
+export function rangeDial({ id, label, min, max, step = 1, value, def, unit = '', factor = 1, format, onInput, onChange, fk, ...attrs } = {}) {
   const k = kit();
+  const fkb = fk ?? id ?? attrs['data-fk'] ?? null; // the key a redraw refocuses by (data-fk)
   const dec = (String(step).split('.')[1] || '').length;
   const snap = (v) => Number(Math.min(max, Math.max(min, min + Math.round((v - min) / step) * step)).toFixed(dec + 2));
   const shown = (v) => Number((v * factor).toFixed(3));
   const say = format || ((v) => `${shown(v)}${unit}`);
   let cur = snap(value);
-  const range = h('input', { ...attrs, type: 'range', id, class: join('xo-range-in', k === 'daisy' && 'tw:range tw:range-xs'), min: String(min), max: String(max), step: String(step), 'aria-label': label });
-  const box = h('input', { type: 'number', inputmode: 'decimal', min: String(shown(min)), max: String(shown(max)), step: String(shown(step)), 'aria-label': t('appearance.slider.value', { name: label }), autocomplete: 'off', 'data-fk': id ? `${id}-num` : null });
-  const reset = iconButton('arrow-counter-clockwise', t('appearance.slider.reset'), { class: 'xo-range-reset', 'data-fk': id ? `${id}-reset` : null });
-  const less = iconButton('tabler/minus', t('appearance.slider.decrease', { name: label }), { class: 'xo-range-step', 'data-fk': id ? `${id}-less` : null });
-  const more = iconButton('tabler/plus', t('appearance.slider.increase', { name: label }), { class: 'xo-range-step', 'data-fk': id ? `${id}-more` : null });
+  const range = h('input', { ...attrs, type: 'range', id, 'data-fk': fkb, class: join('xo-range-in', k === 'daisy' && 'tw:range tw:range-xs'), min: String(min), max: String(max), step: String(step), 'aria-label': label });
+  const box = h('input', { type: 'number', inputmode: 'decimal', min: String(shown(min)), max: String(shown(max)), step: String(shown(step)), 'aria-label': t('appearance.slider.value', { name: label }), autocomplete: 'off', 'data-fk': fkb ? `${fkb}-n` : null });
+  const reset = iconButton('arrow-counter-clockwise', t('appearance.slider.reset'), { class: 'xo-range-reset', 'data-fk': fkb ? `${fkb}-reset` : null });
+  const less = iconButton('tabler/minus', t('appearance.slider.decrease', { name: label }), { class: 'xo-range-step', 'data-fk': fkb ? `${fkb}-minus` : null });
+  const more = iconButton('tabler/plus', t('appearance.slider.increase', { name: label }), { class: 'xo-range-step', 'data-fk': fkb ? `${fkb}-plus` : null });
   const numWrap = h('span', { class: 'xo-range-num' }, box, unit ? h('span', { class: 'xo-range-unit', 'aria-hidden': 'true' }, unit) : null);
   function paint() {
     range.value = String(cur);
