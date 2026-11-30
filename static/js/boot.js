@@ -59,6 +59,7 @@
     wHead: ['full', 'slim', 'none'], // Widget title bar
     wTitleFont: ['head', 'body', 'num'], // Font of the widget title
     wInner: ['hide', 'show'], // Hide a screen's own heading inside a widget when it repeats the widget title
+    cvNav: ['helm', 'tabs'], // Canvas switcher: one name with a chooser (static/js/helm.js), or a row of tabs
   };
   // Generated background patterns (GeoPattern): 'auto' lets the generator pick from the seed. Drawn by static/js/pattern.js.
   const PATTERN_KINDS = ['none', 'auto', 'octogons', 'overlappingCircles', 'plusSigns', 'xes', 'sineWaves', 'hexagons', 'overlappingRings', 'plaid',
@@ -148,7 +149,7 @@
     mark: { shape: 'none', size: 100, pad: 100, bg: '', ink: '', shadow: 'none', shadowColour: '', inner: false, outline: 0, outlineColour: '' },
     corners: 'round', density: 'regular', rule: 'fine', texture: 'none',
     hero: 'plain', dayline: 'line', loud: 'regular', line: 'plain', kit: 'xo', axes: {}, motion: 'system', fluid: 'off', todayColour: 'module',
-    wChrome: 'card', wHead: 'full', wTitleFont: 'head', wInner: 'hide', wScale: 100, wGap: 8, icoStroke: 1.75,
+    wChrome: 'card', wHead: 'full', wTitleFont: 'head', wInner: 'hide', cvNav: 'helm', wScale: 100, wGap: 8, icoStroke: 1.75,
     // Colourful mode: parts of the screen take their module's colour. mix is how much colour, op how solid.
     colourful: false,
     // Chips: their own look apart from buttons. style is soft, dot, underline or pill; colour gives each kind of chip its own hue.

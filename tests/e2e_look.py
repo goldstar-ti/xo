@@ -927,9 +927,12 @@ with sync_playwright() as p:
     pg.locator('[data-fk="wChrome:outline"]').click()
     assert pg.evaluate("XOLook.active().look.wChrome") == "outline"
     assert pg.evaluate(root_attr, "data-w-chrome") == "outline"
+    pg.locator('[data-fk="cvNav:tabs"]').click()
+    assert pg.evaluate("XOLook.active().look.cvNav") == "tabs"
+    assert pg.evaluate("XOLook.decode('XO2-eyJjdk5hdiI6IndoZWVsIn0').cvNav") == "helm"
     pg.evaluate(
         "XOLook.change((s, l) => { Object.assign(l, { wChrome: 'card', wHead: 'full',"
-        " wTitleFont: 'head', wInner: 'hide', wScale: 100 }); })"
+        " wTitleFont: 'head', wInner: 'hide', cvNav: 'helm', wScale: 100 }); })"
     )
     # Colourful mode: the toggle sets the root attribute, the parts set their variables, and the look code carries it
     tab("theme")

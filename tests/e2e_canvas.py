@@ -422,6 +422,20 @@ with sync_playwright() as p:
     pop(pg).get_by_role("button", name=W("common.cancel")).click()
     expect(pop(pg)).to_have_count(0)
 
+    # Appearance, Canvas switcher: Tabs swaps the helm for the tab row while the canvas is open; Helm swaps back.
+    pg.evaluate("XOLook.change((s, lk) => { lk.cvNav = 'tabs'; }, { quiet: true })")
+    strip = pg.locator(".xo-canvas-bar .xo-tabs")
+    expect(pg.locator(".xo-canvas-bar .xo-helm")).to_have_count(0)
+    expect(strip.get_by_role("tab")).to_have_count(2)
+    expect(strip.get_by_role("tab", name=W("canvas.first_title"))).to_have_attribute("aria-selected", "true")
+    strip.get_by_role("tab", name="Second").click()
+    expect(strip.get_by_role("tab", name="Second")).to_have_attribute("aria-selected", "true")
+    strip.get_by_role("tab", name=W("canvas.first_title")).click()
+    expect(widget(pg, "tasks")).to_have_count(1)
+    pg.evaluate("XOLook.change((s, lk) => { lk.cvNav = 'helm'; }, { quiet: true })")
+    expect(pg.locator(".xo-canvas-bar .xo-tabs")).to_have_count(0)
+    expect(helm.locator("h1")).to_have_text(W("canvas.first_title"))
+
     # Move Bills to Second, check it arrived, then undo the move.
     more(pg, "bills", "Second")
     expect(widget(pg, "bills")).to_have_count(0)

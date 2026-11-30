@@ -144,6 +144,7 @@ appearance:
     wHead: {full: Full, slim: Slim, none: None}
     wTitleFont: {head: Headings, body: Body, num: Numerals}
     wInner: {hide: Hide, show: Show}
+    cvNav: {helm: Helm, tabs: Tabs}
   accent:
     group: Accent colour
     theme: Theme
@@ -497,6 +498,8 @@ appearance:
     hint: On wide screens, text grows with the window, up to one and a half times the base size at 5K.
   widgets_look:
     chrome: Widget frame
+    nav: Canvas switcher
+    nav_hint: Helm shows one canvas name with arrows, dots and a chooser. Tabs shows every canvas in a row.
     head: Widget title bar
     title_font: Widget title font
     inner: Screen headings inside widgets
