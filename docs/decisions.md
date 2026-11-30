@@ -340,3 +340,7 @@ A layout the owner saves from the canvas bar's Layouts button is an item of kind
 ## D-84 (2026-11-30): Saves to one item go one after another
 
 `save()` in `static/js/store.js` keeps the last save promise per item id and starts the next save to that id only when it has settled, for every kind in the app. Several quick whole-item saves (the Settings fields editor sends up to four in a few milliseconds) could reach the server out of order, so an older payload won and a custom field lost its options. The tracker already queued its saves per id (`updateItem` in `static/js/tracker/model.js`); this moves the same rule into the store. A failed save still rejects to its caller and does not block the next one.
+
+## D-85 (2026-11-30): D-48 is complete
+
+The app shell and sign-in now build their buttons, fields and links with `static/js/ui.js`. Three kinds of control stay as their own elements: tab strips (`role=tab` buttons in `pane.js`, `sheet.js`, `tabs.js`, `helm.js` and the `.form-tab` strip in `util.js`), the sheet Cancel button (`.sheet-cancel`) and the icon field button (`.xo-iconfield-btn`). `ui.js` has no tab control, and these look the same in every kit, so moving them would add a control without changing what the owner sees.

@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.115.4 | 2026-11-30 | The side bar toggle and the shortcut list's Settings link are built with the kit controls, so they follow the chosen kit. This completes D-48 (D-85). |
 | 2.115.3 | 2026-11-30 | When the font list arrives, only the Appearance screen or widget redraws, so the Widgets popover and a half-filled Scheduled looks form stay open. |
 | 2.115.2 | 2026-11-30 | The canvas screen waits for the old canvas to finish saving before it mounts again, so a first canvas no longer comes back empty after a quick change of look. |
 | 2.115.1 | 2026-11-30 | Saves to one item run one after another, so the last edit is the one kept. Fixes a custom field option that could vanish when its type and options were changed quickly in Settings (D-84). |
