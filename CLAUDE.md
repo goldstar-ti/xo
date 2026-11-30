@@ -72,6 +72,7 @@ static/js/iconpicker.js    openIconPicker(anchor, opts), pickScreenIcon(anchor, 
 static/js/popover.js       openPopover({ title, body, anchor, form, pinKey, wide, onClose }): non-modal popover beside its button (flip and shift)
 static/js/tip.js           installTips(): rich tooltips from title, data-tip-title, data-tip and aria-keyshortcuts; Appearance Tooltips: Plain turns them off
 static/js/tree.js          tree({ label, nodes, selected, onSelect, checkable, onCheck }): ARIA tree with roving focus, filter and the fold adapter
+static/js/helm.js          helm({ label, onSelect, onRename, onNew }), planSvg(blocks): the canvas switcher (one name, arrows, pips and a chooser of plan cards); Appearance, Canvas switcher: Tabs swaps in tabStrip() from tabs.js
 static/js/names.js         screenName(k), setScreenName(k, name): screen names from settings.screenNames
 static/js/mdeditor.js      mdEditor({ value, label, rows, onInput, id }), mdField(): EasyMDE editor (vendored in static/vendor/easymde) with a Tabler toolbar, preview and dictation; returns { node, read, focus, textarea }
 static/js/text.js          loadText(), t(key, vars), text(key): the editable wording from /api/text

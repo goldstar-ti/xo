@@ -19,7 +19,7 @@ Version 1 covers:
 
 On a wide window, Appearance and Settings open in a side pane beside the screen (`static/js/pane.js`). The canvas can start from a Bridge layout on very wide screens, and on a phone the screens share one round add button and a sheet.
 
-You can rename any screen (the names sync to every device) and rename a canvas by double-clicking its tab. Colourful mode, a device-only Appearance option, tints widget title bars, borders, icons, headings and backgrounds with each module's colour, each part with its own strength and opacity. Settings shows one section at a time from a tree, with Notifications last. The task form is split into icon tabs: Task, Steps, When, Effort, Links and Notes.
+You can rename any screen (the names sync to every device) and rename a canvas by double-clicking its tab. The canvas switcher is the helm (one name, arrows, dots and a chooser of plan cards); Appearance, Canvas switcher: Tabs brings the tab row back. Colourful mode, a device-only Appearance option, tints widget title bars, borders, icons, headings and backgrounds with each module's colour, each part with its own strength and opacity. Settings shows one section at a time from a tree, with Notifications last. The task form is split into icon tabs: Task, Steps, When, Effort, Links and Notes.
 
 The command palette opens as a popover near the top with grouped commands. Task priority shows as a traffic light (high red, normal amber, low green), the task filters sit on one row with counts, and on a phone Tasks lays out as a lead card with an add sheet.
 
