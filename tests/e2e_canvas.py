@@ -719,8 +719,13 @@ with sync_playwright() as p:
         }"""
     )
     assert prec == {
-        "y": 6, "mo": 3, "s": 90061, "us": "10", "c": "2026",
-        "p": "2026-03-15T00:00:00.000000", "a": "2026-03-15T09:30:06.000000",
+        "y": 6,
+        "mo": 3,
+        "s": 90061,
+        "us": "10",
+        "c": "2026",
+        "p": "2026-03-15T00:00:00.000000",
+        "a": "2026-03-15T09:30:06.000000",
     }, prec
     expect(widget(pg, "clock").locator(".cw-sec")).to_have_count(0)
     tool(pg, "clock", W("canvas.m_options"))
