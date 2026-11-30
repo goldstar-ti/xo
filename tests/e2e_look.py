@@ -159,7 +159,7 @@ with sync_playwright() as p:
     tab("screens")
     acc("bottom_tabs")
     pg.select_option("#tab-1", "bills")
-    assert pg.locator(".tabs a").nth(1).inner_text() == W("app.side.bills")
+    assert pg.locator(".tabs a").nth(1).inner_text() == W("app.nav.bills")
     # hide a Today block and move one
     acc("blocks")
     pg.locator('[data-fk="blk:coming"]').uncheck()

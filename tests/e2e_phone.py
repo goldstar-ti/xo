@@ -348,7 +348,7 @@ with sync_playwright() as p:
     pg.wait_for_selector(".more-list")
     expect(pg.locator(".fab")).to_have_count(0)
     expect(pg.locator(".ribbon")).to_have_count(0)
-    for name in ("Routine", "My plan", "Check-ins", W("app.side.bills")):
+    for name in ("Routine", "My plan", "Check-ins", W("app.nav.bills")):
         expect(pg.locator(".more-list").get_by_text(name, exact=True).first).to_be_visible()
     assert pg.locator(".more-list .link-row-ico").count() >= 5
     expect(pg.locator("#view")).not_to_contain_text("app.")  # no missing wording keys

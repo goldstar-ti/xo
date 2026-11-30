@@ -171,8 +171,8 @@ with sync_playwright() as p:
     expect(pg.get_by_role("button", name="Undo")).to_be_disabled()
 
     # Add two screens as widgets.
-    # The screen heading uses the screen name (app.side), the Widgets list uses the widget name (canvas.widgets).
-    for name, wid, heading in (("Tasks", "tasks", "Tasks"), (W("canvas.widgets.bills"), "bills", W("app.side.bills"))):
+    # The screen heading uses the screen name (app.nav), the Widgets list uses the widget name (canvas.widgets).
+    for name, wid, heading in (("Tasks", "tasks", "Tasks"), (W("canvas.widgets.bills"), "bills", W("app.nav.bills"))):
         add(pg, name)
         expect(widget(pg, wid).locator(".xo-w-body .page-head h1")).to_have_text(heading)
     expect(pg.locator(".xo-canvas-empty")).to_be_hidden()
