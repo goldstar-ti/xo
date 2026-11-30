@@ -315,11 +315,15 @@ export async function mountCanvas(root) {
   const canvases = new Map(store.byKind('canvas')
     .map((i) => [i.id, clean(i.data)])
     .sort((a, b) => a[1].order - b[1].order));
+  let fresh = null; // the never-saved first canvas, laid out again once the board has a width
   if (!canvases.size) {
     const first = blank(t('canvas.first_title'), 0);
     // A very wide window (3840 px or more, whatever the text size) starts on the Bridge; narrower ones on the default.
-    const rem0 = window.innerWidth / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
-    fillStarter(first, rem0, window.innerWidth >= 3840 ? 'bridge' : 'default', window.innerWidth);
+    // A first guess from the screen container; the board's own width replaces it once the board is in the page.
+    const px = root.clientWidth || window.innerWidth;
+    const rem0 = px / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+    fillStarter(first, rem0, window.innerWidth >= 3840 ? 'bridge' : 'default', px);
+    fresh = first;
     canvases.set(`canvas:${uid()}`, first);
   }
   const saved = readLocal(ACTIVE_KEY, null);
@@ -736,6 +740,13 @@ export async function mountCanvas(root) {
 
   function show() {
     teardown();
+    if (fresh) {
+      // The first draw of a never-saved canvas: lay it out from the board's width, as the Starter layout button does.
+      const px = board.clientWidth;
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      if (px && !phone.matches) fillStarter(fresh, px / rem, window.innerWidth >= 3840 ? 'bridge' : 'default', px);
+      fresh = null;
+    }
     zoomedId = null;
     paintBoard();
     drawTabs();

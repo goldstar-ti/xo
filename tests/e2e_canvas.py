@@ -125,7 +125,20 @@ with sync_playwright() as p:
     pg.wait_for_selector(".dayline", timeout=20000)
 
     # The Canvas screen: a brand-new first canvas called Main starts from the starter layout.
+    # At 1600 wide the window is 123 rem and the board about 99 rem, so the two pick different track counts.
+    vp0 = pg.viewport_size
+    pg.set_viewport_size({"width": 1600, "height": 900})
     open_canvas(pg)
+    # The never-saved first canvas is sized from the board's width, as the Starter layout button does.
+    want = pg.evaluate(
+        "async () => { const m = await import('/js/canvas.js'); const b = document.querySelector('.xo-board');"
+        " const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;"
+        " const s = m.starter(b.clientWidth / rem, 'default', b.clientWidth);"
+        " const el = document.querySelector(`.xo-board .grid-stack-item[data-widget=\"${s[0].id}\"]`);"
+        " return { w: s[0].w, got: el ? Number(el.getAttribute('gs-w')) : null, id: s[0].id }; }"
+    )
+    assert want["w"] == want["got"], f"first canvas width differs from the board-sized starter: {want}"
+    pg.set_viewport_size(vp0)
     # the canvas bar: no visible label on the mode toggle, one row centred
     expect(pg.locator(".xo-canvas-tools .xo-ctl-label")).to_have_count(0)
     seg = pg.locator(".xo-canvas-tools .xo-seg, .xo-canvas-tools wa-radio-group").first.bounding_box()
