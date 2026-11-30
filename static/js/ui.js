@@ -485,8 +485,8 @@ export function pager({ items = [], perPage = 6, render, filter, label, filterLa
   let query = '';
   const list = h('ul', { class: 'list xo-pager-list' });
   const note = h('p', { class: 'note', hidden: true }, t('common.pager.none'));
-  const prev = iconButton('caret-left', t('common.pager.prev'), { onclick: () => go(page - 1, prev) });
-  const next = iconButton('caret-right', t('common.pager.next'), { onclick: () => go(page + 1, next) });
+  const prev = iconButton('caret-left', t('common.pager.prev'), { onclick: () => go(page - 1) });
+  const next = iconButton('caret-right', t('common.pager.next'), { onclick: () => go(page + 1) });
   const where = h('span', { class: 'meta', 'aria-live': 'polite' });
   const box = filter ? searchBox({ label: filterLabel, oninput: (v) => { query = v; page = 0; draw(); } }) : null;
   const bar = h('div', { class: 'xo-pager-bar' }, box, prev, where, next);
@@ -505,10 +505,17 @@ export function pager({ items = [], perPage = 6, render, filter, label, filterLa
     where.textContent = t('common.pager.page_of', { n: page + 1, total });
     bar.hidden = !box && total < 2;
   }
-  function go(n, from) {
+  function go(n) {
+    const had = node.contains(document.activeElement);
+    const forward = n > page;
     page = n;
     draw();
-    if (from?.disabled) (from === prev ? next : prev).focus();
+    // A button that disables on the first or last page drops focus: hand it to the other one.
+    const at = document.activeElement;
+    if (had && (!node.contains(at) || at.disabled)) {
+      const [first, second] = forward ? [next, prev] : [prev, next];
+      (first.disabled ? second : first).focus();
+    }
   }
   node.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
