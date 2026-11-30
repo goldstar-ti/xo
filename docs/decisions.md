@@ -320,3 +320,7 @@ The owner asked for something other than a tab row for the canvases and chose th
 ## D-79 (2026-11-30): A widget's own look lives in its options
 
 Per-widget overrides of background, opacity, blur, frame, title bar, title font and screen heading are stored in `opts.look` on the placed widget (cleaned by `cleanWidgetLook()` in `static/js/widgets.js`) and painted as `data-own-*` attributes and `--own-bg`/`--own-blur` on `.xo-w`. Unset keys follow Appearance. Why: the owner wanted each widget to override Appearance, and the canvas already saves per-widget options with the canvas, so the override travels with the layout. Each Appearance rule skips a widget that has its own value, and a twin rule applies the widget's value.
+
+## D-80 (2026-11-30): The date calculator treats times as UTC wall-clock
+
+At precisions finer than a date, the Date calculator reads From and To as wall-clock times with no time zone, and does its arithmetic in UTC, so a daylight saving change never adds or removes an hour. Microseconds are kept as a remainder beside epoch milliseconds, and the total is a BigInt string. Why: the owner asked for precision down to microseconds, and a gap between two clock readings is what people expect to see; time zones would make the same two readings give different answers on different devices.
