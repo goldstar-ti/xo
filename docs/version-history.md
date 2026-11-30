@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.111.0 | 2026-11-30 | Keyboard shortcuts are drawn as keycaps in Settings, the shortcut list and tooltips, one cap per key. |
 | 2.110.0 | 2026-11-30 | Tooltips, rich and plain, show above the pointer (above the control when reached by keyboard). Appearance, Effects: Space above the pointer, 16 px by default. |
 | 2.109.0 | 2026-11-30 | Appearance, Popovers and dialogs: popover blur, and dialog opacity and blur. Messages: padding, a drop shadow or glow with size and colour, and width, text size, opacity and colours now in Standard. |
 | 2.108.1 | 2026-11-30 | Appearance, Widget and tab colours: widgets are grouped and sorted by name, Colour the title shows once, the opacity dial no longer crowds the row (and sits on its own row on a phone), and copies of a widget take its colour. |
