@@ -13,20 +13,20 @@
 #
 canvas:
   first_title: Main
-  untitled: Untitled canvas
+  untitled: New
   tabs_aria: Canvases
   board_aria: Widgets
-  empty: Nothing on this canvas yet. Open Widgets to add one.
+  empty: Empty. Add a widget.
   icon_label: Icon
   icon_none: No icon
   icon_clear: No icon
   icon_button: '{label}: {name}'
   widgets_btn: Widgets
   widgets_title: Widgets
-  widgets_note: Ticked widgets are on this canvas.
+  widgets_note: Select widgets to show on this canvas.
   widgets_search: Find a widget
   widgets_none: No widget matches.
-  widgets_none_all: Take every widget off this canvas
+  widgets_none_all: Remove all widgets.
   widgets_none_done: All widgets are off. Undo puts them back.
   add_another: Add another
   add_another_for: Add another {name}

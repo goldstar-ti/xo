@@ -11,13 +11,13 @@
 # - If a file has a mistake, the app keeps the last good version of that file and logs a note.
 #
 today:
-  matters_label: What matters most to me
-  next_up: Next up
+  matters_label: What matters most
+  next_up: Next
   done: Done
-  missed_line: A missed day is a reason to restart today.
+  missed_line: Skip the guilt. Pick up where you left off today.
   notify_body: Reminders only reach this phone once notifications are on.
   notify_on: Turn on notifications
-  offline: No connection. You can read everything, and nothing will save until you are back online.
+  offline: No connection. Read-only, no saving until I'm back online.
   greeting:
     morning: 'Morning, {name}.'
     afternoon: 'Afternoon, {name}.'
@@ -35,21 +35,21 @@ today:
     nothing_timed: Nothing else timed today
     next_appt: 'Next: {title}'
   nudge:
-    not_started: Your plan is not started yet. Begin with one box.
+    not_started: Begin my plan with just one box.
     progress: 'My plan: {filled} of {total} boxes written. Next box: “{question}”'
     open: Open my plan
   tick:
     edit: Edit
     edit_aria: 'Edit {label}'
-    start_morning: Start the morning check-in
-    start_evening: Start the evening check-in
-    start_weekly: Start the weekly review
+    start_morning: Start morning check-in
+    start_evening: Start evening check-in
+    start_weekly: Start weekly review
   phone:
     ribbon: Jump to a section
     plan_heading: My plan
     ribbon_day: The day
     ribbon_three: Today’s three
-    ribbon_coming: Coming up
+    ribbon_coming: Upcoming
     ribbon_plan: My plan
   sheet:
     fab: Add or check in
@@ -57,7 +57,7 @@ today:
     checkin_tab: Check in
     add_task: New task
     add_appointment: New appointment
-    add_bill: New bill
+    add_bill: New expense
     add_routine: New routine item
   three:
     heading: Today’s three
@@ -66,21 +66,21 @@ today:
     choose: Choose up to three tasks
     empty_tail: for today.
     needs: 'Needs about {duration}'
-    over: 'That is more than the {duration} left before your evening check-in.'
+    over: 'Not enough time. You have {duration} left before your evening check-in.'
     done: done
   day:
     heading: The day
     edit_routine: Edit routine
     now: Now
   coming:
-    heading: Coming up
+    heading: Upcoming
     empty: Nothing due in the next week.
     court: Court
     appointment: Appointment
     task_due: Task due
     tracker: 'Tracker {ref}'
-    bill: Bill
-    bill_auto: Bill, automatic
+    bill: Expense
+    bill_auto: Expense, automatic
     mark_paid: 'Mark {name} paid'
   lines:
   - One thing at a time. The next thing is enough.
@@ -95,7 +95,7 @@ today:
   - Rest counts as doing something.
   - The plan works when it is used, even badly.
   - Notice what is happening first. Then pick your next step.
-  - Late is still better than absent. Go anyway.
+  - Better late than never. Go anyway.
   - Today only needs three things from you.
   - Drink some water. Then look at the list.
   - After a rough hour, check what your body needs first.

@@ -16,7 +16,7 @@ app:
   more: More
   rename:
     label: Name
-    hint: Leave it blank for the original name. The name shows on every device.
+    hint: Blank for the original name. Shows on every device.
   look: Look
   plan_card: My plan card
   side:
@@ -30,7 +30,7 @@ app:
     notes: Notes
     obligations: Duties
     routine: Routine
-    bills: Bills
+    bills: Expenses
     checkin: Check-ins
     plan: My plan
     appearance: Appearance
@@ -39,15 +39,15 @@ app:
     tracker: Tracker
   # One plain line under each name on More.
   more_sub:
-    today: What is on today
-    diary: Appointments and what is coming up
-    tasks: Everything to do, and the three for today
-    notes: Notes in Markdown
+    today: What's on
+    diary: Appointments and upcoming
+    tasks: To-do, and Three for Today
+    notes: Notes (md)
     obligations: The duties you have to meet
     routine: What you do each day
     bills: What is due, and when
-    checkin: Morning, evening and weekly
-    plan: Your relapse prevention plan
+    checkin: Morning, Evening and Weekly
+    plan: My Relapse Prevention Plan
     appearance: Colours, fonts and layout
     settings: Reminders, times and your data
     canvas: Screens as widgets on tabs

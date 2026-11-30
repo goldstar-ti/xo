@@ -33,8 +33,8 @@ forms:
       date: Date
       time: Start time
       where: Where
-      travel: Travel, minutes
-      prep: Getting ready, minutes
+      travel: Travel (m)
+      prep: Getting ready (m)
       notes: What to bring, who to ask for
       court: This is a court date
     hints:
