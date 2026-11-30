@@ -1,7 +1,9 @@
 // The helm: one canvas name with arrows, pips and a chooser, in place of a row of tabs.
 //
-// helm({ label, onSelect, onRename, onNew }) returns { el, set(items, active), close() }: the shape of tabStrip()
-// in tabs.js plus close(), so the canvas can swap one for the other.
+// helm({ label, onSelect, onRename, onNew, keys }) returns { el, set(items, active), step(delta), close() }: the shape
+// of tabStrip() in tabs.js plus step() and close(), so the canvas can swap one for the other. step(1) and step(-1) do
+// what the arrows do (wrapping, with the name sliding in from the right side). keys is { prev, next }: the shortcuts
+// for the arrows, set as aria-keyshortcuts.
 // items: [{ key, label, icon (an icon value), blocks }]. blocks is a list of { x, y, w, h } on a 24-column grid, or
 // a function that returns one (read when the chooser opens, so a plan is never stale).
 // - The name is the screen's h1. Pressing it opens a popover of cards, one per item (a plan of its blocks, its name
@@ -49,7 +51,7 @@ export function planSvg(blocks = [], { cols = 24, minRows = 15, maxRows = 45 } =
   return svg;
 }
 
-export function helm({ label, onSelect, onRename, onNew } = {}) {
+export function helm({ label, onSelect, onRename, onNew, keys: shortcuts } = {}) {
   const base = `xh${++seq}`;
   let current = { items: [], active: null };
   let pop = null; // the open chooser, or null
@@ -70,8 +72,8 @@ export function helm({ label, onSelect, onRename, onNew } = {}) {
     onSelect?.(k[(at() + delta + k.length) % k.length]);
   }
 
-  const prev = iconButton('caret-left', t('canvas.helm_prev'), { class: 'xo-helm-step', onclick: () => step(-1) });
-  const next = iconButton('caret-right', t('canvas.helm_next'), { class: 'xo-helm-step', onclick: () => step(1) });
+  const prev = iconButton('caret-left', t('canvas.helm_prev'), { class: 'xo-helm-step', onclick: () => step(-1), 'aria-keyshortcuts': shortcuts?.prev || null });
+  const next = iconButton('caret-right', t('canvas.helm_next'), { class: 'xo-helm-step', onclick: () => step(1), 'aria-keyshortcuts': shortcuts?.next || null });
   const nameIcon = h('span', { class: 'xo-helm-ico', hidden: true });
   const nameText = h('span', { class: 'xo-helm-text' });
   const name = h('button', {
@@ -186,6 +188,7 @@ export function helm({ label, onSelect, onRename, onNew } = {}) {
       pending = 0;
       draw(dir);
     },
+    step,
     close() { pop?.close(); },
   };
 }

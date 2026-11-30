@@ -73,6 +73,8 @@ const ACTIONS = [
   { id: 'canvas.reset', scope: 'canvas', key: 'r' },
   { id: 'canvas.fit', scope: 'canvas', key: 'f' },
   { id: 'canvas.widgets', scope: 'canvas', key: 'w' },
+  { id: 'canvas.prev', scope: 'canvas', key: '[' },
+  { id: 'canvas.next', scope: 'canvas', key: ']' },
 ];
 
 const MODIFIER_KEYS = ['Control', 'Shift', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'Dead', 'OS', 'Fn'];

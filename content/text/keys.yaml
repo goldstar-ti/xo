@@ -87,3 +87,5 @@ keys:
     canvas_reset: Reset the layout
     canvas_fit: Fit every widget to its content
     canvas_widgets: Show or hide the Widgets list
+    canvas_prev: Previous canvas
+    canvas_next: Next canvas

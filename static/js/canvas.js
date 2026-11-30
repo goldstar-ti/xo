@@ -19,7 +19,7 @@
 // grip (Alt+Arrow moves, Alt+Shift+Arrow resizes) and Take off. The More menu lists the tools the
 // bar had no room for, then Move to another canvas. The canvas bar is icon buttons: Widgets (a
 // popover of ticks that puts widgets on and takes them off), Fit all, Reset layout, Undo (also
-// Ctrl+Z), Redo (Ctrl+Shift+Z or Ctrl+Y), then New canvas and Rename canvas. The switcher at the left is the helm (static/js/helm.js) unless the look's cvNav is 'tabs'. Zoom shows one widget
+// Ctrl+Z), Redo (Ctrl+Shift+Z or Ctrl+Y), then New canvas and Rename canvas. The switcher at the left is the helm (static/js/helm.js) unless the look's cvNav is 'tabs'; [ and ] step to the previous and next canvas. Zoom shows one widget
 // alone until Esc or Leave zoom; Focus rolls up the others and Leave focus rolls them down again.
 // Undo and Redo step back and forward through this visit's changes.
 //
@@ -335,7 +335,7 @@ export async function mountCanvas(root) {
   const navKind = () => (window.XOLook.active().look.cvNav === 'tabs' ? 'tabs' : 'helm');
   const makeStrip = (kind) => {
     const opts = { label: t('canvas.tabs_aria'), onSelect: (id) => switchTo(id), onRename: (id) => { if (id === activeId) openRename(); } };
-    return kind === 'tabs' ? tabStrip(opts) : helm({ ...opts, onNew: () => openNew() });
+    return kind === 'tabs' ? tabStrip(opts) : helm({ ...opts, onNew: () => openNew(), keys: { prev: ariaKeys(keyFor('canvas.prev')), next: ariaKeys(keyFor('canvas.next')) } });
   };
   let stripKind = navKind();
   let strip = makeStrip(stripKind);
@@ -1238,7 +1238,7 @@ export async function mountCanvas(root) {
   }
   board.addEventListener('keydown', onBoardKey);
 
-  // Esc leaves Zoom; Ctrl+Z undoes and Ctrl+Shift+Z or Ctrl+Y redoes, unless the focus is in a field or a dialog is open.
+  // [ and ] step to the previous and next canvas. Esc leaves Zoom; Ctrl+Z undoes and Ctrl+Shift+Z or Ctrl+Y redoes, unless the focus is in a field or a dialog is open.
   function onDocKey(e) {
     if (dialogOpen() || menu) return;
     if (e.key === 'Escape' && zoomedId) { e.preventDefault(); leaveZoom(); return; }
@@ -1259,6 +1259,14 @@ export async function mountCanvas(root) {
     } else if ((act === 'canvas.redo' || act === 'canvas.redo_alt') && !typing && redoStack.length) {
       e.preventDefault();
       redo();
+    } else if ((act === 'canvas.prev' || act === 'canvas.next') && !typing && canvases.size > 1) {
+      e.preventDefault();
+      const d = act === 'canvas.next' ? 1 : -1;
+      if (strip.step) strip.step(d);
+      else {
+        const ids = [...canvases.keys()];
+        switchTo(ids[(ids.indexOf(activeId) + d + ids.length) % ids.length]);
+      }
     }
   }
   document.addEventListener('keydown', onDocKey);

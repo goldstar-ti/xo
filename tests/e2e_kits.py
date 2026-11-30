@@ -438,6 +438,44 @@ with sync_playwright() as p:
             assert box["width"] >= vw - 40, f"{kit}: {label} is {box['width']}px wide"
         print("phone tasks fits:", kit)
     phone.close()
+    # --- The canvas helm and its chooser in every kit (the account tests/e2e.py made).
+    desk = browser.new_context(viewport={"width": 1280, "height": 900}, timezone_id="Australia/Perth", locale="en-AU")
+    desk.add_init_script("localStorage.setItem('xo-pane', JSON.stringify({ off: true }))")
+    dp = desk.new_page()
+    dp.on("pageerror", lambda e: errors.append(str(e)))
+    dp.goto(BASE)
+    dp.fill("#a-name", "tester")
+    dp.fill("#a-pass", "orbit-walnut-ferry-linen-42")
+    dp.get_by_role("button", name=W("common.sign_in")).click()
+    dp.wait_for_selector(".dayline", timeout=20000)
+    for kit in ("xo", "daisy", "wa"):
+        dp.evaluate("(kit) => window.XOLook.change((s, look) => { look.kit = kit; }, { quiet: true })", kit)
+        dp.goto(BASE + "/#/canvas")
+        dp.reload()
+        dp.wait_for_selector(".xo-helm h1", timeout=20000)
+        title = dp.locator(".xo-helm h1")
+        expect(title).to_be_visible()
+        assert title.evaluate("(e) => e.getBoundingClientRect().height") >= 30, f"{kit}: helm title is short"
+        name_btn = dp.locator(".xo-helm-name")
+        dp.mouse.move(2, 2)  # off the name, so the hover tint is not read
+        dp.wait_for_timeout(300)
+        assert name_btn.evaluate("(e) => getComputedStyle(e).backgroundColor") == "rgba(0, 0, 0, 0)", (
+            f"{kit}: the kit paints the helm name"
+        )
+        name_btn.click()
+        dlg = dp.locator("dialog.xo-pop[open]")
+        dlg.locator(".xo-helm-cards").wait_for()
+        edge = dlg.evaluate("(e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; }")
+        lefts_rights = dlg.locator(".xo-helm-card").evaluate_all(
+            "(els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; })"
+        )
+        assert lefts_rights, f"{kit}: no chooser cards"
+        for left, right in lefts_rights:
+            assert left >= edge[0] - 1 and right <= edge[1] + 1, f"{kit}: a chooser card is clipped {left, right, edge}"
+        dp.keyboard.press("Escape")
+        dp.locator("dialog.xo-pop[open] .xo-helm-cards").wait_for(state="detached")
+        print("helm ok:", kit)
+    desk.close()
     browser.close()
 
 print("kits:", result)
