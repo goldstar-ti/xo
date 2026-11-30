@@ -4,6 +4,41 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 ## Current state
 
+### Appearance and canvas batch (2026-11-30, 2.101.1 to 2.112.0)
+
+- Plan: `/home/pj/.claude/plans/wordmark-add-14-more-expressive-feigenbaum-of-2d891e82-e74d-4dd0-b510-79ea4cdf4e75.md` (13 items, two lanes L and C).
+- Live on xo.tifunction.com since 2026-11-30 21:10: version 2.112.0, service worker CACHE `xo-v85`. Backup before deploy: `backups/xo-20261130_210828.dump`. Health green directly and through the tunnel; `xo-app` mounts `/home/pj/projects/xo/content/text`.
+- Before the deploy, `xo-app` and `xo-db` had been stopped since 20:44 (both exit 0, 2 s apart, `unless-stopped`), so the site returned 502. No test job touched them; cause unknown (same pattern as Known issue 6).
+- Decisions D-79 (per-widget look in `opts.look`), D-80 (date calculator times are UTC wall-clock), D-81 (tooltips above the pointer), D-82 (named looks and wordmark shapes on the server; CLAUDE.md rule 4 narrowed). The next one is D-83.
+- Commits per step (each followed by an orchestrator `Bump to ...` commit):
+  - L1 80bb524, 22292bc: Appearance keeps scroll and focus (`data-keep-scroll`, `data-fk` on every rangeDial part and sortList grip).
+  - L2 db484eb: side bar rows drag any distance.
+  - L3a 60c710c: SVG.js 3.2.8 and svg.draw.js 3.0.3 in `static/vendor/svgjs/`, `static/js/svgdraw.js` (`loadSvgDraw()`); `.gitignore` re-includes the folder.
+  - L3 c5f0b08: wordmark shape drawn in an editor (`mark.draw`, `MARK_TEMPLATES`, `markSvg`, `cleanMarkDraw` on `XOLook`). Old preset shapes reset to none.
+  - L3c 861c6d5: saved wordmark shapes, kind `mark_shape`; Start from wraps.
+  - L3b 70c4379: Appearance slider ranges x4 (opacity, colour and font weight kept).
+  - L4 8cc6958, 10ec563: Widget and tab colours grouped, sorted and laid out; phone layout fix.
+  - L5 bd21a48: popover blur, dialog opacity and blur, toast padding, shadow and glow.
+  - L6 9c9e1d3: tooltips above the pointer, `prefs.tipGap`.
+  - L7 721eac8: keycaps (`keyCaps()` in `ui.js`).
+  - L8 cf45acb, c88a6a4: My looks on the server (kind `look`, `XOLook.snapshot()`, `applySaved()`), phone layout fix.
+  - C1 b8bfc64: widget Options icon; More always lists Refresh, Reset size, Options and the widget's own tools.
+  - C2 17ebdc5: Canvas settings: icon/name/both, colours, canvas background and pattern.
+  - C3 58bd16d: per-widget look (`cleanWidgetLook`, `lookEditor`, `paintLook`).
+  - C4 d21b8ae: clock colours from a theme family or by hand.
+  - C5 d81fea0, 2ae431a: date calculator precision, year to microsecond (`GRAINS`, `parseAt`, `convertAt`, `diffAt`, `addAt` in `datecalc.js`).
+  - Docs 68b8045 (README, ROADMAP, CLAUDE.md file map).
+- Defaults worth vetoing (this batch):
+  1. Old device-only themes and old preset wordmark shapes are dropped, not migrated (as planned).
+  2. The All text Weight stepper stays -200 to 200 (treated as font weight, not quadrupled).
+  3. Popover blur and the dialog opacity and blur dials are Advanced; toast Shadow, Shadow size and Shadow colour are Advanced.
+  4. An unset colour field (Canvas settings, clock colours, per-widget background) shows `#808080` in its box.
+  5. Saved shape thumbnails without their own colours draw grey fill and near-black stroke.
+  6. svg.draw 3.0.3 draws rectangles and ellipses click-click, so the editor starts on pointer down and stops on pointer up.
+  7. Imported looks are saved as pasted and cleaned when applied.
+  8. Look downloads are still named `*.xo-theme.json`.
+  9. More repeats Refresh, Reset size and Options even when they show in the title bar.
+
 ### The helm (2026-11-30)
 
 - Batch: the helm, a new Canvas switcher in place of the tab row. Plan: `/home/pj/.claude/plans/canvas-tab-group-main-iterative-pebble-of-f63380db-6096-4558-b7ed-7ca4a99c4db1.md`.
@@ -20,7 +55,7 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 - Before the helm batch, live was 2.95.0, service worker CACHE `xo-v78`, deployed 2026-11-30 with `make up` after the backup `backups/xo-20261130_034230.dump`. Health was green directly and through the tunnel.
 - `main` is pushed to 75f0fe6. After it, not pushed or deployed: 377ee0a (2.95.1, the wording load retries once), 37c8c85 (2.95.2, clock facts in a full-width two-column row, default height 10), 0e21c63 (tests use the staged wording), bdb2d2a (lint clean), a96fc54 (2.95.3, CACHE `xo-v81`, tracker saves queued per item).
-- Decisions are logged to D-78. The next one is D-79.
+- Decisions are logged to D-82. The next one is D-83.
 - 7699b62 (2.96.0, D-76): chips have one soft look in every kit, and check-in chips take their group's hue.
 - 2026-11-30, `main` merged with `origin/design-handoff-5k` (9672e8e, docs only). Local `main` is 22 or more commits ahead of `origin/main`, not pushed. New since 2.96.0: 2.97.0 clock hands animate (d9dc835), 2.98.0 shortcuts for the side split tabs, theme and canvas layout (792b48a), 2.99.0 chip styles and Colourful chips (bb6ad5d, D-77), 2.99.1 shorter wording, Bills renamed to Expenses, tests read wording from the app. A `make up` now ships all of it.
 - `origin/bridge-and-large-screens` is superseded by the Canvas screen (its day line and Web Awesome fixes are already on `main`); do not merge it. `origin/design-port` and `origin/ui-text-cleanup` are fully merged and can be deleted.
@@ -34,7 +69,9 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 ## Tests
 
-- Last full run (2026-11-30, 2.99.1): `make test-api` 16 passed; `make lint` clean; `make test-e2e` passed in full (exit 0).
+- Last full run (2026-11-30, 2.112.0, at 3dcbf95): `make test-api` 17 passed; `make test-e2e` passed in full (E2E OK x3, LOOK, RAIL, canvas, tracker, KITS, tasks, extras, data x3); `make lint` clean. `make shots` ran with no console errors.
+- Two orchestrator lanes share one working tree: one lane's uncommitted edits can break the other's run. Run a lane's test from `git worktree add` (HEAD plus its own files), as C4 and C5 did. Lanes used `-p xo-test-l` and `-p xo-test-c`; all three projects share the image tags `xo-app:test` and `xo-app:test-run` and `.scratch/test-text`.
+- `tests/e2e.py` around line 365 looks for `.keys-table kbd` with "No key"; since keycaps an unset key is a muted span, so the guarded check never runs.
 - The test app reads `.scratch/test-text` (git's index), so unstaged wording edits never fail a test. Tests must not hard-code wording: `tests/wording.py` gives `W('key')` from `/api/text`. The canvas, look, modules and phone tests use it; the other test files still have literal wording that an edit can break.
 - Sequencing: `e2e_look`, `e2e_kits`, `e2e_canvas` and `e2e_rail` need the account that `e2e.py` has just created, so no reset before them. `e2e_extras` needs `reset_db` first. JS modules are served at `/js/...`, not `/static/js/...`.
 - Known flakes (each passed on rerun, cause not found):
@@ -50,11 +87,16 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 3. In one test, a look change left the Canvas screen on a different, empty canvas. Not confirmed in the app.
 4. Ticking Appearance in the Widgets popover closes the popover. `tests/e2e_canvas.py` closes it only if still open. Not rechecked since 2.21.0.
 5. The icon picker opened from the New canvas Icon field can drop below the field and cover the popover's Cancel and Create buttons (`static/js/iconpicker.js` placement). Not rechecked since 2.21.0.
-6. Docker restarts on 2026-11-29 (18:39 and 21:38) left `xo-app` and `xo-db` stopped although their restart policy is `unless-stopped`. Cause unknown.
+6. Docker restarts on 2026-11-29 (18:39 and 21:38) left `xo-app` and `xo-db` stopped although their restart policy is `unless-stopped`. Cause unknown. It happened again on 2026-11-30 at 20:44 (both exit 0).
+7. Settings in the wa kit scrolls sideways at 360 px (`wa-settings-360.png` is 453 px wide; it was already 442 px at 390 on 2026-11-27).
+8. The clock's Time and date lines popover at 390 px lets its rows of elements run past the right edge (`formatbuilder.js`, older than this batch).
+9. The date calculator's date and time boxes cut off the end of the time at 390 px.
 
 ## Not verified by eye in a browser
 
 Checked only by Playwright asserts and screenshots:
+
+- Appearance and canvas batch: drawing a wordmark by hand (tests drive the mouse), the daisy and wa kits for every new control (only L7 ran wa), dark mode for the new controls, a real phone, popover and dialog blur over real content, the per-widget look against each Appearance frame and title bar setting, the micro add mode of the date calculator, colours on copies of a widget (`bills:2`).
 
 - Batch 5: the Pickr popup; the slider at 360 px and in dark mode; the wordmark shapes; the Appearance tree in the side pane; the message position grid and Show sample messages; the Shortcuts editor; the strftime builder and its Help; the date calculator at 360 px; derived colour tokens when an override carries alpha.
 - Phase 2: the side split strip minimised and maximised; the Messages widget with its mute and snooze popovers; toast placement; the notes folder tree and dragging a note onto a folder; the tracker project tree; Notes at 360 px.
@@ -79,6 +121,7 @@ Checked only by Playwright asserts and screenshots:
 - Canvas: undo that survives a reload; NOBBIE single-key canvas shortcuts (W Widgets, F Fit, R Reset); Appearance Iconography overrides and icons in the rest of XO; widget icons in the Widgets popover and title bars; glass effect on popovers.
 - Tasks: manual card order on the board; subtasks as full tasks; owner-chosen icons for categories and places; dragging a card between board columns on a phone; the card style for the desktop list. Out of scope by the owner's decision: local-first sync and webhooks. OS-wide hotkeys (D-29): a PWA cannot register them.
 - Phase 2: synced message history; a key for Colourful mode; tracker items and saved views as tree children; task Categories through the label picker.
+- Appearance and canvas batch: dragging single points of a drawn wordmark shape (needs svg.select.js and svg.resize.js); updating Appearance in place without a full rebuild; canvas styling on the Tabs switcher.
 - Batch 5: per-icon line weight for Phosphor icons; saving the date calculator's inputs; converting labelled step scales (Effort) to the slider; the strftime builder for other date displays; a test that a changed shortcut icon survives reload.
 
 ## Owner to-do
@@ -106,12 +149,21 @@ Checked only by Playwright asserts and screenshots:
 21. Canvas on desktop and phone: press the canvas name, then check the chooser and the arrows.
 22. If you prefer the old tab row on a device: Appearance, Layout, Canvas widgets, Canvas switcher: Tabs.
 23. Pick which parked helm items to do next.
+24. Reload XO twice on each device so the service worker `xo-v85` takes over.
+25. Old My themes and the old wordmark shape are gone (no migration). Draw a new wordmark: Appearance, Wordmark, Start from, then Save this shape. Save a look: Appearance, My looks, name it, pick the device, Save this look.
+26. On the phone and desktop, try: dragging a side bar row several places; a dial in Appearance (the page should not jump); hovering a button (tooltip above the pointer); Settings, Keyboard shortcuts (keycaps).
+27. Canvas: press the canvas name, then Canvas settings; a widget's Options, Look of this widget; the clock's title button, Clock colours; the Date calculator's Precision.
+28. Veto any default in "Defaults worth vetoing (this batch)" above.
+29. Find what stopped `xo-app` and `xo-db` at 20:44 on 2026-11-30: `journalctl --since '2026-11-30 20:40' --until '2026-11-30 20:50' --no-pager | grep -i docker`.
 
 ## What worked
 
 - Throwaway test stack (`xo-test`): API and browser tests cannot touch `xo-db`.
 - Serving both kits locally means no request leaves the origin, so XO works offline.
 - A server block in NOBBIE's nginx plus a tunnel route gave XO its own origin.
+- Two parallel orchestrator lanes with disjoint files and their own test projects; reading each step's screenshots caught four phone-layout faults the asserts missed.
+
+The `-agents.md` plan companion (section 0) prepended to every agent kept their commits and test runs consistent.
 
 ## What did not work
 
@@ -119,5 +171,8 @@ Checked only by Playwright asserts and screenshots:
 - Loading Web Awesome's `webawesome.css` restyled every plain button; only the default theme file is loaded.
 - A new Cloudflare hostname was negatively cached by the server's resolver; test with `curl --resolve`.
 - `make up` once started `xo-app` with its wording mounted from a deleted worktree (`xo-deploy`), so `/api/text` returned `{}` and sign-in showed raw keys. Recreating the container from `/home/pj/projects/xo` fixed it. Check `docker inspect xo-app --format '{{range .Mounts}}{{.Source}} {{end}}'` after a deploy.
+
+- Running one lane's tests in the shared working tree while the other lane had half-done edits: `e2e.py` failed before reaching the lane's code. Test from a worktree instead.
+- `@container main` rules at phone width: `.main` declares `container: main` only inside a media query, so use `@media` there.
 
 More in `.claude/COMMON_MISTAKES.md`.
