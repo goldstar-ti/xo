@@ -389,6 +389,42 @@ with sync_playwright() as p:
     expect(tabs.get_by_role("tab", name="Second")).to_have_attribute("aria-selected", "true")
     expect(helm.locator("h1")).to_have_text("Second")
     expect(helm_name.locator(".xo-helm-ico svg")).to_have_count(1)
+
+    # C2: Canvas settings. With Icon and name the icon and text sit apart; Icon only hides the name from sight
+    # but keeps it as the accessible name; the name colours, background and pattern reach the helm and the board.
+    gap = pg.evaluate(
+        "() => { const a = document.querySelector('.xo-helm-ico').getBoundingClientRect();"
+        " const b = document.querySelector('.xo-helm-text').getBoundingClientRect(); return b.left - a.right; }"
+    )
+    assert gap >= 6, f"helm icon and name gap {gap}"
+    pg.get_by_role("button", name=W("canvas.rename")).click()
+    expect(pop(pg).get_by_role("heading", name=W("canvas.rename_title"))).to_be_visible()
+    pop(pg).locator("#f-show").select_option("icon")
+    for label, hexv in ((W("canvas.name_ink"), "#aa0000"), (W("canvas.bg_label"), "#eeeeff")):
+        box = pop(pg).get_by_label(f"{label} (hex)")
+        box.fill(hexv)
+        box.dispatch_event("change")
+    pop(pg).locator("#f-pattern").select_option("dots")
+    pop(pg).get_by_role("button", name=W("common.save")).click()
+    expect(pop(pg)).to_have_count(0)
+    expect(helm_name).to_have_attribute("data-show", "icon")
+    expect(helm_name).to_have_accessible_name(re.compile("Second"))
+    hidden_box = helm.locator(".xo-helm-text").bounding_box()
+    assert hidden_box["width"] <= 2, f"icon-only name still visible {hidden_box}"
+    expect(helm.locator(".xo-helm-text")).to_have_text("Second")
+    expect(pg.locator(".xo-board")).to_have_attribute("data-pattern", "dots")
+    assert pg.locator(".xo-board").evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(238, 238, 255)"
+    assert helm.locator(".xo-helm-text").evaluate("e => getComputedStyle(e).color") == "rgb(170, 0, 0)"
+    # Back to Icon and name for the screenshots, so the styled helm shows its text.
+    pg.get_by_role("button", name=W("canvas.rename")).click()
+    pop(pg).locator("#f-show").select_option("both")
+    pop(pg).get_by_role("button", name=W("common.save")).click()
+    expect(pop(pg)).to_have_count(0)
+    pg.screenshot(path=SHOTS / "helm-1280.png")
+    vp = pg.viewport_size
+    pg.set_viewport_size({"width": 390, "height": 860})
+    pg.screenshot(path=SHOTS / "helm-390.png")
+    pg.set_viewport_size(vp)
     expect(pg.locator(".xo-canvas-empty")).to_be_visible()
     tabs.get_by_role("tab", name="Second").focus()
     pg.keyboard.press("ArrowLeft")

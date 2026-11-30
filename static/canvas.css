@@ -43,7 +43,16 @@
 .xo-canvas-empty { max-width: none; }
 
 /* ---- board ---- */
-.xo-board { min-height: 4rem; }
+.xo-board { min-height: 4rem; background-color: var(--cv-bg, transparent); }
+/* The canvas pattern: the same four textures as the page background (app.css), drawn on the board. */
+.xo-board[data-pattern="grid"] { background-image: linear-gradient(var(--tex) 1px, transparent 1px), linear-gradient(90deg, var(--tex) 1px, transparent 1px); background-size: 1.5rem 1.5rem; }
+.xo-board[data-pattern="dots"] { background-image: radial-gradient(var(--line) 1.2px, transparent 1.6px); background-size: 1.25rem 1.25rem; }
+.xo-board[data-pattern="ruled"] { background-image: linear-gradient(var(--tex) 1px, transparent 1px); background-size: 100% 1.75rem; }
+.xo-board[data-pattern="diagonal"] { background-image: repeating-linear-gradient(45deg, var(--tex) 0 1px, transparent 1px 14px); }
+.xo-menu-sep { border: 0; border-top: var(--rule) solid var(--line); margin: calc(0.3rem * var(--d, 0.8)) 0; }
+.xo-look-rows { display: grid; gap: calc(0.4rem * var(--d, 0.8)); }
+.xo-look-row { display: flex; align-items: center; flex-wrap: wrap; gap: calc(0.5rem * var(--d, 0.8)); }
+.xo-look-name { flex: 1 1 9rem; }
 .xo-board-list { display: flex; flex-direction: column; gap: calc(var(--w-gap, 8px) * 1); }
 .xo-board .grid-stack-placeholder > .placeholder-content {
   background: var(--leaf-soft); border: calc(var(--rule) + 1px) dashed var(--leaf); border-radius: var(--radius);
@@ -347,13 +356,15 @@ html[data-w-inner="hide"] .xo-w-body .xo-dup-head { display: none; }
 .xo-helm .xo-tab { border-bottom: 0; margin-bottom: 0; }
 .xo-helm .xo-helm-title { flex: 0 1 auto; min-width: 0; margin: 0; border-bottom: 3px solid var(--leaf); }
 .xo-helm-name {
-  display: inline-flex; align-items: center; gap: calc(0.4rem * var(--d, 0.8)); max-width: 100%; min-height: 2.5rem;
-  padding: 0 calc(0.35rem * var(--d, 0.8)); background: transparent; border: 0; border-radius: var(--radius);
+  display: inline-flex; align-items: center; gap: calc(0.55em * var(--d, 0.8)); max-width: 100%; min-height: 2.5rem;
+  padding: 0 calc(0.35rem * var(--d, 0.8)); background: var(--helm-btn-bg, transparent); border: 0; border-radius: var(--radius);
   color: var(--ink); font: inherit; letter-spacing: inherit; cursor: pointer;
 }
-.xo-helm-name:hover { background: var(--leaf-soft); }
-.xo-helm-text { display: inline-block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.xo-helm-ico { display: inline-flex; }
+.xo-helm-name:hover { background: var(--helm-btn-bg, var(--leaf-soft)); }
+.xo-helm-text { display: inline-block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--helm-name-ink, inherit); background: var(--helm-name-bg, transparent); border-radius: var(--radius); padding-inline: 0.15em; }
+/* Icon only: the name stays for screen readers and is hidden from sight. */
+.xo-helm-text.xo-helm-text-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.xo-helm-ico { display: inline-grid; place-items: center; color: var(--helm-ico-ink, inherit); background: var(--helm-ico-bg, transparent); border-radius: var(--radius); padding: 0.12em; }
 .xo-helm-ico .ico { width: 0.8em; height: 0.8em; }
 .xo-helm-caret { width: 0.55em; height: 0.55em; color: var(--muted); }
 .xo-helm-step { color: var(--muted); }

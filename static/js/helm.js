@@ -93,6 +93,15 @@ export function helm({ label, onSelect, onRename, onNew } = {}) {
     nameIcon.replaceChildren();
     if (item?.icon) nameIcon.append(icon(item.icon));
     nameIcon.hidden = !item?.icon;
+    // The canvas look: what shows, and the helm's own colours (each variable is removed when unset).
+    const look = item?.look || {};
+    const iconOnly = look.show === 'icon' && !!item?.icon;
+    name.dataset.show = look.show || 'both';
+    name.dataset.iconOnly = iconOnly ? 'true' : 'false';
+    [['--helm-ico-ink', 'iconInk'], ['--helm-ico-bg', 'iconBg'], ['--helm-name-ink', 'nameInk'], ['--helm-name-bg', 'nameBg'], ['--helm-btn-bg', 'btnBg']]
+      .forEach(([v, k]) => { if (look[k]) name.style.setProperty(v, look[k]); else name.style.removeProperty(v); });
+    nameText.classList.toggle('xo-helm-text-hidden', iconOnly);
+    nameIcon.hidden = !item?.icon || look.show === 'name';
     if (item) name.dataset.tid = item.key;
     const hadFocus = pips.contains(document.activeElement);
     pips.replaceChildren(...items.map((it) => {

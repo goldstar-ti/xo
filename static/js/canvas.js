@@ -45,8 +45,8 @@ import { tabSet, tabStrip } from './tabs.js';
 import { helm } from './helm.js';
 import { tree } from './tree.js';
 import { t } from './text.js';
-import { button, foldAllButton, menu as dropMenu, searchBox, segmented, textarea } from './ui.js';
-import { dialogOpen, h, motionStill, openForm, toast, uid } from './util.js';
+import { button, colourField, foldAllButton, menu as dropMenu, searchBox, segmented, textarea } from './ui.js';
+import { dialogOpen, h, motionStill, openForm, put, toast, uid } from './util.js';
 import { moduleOfWidget, widgetOn } from './modules.js';
 import { WIDGETS, cleanOpts, optsFor, typeOf } from './widgets.js';
 
@@ -168,6 +168,22 @@ function cleanIds(list) {
 }
 const cleanPhone = (raw) => ({ order: cleanIds(raw?.order), hidden: cleanIds(raw?.hidden) });
 
+const LOOK_SHOW = ['both', 'icon', 'name'];
+const LOOK_PATTERNS = ['none', 'grid', 'dots', 'ruled', 'diagonal'];
+const LOOK_COLOURS = ['iconInk', 'iconBg', 'nameInk', 'nameBg', 'btnBg', 'bg'];
+const HEX_RE = /^#[0-9a-f]{6}([0-9a-f]{2})?$/;
+
+// A canvas's look: how its name shows in the helm, the helm's colours, and the board's background and pattern.
+function cleanLook(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const out = {
+    show: LOOK_SHOW.includes(r.show) ? r.show : 'both',
+    pattern: LOOK_PATTERNS.includes(r.pattern) ? r.pattern : 'none',
+  };
+  for (const k of LOOK_COLOURS) out[k] = typeof r[k] === 'string' && HEX_RE.test(r[k].toLowerCase()) ? r[k].toLowerCase() : '';
+  return out;
+}
+
 function clean(data) {
   const d = data && typeof data === 'object' ? data : {};
   return {
@@ -180,6 +196,7 @@ function clean(data) {
     opts: cleanOptsMap(d.opts),
     float: d.float === true,
     phone: cleanPhone(d.phone),
+    look: cleanLook(d.look),
   };
 }
 
@@ -396,7 +413,7 @@ export async function mountCanvas(root) {
   }
 
   function drawTabs() {
-    strip.set([...canvases].map(([key, c]) => ({ key, label: c.title, icon: c.icon, blocks: () => planBlocks(canvases.get(key)) })), activeId);
+    strip.set([...canvases].map(([key, c]) => ({ key, label: c.title, icon: c.icon, look: c.look, blocks: () => planBlocks(canvases.get(key)) })), activeId);
   }
 
   // Appearance can swap the helm and the tab row while the canvas is open.
@@ -698,9 +715,17 @@ export async function mountCanvas(root) {
     readGeometry();
   }
 
+  // The canvas's own background colour and pattern on the board.
+  function paintBoard() {
+    const look = current().look || {};
+    if (look.bg) board.style.setProperty('--cv-bg', look.bg); else board.style.removeProperty('--cv-bg');
+    board.dataset.pattern = look.pattern || 'none';
+  }
+
   function show() {
     teardown();
     zoomedId = null;
+    paintBoard();
     drawTabs();
     wrap.classList.remove('xo-zoom');
     board.classList.toggle('xo-board-list', phone.matches);
@@ -1320,20 +1345,49 @@ export async function mountCanvas(root) {
     toast(t('canvas.code_pasted'));
   }
 
+  // The look field in Canvas settings: five colour rows, each with a link that clears it back to the theme colour.
+  function lookField(c) {
+    const state = { ...cleanLook(c.look) };
+    const rows = [['iconInk', 'icon_ink'], ['iconBg', 'icon_bg'], ['nameInk', 'name_ink'], ['nameBg', 'name_bg'], ['btnBg', 'btn_bg']];
+    const node = h('div', { class: 'xo-look-rows' });
+    put(node, rows.map(([key, tkey]) => colourRow(state, key, t(`canvas.${tkey}`), `look-${key}`)));
+    return { node, read: () => state };
+  }
+
+  function bgField(look) {
+    const state = { value: look.bg };
+    const node = colourRow(state, 'value', t('canvas.bg_label'), 'look-bg');
+    return { node, read: () => state };
+  }
+
+  function colourRow(state, key, label, fk) {
+    const pick = colourField({ value: state[key] || '#808080', label, 'data-fk': fk, onchange: (v) => { state[key] = v; } });
+    const reset = h('button', { type: 'button', class: 'xo-link', 'data-fk': `${fk}-reset`, onclick: () => { state[key] = ''; pick.value = '#808080'; } }, t('canvas.theme_colour'));
+    return h('div', { class: 'xo-look-row' }, h('span', { class: 'xo-look-name' }, label), pick, reset);
+  }
+
   function openRename() {
     const c = current();
+    const look = cleanLook(c.look);
     openForm({
       title: t('canvas.rename_title'),
       fields: [{ name: 'title', label: t('canvas.name_label'), required: true },
         { name: 'icon', label: t('canvas.icon_label'), type: 'icon' },
+        { name: 'show', label: t('canvas.show_label'), type: 'select', hint: t('canvas.show_hint'),
+          options: LOOK_SHOW.map((k) => [k, t(`canvas.show_${k}`)]) },
+        { name: 'look', label: t('canvas.look_label'), type: 'custom', build: () => lookField(c) },
+        { name: 'bg', label: t('canvas.bg_label'), type: 'custom', build: () => bgField(look) },
+        { name: 'pattern', label: t('canvas.pattern_label'), type: 'select', options: LOOK_PATTERNS.map((k) => [k, t(`canvas.patterns.${k}`)]) },
         { name: 'float', label: t('canvas.float_label'), type: 'checkbox', hint: t('canvas.float_hint') },
         { name: 'code', label: t('canvas.code_label'), type: 'custom', hint: t('canvas.code_hint'), build: () => codeField(c) }],
-      values: { title: c.title, icon: c.icon, float: c.float === true },
+      values: { title: c.title, icon: c.icon, float: c.float === true, show: look.show, pattern: look.pattern },
       anchor: renameBtn,
-      onSave: async ({ title, icon: pickedIcon, float }) => {
+      onSave: async ({ title, icon: pickedIcon, float, show: shown, look: picked, bg, pattern }) => {
         if (!title) return t('canvas.name_needed');
         c.title = title;
         c.icon = pickedIcon;
+        c.look = cleanLook({ ...picked, show: shown, bg: bg.value, pattern });
+        paintBoard();
         c.float = float === true;
         grid?.mode(c.float ? 'float' : 'top');
         await store.save('canvas', activeId, c, { silent: true });
