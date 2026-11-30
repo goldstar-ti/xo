@@ -9,11 +9,16 @@ export const live = false;
 
 let mounted = null; // { canvas } once mounted, or a pending mount
 let visit = 0;
+let leaving = null; // the old canvas's destroy(), which flushes its pending saves
 
 export function render(root) {
   const mine = ++visit;
   root.append(h('p', { class: 'loading' }, t('common.working')));
-  mountCanvas(root).then((canvas) => {
+  const prior = leaving;
+  leaving = null;
+  // Wait for the old canvas to finish saving, so the new mount reads what it wrote.
+  Promise.resolve(prior).catch(() => {}).then(() => (mine === visit ? mountCanvas(root) : null)).then((canvas) => {
+    if (!canvas) return;
     // The screen was left (or drawn again) while GridStack loaded.
     if (mine !== visit) { canvas.destroy(); return; }
     mounted = canvas;
@@ -25,6 +30,6 @@ export function render(root) {
 
 export function leave() {
   visit++;
-  mounted?.destroy();
+  leaving = mounted ? mounted.destroy() : leaving;
   mounted = null;
 }

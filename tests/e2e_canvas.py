@@ -1394,14 +1394,17 @@ with sync_playwright() as p:
     assert board_ids(pg) == placed_before
 
     # Space between widgets: with 16px, side-by-side cards sit at least 14px apart.
+    expect(pg.locator(".xo-board [data-widget]").first).to_be_visible()
+    active_key = pg.locator(".xo-helm-pip[aria-selected='true']").first.get_attribute("data-key")
+    assert pg.evaluate("JSON.parse(localStorage.getItem('xo-canvas'))") == active_key, active_key
+    # The canvas on screen is the Bridge from above, whose nine columns have no side-by-side pairs at 1400 wide.
+    starter(pg, "default")
+    expect(pg.locator(".xo-board [data-widget]").first).to_be_attached()
     pg.evaluate("XOLook.change((s, lk) => { lk.wGap = 16; })")
     pg.wait_for_function(
         "() => getComputedStyle(document.documentElement).getPropertyValue('--w-gap').trim() === '16px'"
     )
     pg.wait_for_timeout(500)
-    if not pg.locator(".xo-board [data-widget]").count():
-        starter(pg, "default")
-        expect(pg.locator(".xo-board [data-widget]").first).to_be_attached()
     gaps = pg.evaluate(
         "() => { const r = [...document.querySelectorAll('.xo-board > .grid-stack-item > .grid-stack-item-content')]"
         ".map((e) => e.getBoundingClientRect()); const g = [];"
