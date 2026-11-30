@@ -175,7 +175,7 @@ with sync_playwright() as p:
         pg.goto(f"{BASE}/#/settings")
         settings_node(pg, "fields")
         pg.wait_for_selector("#s-field-kind", timeout=20000)
-        set_control(pg.locator("#s-field-kind"), kind)
+        pg.locator(f"#s-field-kind li[data-key=\"{kind}\"] > .tree-row").click()
         rows = pg.locator("table.fields-table tbody tr")
         before = rows.count()
         pg.get_by_role("button", name="Add field").click()
