@@ -13,9 +13,18 @@ from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 from playwright.sync_api import expect, sync_playwright
+from wording import wording
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010"
 ORIGIN = urlparse(BASE).netloc
+W = wording(BASE)
+
+
+def stem(key):
+    """Return a wording that ends in a count, such as 'Archived ({count})', without the count."""
+    return W(key).split(" (")[0]
+
+
 KIT = os.environ.get("XO_KIT", "xo")
 PASS = "orbit-walnut-ferry-linen-42"
 TOMORROW = (datetime.now(ZoneInfo("Australia/Perth")) + timedelta(days=1)).strftime("%Y-%m-%d")
@@ -43,7 +52,7 @@ def set_control(el, value):
         el.fill(str(value))
 
 
-def fill_form(page, values, button="Save"):
+def fill_form(page, values, button=W("common.save")):
     """Fills the open dialog's fields by name and presses its button."""
     dlg = page.locator("dialog[open]")
     for name, value in values.items():
@@ -167,7 +176,7 @@ with sync_playwright() as p:
     set_control(pg.locator("#a-name"), "tester")
     set_control(pg.locator("#a-pass"), PASS)
     set_control(pg.locator("#a-again"), PASS)
-    pg.get_by_role("button", name="Create and open").click()
+    pg.get_by_role("button", name=W("common.create_and_open")).click()
     expect(pg.locator(".dayline")).to_be_visible(timeout=20000)
     pg.goto(f"{BASE}/#/tasks")
 
@@ -184,33 +193,35 @@ with sync_playwright() as p:
     quick_add("Plan the week !high #home 45m tomorrow")
     expect(pg.locator(".list li", has_text="Plan the week")).to_have_count(1)
     dlg = open_row("Plan the week")
-    expect(dlg.get_by_role("button", name="High", exact=True)).to_have_attribute("aria-pressed", "true")
-    cats = dlg.locator("fieldset", has_text="Categories")
+    expect(dlg.get_by_role("button", name=W("forms.task.priorities.high"), exact=True)).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    cats = dlg.locator("fieldset", has_text=W("forms.task.labels.tags"))
     expect(cats.get_by_role("button", name="Home", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(dlg.locator("#f-est")).to_have_value("45")
     expect(dlg.locator("#f-due")).to_have_value(TOMORROW)
     # Tabs: six of them, Repeats prints no "false", When shows Due, the Notes tab can send a bad save back to Task.
     expect(dlg.get_by_role("tab")).to_have_count(6)
-    dlg.get_by_role("tab", name="When").click()
-    expect(dlg.get_by_label("Due")).to_be_visible()
+    dlg.get_by_role("tab", name=W("forms.task.tabs.when")).click()
+    expect(dlg.get_by_label(W("forms.task.labels.due"))).to_be_visible()
     expect(dlg.locator(".repeat")).not_to_contain_text("false")
     title_box = dlg.locator("#f-title")
-    dlg.get_by_role("tab", name="Task").click()
+    dlg.get_by_role("tab", name=W("forms.task.tabs.task")).click()
     title_was = title_box.input_value()
     title_box.fill("")
-    dlg.get_by_role("tab", name="Notes").click()
-    dlg.get_by_role("button", name="Save").click()
-    expect(dlg.get_by_role("tab", name="Task")).to_have_attribute("aria-selected", "true")
+    dlg.get_by_role("tab", name=W("forms.task.tabs.notes")).click()
+    dlg.get_by_role("button", name=W("common.save")).click()
+    expect(dlg.get_by_role("tab", name=W("forms.task.tabs.task"))).to_have_attribute("aria-selected", "true")
     expect(title_box).to_be_visible()
     title_box.fill(title_was)
-    dlg.get_by_role("tab", name="Steps").click()
+    dlg.get_by_role("tab", name=W("forms.task.tabs.steps")).click()
     for _ in range(2):
-        dlg.get_by_role("button", name="Add subtask").click()
+        dlg.get_by_role("button", name=W("forms.task.subtask_add")).click()
     texts = dlg.locator('.subtasks input[type="text"]')
     texts.nth(0).fill("Make a list")
     texts.nth(1).fill("Check the diary")
     set_control(dlg.locator('.subtasks input[type="checkbox"]').first, True)
-    dlg.get_by_role("button", name="Save").click()
+    dlg.get_by_role("button", name=W("common.save")).click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
 
     dlg = open_row("Plan the week")
@@ -220,18 +231,20 @@ with sync_playwright() as p:
     expect(texts.nth(1)).to_have_value("Check the diary")
     expect(dlg.locator('.subtasks input[type="checkbox"]').nth(0)).to_be_checked()
     expect(dlg.locator('.subtasks input[type="checkbox"]').nth(1)).not_to_be_checked()
-    expect(dlg.get_by_role("tab", name="Steps")).to_contain_text("has entries")
+    expect(dlg.get_by_role("tab", name=W("forms.task.tabs.steps"))).to_contain_text(W("forms.tab_filled"))
 
     # Repeat: the next task appears when this one is done.
-    dlg.get_by_role("tab", name="When").click()
+    dlg.get_by_role("tab", name=W("forms.task.tabs.when")).click()
     set_control(dlg.locator("#f-repeat-every"), "after")
     set_control(dlg.locator("#f-repeat-n"), 3)
-    dlg.get_by_role("button", name="Save").click()
+    dlg.get_by_role("button", name=W("common.save")).click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
     set_control(
         pg.locator(".list li", has_text="Plan the week").locator("wa-checkbox, input[type=checkbox]").first, True
     )
-    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("The next one is due")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(
+        W("forms.task.next_added").split(". ")[1].split(" {")[0]
+    )
     expect(pg.locator(".list li", has_text="Plan the week")).to_have_count(2)
     expect(pg.locator(".list li.done", has_text="Plan the week")).to_have_count(1)
 
@@ -240,40 +253,42 @@ with sync_playwright() as p:
     quick_add("Second thing")
     expect(pg.locator(".list li", has_text="Second thing")).to_have_count(1)
     dlg = open_row("Second thing")
-    dlg.get_by_role("tab", name="Links").click()
+    dlg.get_by_role("tab", name=W("forms.task.tabs.links")).click()
     dlg.locator(".blocked select").select_option(label="First thing")
-    dlg.locator(".blocked").get_by_role("button", name="Add", exact=True).click()
+    dlg.locator(".blocked").get_by_role("button", name=W("forms.task.blocked_add"), exact=True).click()
     expect(dlg.locator(".blocked li", has_text="First thing")).to_have_count(1)
-    dlg.get_by_role("button", name="Save").click()
+    dlg.get_by_role("button", name=W("common.save")).click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
     set_control(pg.locator(".list li", has_text="First thing").locator("wa-checkbox, input[type=checkbox]").first, True)
-    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("Ready now: Second thing")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W("forms.task.now_ready", title="Second thing"))
 
     # Project is a pick list: a new name asks before it joins the list.
     quick_add("Draft the affidavit")
     dlg = open_row("Draft the affidavit")
-    dlg.get_by_role("tab", name="Links").click()
+    dlg.get_by_role("tab", name=W("forms.task.tabs.links")).click()
     dlg.locator("#f-project").fill("Court")
     dlg.locator("#f-project").press("Enter")
-    expect(pg.locator("dialog[open]").last).to_contain_text('Add "Court" to the projects list?')
-    pg.get_by_role("button", name="Add to the list", exact=True).click()
+    expect(pg.locator("dialog[open]").last).to_contain_text(
+        W("common.labels.ask", name="Court", list=W("forms.task.projects_list"))
+    )
+    pg.get_by_role("button", name=W("common.labels.add"), exact=True).click()
     expect(dlg.locator("#f-project")).to_have_value("Court")
-    dlg.get_by_role("button", name="Save").click()
+    dlg.get_by_role("button", name=W("common.save")).click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
     quick_add("File the motion")
     dlg = open_row("File the motion")
-    dlg.get_by_role("tab", name="Links").click()
+    dlg.get_by_role("tab", name=W("forms.task.tabs.links")).click()
     dlg.locator("#f-project").click()
     expect(dlg.get_by_role("option", name="Court")).to_have_count(1)
     dlg.get_by_role("option", name="Court").click()
     expect(dlg.locator("#f-project")).to_have_value("Court")
-    dlg.get_by_role("button", name="Save").click()
+    dlg.get_by_role("button", name=W("common.save")).click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
 
     # Projects view: key 4, a Court parent holds the Court tasks, Enter opens one.
     pg.locator("h1").first.click()
     pg.keyboard.press("4")
-    ptree = pg.get_by_role("tree", name="Projects")
+    ptree = pg.get_by_role("tree", name=W("lists.tasks.views.projects"))
     expect(ptree).to_be_visible()
     court = ptree.locator("li[aria-level='1']", has_text="Court").first
     expect(court.get_by_role("treeitem", name="File the motion")).to_be_visible()
@@ -284,7 +299,7 @@ with sync_playwright() as p:
     expect(pg.locator("dialog[open]")).to_have_count(0)
     pg.locator("h1").first.click()
     pg.keyboard.press("1")
-    expect(pg.get_by_role("tree", name="Projects")).to_have_count(0)
+    expect(pg.get_by_role("tree", name=W("lists.tasks.views.projects"))).to_have_count(0)
 
     # Priority traffic light: the high row's dot is the danger colour, a normal row's is amber.
     def colour(token):
@@ -301,41 +316,43 @@ with sync_playwright() as p:
     expect(high_dot).to_be_visible()
     assert bg(high_dot) == colour("--c-prio-high"), (bg(high_dot), colour("--c-prio-high"))
     dlg = open_row("Plan the week")
-    high_chip = dlg.get_by_role("button", name="High", exact=True)
+    high_chip = dlg.get_by_role("button", name=W("forms.task.priorities.high"), exact=True)
     assert bg(high_chip) == colour("--c-prio-high"), (bg(high_chip), colour("--c-prio-high"))
     # Priority, Categories and Where chips carry icons.
-    for group in ("Priority", "Categories"):
+    for group in (W("forms.task.labels.priority"), W("forms.task.labels.tags")):
         chips = dlg.locator("fieldset", has_text=group).locator(".chips > *")
         assert chips.count() >= 3, group
         for i in range(chips.count()):
-            expect(chips.nth(i).locator(".ico svg")).to_have_count(1)
-    dlg.get_by_role("tab", name="Effort").click()
-    where = dlg.locator("fieldset", has_text="Where").locator(".chips > *")
+            expect(chips.nth(i).locator(".ico:not(.chip-tick) svg")).to_have_count(1)
+    dlg.get_by_role("tab", name=W("forms.task.tabs.effort")).click()
+    where = dlg.locator("fieldset", has_text=W("forms.task.labels.places")).locator(".chips > *")
     assert where.count() >= 1
     for i in range(where.count()):
-        expect(where.nth(i).locator(".ico svg")).to_have_count(1)
-    focus = dlg.locator("fieldset", has_text="Focus it needs").locator(".chips > *")
+        expect(where.nth(i).locator(".ico:not(.chip-tick) svg")).to_have_count(1)
+    focus = dlg.locator("fieldset", has_text=W("forms.task.labels.energy")).locator(".chips > *")
     assert focus.count() == 4
     for i in range(focus.count()):
-        expect(focus.nth(i).locator(".ico svg")).to_have_count(1)
-    dlg.get_by_role("tab", name="Task").click()
-    dlg.get_by_role("button", name="Cancel").click()
+        expect(focus.nth(i).locator(".ico:not(.chip-tick) svg")).to_have_count(1)
+    dlg.get_by_role("tab", name=W("forms.task.tabs.task")).click()
+    dlg.get_by_role("button", name=W("common.cancel")).click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
 
     # 3. The Tasks screen: board, table, filters, review, canvas widget.
     def view(name):
-        pg.get_by_role("radiogroup", name="Show tasks as").get_by_role("radio", name=name, exact=True).click()
+        pg.get_by_role("radiogroup", name=W("lists.tasks.view_aria")).get_by_role(
+            "radio", name=name, exact=True
+        ).click()
 
     def column(status):
         return pg.locator(f"section[data-status='{status}']")
 
-    view("Board")
+    view(W("lists.tasks.views.board"))
     expect(pg.locator("section[data-status] h2")).to_have_count(3)
     expect(column("todo").locator("article", has_text="Second thing")).to_have_count(1)
     column("todo").locator("article", has_text="Second thing").get_by_role(
-        "button", name="More actions for Second thing"
+        "button", name=W("lists.tasks.row_menu", title="Second thing")
     ).click()
-    pg.get_by_role("menuitem", name="Start", exact=True).click()
+    pg.get_by_role("menuitem", name=W("lists.tasks.move.start"), exact=True).click()
     expect(column("doing").locator("article", has_text="Second thing")).to_have_count(1)
     column("doing").locator("article", has_text="Second thing").drag_to(column("done"))
     expect(column("done").locator("article", has_text="Second thing")).to_have_count(1)
@@ -350,14 +367,16 @@ with sync_playwright() as p:
     assert max(widths) - min(widths) <= 2, widths
     pg.set_viewport_size({"width": 1280, "height": 900})
 
-    view("Table")
+    view(W("lists.tasks.views.table"))
     pg.wait_for_timeout(300)
     assert pg.locator(".task-table").bounding_box()["width"] > 900
-    pg.get_by_role("button", name="Sort by Priority", exact=True).click()
-    expect(pg.locator("tbody tr").first).to_contain_text("High")
+    pg.get_by_role(
+        "button", name=W("lists.tasks.table.sort", column=W("lists.tasks.table.priority")), exact=True
+    ).click()
+    expect(pg.locator("tbody tr").first).to_contain_text(W("forms.task.priorities.high"))
     expect(pg.locator("tbody tr").first.locator(".prio-dot")).to_have_count(1)
 
-    view("List")
+    view(W("lists.tasks.views.list"))
     pg.wait_for_timeout(300)
     assert pg.locator("#view").bounding_box()["width"] <= 44 * 16 + 40, pg.locator("#view").bounding_box()
     quick_add("Third thing")
@@ -386,7 +405,7 @@ with sync_playwright() as p:
     # The filters sit on one row, with icons and counts.
     pg.set_viewport_size({"width": 1920, "height": 900})
     pg.wait_for_timeout(300)
-    cats_group = pg.get_by_role("group", name="Categories")
+    cats_group = pg.get_by_role("group", name=W("lists.tasks.filter.tags"))
     tops = pg.locator(".task-filters > .tf-group").evaluate_all("e => e.map(x => x.getBoundingClientRect().top)")
     assert len(tops) == 3 and max(tops) - min(tops) <= 8, tops
     pg.set_viewport_size({"width": 1280, "height": 900})
@@ -400,27 +419,29 @@ with sync_playwright() as p:
     expect(home.locator(".tf-count")).to_have_text(re.compile(r"^\d+$"))
     open_home = int(home.locator(".tf-count").inner_text())
     assert open_home >= 1, open_home
-    expect(cats_group.get_by_role("button", name=re.compile(r"^All"))).to_have_attribute("aria-pressed", "true")
+    expect(
+        cats_group.get_by_role("button", name=re.compile("^" + re.escape(W("lists.tasks.filter.all"))))
+    ).to_have_attribute("aria-pressed", "true")
     home.click()
     expect(pg.locator(".list li:not(.done)", has_text="Plan the week")).to_have_count(1)
     expect(pg.locator(".list li", has_text="Third thing")).to_have_count(0)
     expect(pg.locator(".list li:not(.done)")).to_have_count(open_home)
-    expect(pg.get_by_text("hidden by the filters")).to_be_visible()
-    cats_group.get_by_role("button", name=re.compile(r"^All")).click()
+    expect(pg.get_by_text(W("lists.tasks.filter.hidden", count="").strip())).to_be_visible()
+    cats_group.get_by_role("button", name=re.compile("^" + re.escape(W("lists.tasks.filter.all")))).click()
     expect(pg.locator(".list li", has_text="Third thing")).to_have_count(1)
     expect(home).to_have_attribute("aria-pressed", "false")
     # Where: Phone filters, Anywhere clears.
-    where = pg.get_by_role("radiogroup", name="Where")
+    where = pg.get_by_role("radiogroup", name=W("lists.tasks.filter.places"))
     where.get_by_role("radio", name="Phone", exact=True).click()
     expect(where.get_by_role("radio", name="Phone", exact=True)).to_be_checked()
-    where.get_by_role("radio", name="Anywhere", exact=True).click()
-    expect(where.get_by_role("radio", name="Anywhere", exact=True)).to_be_checked()
+    where.get_by_role("radio", name=W("lists.tasks.filter.anywhere"), exact=True).click()
+    expect(where.get_by_role("radio", name=W("lists.tasks.filter.anywhere"), exact=True)).to_be_checked()
     expect(pg.locator(".list li", has_text="Third thing")).to_have_count(1)
     # Focus: Low hides a full-focus task.
-    focus = pg.get_by_role("radiogroup", name="Focus")
-    focus.get_by_role("radio", name="Low", exact=True).click()
+    focus = pg.get_by_role("radiogroup", name=W("lists.tasks.filter.focus"))
+    focus.get_by_role("radio", name=W("lists.tasks.filter.focus_low"), exact=True).click()
     expect(pg.locator(".list li:not(.done)", has_text="Plan the week")).to_have_count(1)
-    focus.get_by_role("radio", name="Any", exact=True).click()
+    focus.get_by_role("radio", name=W("lists.tasks.filter.focus_any"), exact=True).click()
     pg.evaluate(
         """async () => {
           const store = await import('/js/store.js');
@@ -431,9 +452,13 @@ with sync_playwright() as p:
     )
     pg.reload()
     expect(pg.locator(".list li", has_text="Deep work block")).to_have_count(1)
-    pg.get_by_role("radiogroup", name="Focus").get_by_role("radio", name="Low", exact=True).click()
+    pg.get_by_role("radiogroup", name=W("lists.tasks.filter.focus")).get_by_role(
+        "radio", name=W("lists.tasks.filter.focus_low"), exact=True
+    ).click()
     expect(pg.locator(".list li", has_text="Deep work block")).to_have_count(0)
-    pg.get_by_role("radiogroup", name="Focus").get_by_role("radio", name="Any", exact=True).click()
+    pg.get_by_role("radiogroup", name=W("lists.tasks.filter.focus")).get_by_role(
+        "radio", name=W("lists.tasks.filter.focus_any"), exact=True
+    ).click()
     expect(pg.locator(".list li", has_text="Deep work block")).to_have_count(1)
     pg.evaluate("async () => (await import('/js/store.js')).remove('e2e-fullfocus')")
     expect(pg.locator(".list li", has_text="Deep work block")).to_have_count(0)
@@ -448,34 +473,36 @@ with sync_playwright() as p:
     )
     pg.reload()
     pg.wait_for_selector(".dayline, .page-head", timeout=20000)
-    pg.locator("summary", has_text="Time to review").click()
+    pg.locator("summary", has_text=stem("lists.tasks.review")).click()
     row = pg.locator(".list li", has_text="Old idea")
     expect(row).to_have_count(1)
-    row.get_by_role("button", name="More actions for Old idea").click()
-    pg.get_by_role("menuitem", name="Archive", exact=True).evaluate("el => el.click()")
-    pg.locator("summary", has_text="Archived (1)").click()
+    row.get_by_role("button", name=W("lists.tasks.row_menu", title="Old idea")).click()
+    pg.get_by_role("menuitem", name=W("lists.tasks.archive"), exact=True).evaluate("el => el.click()")
+    pg.locator("summary", has_text=W("lists.tasks.archived", count=1)).click()
     expect(pg.locator(".list li", has_text="Old idea")).to_have_count(1)
-    pg.locator(".list li", has_text="Old idea").get_by_role("button", name="Restore", exact=True).click()
-    expect(pg.locator("summary", has_text="Archived")).to_have_count(0)
+    pg.locator(".list li", has_text="Old idea").get_by_role("button", name=W("lists.tasks.restore"), exact=True).click()
+    expect(pg.locator("summary", has_text=stem("lists.tasks.archived"))).to_have_count(0)
 
     pg.goto(f"{BASE}/#/canvas")
     pg.wait_for_selector(".xo-canvas .xo-board", timeout=20000)
-    pg.get_by_role("button", name="Widgets", exact=True).click()
-    pg.locator("dialog.xo-pop[open]").get_by_role("button", name="Expand all").click()
+    pg.get_by_role("button", name=W("canvas.widgets_btn"), exact=True).click()
+    pg.locator("dialog.xo-pop[open]").get_by_role("button", name=W("common.expand_all")).click()
     pg.locator("dialog.xo-pop[open] li[data-widget='tasks-board'] > .tree-row").click()
-    pg.locator("dialog.xo-pop[open]").get_by_role("button", name="Close", exact=True).click()
-    expect(pg.locator(".xo-board [data-widget='tasks-board'] h2", has_text="To do").first).to_be_visible()
+    pg.locator("dialog.xo-pop[open]").get_by_role("button", name=W("common.close"), exact=True).click()
+    expect(
+        pg.locator(".xo-board [data-widget='tasks-board'] h2", has_text=W("lists.tasks.columns.todo")).first
+    ).to_be_visible()
 
     # 4. Time blocks, the close-the-day step and pacing.
     pg.goto(f"{BASE}/#/tasks")
     pg.wait_for_selector(".list", timeout=20000)
     plan = pg.locator(".list li:not(.done)", has_text="Plan the week")
-    plan.get_by_role("button", name="Pick", exact=True).click()
-    expect(plan.get_by_role("button", name="Today", exact=True)).to_be_visible()
+    plan.get_by_role("button", name=W("lists.tasks.pick"), exact=True).click()
+    expect(plan.get_by_role("button", name=W("lists.tasks.today"), exact=True)).to_be_visible()
     dlg = open_row("Plan the week")
-    dlg.get_by_role("tab", name="When").click()
+    dlg.get_by_role("tab", name=W("forms.task.tabs.when")).click()
     set_control(dlg.locator("#f-at"), "23:58")
-    dlg.get_by_role("button", name="Save").click()
+    dlg.get_by_role("button", name=W("common.save")).click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
     dlg = open_row("Plan the week")
     expect(dlg.locator("#f-at")).to_have_value("23:58")
@@ -484,32 +511,32 @@ with sync_playwright() as p:
     pg.goto(f"{BASE}/#/today")
     pg.wait_for_selector(".dayline", timeout=20000)
     expect(pg.locator(".dayline li.k-task", has_text="Plan the week")).to_have_count(1)
-    expect(pg.get_by_text("Needs about")).to_be_visible()
+    expect(pg.get_by_text(W("today.three.needs", duration="").strip())).to_be_visible()
 
     pg.goto(f"{BASE}/#/checkin/evening")
-    expect(pg.get_by_role("heading", name="Close the day")).to_be_visible()
-    pg.get_by_role("button", name="Carry to tomorrow", exact=True).click()
+    expect(pg.get_by_role("heading", name=W("checkin.shutdown.heading"))).to_be_visible()
+    pg.get_by_role("button", name=W("checkin.shutdown.carry"), exact=True).click()
     pg.goto(f"{BASE}/#/tasks")
     pg.wait_for_selector(".list", timeout=20000)
     row = pg.locator(".list li:not(.done)", has_text="Plan the week")
-    expect(row.get_by_role("button", name="Tomorrow", exact=True)).to_be_visible()
+    expect(row.get_by_role("button", name=W("lists.tasks.tomorrow"), exact=True)).to_be_visible()
 
     pg.goto(f"{BASE}/#/checkin/evening")
-    expect(pg.get_by_role("heading", name="How long did these take?")).to_be_visible()
+    expect(pg.get_by_role("heading", name=W("checkin.shutdown.actual_heading"))).to_be_visible()
     actual = pg.locator(".shutdown li", has_text="First thing")
     expect(actual).to_have_count(1)
     actual.get_by_role("button").first.click()
     expect(pg.locator(".shutdown li", has_text="First thing")).to_have_count(0)
     pg.goto(f"{BASE}/#/tasks")
     pg.wait_for_selector(".list", timeout=20000)
-    pg.locator("summary", has_text="Done").first.click()
+    pg.locator("summary", has_text=stem("lists.tasks.done")).first.click()
     dlg = open_row("First thing")
     assert dlg.locator("#f-actual").evaluate("e => String(e.value || e.querySelector('input')?.value)") != "0"
-    dlg.get_by_role("button", name="Save").click()
+    dlg.get_by_role("button", name=W("common.save")).click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
 
     pg.goto(f"{BASE}/#/settings")
-    expect(pg.get_by_text("XO allows 1.5 times your guess")).to_be_visible()
+    expect(pg.get_by_text(W("settings.tasks.pace_none").split(" until")[0])).to_be_visible()
 
     # 5. Command palette and keyboard shortcuts.
     pg.goto(f"{BASE}/#/today")
@@ -534,9 +561,11 @@ with sync_playwright() as p:
     expect(pg.locator("dialog[open]").get_by_role("combobox")).to_be_visible()
     pg.keyboard.type("Buy stamps tomorrow")
     pg.keyboard.press("Enter")
-    view("List")
+    view(W("lists.tasks.views.list"))
     expect(pg.locator(".list li", has_text="Buy stamps")).to_have_count(1)
-    expect(pg.locator(".list li", has_text="Buy stamps")).to_contain_text("due tomorrow")
+    expect(pg.locator(".list li", has_text="Buy stamps")).to_contain_text(
+        W("lists.tasks.due", when=W("common.rel.tomorrow"))
+    )
 
     pg.locator("h1").first.click()
     pg.keyboard.press("j")
@@ -552,7 +581,7 @@ with sync_playwright() as p:
 
     pg.locator("h1").first.click()
     pg.keyboard.press("?")
-    expect(pg.get_by_role("heading", name="Keyboard shortcuts")).to_be_visible()
+    expect(pg.get_by_role("heading", name=W("palette.shortcuts_heading"))).to_be_visible()
     pg.keyboard.press("Escape")
     expect(pg.locator("dialog[open]")).to_have_count(0)
 

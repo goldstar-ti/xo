@@ -31,7 +31,7 @@ with sync_playwright() as p:
     pg.goto(BASE)
     pg.fill("#a-name", "tester")
     pg.fill("#a-pass", "orbit-walnut-ferry-linen-42")
-    pg.get_by_role("button", name="Sign in").click()
+    pg.get_by_role("button", name=W("common.sign_in")).click()
     pg.wait_for_selector(".dayline", timeout=20000)
 
     # a fresh look uses Google Sans Flex for the body and Inter Tight for headings, both from the app's own origin
@@ -72,8 +72,8 @@ with sync_playwright() as p:
     d.locator('[data-fk="mode:dark"]').click()
     assert pg.evaluate("document.documentElement.dataset.scheme") == "dark"
     pg.screenshot(path=SHOTS / "look-panel.png")
-    d.get_by_role("link", name="All appearance options").click()
-    expect(pg.locator("h1")).to_have_text("Appearance")
+    d.get_by_role("link", name=W("appearance.quick.all_options")).click()
+    expect(pg.locator("h1")).to_have_text(W("appearance.heading"))
     # opens on the Colour group in Standard; Text sizes is an Advanced accordion
     assert pg.evaluate("XOLook.prefs.view") == "standard"
     assert pg.evaluate("XOLook.prefs.lookTab") == "theme"
@@ -141,7 +141,7 @@ with sync_playwright() as p:
     pg.keyboard.press("End")
     acc("my_themes")
     pg.fill('[data-fk="mytheme-name"]', "Tuesday Brain")
-    pg.get_by_role("button", name="Save current colours").click()
+    pg.get_by_role("button", name=W("appearance.my_themes.save")).click()
     expect(pg.locator(".swatches .swatch.on")).to_have_text("Tuesday Brain")
     tab("share")
     code = pg.locator("textarea[readonly]").input_value()
@@ -150,11 +150,11 @@ with sync_playwright() as p:
     pg.locator('[data-fk="undo"]').click()
     tab("share")  # Undo restores the group that was showing then
     pg.fill('[data-fk="paste"]', code)
-    pg.get_by_role("button", name="Apply code").click()
+    pg.get_by_role("button", name=W("appearance.presets.apply")).click()
     assert pg.evaluate("JSON.parse(localStorage.getItem('xo-look')).base.c.ah") == 360
     pg.fill('[data-fk="paste"]', "XO1-nope")
-    pg.get_by_role("button", name="Apply code").click()
-    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("look code is incomplete")
+    pg.get_by_role("button", name=W("appearance.presets.apply")).click()
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W("appearance.presets.bad_code"))
     # tabs: put Bills in position 2 (swaps with wherever it was)
     tab("screens")
     acc("bottom_tabs")
@@ -163,7 +163,7 @@ with sync_playwright() as p:
     # hide a Today block and move one
     acc("blocks")
     pg.locator('[data-fk="blk:coming"]').uncheck()
-    pg.locator(".xo-sort-row", has_text="The day").locator(".xo-sort-up").click()
+    pg.locator(".xo-sort-row", has_text=W("appearance.blocks.day")).locator(".xo-sort-up").click()
     pg.screenshot(path=SHOTS / "look-appearance.png", full_page=True)
     pg.goto(BASE + "/#/today")
     pg.wait_for_selector(".dayline", state="attached")
@@ -184,7 +184,7 @@ with sync_playwright() as p:
     pg.fill("#sch-name", "Night")
     pg.fill("#sch-from", "00:00")
     pg.fill("#sch-to", "23:59")
-    pg.get_by_role("button", name="Add scheduled look").click()
+    pg.get_by_role("button", name=W("appearance.scheduled.add")).click()
     expect(pg.locator(".banner")).to_contain_text("Night")
     pg.locator('[data-fk="theme:wasabi"]').click()
     pg.locator('[data-fk="mode:light"]').click()
@@ -198,7 +198,7 @@ with sync_playwright() as p:
     tab("share")
     pg.locator('[data-fk="surprise"]').click()
     pg.locator('[data-fk="reset-all"]').click()
-    expect(pg.locator("dialog[open]")).to_contain_text("Reset every appearance setting on this device?")
+    expect(pg.locator("dialog[open]")).to_contain_text(W("appearance.reset_all_confirm"))
     pg.locator('[data-fk="reset-confirm"]').click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
     st = pg.evaluate("JSON.parse(localStorage.getItem('xo-look'))")
@@ -345,15 +345,39 @@ with sync_playwright() as p:
     expect(row).to_be_visible()
     # Size: base is 13 px, section is 1.125 rem (14.6 px); one step up is stored as rem = px / base
     expect(row.locator(".xo-num").first).to_have_class(re.compile("inherited"))
-    row.get_by_role("button", name="Increase Section titles, Size").click()
+    row.get_by_role(
+        "button",
+        name=W(
+            "common.increase",
+            label=f"{W('appearance.text_styles.roles.section')}, {W('appearance.text_styles.cols.size')}",
+        ),
+    ).click()
     assert pg.evaluate("XOLook.active().look.fs.section.size") > 1.125
     expect(pg.locator('[data-key="text"] > .tree-row .badge')).to_have_text("1")
     # Weight: Labels at 600, then a computed weight on a .xo-ctl-label
     open_row("label")
-    pg.locator("#ts-label").get_by_role("button", name="Decrease Labels, Weight").click()
+    pg.locator("#ts-label").get_by_role(
+        "button",
+        name=W(
+            "common.decrease",
+            label=f"{W('appearance.text_styles.roles.label')}, {W('appearance.text_styles.cols.weight')}",
+        ),
+    ).click()
     assert pg.evaluate("XOLook.active().look.fs.label.weight") == 500
-    pg.locator("#ts-label").get_by_role("button", name="Increase Labels, Weight").click()
-    pg.locator("#ts-label").get_by_role("button", name="Increase Labels, Weight").click()
+    pg.locator("#ts-label").get_by_role(
+        "button",
+        name=W(
+            "common.increase",
+            label=f"{W('appearance.text_styles.roles.label')}, {W('appearance.text_styles.cols.weight')}",
+        ),
+    ).click()
+    pg.locator("#ts-label").get_by_role(
+        "button",
+        name=W(
+            "common.increase",
+            label=f"{W('appearance.text_styles.roles.label')}, {W('appearance.text_styles.cols.weight')}",
+        ),
+    ).click()
     assert pg.evaluate("XOLook.active().look.fs.label.weight") == 700
     pg.locator("#ts-label .xo-num-in").nth(1).fill("600")
     pg.locator("#ts-label .xo-num-in").nth(1).blur()
@@ -371,9 +395,9 @@ with sync_playwright() as p:
     expect(pg.locator('[data-fk="ts-reset-section"]')).to_have_count(1)
     pg.locator('[data-fk="view:standard"]').click()
     expect(pg.locator("#ts-section")).to_be_visible()
-    expect(pg.locator('[data-fk="view:advanced"]')).to_have_text("Advanced (1 changed)")
+    expect(pg.locator('[data-fk="view:advanced"]')).to_have_text(W("appearance.view.advanced_changed", n=1))
     pg.locator('[data-fk="view:advanced"]').click()
-    pg.get_by_role("button", name="Reset Text styles").click()
+    pg.get_by_role("button", name=W("appearance.acc.reset_one", name=W("appearance.acc.type"))).click()
     assert pg.evaluate("XOLook.active().look.fs") == {}
     expect(pg.locator('[data-key="text"] > .tree-row .badge')).to_have_count(0)
     # All text: Size 15 px makes body 15 px, and a heading scales by the same ratio
@@ -383,7 +407,12 @@ with sync_playwright() as p:
     b0 = pg.evaluate("XOLook.active().look.base ?? XOLook.autoBase()")
     for n in (1, 2):
         open_row("all")
-        pg.locator("#ts-all").get_by_role("button", name="Increase All text, Size").click()
+        pg.locator("#ts-all").get_by_role(
+            "button",
+            name=W(
+                "common.increase", label=f"{W('appearance.text_styles.all')}, {W('appearance.text_styles.cols.size')}"
+            ),
+        ).click()
         pg.wait_for_function(f"XOLook.active().look.base === {b0 + n}")
     assert pg.evaluate("getComputedStyle(document.body).fontSize") == f"{b0 + 2}px"
     ratio = pg.evaluate(h1) / before_h1
@@ -440,16 +469,16 @@ with sync_playwright() as p:
     pg.evaluate("XOLook.change((s, lk) => { lk.body = 'atkinson'; })")
     # search: the Glass item is found under Effects; Clear returns to the group
     pg.locator("#look-search").fill("glass")
-    expect(pg.locator(".look-panel h3", has_text="Effects")).to_be_visible()
+    expect(pg.locator(".look-panel h3", has_text=W("appearance.groups.effects"))).to_be_visible()
     expect(pg.locator('[data-fk="glass-on"]')).to_be_visible()
     expect(pg.locator('[data-key="text"]')).not_to_have_attribute("aria-selected", "true")
     pg.locator(".look-bar .xo-search-x").click()
     expect(pg.locator('[data-fk="glass-on"]')).to_have_count(0)
     expect(pg.locator('[data-key="text"]')).to_have_attribute("aria-selected", "true")
     pg.locator("#look-search").fill("zzzz")
-    expect(pg.locator(".look-panel")).to_contain_text("Nothing matches.")
+    expect(pg.locator(".look-panel")).to_contain_text(W("appearance.search.none"))
     pg.locator("#look-search").press("Escape")
-    expect(pg.locator(".look-panel")).not_to_contain_text("Nothing matches.")
+    expect(pg.locator(".look-panel")).not_to_contain_text(W("appearance.search.none"))
     # colour overrides: one token, in its own accordion; the preview follows
     tab("theme")
     pg.locator('[data-fk="mode:light"]').click()
@@ -469,16 +498,22 @@ with sync_playwright() as p:
     assert alpha == "#11223380", alpha
     bg = pg.evaluate("getComputedStyle(document.querySelector('.look-preview-body .primary')).backgroundColor")
     assert bg.replace(" ", "") in ("rgba(17,34,51,0.5)", "rgba(17,34,51,0.501961)"), bg
-    pg.get_by_role("button", name="Reset Colours: Buttons").click()
+    pg.get_by_role(
+        "button",
+        name=W(
+            "appearance.acc.reset_one",
+            name=W("appearance.acc.colours_prefix", group=W("appearance.colour_groups.buttons")),
+        ),
+    ).click()
     assert pg.evaluate("XOLook.active().look.colours.light") == {}
     # my themes: save, export to a file, delete, import it back, then a bad paste
     acc("my_themes")
     pg.fill('[data-fk="mytheme-name"]', "e2e theme")
-    pg.get_by_role("button", name="Save current colours").click()
+    pg.get_by_role("button", name=W("appearance.my_themes.save")).click()
     expect(pg.locator(".theme-list li")).to_have_count(1)
     with pg.expect_download() as dl:
         pg.locator('.theme-list [data-fk^="theme-menu-"]').click()
-        pg.get_by_role("menuitem", name="Export").evaluate("el => el.click()")
+        pg.get_by_role("menuitem", name=W("appearance.my_themes.export")).evaluate("el => el.click()")
     saved = Path(dl.value.path())
     assert dl.value.suggested_filename == "e2e-theme.xo-theme.json"
     import json
@@ -486,15 +521,15 @@ with sync_playwright() as p:
     file = json.loads(saved.read_text())
     assert file["xo"] == "colour-themes" and len(file["themes"]) == 1 and file["themes"][0]["name"] == "e2e theme"
     pg.locator('.theme-list [data-fk^="theme-menu-"]').click()
-    pg.get_by_role("menuitem", name="Delete").evaluate("el => el.click()")
+    pg.get_by_role("menuitem", name=W("appearance.my_themes.delete")).evaluate("el => el.click()")
     expect(pg.locator(".theme-list li")).to_have_count(0)
     pg.set_input_files('[data-fk="theme-file"]', str(saved))
-    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("1 imported, 0 skipped.")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W("appearance.my_themes.imported", added=1, skipped=0))
     expect(pg.locator(".theme-list li")).to_have_count(1)
     pg.locator("#acc-paste-theme summary").click()
     pg.fill('[data-fk="theme-paste"]', "{}")
     pg.locator('[data-fk="theme-import"]').click()
-    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("not an XO colour theme")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W("appearance.my_themes.import_bad"))
     expect(pg.locator(".theme-list li")).to_have_count(1)
     pg.evaluate("XOLook.change((s, l) => { s.myThemes = []; })")
     # desktop width: three columns, with the preview beside the settings
@@ -534,7 +569,7 @@ with sync_playwright() as p:
     assert pg.evaluate("[...document.querySelectorAll('.xo-accordion > .xo-disc')].every((d) => !d.open)")
     # preview tabs: one tab per section, only the chosen section shows, the choice is remembered
     tools = pg.locator("aside.look-preview .pv-tools")
-    expect(tools.locator('[role="tablist"]')).to_have_attribute("aria-label", "Preview sections")
+    expect(tools.locator('[role="tablist"]')).to_have_attribute("aria-label", W("appearance.preview.tabs_aria"))
     secs = tools.locator('[data-fk^="pv-tab-"]')
     assert secs.count() == 6
     for key in ("text", "controls", "rows", "today", "frames", "widgets"):
@@ -545,7 +580,7 @@ with sync_playwright() as p:
     assert pg.evaluate("localStorage.getItem('xo-pv-tab')") == "widgets"
     # the Widgets tab shows a live card; Bills renders its title, and the widget frame look restyles it
     expect(pg.locator("aside.look-preview .pv-live")).to_have_count(1)
-    expect(pg.locator("aside.look-preview .pv-live .xo-w-title")).to_have_text("Clock")
+    expect(pg.locator("aside.look-preview .pv-live .xo-w-title")).to_have_text(W("canvas.widgets.clock"))
     pg.locator("aside.look-preview #pv-widget").select_option("bills")
     expect(pg.locator("aside.look-preview .pv-live .xo-w-title")).to_have_text(W("canvas.widgets.bills"))
     assert pg.evaluate("localStorage.getItem('xo-pv-widget')") == "bills"
@@ -570,7 +605,7 @@ with sync_playwright() as p:
     pg.locator('aside.look-preview [data-fk="pv-tab-controls"]').click()
     # the docked preview resizes by its grip, and keeps the width over a reload
     grip = pg.locator("aside.look-preview .pv-grip")
-    expect(grip).to_have_attribute("aria-label", "Drag to resize the preview")
+    expect(grip).to_have_attribute("aria-label", W("appearance.preview.resize"))
     w0 = pg.locator("aside.look-preview").bounding_box()["width"]
     gb = grip.bounding_box()
     pg.mouse.move(gb["x"] + gb["width"] / 2, gb["y"] + 60)
@@ -674,7 +709,7 @@ with sync_playwright() as p:
     pg.locator('[data-fk="ident-title-tasks"]').check()
     assert pg.evaluate("XOLook.active().look.ident.widgets.tasks.title") is True
     assert pg.locator("#xo-ident").evaluate("e => e.textContent").count("tasks") >= 2
-    pg.get_by_role("button", name="Reset Widget and tab colours").click()
+    pg.get_by_role("button", name=W("appearance.acc.reset_one", name=W("appearance.acc.ident"))).click()
     assert pg.evaluate("XOLook.active().look.ident") == {"widgets": {}, "tabs": {}}
     # theme families: 30 families, 151 themes, every number inside the look's ranges
     fam = pg.evaluate("""import('/js/family-themes.js').then(m => {
@@ -928,11 +963,15 @@ with sync_playwright() as p:
         "XOLook.change((s, l) => { l.colourful = false; l.cf = JSON.parse(JSON.stringify(XOLook.defaultLook().cf)); })"
     )
     assert pg.evaluate(root_attr, "data-colourful") == "off"
-    # Chips: their own look apart from buttons (style), and a hue per kind (colour). Samples live in Appearance, Layout, Chips.
+    # Chips: their own look apart from buttons (style), and a hue per kind (colour).
+    # The samples live in Appearance, Layout, Chips.
     tab("layout")
     acc("chips")
     assert pg.evaluate(root_attr, "data-chip-style") == "soft" and pg.evaluate(root_attr, "data-chip-colour") == "off"
-    assert pg.locator('[data-fk="chip-style:soft"]').count() == 1 and pg.locator('[data-fk="chip-style:pill"]').count() == 1
+    assert (
+        pg.locator('[data-fk="chip-style:soft"]').count() == 1
+        and pg.locator('[data-fk="chip-style:pill"]').count() == 1
+    )
     pg.locator('[data-fk="chip-style:dot"]').click()
     assert pg.evaluate(root_attr, "data-chip-style") == "dot"
     assert pg.evaluate("XOLook.active().look.chips.style") == "dot"
@@ -940,14 +979,18 @@ with sync_playwright() as p:
     assert pg.evaluate(root_attr, "data-chip-colour") == "on"
     chips_code = pg.evaluate("XOLook.encode(XOLook.active().look)")
     assert pg.evaluate("(c) => XOLook.decode(c).chips", chips_code) == {"style": "dot", "colour": True}
-    junk = pg.evaluate("XOLook.decode(XOLook.encode({ ...XOLook.defaultLook(), chips: { style: 'wild', colour: 'yes' } })).chips")
+    junk = pg.evaluate(
+        "XOLook.decode(XOLook.encode({ ...XOLook.defaultLook(), chips: { style: 'wild', colour: 'yes' } })).chips"
+    )
     assert junk == {"style": "soft", "colour": False}, junk
     pg.evaluate("XOLook.change((s, l) => { l.chips = { style: 'soft', colour: false }; })")
     CHIPS = """async () => {
       const ui = await import('/js/ui.js');
       const host = document.createElement('div');
       host.id = 'chip-host';
-      const row = (id, chips) => { const d = document.createElement('div'); d.id = id; d.className = 'chips'; d.append(...chips); return d; };
+      const row = (id, chips) => {
+        const d = document.createElement('div'); d.id = id; d.className = 'chips'; d.append(...chips); return d;
+      };
       host.append(
         ui.button('Plain button', { onclick: () => {} }),
         row('r-tag', [ui.chip('Tag one', { kind: 'tag' }), ui.chip('Tag two', { kind: 'tag' })]),
@@ -980,9 +1023,15 @@ with sync_playwright() as p:
     pg.evaluate("XOLook.change((s, l) => { l.chips.style = 'dot'; })")
     assert pg.evaluate("(s) => getComputedStyle(document.querySelector(s)).borderTopStyle", unpressed) == "dashed"
     pg.evaluate("XOLook.change((s, l) => { l.chips.style = 'soft'; })")
-    off_bgs = pg.evaluate("['#r-tag .chip:first-child', '#r-tag .chip:last-child'].map((s) => getComputedStyle(document.querySelector(s)).backgroundColor)")
+    off_bgs = pg.evaluate(
+        "['#r-tag .chip:first-child', '#r-tag .chip:last-child']"
+        ".map((s) => getComputedStyle(document.querySelector(s)).backgroundColor)"
+    )
     pg.evaluate("XOLook.change((s, l) => { l.chips.colour = true; })")
-    on_bgs = pg.evaluate("['#r-tag .chip:first-child', '#r-tag .chip:last-child'].map((s) => getComputedStyle(document.querySelector(s)).backgroundColor)")
+    on_bgs = pg.evaluate(
+        "['#r-tag .chip:first-child', '#r-tag .chip:last-child']"
+        ".map((s) => getComputedStyle(document.querySelector(s)).backgroundColor)"
+    )
     assert on_bgs[0] != on_bgs[1], f"neighbouring chips share a tint: {on_bgs}"
     assert on_bgs != off_bgs
     h_tag, h_place, h_high = (pg.evaluate(HUE, f"{r} .chip") for r in ("#r-tag-on", "#r-place-on", "#r-prio"))

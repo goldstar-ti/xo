@@ -6,15 +6,20 @@ Each phone screen adds a block below, built from the helpers here.
 python tests/e2e_phone.py [base_url]
 """
 
+import json
 import os
 import re
 import sys
+import urllib.request
 
 from playwright.sync_api import expect, sync_playwright
 from wording import wording
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010"
 W = wording(BASE)
+# The plan sections are a list, which W() cannot index, so read their titles from the served wording directly.
+with urllib.request.urlopen(f"{BASE}/api/text") as _r:
+    PLAN_SECTIONS = json.load(_r)["plan"]["sections"]["online"]
 errs = []
 
 
@@ -68,14 +73,14 @@ with sync_playwright() as p:
     pg.goto(BASE)
     pg.fill("#a-name", "tester")
     pg.fill("#a-pass", "orbit-walnut-ferry-linen-42")
-    pg.get_by_role("button", name="Sign in").click()
+    pg.get_by_role("button", name=W("common.sign_in")).click()
     pg.wait_for_selector(".dayline", timeout=20000)
 
     # --- Today: lead card, ribbon, fold-ups, FAB and sheet
     expect(pg.locator("#view > .next")).to_be_visible()
     expect(pg.locator(".dayline")).to_be_visible()
     check_ribbon(pg)
-    expect(pg.locator(".ribbon")).to_contain_text("The day")
+    expect(pg.locator(".ribbon")).to_contain_text(W("today.phone.ribbon_day"))
     # No missing wording keys (the empty state ends "for today.").
     expect(pg.locator("#view")).not_to_contain_text(re.compile(r"\btoday\.[a-z_]"))
     folds = pg.locator("details.today-fold")
@@ -83,14 +88,14 @@ with sync_playwright() as p:
     assert pg.locator("details.today-fold[open]").count() == 1  # only the first fold-up starts open
     pg.locator(".ribbon").get_by_text(W("today.phone.ribbon_coming")).click()  # a chip opens its fold-up
     expect(pg.locator("#today-coming")).to_have_attribute("open", "")
-    check_sheet(pg, ["Add", "Check in"], "Check in", ".xo-play")
+    check_sheet(pg, [W("today.sheet.add_tab"), W("today.sheet.checkin_tab")], W("today.sheet.checkin_tab"), ".xo-play")
     # The Add tab opens the existing form and closes the sheet.
     pg.locator(".fab").click()
-    pg.locator("dialog.fab-sheet").get_by_role("button", name="New task").click()
+    pg.locator("dialog.fab-sheet").get_by_role("button", name=W("today.sheet.add_task")).click()
     expect(pg.locator("dialog.fab-sheet")).to_have_count(0)
     form = pg.locator("dialog[open]")
     expect(form).to_be_visible()
-    form.get_by_role("button", name="Cancel").click()
+    form.get_by_role("button", name=W("common.cancel")).click()
     expect(form).to_have_count(0)
 
     # A wider window has no FAB and the old layout.
@@ -105,21 +110,26 @@ with sync_playwright() as p:
     pg.goto(BASE + "/#/diary")
     pg.wait_for_selector(".diary-lead")
     expect(pg.locator(".diary-lead")).to_be_visible()
-    expect(pg.get_by_role("radio", name="Week")).to_be_visible()
+    expect(pg.get_by_role("radio", name=W("lists.diary.phone.week"))).to_be_visible()
     check_ribbon(pg)
-    expect(pg.locator(".ribbon")).to_contain_text("This week")
+    expect(pg.locator(".ribbon")).to_contain_text(W("lists.diary.phone.chip_week"))
     expect(pg.locator("#view")).not_to_contain_text("lists.")  # no missing wording keys
     assert pg.locator("details.diary-fold[open]").count() <= 1
-    pg.get_by_role("radio", name="Week").click()
+    pg.get_by_role("radio", name=W("lists.diary.phone.week")).click()
     expect(pg.locator(".diary-lead")).to_be_visible()
-    pg.get_by_role("radio", name="Agenda").click()
-    check_sheet(pg, ["New appointment", "Copy"], "Copy", ".diary-copy")
+    pg.get_by_role("radio", name=W("lists.diary.phone.agenda")).click()
+    check_sheet(
+        pg,
+        [W("lists.diary.phone.new_tab"), W("lists.diary.phone.copy_tab")],
+        W("lists.diary.phone.copy_tab"),
+        ".diary-copy",
+    )
     pg.locator(".fab").click()
-    pg.locator("dialog.fab-sheet").get_by_role("button", name="Add appointment").click()
+    pg.locator("dialog.fab-sheet").get_by_role("button", name=W("lists.diary.add")).click()
     expect(pg.locator("dialog.fab-sheet")).to_have_count(0)
     form = pg.locator("dialog[open]")
     expect(form).to_be_visible()
-    form.get_by_role("button", name="Cancel").click()
+    form.get_by_role("button", name=W("common.cancel")).click()
     expect(form).to_have_count(0)
     pg.set_viewport_size({"width": 1280, "height": 900})
     expect(pg.locator(".fab")).to_have_count(0)
@@ -128,7 +138,7 @@ with sync_playwright() as p:
     pg.set_viewport_size({"width": 390, "height": 844})
     expect(pg.locator(".fab")).to_be_visible()
     # The Add appointment button is on its own row, so the Agenda or Week switch keeps its full width.
-    seg = pg.get_by_role("radio", name="Week").bounding_box()
+    seg = pg.get_by_role("radio", name=W("lists.diary.phone.week")).bounding_box()
     assert seg and seg["x"] + seg["width"] <= 390, seg
     add = pg.locator(".page-head .add-btn").bounding_box()
     assert add["y"] > seg["y"] + seg["height"] - 1, (add, seg)
@@ -136,7 +146,7 @@ with sync_playwright() as p:
     # --- Tasks (design B): heading and view switch, add box, filters, task cards
     pg.goto(BASE + "/#/tasks")
     pg.wait_for_selector("article.task-card")
-    for name in ("List", "Board", "Table"):
+    for name in (W("lists.tasks.views.list"), W("lists.tasks.views.board"), W("lists.tasks.views.table")):
         expect(pg.get_by_role("radio", name=name)).to_be_attached()
     expect(pg.locator("#view")).not_to_contain_text("lists.")  # no missing wording keys
     # The add box is the first control under the heading, above the filters.
@@ -148,11 +158,11 @@ with sync_playwright() as p:
     cats = pg.locator(".tf-scroll")
     expect(cats).to_be_visible()
     assert cats.evaluate("(el) => getComputedStyle(el).overflowX") in ("auto", "scroll")
-    expect(cats.get_by_role("button").first).to_contain_text("All")
+    expect(cats.get_by_role("button").first).to_contain_text(W("lists.tasks.filter.all"))
     assert cats.locator(".tf-count").count() >= 1
     assert cats.evaluate("(el) => el.scrollWidth > el.clientWidth"), "categories should overflow sideways"
     # Focus and Where are each one row of icon options.
-    for label, low, high in (("Focus", 4, 4), ("Where", 2, 6)):
+    for label, low, high in ((W("lists.tasks.filter.focus"), 4, 4), (W("lists.tasks.filter.places"), 2, 6)):
         row = pg.locator(f'.tf-phone-row[aria-label="{label}"]')
         expect(row).to_be_visible()
         opts = row.get_by_role("radio")
@@ -160,14 +170,21 @@ with sync_playwright() as p:
         ys = [opts.nth(i).bounding_box()["y"] for i in range(opts.count())]
         assert max(ys) - min(ys) < 3, (label, ys)  # one row
         assert row.locator(".ico").count() == opts.count()
-    row = pg.locator('.tf-phone-row[aria-label="Focus"]')
-    row.get_by_role("radio", name="Full").click()  # a filter is a toggle
-    expect(pg.locator('.tf-phone-row[aria-label="Focus"]').get_by_role("radio", name="Full")).to_be_checked()
-    pg.locator('.tf-phone-row[aria-label="Focus"]').get_by_role("radio", name="Any").click()
+    focus_label = W("lists.tasks.filter.focus")
+    row = pg.locator(f'.tf-phone-row[aria-label="{focus_label}"]')
+    row.get_by_role("radio", name=W("lists.tasks.filter.focus_high")).click()  # a filter is a toggle
+    expect(
+        pg.locator(f'.tf-phone-row[aria-label="{focus_label}"]').get_by_role(
+            "radio", name=W("lists.tasks.filter.focus_high")
+        )
+    ).to_be_checked()
+    pg.locator(f'.tf-phone-row[aria-label="{focus_label}"]').get_by_role(
+        "radio", name=W("lists.tasks.filter.focus_any")
+    ).click()
     # A task is a card with a priority dot and a Pick button.
     card = pg.locator("article.task-card").first
     expect(card.locator(".prio-dot")).to_have_count(1)
-    expect(card.get_by_role("button", name="Pick", exact=False).first).to_be_visible()
+    expect(card.get_by_role("button", name=W("lists.tasks.pick"), exact=False).first).to_be_visible()
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "the Tasks page scrolls sideways"
     # The old phone pieces are gone.
     for gone in (".ribbon", ".tasks-lead", ".tasks-fold", ".fab", "dialog.fab-sheet"):
@@ -176,11 +193,11 @@ with sync_playwright() as p:
     pg.locator('[data-focus="task"]').fill("Phone box task")
     pg.locator('[data-focus="task"]').press("Enter")
     expect(pg.locator("article.task-card", has_text="Phone box task")).to_have_count(1)
-    pg.get_by_role("radio", name="Board").click(force=True)
+    pg.get_by_role("radio", name=W("lists.tasks.views.board")).click(force=True)
     expect(pg.locator(".task-board")).to_be_visible()
-    pg.get_by_role("radio", name="Table").click(force=True)
+    pg.get_by_role("radio", name=W("lists.tasks.views.table")).click(force=True)
     expect(pg.locator(".task-table")).to_be_visible()
-    pg.get_by_role("radio", name="List").click(force=True)
+    pg.get_by_role("radio", name=W("lists.tasks.views.list")).click(force=True)
     pg.wait_for_selector("article.task-card")
     pg.set_viewport_size({"width": 1280, "height": 900})
     expect(pg.locator(".fab")).to_have_count(0)
@@ -192,27 +209,36 @@ with sync_playwright() as p:
     # --- Duties: ribbon of sections, next court date as the lead card, fold-ups, three-tab sheet
     pg.goto(BASE + "/#/obligations")
     pg.wait_for_selector("#duties-court")
-    expect(pg.locator(".ribbon")).to_contain_text("Court dates")
+    expect(pg.locator(".ribbon")).to_contain_text(W("lists.obligations.phone.chip_court"))
     check_ribbon(pg)
     expect(pg.locator("#view")).not_to_contain_text("lists.")  # no missing wording keys
     assert pg.locator("details.duties-fold").count() == 3
     assert pg.locator("details.duties-fold[open]").count() == 1  # only the first fold-up starts open
-    pg.locator(".ribbon").get_by_text("Reporting record").click()  # a chip opens its fold-up
+    pg.locator(".ribbon").get_by_text(W("lists.obligations.phone.chip_reports")).click()  # a chip opens its fold-up
     expect(pg.locator("#duties-reports")).to_have_attribute("open", "")
     expect(pg.get_by_role("radio")).to_have_count(0)  # no view switch
-    check_sheet(pg, ["Court date", "Condition", "Record"], "Record", ".fab-choices")
+    check_sheet(
+        pg,
+        [
+            W("lists.obligations.phone.court_tab"),
+            W("lists.obligations.phone.condition_tab"),
+            W("lists.obligations.phone.record_tab"),
+        ],
+        W("lists.obligations.phone.record_tab"),
+        ".fab-choices",
+    )
     pg.locator(".fab").click()
-    pg.locator("dialog.fab-sheet").get_by_role("tab", name="Condition").click()
-    pg.locator("dialog.fab-sheet").get_by_role("button", name="Add condition").click()
+    pg.locator("dialog.fab-sheet").get_by_role("tab", name=W("lists.obligations.phone.condition_tab")).click()
+    pg.locator("dialog.fab-sheet").get_by_role("button", name=W("lists.obligations.conditions_add")).click()
     expect(pg.locator("dialog.fab-sheet")).to_have_count(0)
     form = pg.locator("dialog[open]")
     expect(form).to_be_visible()
-    form.get_by_role("button", name="Cancel").click()
+    form.get_by_role("button", name=W("common.cancel")).click()
     expect(form).to_have_count(0)
     pg.set_viewport_size({"width": 1280, "height": 900})
     expect(pg.locator(".fab")).to_have_count(0)
     expect(pg.locator(".ribbon")).to_have_count(0)
-    expect(pg.get_by_role("heading", name="Court dates")).to_be_visible()
+    expect(pg.get_by_role("heading", name=W("lists.obligations.court_heading"))).to_be_visible()
     pg.set_viewport_size({"width": 390, "height": 844})
     expect(pg.locator(".fab")).to_be_visible()
 
@@ -221,26 +247,37 @@ with sync_playwright() as p:
     pg.wait_for_selector(".bills-lead, #view .empty")
     for _ in range(2):  # two bills so the lead card and a fold-up both have one
         pg.locator(".fab").click()
-        pg.locator("dialog.fab-sheet").get_by_role("button", name="Add bill").click()
+        pg.locator("dialog.fab-sheet").get_by_role("button", name=W("lists.bills.add")).click()
         form = pg.locator("dialog[open]")
         form.locator("#f-name").fill(f"Phone bill {_}")
         form.locator("#f-amount").fill("40")
-        form.get_by_role("button", name="Save").click()
+        form.get_by_role("button", name=W("common.save")).click()
         expect(form).to_have_count(0)
     expect(pg.locator(".bills-lead")).to_be_visible()
-    expect(pg.locator(".bills-lead")).to_contain_text("due in the next 30 days")
+    expect(pg.locator(".bills-lead")).to_contain_text(W("lists.bills.due_next_30"))
     expect(pg.locator(".bills-lead .xo-tick, .bills-lead input[type=checkbox]").first).to_be_visible()
     check_ribbon(pg)
-    expect(pg.locator(".ribbon")).to_contain_text("Paid by hand")
+    expect(pg.locator(".ribbon")).to_contain_text(W("lists.bills.phone.chip_hand"))
     expect(pg.locator("#view")).not_to_contain_text("lists.")  # no missing wording keys
     expect(pg.get_by_role("radio")).to_have_count(0)  # no view switch
     # Only the first fold-up starts open.
     assert pg.locator("details.bills-fold[open]").count() == 1, pg.locator("#view").inner_text()
-    pg.locator(".ribbon").get_by_role("button", name="Automatic").click()  # a filter chip is a toggle
-    expect(pg.locator(".ribbon").get_by_role("button", name="Automatic")).to_have_attribute("aria-pressed", "true")
-    pg.locator(".ribbon").get_by_role("button", name="Automatic").click()
-    expect(pg.locator(".ribbon").get_by_role("button", name="Automatic")).to_have_attribute("aria-pressed", "false")
-    check_sheet(pg, ["New bill", "Totals"], "Totals", ".bills-totals")
+    pg.locator(".ribbon").get_by_role(
+        "button", name=W("lists.bills.phone.chip_auto")
+    ).click()  # a filter chip is a toggle
+    expect(pg.locator(".ribbon").get_by_role("button", name=W("lists.bills.phone.chip_auto"))).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    pg.locator(".ribbon").get_by_role("button", name=W("lists.bills.phone.chip_auto")).click()
+    expect(pg.locator(".ribbon").get_by_role("button", name=W("lists.bills.phone.chip_auto"))).to_have_attribute(
+        "aria-pressed", "false"
+    )
+    check_sheet(
+        pg,
+        [W("lists.bills.phone.new_tab"), W("lists.bills.phone.totals_tab")],
+        W("lists.bills.phone.totals_tab"),
+        ".bills-totals",
+    )
     pg.set_viewport_size({"width": 1280, "height": 900})
     expect(pg.locator(".fab")).to_have_count(0)
     expect(pg.locator(".ribbon")).to_have_count(0)
@@ -252,12 +289,12 @@ with sync_playwright() as p:
     pg.goto(BASE + "/#/checkin")
     pg.wait_for_selector(".checkin-lead")
     check_ribbon(pg)
-    expect(pg.locator(".ribbon")).to_contain_text("History")
+    expect(pg.locator(".ribbon")).to_contain_text(W("checkin.phone.chip_history"))
     expect(pg.locator("#view")).not_to_contain_text("checkin.")  # no missing wording keys
     expect(pg.locator(".checkin-lead .xo-play")).to_be_visible()
     assert pg.locator("details.checkin-fold").count() == 3
     assert pg.locator("details.checkin-fold[open]").count() == 1  # only the first fold-up starts open
-    pg.locator(".ribbon").get_by_text("History").click()  # a chip opens its fold-up
+    pg.locator(".ribbon").get_by_text(W("checkin.phone.chip_history")).click()  # a chip opens its fold-up
     expect(pg.locator("#checkin-history")).to_have_attribute("open", "")
     expect(pg.locator(".fab")).to_have_count(0)  # no FAB on Check-ins
     pg.goto(BASE + "/#/checkin/morning")
@@ -266,41 +303,48 @@ with sync_playwright() as p:
     steps = pg.locator(".checkin-step").count()
     assert steps >= 3, steps
     assert pg.locator(".checkin-step:visible").count() == 1
-    expect(pg.locator(".checkin-progress")).to_contain_text(f"Question 1 of {steps}")
-    expect(pg.get_by_role("button", name="Back")).to_be_hidden()
-    expect(pg.get_by_role("button", name="Save check-in")).to_be_hidden()
-    pg.get_by_role("button", name="Next").click()
-    expect(pg.locator(".checkin-progress")).to_contain_text(f"Question 2 of {steps}")
+    expect(pg.locator(".checkin-progress")).to_contain_text(W("checkin.phone.step_of", n=1, total=steps))
+    expect(pg.get_by_role("button", name=W("checkin.phone.back"))).to_be_hidden()
+    expect(pg.get_by_role("button", name=W("checkin.save"))).to_be_hidden()
+    pg.get_by_role("button", name=W("checkin.phone.next")).click()
+    expect(pg.locator(".checkin-progress")).to_contain_text(W("checkin.phone.step_of", n=2, total=steps))
     assert pg.locator(".checkin-step:visible").count() == 1
-    pg.get_by_role("button", name="Back").click()
-    expect(pg.locator(".checkin-progress")).to_contain_text(f"Question 1 of {steps}")
+    pg.get_by_role("button", name=W("checkin.phone.back")).click()
+    expect(pg.locator(".checkin-progress")).to_contain_text(W("checkin.phone.step_of", n=1, total=steps))
     for _ in range(steps - 1):
-        pg.get_by_role("button", name="Next").click()
-    expect(pg.get_by_role("button", name="Save check-in")).to_be_visible()
-    expect(pg.get_by_role("button", name="Next")).to_be_hidden()
+        pg.get_by_role("button", name=W("checkin.phone.next")).click()
+    expect(pg.get_by_role("button", name=W("checkin.save"))).to_be_visible()
+    expect(pg.get_by_role("button", name=W("checkin.phone.next"))).to_be_hidden()
     pg.set_viewport_size({"width": 1280, "height": 900})
     expect(pg.locator(".checkin-progress")).to_be_hidden()
     assert pg.locator(".checkin-step:visible").count() == steps  # wide: every question shows at once
-    expect(pg.get_by_role("button", name="Save check-in")).to_be_visible()
+    expect(pg.get_by_role("button", name=W("checkin.save"))).to_be_visible()
     pg.set_viewport_size({"width": 390, "height": 844})
 
     # --- My plan: chips, lead card (next box), fold-ups, Plan card and Sections sheet
     pg.goto(BASE + "/#/plan")
     pg.wait_for_selector(".plan-sec, .plan-fold, .big")
     if pg.locator(".plan-fold").count() == 0:
-        pg.get_by_role("button", name="Plan with internet and device sections").click()
+        pg.get_by_role("button", name=W("plan.variants.online")).click()
     pg.wait_for_selector(".plan-fold")
     expect(pg.locator(".plan-lead")).to_be_visible()
     expect(pg.locator(".plan-lead .xo-play")).to_be_visible()
     check_ribbon(pg)
     expect(pg.locator("#view")).not_to_contain_text("plan.")  # no missing wording keys
     assert pg.locator("details.plan-fold[open]").count() == 1  # the section with the next box starts open
-    pg.locator(".ribbon").get_by_text("My early warning signs").click()
+    pg.locator(".ribbon").get_by_text(PLAN_SECTIONS[5]["title"]).click()
     expect(pg.locator("#sec-6")).to_have_attribute("open", "")
-    check_sheet(pg, ["Plan card", "Sections"], "Sections", ".plan-sections")
+    check_sheet(
+        pg,
+        [W("plan.phone.card_tab"), W("plan.phone.sections_tab")],
+        W("plan.phone.sections_tab"),
+        ".plan-sections",
+    )
     pg.locator(".fab").click()
-    pg.locator("dialog.fab-sheet").get_by_role("tab", name="Sections").click()
-    pg.locator("dialog.fab-sheet").get_by_role("link", name="2. My strengths and supports").click()
+    pg.locator("dialog.fab-sheet").get_by_role("tab", name=W("plan.phone.sections_tab")).click()
+    pg.locator("dialog.fab-sheet").get_by_role(
+        "link", name=W("plan.section_heading", n=2, title=PLAN_SECTIONS[1]["title"])
+    ).click()
     expect(pg.locator("dialog.fab-sheet")).to_have_count(0)
     expect(pg.locator("#sec-2")).to_have_attribute("open", "")
     pg.set_viewport_size({"width": 1280, "height": 900})
@@ -315,25 +359,25 @@ with sync_playwright() as p:
     pg.wait_for_selector(".fab")
     for label, at in (("Phone walk", "08:00"), ("Phone tea", "15:00"), ("Phone read", "21:00")):
         pg.locator(".fab").click()
-        pg.locator("dialog.fab-sheet").get_by_role("button", name="Add item").click()
+        pg.locator("dialog.fab-sheet").get_by_role("button", name=W("lists.routine.add")).click()
         form = pg.locator("dialog[open]")
         form.locator("#f-label").fill(label)
         form.locator("#f-time").fill(at)
-        form.get_by_role("button", name="Save").click()
+        form.get_by_role("button", name=W("common.save")).click()
         expect(form).to_have_count(0)
     expect(pg.locator(".routine-lead")).to_be_visible()
     expect(pg.locator(".routine-lead .xo-tick, .routine-lead input[type=checkbox]").first).to_be_visible()
     check_ribbon(pg)
-    expect(pg.locator(".ribbon")).to_contain_text("Afternoon")
+    expect(pg.locator(".ribbon")).to_contain_text(W("lists.routine.phone.chip_afternoon"))
     expect(pg.locator("#view")).not_to_contain_text("lists.")  # no missing wording keys
     expect(pg.get_by_role("radio")).to_have_count(0)  # no view switch
     assert pg.locator("details.routine-fold").count() == 3
     assert pg.locator("details.routine-fold[open]").count() == 1  # only the first fold-up starts open
-    pg.locator(".ribbon").get_by_text("Evening").click()
+    pg.locator(".ribbon").get_by_text(W("lists.routine.phone.chip_evening")).click()
     expect(pg.locator("#routine-evening")).to_have_attribute("open", "")
     pg.locator(".fab").click()
     sheet = pg.locator("dialog.fab-sheet")
-    expect(sheet.get_by_role("tab", name="New routine item")).to_be_visible()
+    expect(sheet.get_by_role("tab", name=W("lists.routine.phone.new_tab"))).to_be_visible()
     pg.keyboard.press("Escape")
     expect(sheet).to_have_count(0)
     expect(pg.locator(".fab")).to_be_focused()
@@ -348,7 +392,7 @@ with sync_playwright() as p:
     pg.wait_for_selector(".more-list")
     expect(pg.locator(".fab")).to_have_count(0)
     expect(pg.locator(".ribbon")).to_have_count(0)
-    for name in ("Routine", "My plan", "Check-ins", W("app.nav.bills")):
+    for name in (W("app.nav.routine"), W("app.nav.plan"), W("app.nav.checkin"), W("app.nav.bills")):
         expect(pg.locator(".more-list").get_by_text(name, exact=True).first).to_be_visible()
     assert pg.locator(".more-list .link-row-ico").count() >= 5
     expect(pg.locator("#view")).not_to_contain_text("app.")  # no missing wording keys

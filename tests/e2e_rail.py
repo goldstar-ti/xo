@@ -9,8 +9,10 @@ import os
 import sys
 
 from playwright.sync_api import expect, sync_playwright
+from wording import wording
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010"
+W = wording(BASE)
 errs = []
 with sync_playwright() as p:
     b = p.chromium.launch(
@@ -25,7 +27,7 @@ with sync_playwright() as p:
     pg.goto(BASE)
     pg.fill("#a-name", "tester")
     pg.fill("#a-pass", "orbit-walnut-ferry-linen-42")
-    pg.get_by_role("button", name="Sign in").click()
+    pg.get_by_role("button", name=W("common.sign_in")).click()
     pg.wait_for_selector(".dayline", timeout=20000)
     pg.evaluate("XOLook.reset()")
     side = pg.locator("aside.side")
@@ -58,8 +60,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(700)
     tip = pg.locator(".xo-tip")
     expect(tip).to_be_visible()
-    expect(tip).to_contain_text("Look")
-    expect(tip).to_contain_text("Change the theme, colours and text size on this device.")
+    expect(tip).to_contain_text(W("app.look"))
+    expect(tip).to_contain_text(W("tips.look"))
     assert look.get_attribute("title") is None
     # Plain leaves the browser's own tooltips: no rich tooltip shows
     pg.mouse.move(640, 500)
@@ -148,11 +150,13 @@ with sync_playwright() as p:
     pg.locator('[data-fk="icon-today"]').click()
     pop = pg.locator(".icon-pop")
     expect(pop).to_be_visible()
-    pop.get_by_role("radio", name="Phosphor").click()  # the default is a Tabler icon now, so the picker opens on Tabler
+    pop.get_by_role(
+        "radio", name=W("icons.phosphor")
+    ).click()  # the default is a Tabler icon now, so the picker opens on Tabler
     pop.locator("#ip-search").fill("rocket")
     pop.locator('.ip-cell[data-name="rocket"]').click()
     expect(today.locator(".ico")).to_have_attribute("data-icon", "rocket")
-    pop.get_by_role("radio", name="Tabler").click()
+    pop.get_by_role("radio", name=W("icons.tabler")).click()
     expect(pop.locator(".ip-grid")).to_have_attribute("data-set", "tabler-outline")
     pop.locator('.ip-cell[data-name="rocket"]').click()
     expect(today.locator(".ico")).to_have_attribute("data-icon", "tabler/rocket")
@@ -169,7 +173,7 @@ with sync_playwright() as p:
     assert today.locator(".ico svg").evaluate("e => getComputedStyle(e).strokeWidth") == "2.5px"
     pg.evaluate("XOLook.change((s, l) => { l.icoStroke = 1.75; })")
     pg.locator('[data-fk="icon-today"]').click()
-    pop.get_by_role("radio", name="Theme", exact=True).click()
+    pop.get_by_role("radio", name=W("icons.stroke_theme"), exact=True).click()
     assert pg.evaluate("XOLook.prefs.icons.today") == "tabler/rocket"
     pg.keyboard.press("Escape")
     expect(pop).to_have_count(0)
@@ -179,7 +183,7 @@ with sync_playwright() as p:
     assert today.locator(".ico").get_attribute("data-icon") == "tabler/rocket"
     today.click(button="right")
     expect(pop).to_be_visible()
-    pop.get_by_role("button", name="Use the default").click()
+    pop.get_by_role("button", name=W("icons.default")).click()
     expect(today.locator(".ico")).to_have_attribute("data-icon", "tabler/sun")
     assert pg.evaluate("XOLook.prefs.icons.today === undefined")
     pg.keyboard.press("Escape")
@@ -201,7 +205,7 @@ with sync_playwright() as p:
     tasks.click(button="right")
     expect(pop.locator("#ip-name")).to_have_value("Jobs")
     pop.locator("#ip-name").fill("")
-    expect(tasks.locator(".nav-label")).to_have_text("Tasks")
+    expect(tasks.locator(".nav-label")).to_have_text(W("app.nav.tasks"))
     pg.keyboard.press("Escape")
     pg.wait_for_timeout(600)
 

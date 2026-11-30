@@ -15,8 +15,10 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from playwright.sync_api import expect, sync_playwright
+from wording import wording
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"
+W = wording(BASE)
 OUT = Path(sys.argv[2] if len(sys.argv) > 2 else "/out")
 OUT.mkdir(parents=True, exist_ok=True)
 PASS = "orbit-walnut-ferry-linen-42"
@@ -49,7 +51,7 @@ def set_control(el, value):
         el.fill(str(value))
 
 
-def fill_form(page, values, button="Save"):
+def fill_form(page, values, button=W("common.save")):
     dlg = page.locator("dialog[open]")
     for name, value in values.items():
         set_control(dlg.locator(f"#f-{name}"), value)
@@ -91,10 +93,10 @@ with sync_playwright() as p:
     set_control(page.locator("#a-name"), "shotsuser")
     set_control(page.locator("#a-pass"), PASS)
     set_control(page.locator("#a-again"), PASS)
-    page.get_by_role("button", name="Create and open").click()
+    page.get_by_role("button", name=W("common.create_and_open")).click()
     page.locator(".dayline").wait_for(timeout=20000)
     page.goto(f"{BASE}/#/diary")
-    page.get_by_role("button", name="Add appointment").click()
+    page.get_by_role("button", name=W("lists.diary.add")).click()
     fill_form(
         page,
         {"title": "Dentist check-up", "date": tomorrow, "time": "10:15", "where": "Clinic", "travel": 20, "prep": 15},
@@ -105,13 +107,13 @@ with sync_playwright() as p:
         page.keyboard.press("Enter")
         expect(page.locator(".list li", has_text=title)).to_have_count(1)
     page.goto(f"{BASE}/#/bills")
-    page.get_by_role("button", name="Add bill").click()
+    page.get_by_role("button", name=W("lists.bills.add")).click()
     fill_form(page, {"name": "Phone", "amount": "45", "due": tomorrow, "repeat": "monthly"})
     page.goto(f"{BASE}/#/routine")
-    page.get_by_role("button", name="Add item").click()
+    page.get_by_role("button", name=W("lists.routine.add")).click()
     fill_form(page, {"label": "Evening walk", "time": "18:30"})
     page.goto(f"{BASE}/#/plan")
-    page.get_by_role("button", name="Plan with internet and device sections").click()
+    page.get_by_role("button", name=W("plan.variants.online")).click()
     expect(page.locator(".plan-sec, .plan-fold")).to_have_count(13)
 
     # --- every screen, every kit, every width
@@ -156,8 +158,8 @@ with sync_playwright() as p:
     page.wait_for_selector(".xo-canvas .xo-board", timeout=20000)
     page.set_viewport_size(SIZES["1920"])
     for wid in ("clock", "month", "dayline", "tasks-list", "bills-list", "plancard"):
-        page.get_by_role("button", name="Widgets", exact=True).click()
-        page.locator("dialog.xo-pop[open]").get_by_role("button", name="Expand all").click()
+        page.get_by_role("button", name=W("canvas.widgets_btn"), exact=True).click()
+        page.locator("dialog.xo-pop[open]").get_by_role("button", name=W("common.expand_all")).click()
         page.locator(f"dialog.xo-pop[open] li[data-widget='{wid}'] > .tree-row").click()
         page.evaluate("document.querySelectorAll('dialog.xo-pop[open]').forEach((d) => d.close())")
     for width, size in SIZES.items():
@@ -167,8 +169,8 @@ with sync_playwright() as p:
 
     # --- the Bridge starter on the canvas, xo kit, 5120 x 2160
     page.set_viewport_size({"width": 5120, "height": 2160})
-    page.get_by_role("button", name="Starter layout", exact=True).click()
-    page.get_by_role("menuitem", name="Bridge (wide screens)", exact=True).click()
+    page.get_by_role("button", name=W("canvas.starter"), exact=True).click()
+    page.get_by_role("menuitem", name=W("canvas.starter_bridge"), exact=True).click()
     page.wait_for_selector(".xo-board [data-widget='scratch']")
     page.wait_for_timeout(1500)
     shot(page, "xo", "bridge", "5120")
@@ -182,7 +184,7 @@ with sync_playwright() as p:
     pane_page.goto(BASE)
     set_control(pane_page.locator("#a-name"), "shotsuser")
     set_control(pane_page.locator("#a-pass"), PASS)
-    pane_page.get_by_role("button", name="Sign in").click()
+    pane_page.get_by_role("button", name=W("common.sign_in")).click()
     pane_page.locator(".dayline").wait_for(timeout=20000)
     for width in ("1920", "5120"):
         pane_page.set_viewport_size(SIZES[width])

@@ -9,8 +9,10 @@ import os
 import sys
 
 from playwright.sync_api import expect, sync_playwright
+from wording import wording
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010"
+W = wording(BASE)
 errs = []
 
 
@@ -31,7 +33,7 @@ with sync_playwright() as p:
     pg.goto(BASE)
     pg.fill("#a-name", "tester")
     pg.fill("#a-pass", "orbit-walnut-ferry-linen-42")
-    pg.get_by_role("button", name="Sign in").click()
+    pg.get_by_role("button", name=W("common.sign_in")).click()
     pg.wait_for_selector(".dayline", timeout=20000)
     tabs = pg.locator(".pane-tab")
     # With no tabs the split is a 3.25rem strip on a wide window, with launchers for Settings and Appearance
@@ -42,7 +44,7 @@ with sync_playwright() as p:
     # Settings opens as a tab and Today stays the main screen
     pg.goto(BASE + "/#/settings")
     expect(tabs).to_have_count(1)
-    expect(pg.locator(".pane-body h1")).to_have_text("Settings")
+    expect(pg.locator(".pane-body h1")).to_have_text(W("app.nav.settings"))
     assert pg.evaluate("document.body.dataset.view") == "today"
     assert pg.evaluate("location.hash") == "#/today"
     expect(pg.locator("#view .dayline")).to_be_visible()
@@ -50,8 +52,8 @@ with sync_playwright() as p:
     # Appearance is a second tab
     pg.goto(BASE + "/#/appearance")
     expect(tabs).to_have_count(2)
-    expect(pg.locator(".pane-tab[aria-selected=true]")).to_have_text("Appearance")
-    expect(pg.locator(".pane-body:not([hidden]) h1")).to_have_text("Appearance")
+    expect(pg.locator(".pane-tab[aria-selected=true]")).to_have_text(W("app.nav.appearance"))
+    expect(pg.locator(".pane-body:not([hidden]) h1")).to_have_text(W("app.nav.appearance"))
     assert pg.evaluate("document.body.dataset.view") == "today"
 
     # Escape does not close a page tab
@@ -62,7 +64,7 @@ with sync_playwright() as p:
     # The Look panel opens in the pane, not a dialog, then closes with Escape
     pg.locator(".side .look-btn").click()
     expect(tabs).to_have_count(3)
-    expect(pg.locator(".pane-tab[aria-selected=true]")).to_have_text("Look")
+    expect(pg.locator(".pane-tab[aria-selected=true]")).to_have_text(W("app.look"))
     expect(pg.locator("dialog[open]")).to_have_count(0)
     pg.locator(".pane-tab[aria-selected=true]").focus()
     pg.keyboard.press("Escape")
@@ -82,9 +84,9 @@ with sync_playwright() as p:
     expect(pg.locator("dialog.xo-pop[open]")).to_have_count(0)
 
     # Close one tab with its button
-    pg.get_by_role("button", name="Close Appearance").click()
+    pg.get_by_role("button", name=W("pane.close_tab", title=W("app.nav.appearance"))).click()
     expect(tabs).to_have_count(1)
-    expect(pg.locator(".pane-tab")).to_have_text("Settings")
+    expect(pg.locator(".pane-tab")).to_have_text(W("app.nav.settings"))
 
     # Width: drag the handle left, then use the keyboard; the width is kept after a reload
     w0 = pg.locator(".pane").bounding_box()["width"]
@@ -113,7 +115,7 @@ with sync_playwright() as p:
     pg.set_viewport_size({"width": 1600, "height": 900})
     pane = pg.locator(".pane")
     assert pane.bounding_box()["width"] > 300
-    pg.get_by_role("button", name="Minimise the side split").click()
+    pg.get_by_role("button", name=W("pane.min")).click()
     assert strip_ok(pane)
     expect(pg.locator(".pane-tab")).to_have_count(1)
     expect(pg.locator(".pane-body")).to_be_hidden()
@@ -123,15 +125,15 @@ with sync_playwright() as p:
     pg.wait_for_selector(".dayline", timeout=20000)
     assert strip_ok(pane)
     assert pg.evaluate("JSON.parse(localStorage.getItem('xo-pane')).min") is True
-    pg.get_by_role("button", name="Open Settings in the side split").click()
+    pg.get_by_role("button", name=W("pane.open_settings")).click()
     expect(pg.locator(".pane-tab")).to_have_count(1)
     assert pane.bounding_box()["width"] > 300
     assert pg.locator(".pane-max .ico").get_attribute("data-icon") == "tabler/chevrons-left"
-    pg.get_by_role("button", name="Maximise the side split").click()
+    pg.get_by_role("button", name=W("pane.max")).click()
     expect(pg.locator(".main")).to_be_hidden()
     assert pg.locator(".pane-max .ico").get_attribute("data-icon") == "tabler/chevrons-down"
     assert pane.bounding_box()["width"] > 1200
-    pg.get_by_role("button", name="Restore the main screen").click()
+    pg.get_by_role("button", name=W("pane.unmax")).click()
     expect(pg.locator(".main")).to_be_visible()
     assert pg.locator(".pane-max .ico").get_attribute("data-icon") == "tabler/chevrons-left"
     # Keys: ` minimises and restores, a maximises and restores
@@ -146,8 +148,8 @@ with sync_playwright() as p:
     expect(pg.locator(".main")).to_be_visible()
     # Launchers show in the strip and open a tab
     pg.keyboard.press("`")
-    pg.get_by_role("button", name="Open Appearance in the side split").click()
-    expect(pg.locator(".pane-tab[aria-selected=true]")).to_have_text("Appearance")
+    pg.get_by_role("button", name=W("pane.open_appearance")).click()
+    expect(pg.locator(".pane-tab[aria-selected=true]")).to_have_text(W("app.nav.appearance"))
     assert pane.bounding_box()["width"] > 300
 
     # A phone-width window has no pane: Settings is a full screen
@@ -155,7 +157,7 @@ with sync_playwright() as p:
     pg.reload()
     pg.wait_for_selector(".dayline", timeout=20000)
     pg.goto(BASE + "/#/settings")
-    expect(pg.locator("#view h1")).to_have_text("Settings")
+    expect(pg.locator("#view h1")).to_have_text(W("app.nav.settings"))
     assert pg.evaluate("document.body.dataset.view") == "settings"
     expect(pg.locator(".pane")).to_be_hidden()
     b.close()

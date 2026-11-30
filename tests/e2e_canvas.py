@@ -71,22 +71,22 @@ def pop(pg):
 def leaf(pg, name):
     """A widget's row in the open Widgets tree (opens every group first)."""
     w = pop(pg)
-    if w.get_by_role("button", name="Expand all").count():
-        w.get_by_role("button", name="Expand all").click()
+    if w.get_by_role("button", name=W("common.expand_all")).count():
+        w.get_by_role("button", name=W("common.expand_all")).click()
     return w.get_by_role("treeitem", name=name, exact=True)
 
 
 def add(pg, name):
     """Puts a widget on the canvas by ticking it in the Widgets popover."""
-    pg.get_by_role("button", name="Widgets", exact=True).click()
+    pg.get_by_role("button", name=W("canvas.widgets_btn"), exact=True).click()
     leaf(pg, name).locator("> .tree-row").click()
-    pop(pg).get_by_role("button", name="Close", exact=True).click()
+    pop(pg).get_by_role("button", name=W("common.close"), exact=True).click()
     expect(pop(pg)).to_have_count(0)
 
 
 def open_canvas(pg):
     """Goes to the Canvas screen and waits for the board."""
-    pg.locator(".side").get_by_role("link", name="Canvas").click()
+    pg.locator(".side").get_by_role("link", name=W("app.nav.canvas")).click()
     pg.wait_for_selector(".xo-canvas .xo-board", timeout=20000)
 
 
@@ -114,7 +114,7 @@ with sync_playwright() as p:
     pg.goto(BASE)
     pg.fill("#a-name", "tester")
     pg.fill("#a-pass", "orbit-walnut-ferry-linen-42")
-    pg.get_by_role("button", name="Sign in").click()
+    pg.get_by_role("button", name=W("common.sign_in")).click()
     pg.wait_for_selector(".dayline", timeout=20000)
 
     # The Canvas screen: a brand-new first canvas called Main starts from the starter layout.
@@ -122,14 +122,14 @@ with sync_playwright() as p:
     # the canvas bar: no visible label on the mode toggle, one row centred, no line under the tabs
     expect(pg.locator(".xo-canvas-tools .xo-ctl-label")).to_have_count(0)
     seg = pg.locator(".xo-canvas-tools .xo-seg, .xo-canvas-tools wa-radio-group").first.bounding_box()
-    wb = pg.get_by_role("button", name="Widgets", exact=True).bounding_box()
+    wb = pg.get_by_role("button", name=W("canvas.widgets_btn"), exact=True).bounding_box()
     assert seg["height"] <= 2.5 * 13 + 1, seg
     assert abs((seg["y"] + seg["height"] / 2) - (wb["y"] + wb["height"] / 2)) <= 2, (seg, wb)
     tl = ".xo-canvas-bar .xo-tablist"
     assert pg.evaluate(f"getComputedStyle(document.querySelector('{tl}')).borderBottomWidth") == "0px"
-    tabs = pg.get_by_role("tablist", name="Canvases")
+    tabs = pg.get_by_role("tablist", name=W("canvas.tabs_aria"))
     expect(tabs.get_by_role("tab")).to_have_count(1)
-    expect(tabs.get_by_role("tab", name="Main")).to_have_attribute("aria-selected", "true")
+    expect(tabs.get_by_role("tab", name=W("canvas.first_title"))).to_have_attribute("aria-selected", "true")
     expect(pg.locator(".xo-board [data-widget]").first).to_be_attached()
     starter_ids = board_ids(pg)
     assert len(starter_ids) >= 8 and "clock" in starter_ids and "tasks-list" in starter_ids, starter_ids
@@ -138,11 +138,13 @@ with sync_playwright() as p:
 
     # The side bar's dot: Appearance and Settings open in the side pane at this width.
     # The link's name stays the same.
-    for name in ("Appearance", "Settings"):
+    for name in (W("app.nav.appearance"), W("app.nav.settings")):
         link = pg.locator(".side").get_by_role("link", name=name, exact=True)
         expect(link.locator(".nav-dot")).to_be_visible()
-        expect(link).to_have_attribute("title", re.compile("Opens in the side pane"))
-    expect(pg.locator(".side").get_by_role("link", name="Today", exact=True).locator(".nav-dot")).to_have_count(0)
+        expect(link).to_have_attribute("title", re.compile(re.escape(W("canvas.rail_pane"))))
+    expect(
+        pg.locator(".side").get_by_role("link", name=W("app.nav.today"), exact=True).locator(".nav-dot")
+    ).to_have_count(0)
 
     def clear_board():
         """Takes every widget off the board with its own close button."""
@@ -153,26 +155,29 @@ with sync_playwright() as p:
     clear_board()
     expect(pg.locator(".xo-canvas-empty")).to_be_visible()
     with pg.expect_response(lambda r: r.request.method == "PUT" and "/api/items/canvas" in r.url):
-        pg.locator(".side").get_by_role("link", name="Today").click()
+        pg.locator(".side").get_by_role("link", name=W("app.nav.today")).click()
     pg.wait_for_selector(".dayline")
     pg.reload()
     pg.wait_for_selector(".dayline", timeout=20000)
     open_canvas(pg)
     expect(pg.locator(".xo-canvas-empty")).to_be_visible()
-    expect(pg.get_by_role("button", name="Undo")).to_be_disabled()
-    pg.get_by_role("button", name="Starter layout", exact=True).click()
-    pg.get_by_role("menuitem", name="Default", exact=True).click()
+    expect(pg.get_by_role("button", name=W("canvas.undo"))).to_be_disabled()
+    pg.get_by_role("button", name=W("canvas.starter"), exact=True).click()
+    pg.get_by_role("menuitem", name=W("canvas.starter_default"), exact=True).click()
     expect(pg.locator(".xo-board [data-widget]").first).to_be_attached()
     back_ids = board_ids(pg)
     assert back_ids == starter_ids, (back_ids, starter_ids)
-    pg.get_by_role("button", name="Undo", exact=True).click()
+    pg.get_by_role("button", name=W("canvas.undo"), exact=True).click()
     expect(pg.locator(".xo-board [data-widget]")).to_have_count(0)
     expect(pg.locator(".xo-canvas-empty")).to_be_visible()
-    expect(pg.get_by_role("button", name="Undo")).to_be_disabled()
+    expect(pg.get_by_role("button", name=W("canvas.undo"))).to_be_disabled()
 
     # Add two screens as widgets.
     # The screen heading uses the screen name (app.nav), the Widgets list uses the widget name (canvas.widgets).
-    for name, wid, heading in (("Tasks", "tasks", "Tasks"), (W("canvas.widgets.bills"), "bills", W("app.nav.bills"))):
+    for name, wid, heading in (
+        (W("canvas.widgets.tasks"), "tasks", W("app.nav.tasks")),
+        (W("canvas.widgets.bills"), "bills", W("app.nav.bills")),
+    ):
         add(pg, name)
         expect(widget(pg, wid).locator(".xo-w-body .page-head h1")).to_have_text(heading)
     expect(pg.locator(".xo-canvas-empty")).to_be_hidden()
@@ -235,7 +240,7 @@ with sync_playwright() as p:
     pg.evaluate("XOLook.change((s, lk) => { lk.colourful = false; lk.cf.head.on = true; }, { quiet: true })")
 
     # Roll Tasks up: two rows high, body hidden.
-    widget(pg, "tasks").get_by_role("button", name="Roll up").click()
+    widget(pg, "tasks").get_by_role("button", name=W("canvas.w_roll")).click()
     expect(widget(pg, "tasks").locator(".xo-w-body")).to_be_hidden()
     assert node(pg, "tasks")["h"] == 2
 
@@ -251,58 +256,58 @@ with sync_playwright() as p:
 
     # Fit to content: the whole body shows without a scroll bar. Ctrl+Z puts the old height back.
     tall = node(pg, "bills")["h"]
-    tool(pg, "bills", "Fit to content")
+    tool(pg, "bills", W("canvas.m_fit"))
     pg.wait_for_function(
         "() => { const b = document.querySelector(\".xo-board [data-widget='bills'] .xo-w-body\");"
         " return b.scrollHeight <= b.clientHeight + 1; }"
     )
     assert node(pg, "bills")["h"] != tall
     pg.keyboard.press("Control+z")
-    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("Undone: fitting a widget.")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W("canvas.undone", what=W("canvas.change.fit")))
     assert node(pg, "bills")["h"] == tall
 
     # Zoom: Bills alone until Esc.
-    tool(pg, "bills", "Zoom: this widget only")
+    tool(pg, "bills", W("canvas.m_zoom"))
     expect(widget(pg, "tasks")).to_be_hidden()
-    expect(pg.locator(".xo-canvas-tools").get_by_role("button", name="Leave zoom")).to_be_visible()
+    expect(pg.locator(".xo-canvas-tools").get_by_role("button", name=W("canvas.leave_zoom"))).to_be_visible()
     pg.keyboard.press("Escape")
     expect(widget(pg, "tasks")).to_be_visible()
-    expect(pg.locator(".xo-canvas-tools").get_by_role("button", name="Leave zoom")).to_be_hidden()
+    expect(pg.locator(".xo-canvas-tools").get_by_role("button", name=W("canvas.leave_zoom"))).to_be_hidden()
 
     # Focus on Tasks: it rolls down and Bills rolls up; Leave focus rolls Bills down again.
-    tool(pg, "tasks", "Focus: roll up the others")
+    tool(pg, "tasks", W("canvas.m_focus"))
     expect(widget(pg, "tasks").locator(".xo-w-body")).to_be_visible()
     expect(widget(pg, "bills")).to_have_class(re.compile(r"\bxo-w-rolled\b"))
-    pg.locator(".xo-canvas-tools").get_by_role("button", name="Leave focus").click()
+    pg.locator(".xo-canvas-tools").get_by_role("button", name=W("canvas.leave_focus")).click()
     expect(widget(pg, "bills")).not_to_have_class(re.compile(r"\bxo-w-rolled\b"))
 
     # Reset size: back to the registry's default.
-    tool(pg, "bills", "Reset size")
+    tool(pg, "bills", W("canvas.m_reset_size"))
     assert node(pg, "bills")["w"] == 8 and node(pg, "bills")["h"] == 16, node(pg, "bills")
     pg.screenshot(path=SHOTS / "canvas-desktop.png")
 
     # Icons: the canvas bar's buttons hold an svg once the icon sets have loaded.
-    expect(pg.get_by_role("button", name="Fit all").locator("svg")).to_have_count(1)
+    expect(pg.get_by_role("button", name=W("canvas.fit_all")).locator("svg")).to_have_count(1)
 
     # Redo: Undo puts the height back, Redo (Ctrl+Shift+Z) takes it forward again.
     assert node(pg, "bills")["h"] == 16
-    tool(pg, "bills", "Fit to content")
+    tool(pg, "bills", W("canvas.m_fit"))
     fitted = node(pg, "bills")["h"]
     assert fitted != 16
-    expect(pg.get_by_role("button", name="Redo")).to_be_disabled()
-    pg.get_by_role("button", name="Undo").click()
+    expect(pg.get_by_role("button", name=W("canvas.redo"))).to_be_disabled()
+    pg.get_by_role("button", name=W("canvas.undo")).click()
     assert node(pg, "bills")["h"] == 16
-    expect(pg.get_by_role("button", name="Redo")).to_be_enabled()
+    expect(pg.get_by_role("button", name=W("canvas.redo"))).to_be_enabled()
     pg.keyboard.press("Control+Shift+Z")
-    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("Redone: fitting a widget.")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W("canvas.redone", what=W("canvas.change.fit")))
     assert node(pg, "bills")["h"] == fitted
     pg.keyboard.press("Control+z")
     assert node(pg, "bills")["h"] == 16
 
     # The Widgets popover: unticking takes a widget off but leaves its row; search filters the rows.
-    pg.get_by_role("button", name="Widgets", exact=True).click()
+    pg.get_by_role("button", name=W("canvas.widgets_btn"), exact=True).click()
     w = pop(pg)
-    expect(w.get_by_role("searchbox", name="Find a widget")).to_be_focused()
+    expect(w.get_by_role("searchbox", name=W("canvas.widgets_search"))).to_be_focused()
     # dragging the bottom-right corner resizes it, and the size is kept when it is closed and opened again
     box = w.bounding_box()
     pg.mouse.move(box["x"] + box["width"] - 4, box["y"] + box["height"] - 4)
@@ -314,7 +319,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400)
     pg.keyboard.press("Escape")
     expect(pop(pg)).to_have_count(0)
-    pg.get_by_role("button", name="Widgets", exact=True).click()
+    pg.get_by_role("button", name=W("canvas.widgets_btn"), exact=True).click()
     again = pop(pg).bounding_box()
     assert abs(again["width"] - grown["width"]) <= 2, (grown, again)
     w = pop(pg)
@@ -323,7 +328,7 @@ with sync_playwright() as p:
     n_groups = groups.count()
     assert n_groups >= 6, n_groups
     expect(w.locator("[role=treeitem][aria-expanded='false']")).to_have_count(n_groups)
-    w.get_by_role("button", name="Expand all").click()
+    w.get_by_role("button", name=W("common.expand_all")).click()
     expect(w.locator("[role=treeitem][aria-expanded='true']")).to_have_count(n_groups)
     bills = w.get_by_role("treeitem", name=W("canvas.widgets.bills"), exact=True)
     expect(bills).to_have_attribute("aria-checked", "true")
@@ -334,20 +339,26 @@ with sync_playwright() as p:
     pg.keyboard.press("Space")
     expect(widget(pg, "bills")).to_have_count(1)
     expect(bills).to_have_attribute("aria-checked", "true")
-    assert w.get_by_role("searchbox", name="Find a widget").evaluate("e => getComputedStyle(e).borderTopWidth") != "0px"
-    w.get_by_role("searchbox", name="Find a widget").fill("zzzz")
-    expect(w.get_by_text("No widget matches.")).to_be_visible()
+    assert (
+        w.get_by_role("searchbox", name=W("canvas.widgets_search")).evaluate("e => getComputedStyle(e).borderTopWidth")
+        != "0px"
+    )
+    w.get_by_role("searchbox", name=W("canvas.widgets_search")).fill("zzzz")
+    expect(w.get_by_text(W("canvas.widgets_none"))).to_be_visible()
     expect(w.locator("[role=treeitem]:visible")).to_have_count(0)
-    w.get_by_role("searchbox", name="Find a widget").fill(W("canvas.widgets.bills").lower())
+    w.get_by_role("searchbox", name=W("canvas.widgets_search")).fill(W("canvas.widgets.bills").lower())
     assert w.locator("li[data-widget]:visible").count() >= 2
     for i in range(w.locator("li[data-widget]:visible").count()):
-        assert W("canvas.widgets.bills").lower() in w.locator("li[data-widget]:visible").nth(i).get_attribute("aria-label").lower()
-    pg.get_by_role("button", name="Widgets", exact=True).click()
+        assert (
+            W("canvas.widgets.bills").lower()
+            in w.locator("li[data-widget]:visible").nth(i).get_attribute("aria-label").lower()
+        )
+    pg.get_by_role("button", name=W("canvas.widgets_btn"), exact=True).click()
     expect(pop(pg)).to_have_count(0)
     assert node(pg, "bills")["h"] == 16
 
     # A form popover (New canvas) stays open through a click on the board and closes on Escape.
-    pg.get_by_role("button", name="New canvas").click()
+    pg.get_by_role("button", name=W("canvas.new")).click()
     expect(pop(pg)).to_have_count(1)
     pg.locator(".xo-board").click(position={"x": 4, "y": 4})
     expect(pop(pg)).to_have_count(1)
@@ -356,79 +367,91 @@ with sync_playwright() as p:
     expect(pop(pg)).to_have_count(0)
 
     # A second canvas: created with an icon from the picker, selected and empty; the arrow keys switch back.
-    pg.get_by_role("button", name="New canvas").click()
-    pop(pg).get_by_role("button", name=re.compile(r"^Icon: No icon")).click()
+    pg.get_by_role("button", name=W("canvas.new")).click()
+    pop(pg).get_by_role(
+        "button",
+        name=re.compile(
+            "^" + re.escape(W("canvas.icon_button", label=W("canvas.icon_label"), name=W("canvas.icon_none")))
+        ),
+    ).click()
     pg.locator("#ip-search").fill("house")
     pg.locator('.icon-pop [data-name="house"]').first.click()
     pg.keyboard.press("Escape")
     expect(pg.locator(".icon-pop")).to_be_hidden()
     expect(pop(pg)).to_have_count(1)
     pop(pg).locator("#f-title").fill("Second")
-    pop(pg).get_by_role("button", name="Create canvas").click()
+    pop(pg).get_by_role("button", name=W("canvas.new_save")).click()
     expect(tabs.get_by_role("tab", name="Second").locator("svg")).to_have_count(1)
     expect(tabs.get_by_role("tab")).to_have_count(2)
     expect(tabs.get_by_role("tab", name="Second")).to_have_attribute("aria-selected", "true")
     expect(pg.locator(".xo-canvas-empty")).to_be_visible()
     tabs.get_by_role("tab", name="Second").focus()
     pg.keyboard.press("ArrowLeft")
-    expect(tabs.get_by_role("tab", name="Main")).to_be_focused()
+    expect(tabs.get_by_role("tab", name=W("canvas.first_title"))).to_be_focused()
     expect(widget(pg, "tasks")).to_have_count(1)
 
     # Move Bills to Second, check it arrived, then undo the move.
     more(pg, "bills", "Second")
     expect(widget(pg, "bills")).to_have_count(0)
-    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(f"{W('canvas.widgets.bills')} is now on Second.")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(
+        W("canvas.w_moved", name=W("canvas.widgets.bills"), canvas="Second")
+    )
     tabs.get_by_role("tab", name="Second").click()
     expect(widget(pg, "bills")).to_have_count(1)
-    pg.get_by_role("button", name="Undo").click()
+    pg.get_by_role("button", name=W("canvas.undo")).click()
     expect(widget(pg, "bills")).to_have_count(0)
-    tabs.get_by_role("tab", name="Main").click()
+    tabs.get_by_role("tab", name=W("canvas.first_title")).click()
     expect(widget(pg, "bills")).to_have_count(1)
 
     # Side tab: Tasks leaves the board for the side pane, and comes back.
-    side = pg.get_by_role("complementary", name="Side tabs")
-    tool(pg, "tasks", "Open in side tab")
+    side = pg.get_by_role("complementary", name=W("canvas.pane_aria"))
+    tool(pg, "tasks", W("canvas.m_to_pane"))
     expect(side).to_be_visible()
-    expect(side.get_by_role("tab", name="Tasks")).to_have_attribute("aria-selected", "true")
-    expect(side.locator(".page-head h1")).to_have_text("Tasks")
+    expect(side.get_by_role("tab", name=W("canvas.widgets.tasks"))).to_have_attribute("aria-selected", "true")
+    expect(side.locator(".page-head h1")).to_have_text(W("app.nav.tasks"))
     expect(widget(pg, "tasks")).to_have_count(0)
-    side.get_by_role("button", name="Move to canvas").click()
+    side.get_by_role("button", name=W("canvas.m_move_to")).click()
     expect(widget(pg, "tasks")).to_have_count(1)
     expect(side).to_be_hidden()
 
     # Side tabs survive leaving the screen; the close button shuts one.
-    tool(pg, "bills", "Open in side tab")
-    pg.locator(".side").get_by_role("link", name="Today").click()
+    tool(pg, "bills", W("canvas.m_to_pane"))
+    pg.locator(".side").get_by_role("link", name=W("app.nav.today")).click()
     pg.wait_for_selector(".dayline")
     open_canvas(pg)
     expect(side.get_by_role("tab", name=W("canvas.widgets.bills"))).to_be_visible()
-    side.get_by_role("button", name=f"Close {W('canvas.widgets.bills')}").click()
+    side.get_by_role("button", name=W("canvas.tab_close", name=W("canvas.widgets.bills"))).click()
     expect(side).to_be_hidden()
     add(pg, W("canvas.widgets.bills"))
 
     # Rename shows the chosen icon; No icon clears it.
     tabs.get_by_role("tab", name="Second").click()
-    pg.get_by_role("button", name="Rename canvas").click()
-    expect(pop(pg).get_by_role("button", name=re.compile(r"^Icon: house"))).to_be_visible()
-    pop(pg).get_by_role("button", name="No icon", exact=True).click()
-    pop(pg).get_by_role("button", name="Save").click()
+    pg.get_by_role("button", name=W("canvas.rename")).click()
+    expect(
+        pop(pg).get_by_role(
+            "button",
+            name=re.compile("^" + re.escape(W("canvas.icon_button", label=W("canvas.icon_label"), name="house"))),
+        )
+    ).to_be_visible()
+    pop(pg).get_by_role("button", name=W("canvas.icon_none"), exact=True).click()
+    pop(pg).get_by_role("button", name=W("common.save")).click()
     expect(tabs.get_by_role("tab", name="Second").locator("svg")).to_have_count(0)
-    tabs.get_by_role("tab", name="Main").click()
+    tabs.get_by_role("tab", name=W("canvas.first_title")).click()
 
     # Double-clicking a tab opens the rename form for that canvas.
-    tabs.get_by_role("tab", name="Main").dblclick()
+    tabs.get_by_role("tab", name=W("canvas.first_title")).dblclick()
     expect(pop(pg).locator("#f-title")).to_have_value("Main")
-    pop(pg).get_by_role("button", name="Cancel").click()
+    pop(pg).get_by_role("button", name=W("common.cancel")).click()
 
     # Rename Main, reload: both canvases and the layout come back from the server.
-    pg.get_by_role("button", name="Rename canvas").click()
+    pg.get_by_role("button", name=W("canvas.rename")).click()
     pop(pg).locator("#f-title").fill("Home base")
-    pop(pg).get_by_role("button", name="Save").click()
+    pop(pg).get_by_role("button", name=W("common.save")).click()
     expect(tabs.get_by_role("tab", name="Home base")).to_be_visible()
-    widget(pg, "bills").get_by_role("button", name="Roll up").click()
+    widget(pg, "bills").get_by_role("button", name=W("canvas.w_roll")).click()
     # Leaving the screen saves straight away; wait for that save before reloading.
     with pg.expect_response(lambda r: r.request.method == "PUT" and "/api/items/canvas" in r.url):
-        pg.locator(".side").get_by_role("link", name="Today").click()
+        pg.locator(".side").get_by_role("link", name=W("app.nav.today")).click()
     pg.wait_for_selector(".dayline")
     pg.reload()
     pg.wait_for_selector(".dayline", timeout=20000)
@@ -437,40 +460,40 @@ with sync_playwright() as p:
     expect(tabs.get_by_role("tab", name="Home base")).to_have_attribute("aria-selected", "true")
     expect(widget(pg, "bills")).to_have_class(re.compile(r"\bxo-w-rolled\b"))
     assert node(pg, "bills")["h"] == 2
-    widget(pg, "bills").get_by_role("button", name="Roll down").click()
+    widget(pg, "bills").get_by_role("button", name=W("canvas.w_unroll")).click()
     assert node(pg, "bills")["h"] == 16
 
     # Copies, names and options: Add another puts a second Bills beside the first; the Options tool renames it
     # and hides its page heading; Undo takes both back; after a reload both copies keep their names.
-    pg.get_by_role("button", name="Widgets", exact=True).click()
+    pg.get_by_role("button", name=W("canvas.widgets_btn"), exact=True).click()
     row = leaf(pg, W("canvas.widgets.bills"))
     expect(row.locator(".xo-wcount")).to_be_hidden()
-    row.get_by_role("button", name=f"Add another {W('canvas.widgets.bills')}").click()
+    row.get_by_role("button", name=W("canvas.add_another_for", name=W("canvas.widgets.bills"))).click()
     expect(widget(pg, "bills:2")).to_have_count(1)
-    expect(row.locator(".xo-wcount")).to_have_text("2 on this canvas")
-    pop(pg).get_by_role("button", name="Close", exact=True).click()
+    expect(row.locator(".xo-wcount")).to_have_text(W("canvas.copies", n=2))
+    pop(pg).get_by_role("button", name=W("common.close"), exact=True).click()
     expect(widget(pg, "bills:2").locator(".xo-w-title")).to_have_text(W("canvas.widgets.bills"))
     expect(widget(pg, "bills:2").locator(".page-head h1")).to_be_visible()
-    tool(pg, "bills:2", "Options")
+    tool(pg, "bills:2", W("canvas.m_options"))
     pop(pg).locator("#f-title").fill("  Rent  ")
     pop(pg).locator("#f-heading").uncheck()
-    pop(pg).get_by_role("button", name="Save options").click()
+    pop(pg).get_by_role("button", name=W("canvas.opt_save")).click()
     expect(widget(pg, "bills:2").locator(".xo-w-title")).to_have_text("Rent")
     expect(widget(pg, "bills:2").locator(".page-head h1")).to_be_hidden()
     expect(widget(pg, "bills")).to_have_count(1)
     expect(widget(pg, "bills").locator(".xo-w-title")).to_have_text(W("canvas.widgets.bills"))
-    pg.get_by_role("button", name="Undo").click()
-    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("Undone: changing a widget's options.")
+    pg.get_by_role("button", name=W("canvas.undo")).click()
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W("canvas.undone", what=W("canvas.change.options")))
     expect(widget(pg, "bills:2").locator(".xo-w-title")).to_have_text(W("canvas.widgets.bills"))
     expect(widget(pg, "bills:2").locator(".page-head h1")).to_be_visible()
-    pg.get_by_role("button", name="Redo").click()
+    pg.get_by_role("button", name=W("canvas.redo")).click()
     expect(widget(pg, "bills:2").locator(".xo-w-title")).to_have_text("Rent")
-    tool(pg, "bills", "Options")
+    tool(pg, "bills", W("canvas.m_options"))
     pop(pg).locator("#f-title").fill("Household")
-    pop(pg).get_by_role("button", name="Save options").click()
+    pop(pg).get_by_role("button", name=W("canvas.opt_save")).click()
     expect(widget(pg, "bills").locator(".xo-w-title")).to_have_text("Household")
     with pg.expect_response(lambda r: r.request.method == "PUT" and "/api/items/canvas" in r.url):
-        pg.locator(".side").get_by_role("link", name="Today").click()
+        pg.locator(".side").get_by_role("link", name=W("app.nav.today")).click()
     pg.wait_for_selector(".dayline")
     pg.reload()
     pg.wait_for_selector(".dayline", timeout=20000)
@@ -482,12 +505,12 @@ with sync_playwright() as p:
     expect(widget(pg, "bills:2").locator(".page-head h1")).to_be_hidden()
     expect(widget(pg, "bills").locator(".page-head h1")).to_be_visible()
     # Unticking Bills in Widgets takes both copies off, and one Undo brings both back with their names.
-    pg.get_by_role("button", name="Widgets", exact=True).click()
+    pg.get_by_role("button", name=W("canvas.widgets_btn"), exact=True).click()
     leaf(pg, W("canvas.widgets.bills")).locator("> .tree-row .tree-label").click()
     expect(widget(pg, "bills")).to_have_count(0)
     expect(widget(pg, "bills:2")).to_have_count(0)
-    pop(pg).get_by_role("button", name="Close", exact=True).click()
-    pg.get_by_role("button", name="Undo").click()
+    pop(pg).get_by_role("button", name=W("common.close"), exact=True).click()
+    pg.get_by_role("button", name=W("canvas.undo")).click()
     expect(widget(pg, "bills:2").locator(".xo-w-title")).to_have_text("Rent")
     expect(widget(pg, "bills").locator(".xo-w-title")).to_have_text("Household")
     helpers = pg.evaluate("""async () => {
@@ -504,16 +527,16 @@ with sync_playwright() as p:
 
     # Delete the second canvas through Rename: two presses on Delete.
     tabs.get_by_role("tab", name="Second").click()
-    pg.get_by_role("button", name="Rename canvas").click()
+    pg.get_by_role("button", name=W("canvas.rename")).click()
     dlg = pop(pg)
-    dlg.get_by_role("button", name="Delete").click()
-    dlg.get_by_role("button", name="Tap again to delete").click()
+    dlg.get_by_role("button", name=W("common.delete")).click()
+    dlg.get_by_role("button", name=W("common.delete_confirm")).click()
     expect(tabs.get_by_role("tab")).to_have_count(1)
 
     # Every widget in the registry renders on one canvas without an error; Fit all and Reset layout run.
-    pg.get_by_role("button", name="New canvas").click()
+    pg.get_by_role("button", name=W("canvas.new")).click()
     pop(pg).locator("#f-title").fill("Everything")
-    pop(pg).get_by_role("button", name="Create canvas").click()
+    pop(pg).get_by_role("button", name=W("canvas.new_save")).click()
     ids = pg.evaluate("async () => Object.keys((await import('/js/widgets.js')).WIDGETS)")
     assert len(ids) >= 35, ids
     bridge = [
@@ -543,15 +566,15 @@ with sync_playwright() as p:
     ]
     assert len(bridge) == 23 and all(b in ids for b in bridge), ids
     for wid in ids:
-        pg.get_by_role("button", name="Widgets", exact=True).click()
-        pop(pg).get_by_role("button", name="Expand all").click()
+        pg.get_by_role("button", name=W("canvas.widgets_btn"), exact=True).click()
+        pop(pg).get_by_role("button", name=W("common.expand_all")).click()
         pop(pg).locator(f"li[data-widget='{wid}'] > .tree-row").click()
         expect(pg.locator(f".xo-board [data-widget='{wid}'] .xo-w-body > *").first).to_be_attached()
         # A widget that mounts may redraw the screen and close the popover itself, so close it directly.
         pg.evaluate("document.querySelectorAll('dialog.xo-pop[open]').forEach((d) => d.close())")
-    expect(pg.locator(".xo-w-body .empty", has_text="could not be shown")).to_have_count(0)
-    pg.get_by_role("button", name="Fit all").click()
-    pg.get_by_role("button", name="Reset layout").click()
+    expect(pg.locator(".xo-w-body .empty", has_text=W("canvas.w_failed"))).to_have_count(0)
+    pg.get_by_role("button", name=W("canvas.fit_all")).click()
+    pg.get_by_role("button", name=W("canvas.reset_layout")).click()
     assert node(pg, "today")["w"] == 12 and node(pg, "today")["h"] == 24
     pg.screenshot(path=SHOTS / "canvas-everything.png", full_page=True)
 
@@ -571,14 +594,15 @@ with sync_playwright() as p:
     )
     assert facts["e"] == [2026, 1, 28], facts
     expect(widget(pg, "clock").locator(".cw-sec")).to_have_count(0)
-    tool(pg, "clock", "Options")
+    tool(pg, "clock", W("canvas.m_options"))
     pop(pg).locator("#f-seconds").check()
-    pop(pg).get_by_role("button", name="Save options").click()
+    pop(pg).get_by_role("button", name=W("canvas.opt_save")).click()
     expect(widget(pg, "clock").locator(".cw-sec")).to_have_text(re.compile(r"^\d\d$"))
     # The clock hands move on their own: smooth second hand by default, same svg kept across the one-second redraw.
     hand_js = (
         "() => { const e = document.querySelector('.cw-clock .xo-clock-hand-s');"
-        " const r = e.getBoundingClientRect(); return e.style.transform + ' ' + [r.x, r.y, r.width, r.height].join(','); }"
+        " const r = e.getBoundingClientRect();"
+        " return e.style.transform + ' ' + [r.x, r.y, r.width, r.height].join(','); }"
     )
     pg.emulate_media(reduced_motion="no-preference")
     pg.wait_for_timeout(1200)
@@ -588,23 +612,25 @@ with sync_playwright() as p:
     assert first != again, f"the second hand did not move: {first} {again}"
     pg.evaluate("() => { window.__hand = document.querySelector('.cw-clock .xo-clock-hand-s'); }")
     pg.wait_for_timeout(1300)
-    assert pg.evaluate("() => window.__hand === document.querySelector('.cw-clock .xo-clock-hand-s') && window.__hand.isConnected"), (
-        "the clock face was rebuilt"
-    )
-    tool(pg, "clock", "Options")
+    assert pg.evaluate(
+        "() => window.__hand === document.querySelector('.cw-clock .xo-clock-hand-s') && window.__hand.isConnected"
+    ), "the clock face was rebuilt"
+    tool(pg, "clock", W("canvas.m_options"))
     pop(pg).locator("#f-sweep").uncheck()
     pop(pg).locator("#f-animate").uncheck()
-    pop(pg).get_by_role("button", name="Save options").click()
+    pop(pg).get_by_role("button", name=W("canvas.opt_save")).click()
     expect(widget(pg, "clock").locator("svg.xo-clock")).not_to_have_class(re.compile("is-anim"))
     pg.evaluate("() => { window.__hand = document.querySelector('.cw-clock .xo-clock-hand-s'); }")
     t0 = pg.evaluate(hand_js)
     pg.wait_for_timeout(1500)
-    assert pg.evaluate("() => window.__hand === document.querySelector('.cw-clock .xo-clock-hand-s')"), "face rebuilt, animate off"
+    assert pg.evaluate("() => window.__hand === document.querySelector('.cw-clock .xo-clock-hand-s')"), (
+        "face rebuilt, animate off"
+    )
     assert t0 != pg.evaluate(hand_js), "the second hand did not tick with animate off"
-    tool(pg, "clock", "Options")
+    tool(pg, "clock", W("canvas.m_options"))
     pop(pg).locator("#f-sweep").check()
     pop(pg).locator("#f-animate").check()
-    pop(pg).get_by_role("button", name="Save options").click()
+    pop(pg).get_by_role("button", name=W("canvas.opt_save")).click()
     # strftime: the conversions, checked on a fixed date.
     sf = pg.evaluate(
         """async () => {
@@ -627,17 +653,17 @@ with sync_playwright() as p:
         "%q",
     ], sf
     # The line builder: an old clock starts on the two default lines, add a third from chips, reload keeps three.
-    tool(pg, "clock", "Edit time and date lines")
+    tool(pg, "clock", W("canvas.cw.clock.format"))
     pb = pop(pg)
     expect(pb.locator(".cw-fmt-pat")).to_have_count(2)
     expect(pb.locator(".cw-fmt-pat").nth(0)).to_have_value("%-I:%M %p")
-    pb.get_by_role("button", name="Add row", exact=True).click()
+    pb.get_by_role("button", name=W("canvas.fmt.add"), exact=True).click()
     expect(pb.locator(".cw-fmt-pat")).to_have_count(3)
     pb.locator("[data-pat='%A']").click()
     pb.locator("[data-pat=' ']").click()
     pb.locator("[data-pat='%Y']").click()
     expect(pb.locator(".cw-fmt-pat").nth(2)).to_have_value("%A %Y")
-    pb.get_by_role("button", name="Help", exact=True).click()
+    pb.get_by_role("button", name=W("canvas.fmt.help"), exact=True).click()
     expect(pg.get_by_text("Offset from UTC")).to_be_visible()
     pg.keyboard.press("Escape")
     want = pg.evaluate("async () => (await import('/js/strftime.js')).strftime('%A %Y', new Date())")
@@ -645,25 +671,25 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1200)  # the canvas saves half a second after a change
     pg.reload()
     open_canvas(pg)
-    tool(pg, "clock", "Edit time and date lines")
+    tool(pg, "clock", W("canvas.cw.clock.format"))
     expect(pop(pg).locator(".cw-fmt-pat")).to_have_count(3)
     expect(pop(pg).locator(".cw-fmt-pat").nth(2)).to_have_value("%A %Y")
     pg.keyboard.press("Escape")
     # The date calculator: between two dates, then add a month.
     dc = widget(pg, "datecalc")
-    dc.get_by_label("From", exact=True).fill("2026-01-01")
-    dc.get_by_label("To", exact=True).fill("2029-03-15")
+    dc.get_by_label(W("canvas.cw.datecalc.from"), exact=True).fill("2026-01-01")
+    dc.get_by_label(W("canvas.cw.datecalc.to"), exact=True).fill("2029-03-15")
     expect(dc).to_contain_text("3y 2m 14d")
     expect(dc).to_contain_text("1169 days")
-    dc.get_by_text("Add or take away", exact=True).first.click()
-    dc.get_by_label("Start date", exact=True).fill("2026-01-31")
-    dc.get_by_label("Months", exact=True).fill("1")
+    dc.get_by_text(W("canvas.cw.datecalc.addmode"), exact=True).first.click()
+    dc.get_by_label(W("canvas.cw.datecalc.start"), exact=True).fill("2026-01-31")
+    dc.get_by_label(W("canvas.cw.datecalc.n_months"), exact=True).fill("1")
     expect(dc).to_contain_text("Sat 28 Feb 2026")
     title = widget(pg, "month").locator(".cw-month-title")
     first = title.inner_text()
-    tool(pg, "month", "Next")
+    tool(pg, "month", W("canvas.cw.month.next"))
     expect(title).not_to_have_text(first)
-    tool(pg, "month", "Previous")
+    tool(pg, "month", W("canvas.cw.month.previous"))
     expect(title).to_have_text(first)
     expect(widget(pg, "countdown").locator(".cw-body, .xo-w-body").first).not_to_contain_text("Countdown test bill")
     pg.evaluate(
@@ -675,16 +701,16 @@ with sync_playwright() as p:
           await store.save('bill', u.uid(), data);
         }"""
     )
-    tool(pg, "countdown", "Options")
+    tool(pg, "countdown", W("canvas.m_options"))
     pop(pg).locator("#f-what").select_option("bills")
-    pop(pg).get_by_role("button", name="Save options").click()
+    pop(pg).get_by_role("button", name=W("canvas.opt_save")).click()
     expect(widget(pg, "countdown").locator(".cw-count")).to_contain_text("Countdown test bill")
     expect(
         widget(pg, "countdown").locator(".cw-count li", has_text="Countdown test bill").locator("strong")
     ).to_have_text("3")
 
     # A check-in saved inside its widget stays on the canvas.
-    widget(pg, "checkin-weekly").get_by_role("button", name="Save check-in").click()
+    widget(pg, "checkin-weekly").get_by_role("button", name=W("checkin.save")).click()
     expect(pg.locator("#toasts .xo-toast").last).to_be_visible()
     assert pg.evaluate("location.hash") == "#/canvas"
     tabs.get_by_role("tab", name="Home base").click()
@@ -694,8 +720,8 @@ with sync_playwright() as p:
     # Phone width: a plain list, nothing to drag, no Widgets button and no side pane.
     pg.set_viewport_size({"width": 390, "height": 860})
     expect(pg.locator(".xo-board")).to_have_class(re.compile(r"\bxo-board-list\b"))
-    expect(widget(pg, "tasks").locator(".xo-w-body .page-head h1")).to_have_text("Tasks")
-    expect(pg.get_by_role("button", name="Widgets", exact=True)).to_be_hidden()
+    expect(widget(pg, "tasks").locator(".xo-w-body .page-head h1")).to_have_text(W("app.nav.tasks"))
+    expect(pg.get_by_role("button", name=W("canvas.widgets_btn"), exact=True)).to_be_hidden()
     expect(widget(pg, "tasks").locator(".xo-w-grip")).to_have_count(0)
     pg.screenshot(path=SHOTS / "canvas-phone.png")
 
@@ -712,7 +738,7 @@ with sync_playwright() as p:
     def arr(wid, which):
         return pg.locator(f".xo-board-list > [data-widget='{wid}'] [data-arr='{which}']")
 
-    pg.get_by_role("button", name="Arrange", exact=True).click()
+    pg.get_by_role("button", name=W("canvas.arrange"), exact=True).click()
     arr(first, "hide").click()
     assert phone_ids() == start[1:], phone_ids()
     expect(pg.locator(f".xo-arr-hidden [data-hidden-widget='{first}']")).to_be_visible()
@@ -723,7 +749,7 @@ with sync_playwright() as p:
     pg.set_viewport_size({"width": 390, "height": 860})
     expect(pg.locator(".xo-board-list")).to_be_attached()
     assert phone_ids() == start[1:], phone_ids()
-    pg.get_by_role("button", name="Arrange", exact=True).click()
+    pg.get_by_role("button", name=W("canvas.arrange"), exact=True).click()
     pg.locator(f".xo-arr-hidden [data-hidden-widget='{first}'] button").dispatch_event("click")
     assert phone_ids() == start, phone_ids()
     arr(first, "down").click()
@@ -732,7 +758,7 @@ with sync_playwright() as p:
     assert phone_ids() == start, phone_ids()
     arr(second, "up").click()
     assert phone_ids()[:2] == [second, first], phone_ids()
-    pg.get_by_role("button", name="Done arranging", exact=True).click()
+    pg.get_by_role("button", name=W("canvas.arrange_done"), exact=True).click()
     expect(pg.locator(".xo-arr")).to_have_count(0)
     pg.screenshot(path=SHOTS / "canvas-phone-arranged.png")
     pg.set_viewport_size({"width": 1400, "height": 900})
@@ -741,41 +767,41 @@ with sync_playwright() as p:
     # Layout code: copy the code, clear the board, paste it back; the same widgets return. Junk is refused.
     before = board_ids(pg)
     assert len(before) >= 2, before
-    pg.get_by_role("button", name="Rename canvas").click()
+    pg.get_by_role("button", name=W("canvas.rename")).click()
     code = pop(pg).locator("#f-code").input_value()
     assert code.startswith("XC1-"), code
     pg.keyboard.press("Escape")
     expect(pop(pg)).to_have_count(0)
     clear_board()
-    pg.get_by_role("button", name="Rename canvas").click()
+    pg.get_by_role("button", name=W("canvas.rename")).click()
     pop(pg).locator("#f-code").fill("XC1-not-a-layout")
-    pop(pg).get_by_role("button", name="Paste layout code").click()
-    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("not a layout code")
+    pop(pg).get_by_role("button", name=W("canvas.code_paste")).click()
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W("canvas.code_bad"))
     expect(pg.locator(".xo-board [data-widget]")).to_have_count(0)
     pop(pg).locator("#f-code").fill(code)
-    pop(pg).get_by_role("button", name="Paste layout code").click()
+    pop(pg).get_by_role("button", name=W("canvas.code_paste")).click()
     expect(pg.locator(".xo-board [data-widget]")).to_have_count(len(before))
     after = board_ids(pg)
     assert after == before, (after, before)
     # float: the Rename toggle turns GridStack float on for this canvas and it is saved
     pop(pg).locator("#f-float").check()
-    pop(pg).get_by_role("button", name="Save", exact=True).click()
+    pop(pg).get_by_role("button", name=W("common.save"), exact=True).click()
     expect(pop(pg)).to_have_count(0)
     assert pg.evaluate("document.querySelector('.xo-board').gridstack.opts.mode") == "float"
-    pg.get_by_role("button", name="Undo", exact=True).click()
+    pg.get_by_role("button", name=W("canvas.undo"), exact=True).click()
     expect(pg.locator(".xo-board [data-widget]")).to_have_count(0)
-    pg.get_by_role("button", name="Redo", exact=True).click()
+    pg.get_by_role("button", name=W("canvas.redo"), exact=True).click()
     expect(pg.locator(".xo-board [data-widget]")).to_have_count(len(before))
 
     # The Bridge starter at 5120 x 2160: a new canvas, Starter layout > Bridge places nine columns of widgets,
     # none of them showing an error. Timer, Scratch pad and the Board and Focus control are tried on it.
     pg.set_viewport_size({"width": 5120, "height": 2160})
-    pg.get_by_role("button", name="New canvas").click()
+    pg.get_by_role("button", name=W("canvas.new")).click()
     pop(pg).locator("#f-title").fill("Bridge")
-    pop(pg).get_by_role("button", name="Create canvas").click()
+    pop(pg).get_by_role("button", name=W("canvas.new_save")).click()
     expect(pg.locator(".xo-canvas-empty")).to_be_visible()
-    pg.get_by_role("button", name="Starter layout", exact=True).click()
-    pg.get_by_role("menuitem", name="Bridge (wide screens)", exact=True).click()
+    pg.get_by_role("button", name=W("canvas.starter"), exact=True).click()
+    pg.get_by_role("menuitem", name=W("canvas.starter_bridge"), exact=True).click()
     expect(pg.locator(".xo-board [data-widget]").first).to_be_attached()
     bridge_ids = board_ids(pg)
     columns = [
@@ -800,8 +826,8 @@ with sync_playwright() as p:
         assert {node(pg, w)["x"] for w in col} == {node(pg, col[0])["x"]}, col
     assert node(pg, "tasks-list")["w"] == 4 and node(pg, "diary-list")["w"] == 4 and node(pg, "now")["w"] == 2
     pg.wait_for_timeout(800)
-    expect(pg.locator(".xo-w-body .empty", has_text="could not be shown")).to_have_count(0)
-    expect(pg.locator(".xo-w-body", has_text="could not be shown")).to_have_count(0)
+    expect(pg.locator(".xo-w-body .empty", has_text=W("canvas.w_failed"))).to_have_count(0)
+    expect(pg.locator(".xo-w-body", has_text=W("canvas.w_failed"))).to_have_count(0)
     # The duplicated heading inside Today's three is marked (curly or straight apostrophe); the Appearance option
     # that hides it may have been changed earlier in this run.
     expect(widget(pg, "three").locator(".sec-head h2")).to_have_class(re.compile(r"xo-dup-head"))
@@ -810,14 +836,14 @@ with sync_playwright() as p:
     # Timer: Start, wait, Pause. The reading is not zero and not the full time, and it holds while paused.
     timer = widget(pg, "timer")
     expect(timer.locator(".cw-timer-time")).to_have_text("10:00")
-    timer.get_by_role("button", name="Start", exact=True).click()
+    timer.get_by_role("button", name=W("canvas.cw.timer.start"), exact=True).click()
     pg.wait_for_timeout(2300)
-    timer.get_by_role("button", name="Pause", exact=True).click()
+    timer.get_by_role("button", name=W("canvas.cw.timer.pause"), exact=True).click()
     reading = timer.locator(".cw-timer-time").inner_text()
     assert re.fullmatch(r"\d\d:\d\d", reading) and reading not in ("00:00", "10:00"), reading
     pg.wait_for_timeout(1500)
     assert timer.locator(".cw-timer-time").inner_text() == reading
-    timer.get_by_role("button", name="Reset", exact=True).click()
+    timer.get_by_role("button", name=W("canvas.cw.timer.reset"), exact=True).click()
     expect(timer.locator(".cw-timer-time")).to_have_text("10:00")
 
     # Scratch pad: typed text is saved as a note and survives a reload.
@@ -835,17 +861,17 @@ with sync_playwright() as p:
 
     assert len(shown()) == len(bridge_ids), shown()
     pg.locator(".xo-board [data-widget='month'] .xo-w-title").click()
-    pg.get_by_role("radio", name="Focus", exact=True).click()
+    pg.get_by_role("radio", name=W("canvas.mode_focus"), exact=True).click()
     assert shown() == ["month"], shown()
     assert pg.evaluate("localStorage.getItem('xo-canvas-mode')") == '"focus"'
-    pg.get_by_role("radio", name="Board", exact=True).click()
+    pg.get_by_role("radio", name=W("canvas.mode_board"), exact=True).click()
     assert len(shown()) == len(bridge_ids), shown()
     assert pg.evaluate("localStorage.getItem('xo-canvas-mode')") == '"board"'
-    pg.get_by_role("radio", name="Focus", exact=True).click()
+    pg.get_by_role("radio", name=W("canvas.mode_focus"), exact=True).click()
     assert shown() == ["month"], shown()
     pg.keyboard.press("Escape")
     assert len(shown()) == len(bridge_ids), shown()
-    expect(pg.get_by_role("radio", name="Board", exact=True)).to_have_attribute("aria-checked", "true")
+    expect(pg.get_by_role("radio", name=W("canvas.mode_board"), exact=True)).to_have_attribute("aria-checked", "true")
 
     # The layout and the scratch text come back after a reload.
     pg.wait_for_timeout(900)
@@ -880,12 +906,12 @@ with sync_playwright() as p:
     expect(pane.get_by_role("tab")).to_have_count(1)
     expect(pane.get_by_role("tab", name="Beta")).to_have_attribute("aria-selected", "true")
     expect(pg.locator("#in-b")).to_be_visible()
-    pg.get_by_role("button", name="Close Beta").click()
+    pg.get_by_role("button", name=W("pane.close_tab", title="Beta")).click()
     expect(pg.locator("#pane-host .xo-tabs-empty")).to_be_visible()
 
     # The Messages widget: rows, mute similar, unmute, clear all.
     open_canvas(pg)
-    add(pg, "Messages")
+    add(pg, W("canvas.widgets.notices"))
     msgs = widget(pg, "notices")
     expect(msgs).to_be_visible()
     pg.evaluate(
@@ -895,16 +921,16 @@ with sync_playwright() as p:
     expect(msgs.locator(".notice-row")).to_have_count(1)
     expect(msgs.locator(".notice-row")).to_contain_text("Saved the probe.")
     msgs.locator(".notice-mute").click()
-    pop(pg).get_by_role("button", name="Mute messages like this").click()
+    pop(pg).get_by_role("button", name=W("notices.mute_similar")).click()
     expect(pop(pg)).to_have_count(0)
     pg.evaluate("async () => { (await import('/js/notices.js')).notify('Saved the probe.', { cat: 'saved' }); }")
-    expect(msgs.locator(".notice-row.muted")).to_contain_text("Muted")
+    expect(msgs.locator(".notice-row.muted")).to_contain_text(W("notices.muted"))
     expect(pg.locator("#toasts .xo-toast", has_text="Saved the probe.")).to_have_count(0)
     msgs.locator(".xo-w-tools [data-tool='muted']").evaluate("e => e.click()")
     expect(pop(pg).locator(".notice-muted-list li")).to_have_count(1)
-    pop(pg).get_by_role("button", name="Unmute").click()
+    pop(pg).get_by_role("button", name=W("notices.unmute")).click()
     expect(pop(pg).locator(".notice-muted-list li")).to_have_count(0)
-    pop(pg).get_by_role("button", name="Close", exact=True).click()
+    pop(pg).get_by_role("button", name=W("common.close"), exact=True).click()
     msgs.locator(".xo-w-tools [data-tool='clear-all']").evaluate("e => e.click()")
     expect(msgs.locator(".notice-row")).to_have_count(0)
 
@@ -912,7 +938,7 @@ with sync_playwright() as p:
     if not widget(pg, "launcher").count():
         add(pg, "Shortcuts")
     expect(widget(pg, "launcher")).to_have_count(1)
-    tool(pg, "launcher", "Edit shortcuts")
+    tool(pg, "launcher", W("canvas.cw.launcher.edit"))
     sc = pop(pg)
     expect(sc.locator(".cw-sc-row")).to_have_count(11)
     sc.locator(".cw-sc-label").first.fill("Book visit")
@@ -921,11 +947,11 @@ with sync_playwright() as p:
     pg.locator(".icon-pop #ip-search").fill("star")
     pg.locator(".icon-pop .ip-grid [data-name='star']").first.click()
     pg.keyboard.press("Escape")
-    sc.get_by_role("button", name="Add shortcut", exact=True).click()
+    sc.get_by_role("button", name=W("canvas.cw.launcher.add"), exact=True).click()
     expect(sc.locator(".cw-sc-row")).to_have_count(12)
     sc.locator(".cw-sc-act").last.select_option("go:notes")
     for _ in range(11):
-        sc.get_by_role("button", name="Move up").nth(11 - _).click()
+        sc.get_by_role("button", name=W("canvas.cw.launcher.up")).nth(11 - _).click()
     expect(sc.locator(".cw-sc-act").first).to_have_value("go:notes")
     pg.wait_for_timeout(1500)
     pg.reload()
@@ -936,22 +962,22 @@ with sync_playwright() as p:
     first.click()
     pg.wait_for_function("() => location.hash === '#/notes'")
     open_canvas(pg)
-    tool(pg, "launcher", "Edit shortcuts")
-    pop(pg).get_by_role("button", name="Remove").last.click()
+    tool(pg, "launcher", W("canvas.cw.launcher.edit"))
+    pop(pg).get_by_role("button", name=W("canvas.cw.launcher.remove")).last.click()
     expect(widget(pg, "launcher").locator(".cw-sc")).to_have_count(11)
-    pop(pg).get_by_role("button", name="Close", exact=True).click()
-    pg.get_by_role("button", name="Undo").click()
+    pop(pg).get_by_role("button", name=W("common.close"), exact=True).click()
+    pg.get_by_role("button", name=W("canvas.undo")).click()
     expect(widget(pg, "launcher").locator(".cw-sc")).to_have_count(12)
 
     # Take every widget off: one undo step, and the button disables when nothing is placed.
     placed_before = board_ids(pg)
     assert len(placed_before) > 1, placed_before
-    pg.get_by_role("button", name="Widgets", exact=True).click()
+    pg.get_by_role("button", name=W("canvas.widgets_btn"), exact=True).click()
     pop(pg).get_by_role("button", name=W("canvas.widgets_none_all")).click()
     expect(pg.locator(".xo-board [data-widget]")).to_have_count(0)
     expect(pop(pg).get_by_role("button", name=W("canvas.widgets_none_all"))).to_be_disabled()
-    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("All widgets are off.")
-    pop(pg).get_by_role("button", name="Close", exact=True).click()
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W("canvas.widgets_none_done"))
+    pop(pg).get_by_role("button", name=W("common.close"), exact=True).click()
     expect(pop(pg)).to_have_count(0)
     pg.keyboard.press("Control+z")
     pg.wait_for_function(f"() => document.querySelectorAll('.xo-board [data-widget]').length === {len(placed_before)}")
@@ -964,8 +990,8 @@ with sync_playwright() as p:
     )
     pg.wait_for_timeout(500)
     if not pg.locator(".xo-board [data-widget]").count():
-        pg.get_by_role("button", name="Starter layout", exact=True).click()
-        pg.get_by_role("menuitem", name="Default", exact=True).click()
+        pg.get_by_role("button", name=W("canvas.starter"), exact=True).click()
+        pg.get_by_role("menuitem", name=W("canvas.starter_default"), exact=True).click()
         expect(pg.locator(".xo-board [data-widget]").first).to_be_attached()
     gaps = pg.evaluate(
         "() => { const r = [...document.querySelectorAll('.xo-board > .grid-stack-item > .grid-stack-item-content')]"

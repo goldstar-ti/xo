@@ -10,8 +10,10 @@ import sys
 from urllib.parse import urlparse
 
 from playwright.sync_api import expect, sync_playwright
+from wording import wording
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010"
+W = wording(BASE)
 ORIGIN = urlparse(BASE).netloc
 KIT = os.environ.get("XO_KIT", "xo")
 PASS = "orbit-walnut-ferry-linen-42"
@@ -86,7 +88,7 @@ with sync_playwright() as p:
     set_control(pg.locator("#a-name"), "tester")
     set_control(pg.locator("#a-pass"), PASS)
     set_control(pg.locator("#a-again"), PASS)
-    pg.get_by_role("button", name="Create and open").click()
+    pg.get_by_role("button", name=W("common.create_and_open")).click()
     expect(pg.locator(".dayline")).to_be_visible(timeout=20000)
     pg.evaluate("k => window.XOLook.change((s, look) => { look.kit = k; })", KIT)
     pg.evaluate(SEED_JS)
@@ -94,13 +96,13 @@ with sync_playwright() as p:
     # The list shows every entry, old ticks included, and filters by kind and search.
     pg.goto(f"{BASE}/#/settings")
     settings_node(pg, "data")
-    _b = pg.get_by_role("button", name="Data actions")
+    _b = pg.get_by_role("button", name=W("settings.data.actions"))
     _b.scroll_into_view_if_needed()
     pg.wait_for_timeout(600)  # let any smooth scroll finish: a scroll closes a menu
     _b.click()
-    pg.get_by_role("menuitem", name="Review and delete entries").evaluate("el => el.click()")
+    pg.get_by_role("menuitem", name=W("settings.data.review")).evaluate("el => el.click()")
     dlg = pg.locator("dialog[open]")
-    expect(dlg.get_by_role("heading", name="Delete entries")).to_be_visible()
+    expect(dlg.get_by_role("heading", name=W("settings.cleanup.heading"))).to_be_visible()
     expect(dlg.locator("tr[data-id='tick:e2e:2025-01-01']")).to_have_count(1)
     set_control(dlg.locator("#cleanup-kind"), "task")
     expect(dlg.locator(".cleanup-table tbody tr[data-id]")).to_have_count(3)
@@ -112,11 +114,11 @@ with sync_playwright() as p:
     delete = dlg.locator("#cleanup-delete")
     assert delete.evaluate("e => e.disabled") is True  # A property, so it works on a Web Awesome button too.
     set_control(dlg.locator("#cleanup-all"), True)
-    expect(delete).to_have_text("Delete 2 selected")
+    expect(delete).to_have_text(W("settings.cleanup.delete", n=2))
     delete.click()
-    expect(delete).to_have_text("Tap again to delete 2")
+    expect(delete).to_have_text(W("settings.cleanup.delete_confirm", n=2))
     delete.click()
-    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("Deleted 2 entries.")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W("settings.cleanup.deleted_many", n=2))
     expect(dlg.locator(".cleanup-table tbody tr[data-id]")).to_have_count(0)
 
     # The kept task is still there, on the server and on the Tasks screen.

@@ -15,8 +15,10 @@ import sys
 from urllib.parse import urlparse
 
 from playwright.sync_api import expect, sync_playwright
+from wording import wording
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"
+W = wording(BASE)
 ORIGIN = urlparse(BASE).netloc
 errors = []
 offsite = []
@@ -192,11 +194,11 @@ with sync_playwright() as p:
         md.locator(".CodeMirror").click()
         page.keyboard.type("hi")
         page.keyboard.press("Control+a")
-        md.get_by_role("button", name="Bold").click()
+        md.get_by_role("button", name=W("notes.editor.bold")).click()
         assert page.locator("#k-md").evaluate("(e) => e.value") == "**hi**"
-        md.get_by_role("button", name="Preview").click()
+        md.get_by_role("button", name=W("notes.editor.preview")).click()
         expect(md.locator(".editor-preview-full strong")).to_have_text("hi")
-        md.get_by_role("button", name="Preview").click()
+        md.get_by_role("button", name=W("notes.editor.preview")).click()
         expect(page.locator("#k-cb")).to_have_js_property("checked", True)
         # A Web Awesome checkbox is as wide as its row, so click its box, not the middle of the row.
         page.locator("#k-cb").click(position={"x": 8, "y": 8})
@@ -213,8 +215,13 @@ with sync_playwright() as p:
         expect(spare_chip.locator(".chip-tick")).to_have_count(0)
         assert spare_chip.evaluate("(e) => getComputedStyle(e).borderTopWidth") == "0px", f"{kit} chip has a border"
         press_bg = host.get_by_role("button", name="Press").evaluate("(e) => getComputedStyle(e).backgroundColor")
-        assert spare_chip.evaluate("(e) => getComputedStyle(e).backgroundColor") != press_bg, f"{kit} chip looks like a button"
-        assert spare_chip.evaluate("(e) => e.getBoundingClientRect().height") >= 2.5 * page.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)") - 1, f"{kit} chip tap target"
+        assert spare_chip.evaluate("(e) => getComputedStyle(e).backgroundColor") != press_bg, (
+            f"{kit} chip looks like a button"
+        )
+        assert (
+            spare_chip.evaluate("(e) => e.getBoundingClientRect().height")
+            >= 2.5 * page.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)") - 1
+        ), f"{kit} chip tap target"
         expect(host.get_by_text("A hint")).to_have_count(1)
         # New controls render in every kit.
         expect(host.get_by_text("Due soon")).to_be_visible()
@@ -319,7 +326,7 @@ with sync_playwright() as p:
         hexbox.fill("#11223380")
         hexbox.press("Enter")
         assert page.evaluate("window.__col") == "#11223380", "colour hex box with alpha"
-        page.locator("#cmp-sort li").first.get_by_label("Move down").click()
+        page.locator("#cmp-sort li").first.get_by_label(W("common.down")).click()
         assert page.evaluate("window.__moved") == [0, 1], "sort list down"
         assert page.locator("#cmp-sort .xo-sort-body").all_inner_texts() == ["second", "first", "third"]
         expect(page.locator("#cmp-stat .figure")).to_contain_text("12")
@@ -370,7 +377,7 @@ with sync_playwright() as p:
         zoom = cmp.get_by_role("slider", name="Zoom")
         expect(zoom).to_have_attribute("aria-valuetext", "100%")
         expect(cmp.locator("[aria-label='Reset to the default']")).to_be_hidden()
-        cmp.get_by_role("button", name="Increase Zoom").click()
+        cmp.get_by_role("button", name=W("common.increase", label="Zoom")).click()
         assert page.evaluate("window.__range") == 105, "rangeDial plus"
         expect(zoom).to_have_attribute("aria-valuetext", "105%")
         cmp.locator(".xo-range-num input").fill("70")
@@ -412,7 +419,7 @@ with sync_playwright() as p:
     pp.goto(BASE)
     pp.fill("#a-name", "tester")
     pp.fill("#a-pass", "orbit-walnut-ferry-linen-42")
-    pp.get_by_role("button", name="Sign in").click()
+    pp.get_by_role("button", name=W("common.sign_in")).click()
     pp.wait_for_selector(".dayline", timeout=20000)
     for kit in ("xo", "daisy", "wa"):
         pp.evaluate("(kit) => window.XOLook.change((s, look) => { look.kit = kit; }, { quiet: true })", kit)

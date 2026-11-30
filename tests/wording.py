@@ -16,10 +16,10 @@ def wording(base: str):
     with urllib.request.urlopen(f"{base}/api/text") as r:
         data = json.load(r)
 
-    def W(key: str, **vars) -> str:
+    def W(key: str, /, **vars) -> str:
         node = data
         for part in key.split("."):
-            node = node[part]
+            node = node[int(part)] if isinstance(node, list) else node[part]
         out = str(node)
         for k, v in vars.items():
             out = out.replace("{" + k + "}", str(v))

@@ -5,15 +5,31 @@ python tests/e2e.py [base_url] [screenshot_dir]
 XO_KIT (xo, daisy or wa; default xo) picks the component kit the whole flow runs in.
 """
 
+import json
 import os
 import sys
+import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from playwright.sync_api import expect, sync_playwright
+from wording import wording
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010"
+W = wording(BASE)
+
+
+def WL(key):
+    """Look up wording that sits in a list, such as a chip, by a dotted key with the list position as a number."""
+    with urllib.request.urlopen(f"{BASE}/api/text") as r:
+        node = json.load(r)
+    for part in key.split("."):
+        node = node[int(part)] if isinstance(node, list) else node[part]
+    return str(node)
+
+
+BREAKFAST = WL("defaults.routines.0.label")
 SHOTS = Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/xo-shots")
 SHOTS.mkdir(parents=True, exist_ok=True)
 PASS = "orbit-walnut-ferry-linen-42"
@@ -109,27 +125,27 @@ with sync_playwright() as p:
     set_control(page.locator("#a-pass"), PASS)
     set_control(page.locator("#a-again"), PASS)
     page.screenshot(path=SHOTS / "00-create.png")
-    page.get_by_role("button", name="Create and open").click()
+    page.get_by_role("button", name=W("common.create_and_open")).click()
     expect(page.locator("h1")).to_contain_text(now.strftime("%-d %B"), timeout=20000)
     # 6 routine items + 2 check-ins, plus the weekly review on the weekly day (Sunday by default)
     expect(page.locator(".dayline .entry")).to_have_count(9 if now.weekday() == 6 else 8)
 
     # --- first run: nothing ticked yet, so Today offers to turn notifications on
-    expect(page.locator(".callout-slot")).to_contain_text("Reminders only reach this phone once notifications are on.")
-    expect(page.get_by_role("button", name="Turn on notifications")).to_be_visible()
+    expect(page.locator(".callout-slot")).to_contain_text(W("today.notify_body"))
+    expect(page.get_by_role("button", name=W("today.notify_on"))).to_be_visible()
 
     # --- offline: Today says so and will not take a tick; back online it clears
-    breakfast = page.locator(".dayline .entry", has_text="Breakfast").get_by_role("checkbox")
+    breakfast = page.locator(".dayline .entry", has_text=BREAKFAST).get_by_role("checkbox")
     page.context.set_offline(True)
-    expect(page.locator(".callout-slot", has_text="No connection")).to_be_visible()
+    expect(page.locator(".callout-slot", has_text=W("today.offline").split(".")[0])).to_be_visible()
     expect(breakfast).to_be_disabled()
     page.context.set_offline(False)
-    expect(page.locator(".callout-slot", has_text="No connection")).to_have_count(0)
+    expect(page.locator(".callout-slot", has_text=W("today.offline").split(".")[0])).to_have_count(0)
     expect(breakfast).to_be_enabled()
 
     # --- appointments
     page.goto(f"{BASE}/#/diary")
-    page.get_by_role("button", name="Add appointment").click()
+    page.get_by_role("button", name=W("lists.diary.add")).click()
     late_today = now.hour >= 21
     fill_form(
         page,
@@ -145,7 +161,7 @@ with sync_playwright() as p:
     # Duties on the desktop layout here (the phone one is covered by tests/e2e_phone.py).
     page.set_viewport_size({"width": 1280, "height": 1400})
     page.goto(f"{BASE}/#/obligations")
-    page.get_by_role("button", name="Add court date").click()
+    page.get_by_role("button", name=W("lists.obligations.court_add")).click()
     fill_form(
         page,
         {
@@ -156,10 +172,10 @@ with sync_playwright() as p:
             "notes": "Photo ID\nLetter from lawyer",
         },
     )
-    expect(page.locator(".tag")).to_have_text("Court")
+    expect(page.locator(".tag")).to_have_text(W("lists.shared.court"))
     page.goto(f"{BASE}/#/diary")
-    page.get_by_role("button", name="Appointment actions").first.click()
-    expect(page.get_by_role("menuitem", name="Copy to Google Calendar")).to_be_visible()
+    page.get_by_role("button", name=W("lists.diary.actions")).first.click()
+    expect(page.get_by_role("menuitem", name=W("lists.diary.to_calendar"))).to_be_visible()
     page.keyboard.press("Escape")
     assert "false" not in page.locator("#view").inner_text() and "[object" not in page.locator("#view").inner_text()
     page.goto(f"{BASE}/#/obligations")
@@ -169,7 +185,7 @@ with sync_playwright() as p:
     page.keyboard.press("Enter")
     expect(page.locator(".list li", has_text="Send documents to lawyer")).to_have_count(1)
     expect(page.locator('[data-focus="court"]')).to_be_focused()
-    page.get_by_role("button", name="Add condition").click()
+    page.get_by_role("button", name=W("lists.obligations.conditions_add")).click()
     fill_form(
         page,
         {
@@ -181,7 +197,7 @@ with sync_playwright() as p:
             "time": "10:00",
         },
     )
-    page.get_by_role("button", name="Add record").click()
+    page.get_by_role("button", name=W("lists.obligations.reports_add")).click()
     fill_form(page, {"what": "New phone number", "who": "Reporting officer"})
     page.screenshot(path=SHOTS / "05-obligations.png", full_page=True)
 
@@ -198,10 +214,14 @@ with sync_playwright() as p:
     page.locator(".list li", has_text="Reply to accountant").locator(".row-main").click()
     fill_form(page, {"step": "Open the email and read it once", "est": 20, "due": tomorrow})
     for title in ["Reply to accountant", "Book dentist", "Send documents to lawyer"]:
-        page.locator(".list li", has_text=title).get_by_role("button", name="Pick").click()
-        expect(page.locator(".list li", has_text=title).get_by_role("button", name="Today")).to_have_count(1)
-    page.locator(".list li", has_text="Tidy desk").get_by_role("button", name="Pick").click()  # fourth: refused
-    expect(page.locator("#toasts .xo-toast").last).to_contain_text("Three is the limit")
+        page.locator(".list li", has_text=title).get_by_role("button", name=W("lists.tasks.pick")).click()
+        expect(
+            page.locator(".list li", has_text=title).get_by_role("button", name=W("lists.tasks.today"))
+        ).to_have_count(1)
+    page.locator(".list li", has_text="Tidy desk").get_by_role(
+        "button", name=W("lists.tasks.pick")
+    ).click()  # fourth: refused
+    expect(page.locator("#toasts .xo-toast").last).to_contain_text(W("forms.task.limit").split(".")[0])
     set_control(
         page.locator(".list li", has_text="Book dentist").locator("wa-checkbox, input[type=checkbox]").first, True
     )
@@ -214,19 +234,19 @@ with sync_playwright() as p:
     # On the phone the Add bill button is in the round Add button's sheet.
     page.goto(f"{BASE}/#/bills")
     page.locator(".fab").click()
-    page.locator("dialog.fab-sheet").get_by_role("button", name="Add bill").click()
+    page.locator("dialog.fab-sheet").get_by_role("button", name=W("lists.bills.add")).click()
     fill_form(page, {"name": "Phone", "amount": "45", "due": today, "repeat": "monthly"})
     page.locator(".fab").click()
-    page.locator("dialog.fab-sheet").get_by_role("button", name="Add bill").click()
+    page.locator("dialog.fab-sheet").get_by_role("button", name=W("lists.bills.add")).click()
     fill_form(page, {"name": "Strata levy", "amount": "612.50", "due": tomorrow, "repeat": "quarterly"})
     page.locator(".list li", has_text="Phone").get_by_role("checkbox").evaluate("el => el.click()")
     expect(page.locator(".list li", has_text="Phone")).to_contain_text("monthly")
-    expect(page.locator(".figure")).to_contain_text("due in the next 30 days")
+    expect(page.locator(".figure")).to_contain_text(W("lists.bills.due_next_30"))
     page.screenshot(path=SHOTS / "04-bills.png", full_page=True)
 
     # --- plan: choose a version, write boxes, open the card
     page.goto(f"{BASE}/#/plan")
-    page.get_by_role("button", name="Plan with internet and device sections").click()
+    page.get_by_role("button", name=W("plan.variants.online")).click()
     expect(page.locator(".plan-sec, .plan-fold")).to_have_count(13)
     # The phone folds its sections.
     page.evaluate("document.querySelectorAll('.plan-fold').forEach((d) => { d.open = true; })")
@@ -236,7 +256,9 @@ with sync_playwright() as p:
     )
     set_control(page.locator("#box-instead"), "Message Sam the same day. Put the phone on charge in the lounge.")
     set_control(page.locator("#box-team"), "Sam 0400 000 000\nDr Lee 08 5550 0111")
-    expect(page.locator(".page-head [role=status]")).to_contain_text("Last saved", timeout=5000)
+    expect(page.locator(".page-head [role=status]")).to_contain_text(
+        W("plan.status_saved").split("{time}")[0].strip(), timeout=5000
+    )
     page.screenshot(path=SHOTS / "06-plan.png")
     page.locator(".top .plan-btn").click()
     card = page.locator("dialog[open]")
@@ -244,62 +266,62 @@ with sync_playwright() as p:
     expect(card.locator('a[href="tel:0400000000"]')).to_have_count(1)
     expect(card.locator('a[href="tel:131114"]')).to_have_count(1)
     page.screenshot(path=SHOTS / "07-plan-card.png")
-    card.get_by_role("button", name="Close").click()
+    card.get_by_role("button", name=W("common.close")).click()
 
     # --- check-ins
     page.goto(f"{BASE}/#/checkin/morning")
     unstep(page)
-    page.get_by_role("button", name="6 to 7").click()
-    page.get_by_role("button", name="tired", exact=True).click()
-    page.get_by_role("button", name="one of them").click()
-    page.get_by_role("button", name="Save check-in").click()
+    page.get_by_role("button", name=WL("checkin.sleep_chips.2")).click()
+    page.get_by_role("button", name=WL("checkin.body_chips.neutral.4"), exact=True).click()
+    page.get_by_role("button", name=WL("checkin.fuel_chips.1")).click()
+    page.get_by_role("button", name=W("checkin.save")).click()
     expect(page.locator("h1")).to_contain_text(now.strftime("%-d %B"))
     page.goto(f"{BASE}/#/checkin/evening")
     unstep(page)
     if KIT == "wa":
-        page.locator("wa-checkbox", has_text="went outside").click()
+        page.locator("wa-checkbox", has_text=WL("checkin.day_chips.positive.1")).click()
     else:
-        page.get_by_role("checkbox", name="went outside").click()
-    page.get_by_role("radio", name="yes", exact=True).click()
+        page.get_by_role("checkbox", name=WL("checkin.day_chips.positive.1")).click()
+    page.get_by_role("radio", name=WL("checkin.signs_chips.1"), exact=True).click()
     expect(page.locator(".reveal")).to_contain_text("Message Sam")
     page.screenshot(path=SHOTS / "08-evening.png", full_page=True)
     set_control(page.locator(".reveal .md-text").first, "Messaged Sam at 8 pm.")
-    page.get_by_role("button", name="Save check-in").click()
+    page.get_by_role("button", name=W("checkin.save")).click()
     expect(page.locator(".dayline .k-checkin.done")).to_have_count(2)
 
     # --- today: tick a routine item
-    page.locator(".dayline .entry", has_text="Breakfast").get_by_role("checkbox").evaluate("el => el.click()")
-    expect(page.locator(".dayline .entry.done", has_text="Breakfast")).to_have_count(1)
+    page.locator(".dayline .entry", has_text=BREAKFAST).get_by_role("checkbox").evaluate("el => el.click()")
+    expect(page.locator(".dayline .entry.done", has_text=BREAKFAST)).to_have_count(1)
     expect(page.locator(".next-head")).not_to_be_empty()
     page.screenshot(path=SHOTS / "01-today-phone.png", full_page=True)
 
     # --- reload: still signed in, session still valid
     page.reload()
-    expect(page.locator(".dayline .entry.done", has_text="Breakfast")).to_have_count(1, timeout=20000)
+    expect(page.locator(".dayline .entry.done", has_text=BREAKFAST)).to_have_count(1, timeout=20000)
 
     # --- settings render, export is readable
     page.goto(f"{BASE}/#/settings")
-    expect(page.locator("h1")).to_have_text("Settings")
+    expect(page.locator("h1")).to_have_text(W("app.nav.settings"))
     settings_node(page, "data")
     with page.expect_download() as dl:
-        _b = page.get_by_role("button", name="Data actions")
+        _b = page.get_by_role("button", name=W("settings.data.actions"))
         _b.scroll_into_view_if_needed()
         page.wait_for_timeout(600)  # let any smooth scroll finish: a scroll closes a menu
         _b.click()
-        page.get_by_role("menuitem", name="Download everything").evaluate("el => el.click()")
+        page.get_by_role("menuitem", name=W("settings.data.download")).evaluate("el => el.click()")
     exported = Path(dl.value.path()).read_text()
     assert "GP appointment" in exported and "Being someone my family can rely on." in exported
     page.screenshot(path=SHOTS / "09-settings.png", full_page=True)
     # every kind of control on the screen: a time, a choice, a tick box and a text box
     settings_node(page, "daily")
     set_control(page.locator("#s-morningAt"), "07:30")
-    expect(page.locator("#toasts .xo-toast").last).to_contain_text("Saved")
+    expect(page.locator("#toasts .xo-toast").last).to_contain_text(W("forms.saved"))
     set_control(page.locator("#s-weeklyDay"), "3")
     settings_node(page, "checkins")
     set_control(page.locator("#s-showGuard"), False)
     set_control(page.locator("#view textarea, #view wa-textarea").first, "A line of my own")
     page.keyboard.press("Tab")  # a text box saves when it loses focus
-    expect(page.locator("#toasts .xo-toast").last).to_contain_text("Saved")
+    expect(page.locator("#toasts .xo-toast").last).to_contain_text(W("forms.saved"))
     page.reload()
     settings_node(page, "daily")
     expect(page.locator("#s-weeklyDay")).to_have_js_property("value", "3", timeout=20000)
@@ -326,7 +348,7 @@ with sync_playwright() as p:
     expect(page.locator("#toasts .xo-toast-n")).to_have_text("\u00d72")
     assert page.locator("#toasts .xo-toast .xo-toast-icon > *").count() >= 1
     page.locator(".side-foot .notices-btn").click()
-    row = page.locator(".notice-row", has_text="Saved")
+    row = page.locator(".notice-row", has_text=W("forms.saved"))
     expect(row).to_have_count(1)
     expect(row.locator(".notice-n")).to_have_text("\u00d72")
     page.locator(".notice-clear-all").click()
@@ -334,18 +356,20 @@ with sync_playwright() as p:
     page.keyboard.press("Escape")
     tops = page.locator("[role=tree] > li[role=treeitem]")
     assert tops.last.get_attribute("data-key") == "notifications"
-    expect(page.get_by_role("treeitem", name="Notifications", exact=True)).to_have_attribute("aria-level", "1")
-    page.get_by_role("treeitem", name="Keyboard shortcuts", exact=True).locator("> .tree-row").click()
+    expect(page.get_by_role("treeitem", name=W("settings.notifications.heading"), exact=True)).to_have_attribute(
+        "aria-level", "1"
+    )
+    page.get_by_role("treeitem", name=W("settings.keys.heading"), exact=True).locator("> .tree-row").click()
     expect(page.locator(".keys-table")).to_be_visible()
-    expect(page.get_by_role("heading", name="Check-in times")).to_have_count(0)
-    kbd = page.locator(".keys-table kbd", has_text="No key").first
+    expect(page.get_by_role("heading", name=W("settings.times.heading"))).to_have_count(0)
+    kbd = page.locator(".keys-table kbd", has_text=W("keys.none")).first
     if kbd.count():
         assert kbd.evaluate("e => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).fontSize)") < 1.8
-    expect(page.get_by_role("button", name="Reset these shortcuts")).to_be_visible()
-    page.get_by_role("treeitem", name="Typing and keys", exact=True).locator("> .tree-row").click()
+    expect(page.get_by_role("button", name=W("settings.keys.reset_all"))).to_be_visible()
+    page.get_by_role("treeitem", name=W("settings.groups.typing"), exact=True).locator("> .tree-row").click()
     expect(page.locator("#s-voice")).to_have_count(1)
     expect(page.locator(".keys-table")).to_have_count(1)
-    page.get_by_role("treeitem", name="Dictation", exact=True).locator("> .tree-row").click()
+    page.get_by_role("treeitem", name=W("settings.voice.heading"), exact=True).locator("> .tree-row").click()
     top_switch = page.locator(".voice-switch").bounding_box()["y"]
     top_lang = page.locator("#s-voiceLang").bounding_box()["y"]
     assert abs(top_switch - top_lang) < 40, (top_switch, top_lang)
@@ -357,9 +381,21 @@ with sync_playwright() as p:
 
     page.goto(f"{BASE}/#/checkin/evening")
     unstep(page)
-    expect(page.locator(".chip-group h3", has_text="Negative").first).to_be_visible()
-    neg = page.locator(".chip-group").filter(has=page.locator("h3", has_text="Negative")).filter(has=page.locator(".chip")).first.locator(".chip").first
-    pos = page.locator(".chip-group").filter(has=page.locator("h3", has_text="Positive")).filter(has=page.locator(".chip")).first.locator(".chip").first
+    expect(page.locator(".chip-group h3", has_text=W("checkin.groups.negative")).first).to_be_visible()
+    neg = (
+        page.locator(".chip-group")
+        .filter(has=page.locator("h3", has_text=W("checkin.groups.negative")))
+        .filter(has=page.locator(".chip"))
+        .first.locator(".chip")
+        .first
+    )
+    pos = (
+        page.locator(".chip-group")
+        .filter(has=page.locator("h3", has_text=W("checkin.groups.positive")))
+        .filter(has=page.locator(".chip"))
+        .first.locator(".chip")
+        .first
+    )
     expect(neg).to_have_attribute("data-tone", "bad")
     expect(pos).to_have_attribute("data-tone", "good")
     bg = "e => getComputedStyle(e).backgroundColor"
@@ -369,25 +405,25 @@ with sync_playwright() as p:
     rows = page.locator(".lookup-table tbody tr")
     with settings_saved():
         rows.first.locator(".lk-remove").click()
-    page.get_by_role("button", name="Add a choice").click()
+    page.get_by_role("button", name=W("settings.lookups.add")).click()
     with settings_saved():
         set_control(rows.last.locator("input, wa-input").first, "fed the cat")
         page.keyboard.press("Tab")
-    expect(page.locator("#view")).to_contain_text("You are using your own version of this list.")
+    expect(page.locator("#view")).to_contain_text(W("settings.lookups.own"))
     page.goto(f"{BASE}/#/checkin/evening")
     unstep(page)
     expect(page.get_by_role("checkbox", name="fed the cat", exact=True)).to_have_count(1)
-    expect(page.get_by_role("checkbox", name="moved my body or went for a walk", exact=True)).to_have_count(0)
+    expect(page.get_by_role("checkbox", name=WL("checkin.day_chips.positive.0"), exact=True)).to_have_count(0)
     page.goto(f"{BASE}/#/settings")
     settings_node(page, "lookups")
-    page.get_by_role("button", name="Reset list").click()
+    page.get_by_role("button", name=W("settings.lookups.reset")).click()
     with settings_saved():
-        page.get_by_role("button", name="Tap again to reset list").click()
-    expect(page.locator("#view")).to_contain_text("You are using the original list.")
+        page.get_by_role("button", name=W("settings.lookups.reset_confirm")).click()
+    expect(page.locator("#view")).to_contain_text(W("settings.lookups.original"))
 
     # --- appearance: a chip, a choice, a text box, then the quick Look panel
     page.goto(f"{BASE}/#/appearance")
-    expect(page.locator("h1")).to_have_text("Appearance")
+    expect(page.locator("h1")).to_have_text(W("app.nav.appearance"))
     page.locator('[data-fk="view:advanced"]').click()
     # a setting is found through the search box, whichever group or accordion it sits in
     set_control(page.locator("#look-search"), "next-up")
@@ -405,26 +441,26 @@ with sync_playwright() as p:
     page.screenshot(path=SHOTS / "10-appearance.png", full_page=True)
     page.locator(".top .look-btn").click()
     look = page.locator("dialog[open]")
-    look.get_by_role("button", name="Surprise me").click()
-    look.get_by_role("button", name="Undo", exact=True).click()
-    look.get_by_role("button", name="Close").click()
+    look.get_by_role("button", name=W("appearance.quick.surprise")).click()
+    look.get_by_role("button", name=W("appearance.quick.undo"), exact=True).click()
+    look.get_by_role("button", name=W("common.close")).click()
     expect(look).to_have_count(0)
     page.goto(f"{BASE}/#/settings")
     settings_node(page, "data")
 
     # --- sign out, wrong password, right password
-    _b = page.get_by_role("button", name="Data actions")
+    _b = page.get_by_role("button", name=W("settings.data.actions"))
     _b.scroll_into_view_if_needed()
     page.wait_for_timeout(600)  # let any smooth scroll finish: a scroll closes a menu
     _b.click()
-    page.get_by_role("menuitem", name="Sign out of this device").evaluate("el => el.click()")
+    page.get_by_role("menuitem", name=W("settings.data.sign_out")).evaluate("el => el.click()")
     set_control(page.locator("#a-name"), "tester")
     set_control(page.locator("#a-pass"), "not the password")
-    page.get_by_role("button", name="Sign in").click()
+    page.get_by_role("button", name=W("common.sign_in")).click()
     expect(page.locator(".form-error")).to_contain_text("do not match", timeout=20000)
     set_control(page.locator("#a-pass"), PASS)
-    page.get_by_role("button", name="Sign in").click()
-    expect(page.locator(".dayline .entry.done", has_text="Breakfast")).to_have_count(1, timeout=20000)
+    page.get_by_role("button", name=W("common.sign_in")).click()
+    expect(page.locator(".dayline .entry.done", has_text=BREAKFAST)).to_have_count(1, timeout=20000)
 
     # --- phone rhythm at 390 px: slim header, 13 px tab labels, 26 px page title, no header overflow
     page.set_viewport_size({"width": 390, "height": 844})
@@ -443,9 +479,9 @@ with sync_playwright() as p:
     assert rhythm["over"] <= 0, rhythm
     # a form is a full-screen sheet on a phone: its Save button sits at the bottom edge, above the footer padding
     page.goto(f"{BASE}/#/diary")
-    page.get_by_role("button", name="Add appointment").click()
+    page.get_by_role("button", name=W("lists.diary.add")).click()
     form = page.locator("dialog[open]")
-    expect(form.get_by_role("button", name="Save")).to_be_visible()
+    expect(form.get_by_role("button", name=W("common.save"))).to_be_visible()
     page.evaluate("Promise.all(document.getAnimations().map((a) => a.finished))")  # the sheet fades in first
     sheet = page.evaluate(
         """() => {
@@ -456,7 +492,7 @@ with sync_playwright() as p:
     )
     assert sheet["top"] == 0 and abs(sheet["height"] - sheet["vh"]) <= 1, sheet
     assert abs(sheet["below"] - 16) <= 20, sheet
-    form.get_by_role("button", name="Cancel").click()
+    form.get_by_role("button", name=W("common.cancel")).click()
     expect(form).to_have_count(0)
     page.set_viewport_size({"width": 412, "height": 915})
 
@@ -491,11 +527,11 @@ with sync_playwright() as p:
     page.set_viewport_size({"width": 1280, "height": 900})
     page.goto(f"{BASE}/#/notes")
     page.wait_for_selector('[data-focus="notes-search"]', timeout=20000)
-    page.get_by_role("button", name="New note", exact=True).click()
+    page.get_by_role("button", name=W("notes.new"), exact=True).click()
     set_control(page.locator('[data-focus="note-title"]'), "Hearing questions")
     set_control(page.locator("#note-folder"), "Court/Questions")
     page.keyboard.press("Enter")
-    expect(page.locator("p.hint[role=status]")).to_have_text("Saved", timeout=10000)
+    expect(page.locator("p.hint[role=status]")).to_have_text(W("notes.saved"), timeout=10000)
     court = page.locator('li[data-key="folder:Court"]')
     expect(court).to_have_attribute("aria-expanded", "false")
     court.locator(":scope > .tree-row").click()
@@ -503,9 +539,9 @@ with sync_playwright() as p:
     questions.locator(":scope > .tree-row").click()
     expect(questions.locator("li[role=treeitem]", has_text="Hearing questions")).to_be_visible()
     court.locator(":scope > .tree-row .tree-extra button").click()
-    page.get_by_role("menuitem", name="Rename folder").click()
-    page.get_by_label("Folder name").fill("Legal")
-    page.get_by_role("button", name="Save", exact=True).click()
+    page.get_by_role("menuitem", name=W("notes.folder_rename")).click()
+    page.get_by_label(W("notes.folder_name")).fill("Legal")
+    page.get_by_role("button", name=W("common.save"), exact=True).click()
     expect(page.locator('li[data-key="folder:Legal/Questions"]')).to_have_count(1, timeout=10000)
     expect(page.locator('li[data-key="folder:Court"]')).to_have_count(0)
     page.wait_for_function("document.querySelector('#note-folder').value === 'Legal/Questions'")
@@ -515,9 +551,9 @@ with sync_playwright() as p:
     expect(page.locator('li[data-key="folder:Legal"]')).to_have_attribute("aria-expanded", "true", timeout=5000)
     expect(page.locator("li[role=treeitem]", has_text="Hearing questions").last).to_be_visible()
     set_control(page.locator('[data-focus="notes-search"]'), "")
-    page.get_by_role("button", name="Delete note").click()
-    page.get_by_role("button", name="Tap again to delete this note").click()
-    expect(page.get_by_text("No notes yet.")).to_be_visible()
+    page.get_by_role("button", name=W("notes.delete")).click()
+    page.get_by_role("button", name=W("notes.delete_confirm")).click()
+    expect(page.get_by_text(W("notes.empty").split(". ")[0] + ".")).to_be_visible()
 
     # --- desktop layout, light and dark
     page.set_viewport_size({"width": 1280, "height": 900})
