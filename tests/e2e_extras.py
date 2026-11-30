@@ -185,14 +185,22 @@ with sync_playwright() as p:
         pg.get_by_role("button", name=W("settings.fields.add")).click()
         expect(rows).to_have_count(before + 1)
         row = rows.nth(before)
-        commit(row.locator('[data-f^="name-"]'), name)
-        set_control(row.locator('[data-f^="type-"]'), kind_type)
+        with pg.expect_response(lambda r: r.url.endswith("/api/items/fields") and r.request.method == "PUT"):
+            commit(row.locator('[data-f^="name-"]'), name)
+        with pg.expect_response(lambda r: r.url.endswith("/api/items/fields") and r.request.method == "PUT"):
+            set_control(row.locator('[data-f^="type-"]'), kind_type)
         if choices:
-            commit(row.locator("td").nth(2).locator("> *").first, choices)
+            with pg.expect_response(lambda r: r.url.endswith("/api/items/fields") and r.request.method == "PUT"):
+                commit(row.locator("td").nth(2).locator("> *").first, choices)
 
     add_field("task", "Cost", "number")
     add_field("task", "Who", "choice", "Me, Partner")
+    pg.wait_for_function(
+        "async () => ((await import('/js/store.js')).get('fields').data.task || [])"
+        ".some((d) => d.name === 'Who' && d.options.join() === 'Me,Partner')"
+    )
     task_defs = pg.evaluate("async () => (await import('/js/store.js')).get('fields').data.task")
+    assert next(d for d in task_defs if d["name"] == "Who")["options"] == ["Me", "Partner"], task_defs
     ids = {d["name"]: d["id"] for d in task_defs}
     assert set(ids) == {"Cost", "Who"}, ids
 
@@ -208,6 +216,7 @@ with sync_playwright() as p:
     expect(dlg.get_by_text("Cost", exact=True).first).to_be_visible()
     expect(dlg.get_by_text("Who", exact=True).first).to_be_visible()
     set_control(dlg.locator(f"#f-cf_{ids['Cost']}"), 12)
+    expect(dlg.locator(f"#f-cf_{ids['Who']} option", has_text="Partner")).to_have_count(1)
     set_control(dlg.locator(f"#f-cf_{ids['Who']}"), "Partner")
     dlg.get_by_role("button", name=W("common.save")).click()
     expect(dlg).to_have_count(0)
