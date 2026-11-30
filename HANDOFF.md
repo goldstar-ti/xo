@@ -4,6 +4,34 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 ## Current state
 
+### Known issues and flakes batch (2026-11-30, 2.115.1 to 2.115.8)
+
+- Live on xo.tifunction.com since 2026-11-30 23:53: version 2.115.8. Backup before deploy: `backups/xo-20261130_235235.dump`. Health OK direct and through nobbie-nginx; `content/text` mount present.
+- Plan: `~/.claude/plans/let-s-work-on-the-proud-goblet-of-fc9fe076-6ca2-4fb4-b773-186d9c6aae2a.md` (HANDOFF next steps 1 and 2). Service worker CACHE unchanged (`xo-v88`; app files are network first).
+- Commits:
+  - c745d83: `deploy/xo-stack.service` and RUNBOOK "Bring XO back after a Docker restart" (issue 6; owner installs it, root).
+  - 8d23312 (2.115.1, D-84): `store.save()` queues saves per item id, so the last call wins. Closes the e2e_extras "Partner" flake.
+  - 2b590de: `tests/e2e.py` checks unset keys (muted span) and Ctrl+K keycaps; the old dead `.keys-table kbd` check is gone.
+  - f6cee80, 6a3635a (2.115.5): wa Settings at 360. Cause: before Web Awesome loads, an un-upgraded `wa-select` printed its options in one row (453 px). Fix: `wa-select:not(:defined)` kept to one line in `static/kit-wa.css`. The e2e_kits check (`phone settings fits: wa`) does not reproduce the shots condition; the shots run showed it fixed.
+  - a096ef3 (2.115.4, D-85): side bar toggle is an `iconButton`, the shortcut list's Settings link a `plainLink`. D-48 is complete; tab strips, the sheet Cancel and the icon field button stay raw.
+  - 55fee23 (2.115.2): the canvas screen awaits the old canvas's `destroy()` before mounting (issue 3).
+  - e1e25c0 (2.115.3): the font catalogue re-renders only waiting Appearance roots, no `xo:look` (issue 4 and the "Night" flake).
+  - 822f913, be3ae98 (2.115.6): the first, never-saved canvas is laid out again from `board.clientWidth` on its first draw (issue 2). The test runs at 1600 wide (root font 13 px makes 1400 give the same tracks either way).
+  - f94e983 (2.115.7): icon picker goes right, else left, else below or above with a height cap (issue 5).
+  - f19113a (2.115.8): clock lines editor and date calculator at 390 (issues 8 and 9).
+- Tests: full run at 27f1b66 on `xo-test-a`: `make test-api` 18 passed; `make test-e2e` passed in full; `make lint` clean; `make shots` OK, every 360 shot is 360 wide.
+- Checked by eye in screenshots: wa Settings 360, Appearance 360 (wa), canvas 1280 and 360 (xo); B5's clock popover and date calculator at 390.
+- Not checked in a browser: the icon picker on a real phone; the wrapped clock colour choice (the B5 screenshot did not reach it); daisy and wa for B3 to B5; the systemd unit.
+- Defaults worth vetoing:
+  1. An old clock that cuts off its facts is left to the Fit tool (no automatic growth).
+  2. Saves are ordered per item across the whole app, not only Settings.
+  3. Tab strips, the sheet Cancel and the icon field button stay raw controls.
+  4. The first canvas lays out at mount from the screen width, then again from the board width on first draw.
+  5. Icon picker order: right, left, below, above.
+  6. The clock colour choice wraps as a grid with one-rule gaps (daisy: a small gap), not nth-child borders.
+  7. The unit file uses `BindsTo=docker.service` and `WantedBy=docker.service` so it re-runs on a daemon restart (NOBBIE's runs at boot only).
+  8. Test-only steps (A2, A3) got no version bump.
+
 ### Helm follow-ups and My layouts (2026-11-30)
 
 - Live on xo.tifunction.com since 2026-11-30 22:25: version 2.115.0, service worker CACHE `xo-v88`. Backup before deploy: `backups/xo-20261130_222447.dump`.
@@ -88,26 +116,18 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 - Last full run (2026-11-30, 2.112.0, at 3dcbf95): `make test-api` 17 passed; `make test-e2e` passed in full (E2E OK x3, LOOK, RAIL, canvas, tracker, KITS, tasks, extras, data x3); `make lint` clean. `make shots` ran with no console errors.
 - Two orchestrator lanes share one working tree: one lane's uncommitted edits can break the other's run. Run a lane's test from `git worktree add` (HEAD plus its own files), as C4 and C5 did. Lanes used `-p xo-test-l` and `-p xo-test-c`; all three projects share the image tags `xo-app:test` and `xo-app:test-run` and `.scratch/test-text`.
-- `tests/e2e.py` around line 365 looks for `.keys-table kbd` with "No key"; since keycaps an unset key is a muted span, so the guarded check never runs.
 - The test app reads `.scratch/test-text` (git's index), so unstaged wording edits never fail a test. Tests must not hard-code wording: `tests/wording.py` gives `W('key')` from `/api/text`. The canvas, look, modules and phone tests use it; the other test files still have literal wording that an edit can break.
 - Sequencing: `e2e_look`, `e2e_kits`, `e2e_canvas` and `e2e_rail` need the account that `e2e.py` has just created, so no reset before them. `e2e_extras` needs `reset_db` first. JS modules are served at `/js/...`, not `/static/js/...`.
 - Known flakes (each passed on rerun, cause not found):
   1. Fixed in a96fc54: the tracker checklist flake was two saves to one item racing in `updateItem` (`static/js/tracker/model.js`); saves now queue per item. The tracker file passed 12 of 12 runs; the old failure was never caught live.
-  2. `tests/e2e_extras.py` line 207: custom field select "Partner".
-  3. `tests/e2e_look.py` line 116: the banner should read "Night".
+  2. Fixed in 8d23312: `tests/e2e_extras.py` custom field select "Partner" (saves to one item raced; D-84).
+  3. Fixed in e1e25c0: `tests/e2e_look.py` "Night" (the font list's global redraw wiped the form).
   4. `make shots` once showed "missing text" for every key. Since 377ee0a, `loadText()` retries once after 500 ms.
 
 ## Known issues
 
-1. Clock facts (37c8c85): a new clock fits them; a clock already placed keeps its old height and still cuts them off until resized. Not seen at desktop width in a screenshot.
-2. Narrow starter-layout cards at 1280 px are cramped (may be older than batch 5).
-3. In one test, a look change left the Canvas screen on a different, empty canvas. Not confirmed in the app.
-4. Ticking Appearance in the Widgets popover closes the popover. `tests/e2e_canvas.py` closes it only if still open. Not rechecked since 2.21.0.
-5. The icon picker opened from the New canvas Icon field can drop below the field and cover the popover's Cancel and Create buttons (`static/js/iconpicker.js` placement). Not rechecked since 2.21.0.
-6. Docker restarts on 2026-11-29 (18:39 and 21:38) left `xo-app` and `xo-db` stopped although their restart policy is `unless-stopped`. Cause unknown. It happened again on 2026-11-30 at 20:44 (both exit 0).
-7. Settings in the wa kit scrolls sideways at 360 px (`wa-settings-360.png` is 453 px wide; it was already 442 px at 390 on 2026-11-27).
-8. The clock's Time and date lines popover at 390 px lets its rows of elements run past the right edge (`formatbuilder.js`, older than this batch).
-9. The date calculator's date and time boxes cut off the end of the time at 390 px.
+1. Clock facts (37c8c85): a clock placed before 2.95.2 keeps its old height and can cut them off. Owner to-do: press Fit on it.
+2. Docker restarts (2026-11-29 18:39 and 21:38, 2026-11-30 20:44) left `xo-app` and `xo-db` stopped. `deploy/xo-stack.service` brings them back once installed (owner to-do). Swap is full (8 of 8 GiB); the restart cause is not found.
 
 ## Not verified by eye in a browser
 
@@ -122,9 +142,7 @@ Checked only by Playwright asserts and screenshots:
 
 ## Next steps
 
-1. Triage and fix the known issues and flakes above (quick wins first, one commit each).
-2. Move the app shell and sign-in onto the `ui.js` controls (the last of D-48).
-3. Build from `docs/ROADMAP.md` in this order (D-12, D-17, D-18). Each section gets its own plan session first.
+1. Build from `docs/ROADMAP.md` in this order (D-12, D-17, D-18). Each section gets its own plan session first.
    1. R Records: change history, nightly backup, export everything.
    2. Section 1 Workbook sittings.
    3. Section 2 Outputs.
@@ -196,3 +214,8 @@ The `-agents.md` plan companion (section 0) prepended to every agent kept their 
 - `@container main` rules at phone width: `.main` declares `container: main` only inside a media query, so use `@media` there.
 
 More in `.claude/COMMON_MISTAKES.md`.
+30. Install the XO stack unit (needs root): `sudo cp /home/pj/projects/xo/deploy/xo-stack.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable xo-stack.service`
+31. Optional, keeps containers through a Docker restart: add `"live-restore": true` to `/etc/docker/daemon.json`, then `sudo systemctl reload docker`.
+32. Why Docker restarts: `sudo journalctl -u docker --since '2026-11-30 20:40' --until '2026-11-30 20:50'` and `sudo journalctl -k | grep -i oom`.
+33. On a clock placed before 2.95.2 that cuts off its facts: open its title bar tools and press Fit (or select it and press F).
+34. Known issues batch (2.115.8): on the phone, open New canvas and its Icon picker; open the clock's Time and date lines and Clock colours; set the Date calculator to microseconds. Veto any default in "Known issues and flakes batch".
