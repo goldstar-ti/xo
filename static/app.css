@@ -871,7 +871,8 @@ input.xo-hex { width: 6.5rem; min-height: 2.5rem; padding: calc(0.3rem * var(--d
 
 .xo-sort { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: calc(0.35rem * var(--d, 0.8)); }
 .xo-sort-row { display: flex; align-items: center; gap: calc(0.35rem * var(--d, 0.8)); padding: calc(0.2rem * var(--d, 0.8)) calc(0.35rem * var(--d, 0.8)); background: var(--surface); border: var(--rule) solid var(--line); border-radius: var(--radius); }
-.xo-sort-row.dragging { opacity: 0.7; box-shadow: 0 6px 20px rgb(0 0 0 / 0.18); }
+.xo-sort-row.dragging { position: relative; z-index: 2; opacity: 0.85; box-shadow: 0 6px 18px color-mix(in oklch, var(--ink) 25%, transparent); }
+@media (prefers-reduced-motion: reduce) { .xo-sort-row { transition: none; } }
 .xo-sort-body { flex: 1; min-width: 0; }
 .nav-row { display: flex; align-items: center; gap: calc(0.6rem * var(--d, 0.8)); }
 .xo-sort-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; min-height: 2.5rem; padding: 0; background: transparent; border: 0; border-radius: var(--radius); color: var(--muted); font-size: 1.125rem; line-height: 1; }

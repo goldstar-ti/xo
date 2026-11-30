@@ -212,6 +212,24 @@ with sync_playwright() as p:
     before = pg.evaluate(keep_js)
     pg.locator('[data-fk^="nav-sort-down-"]').first.click()
     kept(before, "side bar arrow")
+    # drag the last side bar row to the top in one move
+    grips = pg.locator('[data-fk^="nav-sort-grip-"]')
+    last_key = grips.last.get_attribute("data-fk").removeprefix("nav-sort-grip-")
+    grips.last.scroll_into_view_if_needed()
+    gb = grips.last.bounding_box()
+    pg.mouse.move(gb["x"] + gb["width"] / 2, gb["y"] + gb["height"] / 2)
+    pg.mouse.down()
+    pg.mouse.move(gb["x"] + gb["width"] / 2, 5, steps=10)
+    for _ in range(80):
+        if grips.first.bounding_box()["y"] > 10:
+            break
+        pg.mouse.move(gb["x"] + gb["width"] / 2, 4)
+        pg.mouse.move(gb["x"] + gb["width"] / 2, 5)
+    pg.mouse.move(gb["x"] + gb["width"] / 2, 5)
+    pg.mouse.up()
+    pg.wait_for_timeout(300)
+    assert pg.locator('[data-fk^="nav-sort-grip-"]').first.get_attribute("data-fk") == f"nav-sort-grip-{last_key}"
+    assert pg.evaluate("XOLook.prefs.nav.order[0]") == last_key
     # scheduled look covering now
     fresh()
     tab("theme")

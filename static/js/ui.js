@@ -602,28 +602,28 @@ export function sortList(items, { onmove, render, label, fk } = {}) {
         arrow('xo-sort-down', 'tabler/chevron-down', t('common.down'), () => move(i, i + 1, 'xo-sort-down'), i === list.length - 1, fkOf('down')));
       grip.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        grip.setPointerCapture(e.pointerId);
         li.classList.add('dragging');
         const from = i;
         const over = (ev) => {
-          const rows = [...ul.children];
-          const hit = rows.find((r) => r !== li && ev.clientY >= r.getBoundingClientRect().top && ev.clientY <= r.getBoundingClientRect().bottom);
-          if (!hit) return;
-          const after = rows.indexOf(hit) > rows.indexOf(li);
-          hit[after ? 'after' : 'before'](li);
+          ev.preventDefault();
+          const rows = [...ul.children].filter((r) => r !== li);
+          const next = rows.find((r) => { const b = r.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
+          if (next) next.before(li); else ul.append(li);
+          if (ev.clientY < 40) window.scrollBy(0, -12);
+          else if (ev.clientY > window.innerHeight - 40) window.scrollBy(0, 12);
         };
         const done = () => {
-          grip.removeEventListener('pointermove', over);
-          grip.removeEventListener('pointerup', done);
-          grip.removeEventListener('pointercancel', done);
+          window.removeEventListener('pointermove', over);
+          window.removeEventListener('pointerup', done);
+          window.removeEventListener('pointercancel', done);
           li.classList.remove('dragging');
           const to = [...ul.children].indexOf(li);
           if (to === from) return;
-          move(from, to);
+          move(from, to, 'xo-sort-grip');
         };
-        grip.addEventListener('pointermove', over);
-        grip.addEventListener('pointerup', done);
-        grip.addEventListener('pointercancel', done);
+        window.addEventListener('pointermove', over);
+        window.addEventListener('pointerup', done);
+        window.addEventListener('pointercancel', done);
       });
       return li;
     }));
