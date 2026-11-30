@@ -81,7 +81,7 @@ test-text: ## Copy content/text as staged in git (unstaged edits left out) to .s
 	git archive "$$(git write-tree)" content/text | tar -x -C .scratch/test-text --strip-components=2
 	chmod -R a+rX .scratch/test-text
 
-test-e2e: ## e2e.py per kit (xo, daisy, wa), e2e_look.py, e2e_modules.py, e2e_pane.py, e2e_phone.py, e2e_canvas.py, e2e_tracker.py, e2e_kits.py, e2e_tasks.py, e2e_extras.py, e2e_data.py per kit against a throwaway instance with an empty database.
+test-e2e: ## e2e.py per kit (xo, daisy, wa), e2e_look.py, e2e_modules.py, e2e_pane.py, e2e_phone.py, e2e_canvas.py, e2e_tracker.py, e2e_kits.py, e2e_tasks.py, e2e_extras.py, e2e_checkin.py, e2e_data.py per kit against a throwaway instance with an empty database.
 	$(MAKE) test-text
 	$(TEST) --profile run build
 	$(TEST) up -d --wait app
