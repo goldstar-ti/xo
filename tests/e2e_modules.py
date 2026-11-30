@@ -12,8 +12,10 @@ from concurrent.futures import ThreadPoolExecutor
 
 import asyncpg
 from playwright.sync_api import expect, sync_playwright
+from wording import wording
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010"
+W = wording(BASE)
 errs = []
 
 
@@ -173,12 +175,12 @@ with sync_playwright() as p:
     pg.evaluate("async () => (await import('/js/modules.js')).setSwitch('today.coming', false)")
     pg.goto(BASE + "/#/today")
     pg.wait_for_selector(".dayline")
-    expect(pg.locator("#view")).not_to_contain_text("Upcoming")
+    expect(pg.locator("#view")).not_to_contain_text(W("today.coming.heading"))
     expect(pg.locator("#view")).to_contain_text("The day")
     pg.evaluate("async () => (await import('/js/modules.js')).setSwitch('today.coming', true)")
     pg.reload()
     pg.wait_for_selector(".dayline")
-    expect(pg.locator("#view")).to_contain_text("Upcoming")
+    expect(pg.locator("#view")).to_contain_text(W("today.coming.heading"))
     pg.evaluate("async () => (await (await import('/js/store.js')).remove('bill-mod-test'))")
     b.close()
 print("errors:", errs or "none")

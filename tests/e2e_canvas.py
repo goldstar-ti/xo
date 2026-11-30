@@ -15,8 +15,10 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from playwright.sync_api import expect, sync_playwright
+from wording import wording
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010"
+W = wording(BASE)
 SHOTS = Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/xo-shots")
 SHOTS.mkdir(parents=True, exist_ok=True)
 ORIGIN = urlparse(BASE).netloc
@@ -170,7 +172,7 @@ with sync_playwright() as p:
 
     # Add two screens as widgets.
     # The screen heading uses the screen name (app.side), the Widgets list uses the widget name (canvas.widgets).
-    for name, wid, heading in (("Tasks", "tasks", "Tasks"), ("Bills", "bills", "Expenses")):
+    for name, wid, heading in (("Tasks", "tasks", "Tasks"), (W("canvas.widgets.bills"), "bills", W("app.side.bills"))):
         add(pg, name)
         expect(widget(pg, wid).locator(".xo-w-body .page-head h1")).to_have_text(heading)
     expect(pg.locator(".xo-canvas-empty")).to_be_hidden()
@@ -323,7 +325,7 @@ with sync_playwright() as p:
     expect(w.locator("[role=treeitem][aria-expanded='false']")).to_have_count(n_groups)
     w.get_by_role("button", name="Expand all").click()
     expect(w.locator("[role=treeitem][aria-expanded='true']")).to_have_count(n_groups)
-    bills = w.get_by_role("treeitem", name="Bills", exact=True)
+    bills = w.get_by_role("treeitem", name=W("canvas.widgets.bills"), exact=True)
     expect(bills).to_have_attribute("aria-checked", "true")
     bills.locator("> .tree-row .tree-label").click()
     expect(widget(pg, "bills")).to_have_count(0)
@@ -399,10 +401,10 @@ with sync_playwright() as p:
     pg.locator(".side").get_by_role("link", name="Today").click()
     pg.wait_for_selector(".dayline")
     open_canvas(pg)
-    expect(side.get_by_role("tab", name="Bills")).to_be_visible()
+    expect(side.get_by_role("tab", name=W("canvas.widgets.bills"))).to_be_visible()
     side.get_by_role("button", name="Close Bills").click()
     expect(side).to_be_hidden()
-    add(pg, "Bills")
+    add(pg, W("canvas.widgets.bills"))
 
     # Rename shows the chosen icon; No icon clears it.
     tabs.get_by_role("tab", name="Second").click()
@@ -441,13 +443,13 @@ with sync_playwright() as p:
     # Copies, names and options: Add another puts a second Bills beside the first; the Options tool renames it
     # and hides its page heading; Undo takes both back; after a reload both copies keep their names.
     pg.get_by_role("button", name="Widgets", exact=True).click()
-    row = leaf(pg, "Bills")
+    row = leaf(pg, W("canvas.widgets.bills"))
     expect(row.locator(".xo-wcount")).to_be_hidden()
     row.get_by_role("button", name="Add another Bills").click()
     expect(widget(pg, "bills:2")).to_have_count(1)
     expect(row.locator(".xo-wcount")).to_have_text("2 on this canvas")
     pop(pg).get_by_role("button", name="Close", exact=True).click()
-    expect(widget(pg, "bills:2").locator(".xo-w-title")).to_have_text("Bills")
+    expect(widget(pg, "bills:2").locator(".xo-w-title")).to_have_text(W("canvas.widgets.bills"))
     expect(widget(pg, "bills:2").locator(".page-head h1")).to_be_visible()
     tool(pg, "bills:2", "Options")
     pop(pg).locator("#f-title").fill("  Rent  ")
@@ -456,10 +458,10 @@ with sync_playwright() as p:
     expect(widget(pg, "bills:2").locator(".xo-w-title")).to_have_text("Rent")
     expect(widget(pg, "bills:2").locator(".page-head h1")).to_be_hidden()
     expect(widget(pg, "bills")).to_have_count(1)
-    expect(widget(pg, "bills").locator(".xo-w-title")).to_have_text("Bills")
+    expect(widget(pg, "bills").locator(".xo-w-title")).to_have_text(W("canvas.widgets.bills"))
     pg.get_by_role("button", name="Undo").click()
     expect(pg.locator("#toasts .xo-toast").last).to_contain_text("Undone: changing a widget's options.")
-    expect(widget(pg, "bills:2").locator(".xo-w-title")).to_have_text("Bills")
+    expect(widget(pg, "bills:2").locator(".xo-w-title")).to_have_text(W("canvas.widgets.bills"))
     expect(widget(pg, "bills:2").locator(".page-head h1")).to_be_visible()
     pg.get_by_role("button", name="Redo").click()
     expect(widget(pg, "bills:2").locator(".xo-w-title")).to_have_text("Rent")
@@ -481,7 +483,7 @@ with sync_playwright() as p:
     expect(widget(pg, "bills").locator(".page-head h1")).to_be_visible()
     # Unticking Bills in Widgets takes both copies off, and one Undo brings both back with their names.
     pg.get_by_role("button", name="Widgets", exact=True).click()
-    leaf(pg, "Bills").locator("> .tree-row .tree-label").click()
+    leaf(pg, W("canvas.widgets.bills")).locator("> .tree-row .tree-label").click()
     expect(widget(pg, "bills")).to_have_count(0)
     expect(widget(pg, "bills:2")).to_have_count(0)
     pop(pg).get_by_role("button", name="Close", exact=True).click()
@@ -945,9 +947,9 @@ with sync_playwright() as p:
     placed_before = board_ids(pg)
     assert len(placed_before) > 1, placed_before
     pg.get_by_role("button", name="Widgets", exact=True).click()
-    pop(pg).get_by_role("button", name="Remove all widgets.").click()
+    pop(pg).get_by_role("button", name=W("canvas.widgets_none_all")).click()
     expect(pg.locator(".xo-board [data-widget]")).to_have_count(0)
-    expect(pop(pg).get_by_role("button", name="Remove all widgets.")).to_be_disabled()
+    expect(pop(pg).get_by_role("button", name=W("canvas.widgets_none_all"))).to_be_disabled()
     expect(pg.locator("#toasts .xo-toast").last).to_contain_text("All widgets are off.")
     pop(pg).get_by_role("button", name="Close", exact=True).click()
     expect(pop(pg)).to_have_count(0)

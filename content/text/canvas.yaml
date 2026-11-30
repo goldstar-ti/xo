@@ -323,7 +323,7 @@ canvas:
       what: Count down to
       what_court: Court dates
       what_appointments: All appointments
-      what_bills: Bills
+      what_bills: Expenses
       what_all: Appointments and bills
     dayline:
       past: Entries that have passed
@@ -375,7 +375,7 @@ canvas:
       count_10: '10'
       count_0: All
     money:
-      count: Bills listed
+      count: Expenses listed
       count_3: '3'
       count_5: '5'
       count_10: '10'
@@ -410,7 +410,7 @@ canvas:
     tasks-table: Task table
     obligations: Duties
     routine: Routine
-    bills: Bills
+    bills: Expenses
     checkin: Check-ins
     checkin-morning: Morning check-in
     checkin-evening: Evening check-in
@@ -438,7 +438,7 @@ canvas:
     diary-list: Diary list
     routine-list: Routine list
     obligations-list: Duties list
-    bills-list: Bills list
+    bills-list: Expenses list
     money: Money
     checkins-week: Check-ins this week
     history: Check-in answers

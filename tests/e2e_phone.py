@@ -11,8 +11,10 @@ import re
 import sys
 
 from playwright.sync_api import expect, sync_playwright
+from wording import wording
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010"
+W = wording(BASE)
 errs = []
 
 
@@ -79,7 +81,7 @@ with sync_playwright() as p:
     folds = pg.locator("details.today-fold")
     assert folds.count() >= 2
     assert pg.locator("details.today-fold[open]").count() == 1  # only the first fold-up starts open
-    pg.locator(".ribbon").get_by_text("Upcoming").click()  # a chip opens its fold-up
+    pg.locator(".ribbon").get_by_text(W("today.phone.ribbon_coming")).click()  # a chip opens its fold-up
     expect(pg.locator("#today-coming")).to_have_attribute("open", "")
     check_sheet(pg, ["Add", "Check in"], "Check in", ".xo-play")
     # The Add tab opens the existing form and closes the sheet.
@@ -346,7 +348,7 @@ with sync_playwright() as p:
     pg.wait_for_selector(".more-list")
     expect(pg.locator(".fab")).to_have_count(0)
     expect(pg.locator(".ribbon")).to_have_count(0)
-    for name in ("Routine", "My plan", "Check-ins", "Expenses"):
+    for name in ("Routine", "My plan", "Check-ins", W("app.side.bills")):
         expect(pg.locator(".more-list").get_by_text(name, exact=True).first).to_be_visible()
     assert pg.locator(".more-list .link-row-ico").count() >= 5
     expect(pg.locator("#view")).not_to_contain_text("app.")  # no missing wording keys

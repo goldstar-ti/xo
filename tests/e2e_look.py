@@ -9,8 +9,10 @@ import sys
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from wording import wording
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010"
+W = wording(BASE)
 SHOTS = Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/xo-shots")
 SHOTS.mkdir(parents=True, exist_ok=True)
 errs = []
@@ -157,7 +159,7 @@ with sync_playwright() as p:
     tab("screens")
     acc("bottom_tabs")
     pg.select_option("#tab-1", "bills")
-    assert pg.locator(".tabs a").nth(1).inner_text() == "Expenses"
+    assert pg.locator(".tabs a").nth(1).inner_text() == W("app.side.bills")
     # hide a Today block and move one
     acc("blocks")
     pg.locator('[data-fk="blk:coming"]').uncheck()
@@ -166,7 +168,7 @@ with sync_playwright() as p:
     pg.goto(BASE + "/#/today")
     pg.wait_for_selector(".dayline", state="attached")
     assert pg.locator(".greet").inner_text().endswith("Captain.")
-    assert pg.get_by_role("heading", name="Upcoming").count() == 0
+    assert pg.get_by_role("heading", name=W("today.coming.heading")).count() == 0
     assert (
         ":" in pg.locator(".dayline .t").first.inner_text() and "m" not in pg.locator(".dayline .t").first.inner_text()
     )
@@ -545,7 +547,7 @@ with sync_playwright() as p:
     expect(pg.locator("aside.look-preview .pv-live")).to_have_count(1)
     expect(pg.locator("aside.look-preview .pv-live .xo-w-title")).to_have_text("Clock")
     pg.locator("aside.look-preview #pv-widget").select_option("bills")
-    expect(pg.locator("aside.look-preview .pv-live .xo-w-title")).to_have_text("Bills")
+    expect(pg.locator("aside.look-preview .pv-live .xo-w-title")).to_have_text(W("canvas.widgets.bills"))
     assert pg.evaluate("localStorage.getItem('xo-pv-widget')") == "bills"
 
     def stripe():
@@ -553,7 +555,7 @@ with sync_playwright() as p:
 
     before = stripe()
     pg.evaluate("XOLook.change((s, l) => { l.wChrome = 'stripe'; })")
-    expect(pg.locator("aside.look-preview .pv-live .xo-w-title")).to_have_text("Bills")
+    expect(pg.locator("aside.look-preview .pv-live .xo-w-title")).to_have_text(W("canvas.widgets.bills"))
     assert stripe() != before, (before, stripe())
     pg.evaluate("XOLook.change((s, l) => { l.wChrome = 'card'; })")
     pg.locator('aside.look-preview [data-fk="pv-tab-frames"]').click()
