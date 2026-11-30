@@ -397,6 +397,17 @@ with sync_playwright() as p:
     assert pg.locator(".more-list .link-row-ico").count() >= 5
     expect(pg.locator("#view")).not_to_contain_text("app.")  # no missing wording keys
 
+    # The canvas bar's Layouts button shows on a phone; the starters there can only make a new canvas.
+    pg.goto(BASE + "/#/canvas")
+    pg.wait_for_selector(".xo-canvas .xo-board", timeout=20000)
+    layouts = pg.get_by_role("button", name=W("canvas.layouts"), exact=True)
+    expect(layouts).to_be_visible()
+    layouts.click()
+    expect(pg.locator("dialog.xo-pop[open] [data-starter]")).to_have_count(2)
+    expect(pg.locator("dialog.xo-pop[open] [data-starter] [data-fk=layout-load]")).to_have_count(0)
+    pg.keyboard.press("Escape")
+    expect(pg.locator("dialog.xo-pop[open]")).to_have_count(0)
+
     # Leaving a screen takes the FAB with it.
     pg.goto(BASE + "/#/settings")
     expect(pg.locator(".fab")).to_have_count(0)

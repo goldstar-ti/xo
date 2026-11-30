@@ -13,6 +13,7 @@ tips:
   side: Show only icons in the side bar, or the names too.
   widgets: Tick a widget to put it on this canvas.
   fit_all: Size every widget to fit what is in it.
+  layouts: Save this canvas's layout, or load a saved layout or a starter.
   reset_layout: Put the widgets back where they started.
   arrange: Move and hide widgets on the phone.
   fold: Opens or closes every section here.

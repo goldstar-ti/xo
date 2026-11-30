@@ -133,6 +133,30 @@ canvas:
   code_select: The code is selected. Copy it with your keyboard.
   code_pasted: Layout pasted.
   code_bad: That is not a layout code.
+  layouts: Layouts
+  layouts_title: Layouts
+  layouts_mine: My layouts
+  layouts_starters: Starters
+  layouts_none: No saved layouts yet. Save this layout to use it again or on another device.
+  layout_save: Save this layout
+  layout_save_title: Save layout
+  layout_name: Layout name
+  layout_saved: 'Saved the layout {name}.'
+  layout_meta: '{count}, saved {when}'
+  layout_load: Load here
+  layout_new: New canvas
+  layout_menu: 'Actions for {name}'
+  layout_rename: Rename
+  layout_update: Update with this canvas
+  layout_update_confirm: 'Replace the layout {name} with this canvas as it is now?'
+  layout_updated: 'Updated the layout {name}.'
+  layout_copy: Copy layout code
+  layout_delete: Delete layout
+  layout_delete_confirm: 'Delete the layout {name}? Canvases made from it stay as they are.'
+  layout_loaded: 'Loaded the layout {name}. Undo puts the canvas back.'
+  layout_created: 'Made the canvas {name}.'
+  layout_code_label: Layout code to add
+  layout_code_add: Add from a layout code
   undo: Undo
   undone: 'Undone: {what}.'
   redo: Redo
@@ -152,6 +176,7 @@ canvas:
     reset_size: resetting a widget's size
     reset_layout: resetting the layout
     paste_layout: pasting a layout
+    load_layout: loading a layout
     focus: focus
     move_canvas: moving a widget to another canvas
     to_pane: opening a widget in a side tab

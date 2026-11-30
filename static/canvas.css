@@ -428,6 +428,13 @@ html .xo-w.xo-w[style*="--own-blur"] { backdrop-filter: blur(var(--own-blur)); -
 .xo-helm-card.on .xo-plan rect { fill: var(--leaf); opacity: 0.8; }
 .xo-plan rect[data-module], .xo-helm-card.on .xo-plan rect[data-module] { fill: var(--m); opacity: 0.55; }
 .xo-helm-card.on .xo-plan rect[data-module] { opacity: 0.9; }
+.xo-layouts { display: grid; gap: calc(0.75rem * var(--d, 0.8)); }
+.xo-layouts h3 { margin: 0; font-size: 1rem; }
+.xo-layout-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(0.5rem * var(--d, 0.8)); }
+.xo-layout-row { display: grid; grid-template-columns: 7rem 1fr; gap: calc(0.5rem * var(--d, 0.8)) calc(0.75rem * var(--d, 0.8)); align-items: center; padding: calc(0.5rem * var(--d, 0.8)); border: var(--rule, 1px) solid var(--line); border-radius: var(--radius); }
+.xo-layout-info { display: grid; gap: 0.15rem; min-width: 0; }
+.xo-layout-name { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; overflow-wrap: anywhere; }
+.xo-layout-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); }
 .xo-helm-cards > .xo-tab { position: relative; display: flex; min-width: 0; margin-bottom: 0; border-bottom: 3px solid transparent; border-radius: var(--radius); }
 .xo-helm-cards > .xo-tab > .xo-helm-card { flex: 1; }
 .xo-helm-card[draggable] { cursor: grab; }

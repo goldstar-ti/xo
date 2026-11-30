@@ -89,3 +89,4 @@ keys:
     canvas_widgets: Show or hide the Widgets list
     canvas_prev: Previous canvas
     canvas_next: Next canvas
+    canvas_layouts: Open the Layouts list

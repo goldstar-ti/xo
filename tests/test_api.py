@@ -99,6 +99,36 @@ async def test_look_kind_round_trips(client):
 
 
 @pytest.mark.asyncio
+async def test_layout_kind_round_trips(client):
+    await register(client)
+    payload = {
+        "name": "Week plan",
+        "saved": "2026-11-30T01:02:03.000Z",
+        "canvas": {
+            "title": "Week",
+            "icon": "",
+            "items": {"clock": {"x": 0, "y": 0, "w": 6, "h": 8}},
+            "closed": {},
+            "rolled": {},
+            "opts": {},
+            "float": False,
+            "phone": {"order": [], "hidden": []},
+            "look": {"show": "both", "pattern": "none"},
+        },
+    }
+    r = await client.put("/api/items/layout:abc12345", json={"kind": "layout", "payload": payload}, headers=H)
+    assert r.status_code == 200 and r.json()["payload"] == payload
+    assert (await client.get("/api/items/layout:abc12345")).json()["payload"] == payload
+    assert [i["id"] for i in (await client.get("/api/items?kinds=layout")).json()] == ["layout:abc12345"]
+    assert (await client.delete("/api/items/layout:abc12345", headers=H)).status_code == 200
+    assert (await client.get("/api/items/layout:abc12345")).status_code == 404
+    assert (await client.get("/api/items?kinds=layout")).json() == []
+    async with SessionLocal() as db:
+        row = (await db.execute(select(Item).where(Item.id == "layout:abc12345"))).scalar_one()
+        assert row.deleted is True and row.payload is None
+
+
+@pytest.mark.asyncio
 async def test_changes_need_header(client):
     r = await client.post("/api/auth/register", json={"username": "tester", "password": PASSWORD})
     assert r.status_code == 403

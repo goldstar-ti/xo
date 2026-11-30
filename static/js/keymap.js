@@ -75,6 +75,7 @@ const ACTIONS = [
   { id: 'canvas.widgets', scope: 'canvas', key: 'w' },
   { id: 'canvas.prev', scope: 'canvas', key: '[' },
   { id: 'canvas.next', scope: 'canvas', key: ']' },
+  { id: 'canvas.layouts', scope: 'canvas', key: 'l' },
 ];
 
 const MODIFIER_KEYS = ['Control', 'Shift', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'Dead', 'OS', 'Fn'];

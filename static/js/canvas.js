@@ -18,7 +18,7 @@
 // tools, Open in side tab; they show on hover or focus and drop into More when the bar is narrow), then Roll up, More,
 // grip (Alt+Arrow moves, Alt+Shift+Arrow resizes) and Take off. The More menu lists the tools the
 // bar had no room for, then Move to another canvas. The canvas bar is icon buttons: Widgets (a
-// popover of ticks that puts widgets on and takes them off), Fit all, Reset layout, Undo (also
+// popover of ticks that puts widgets on and takes them off), Fit all, Reset layout, Layouts (a popover that saves this canvas's layout to the account, loads a saved layout here or as a new canvas, and holds the starters; key l), Undo (also
 // Ctrl+Z), Redo (Ctrl+Shift+Z or Ctrl+Y), then New canvas and Rename canvas. The switcher at the left is the helm (static/js/helm.js) unless the look's cvNav is 'tabs'; [ and ] step to the previous and next canvas. Zoom shows one widget
 // alone until Esc or Leave zoom; Focus rolls up the others and Leave focus rolls them down again.
 // Undo and Redo step back and forward through this visit's changes.
@@ -30,9 +30,11 @@
 // geometry is saved, so the phone never rewrites the desktop layout. The list follows `phone.order`
 // (then reading order) and skips `phone.hidden`; Arrange moves widgets up and down and hides or shows them.
 //
-// Also per canvas: `float` (widgets do not pack upward), a Starter layout button and a layout code
+// Also per canvas: `float` (widgets do not pack upward), the Layouts list and a layout code
 // (`XC1-` plus the canvas as base64url JSON) that Rename copies and pastes. STARTERS holds the starter
 // layouts by name; starter(widthRem, name) places one in tracks to suit the width.
+// A saved layout is an item of kind `layout`, id `layout:<uid>`, payload { name, saved, canvas }: the whole canvas
+// (name, icon, look included) without its order. cleanLayout() cleans every canvas that comes in from a layout or a code.
 // The look of a widget (frame, title bar, title font, size) is per device: see wChrome and friends in boot.js.
 //
 // The active canvas is remembered per device in localStorage under `xo-canvas`.
@@ -42,7 +44,7 @@ import { ariaKeys, keyFor, matchKey, setScope } from './keymap.js';
 import { DEFAULT_ICONS, VALUE_RE, icon, iconButton, setIcon, setLabel } from './icons.js';
 import { openPopover } from './popover.js';
 import { tabSet, tabStrip } from './tabs.js';
-import { helm } from './helm.js';
+import { helm, planSvg } from './helm.js';
 import { tree } from './tree.js';
 import { t, text } from './text.js';
 import { button, colourField, foldAllButton, menu as dropMenu, rangeDial, searchBox, segmented, select, textarea } from './ui.js';
@@ -221,15 +223,11 @@ export function layoutCode(c) {
   return `XC1-${btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
 }
 
-// The canvas a layout code holds, cleaned, or null when it is not a layout code.
-export function readLayoutCode(code) {
-  const text = String(code || '').trim();
-  if (!/^XC1-[A-Za-z0-9_-]+$/.test(text)) return null;
+// A canvas object cleaned for the board (only widgets in the registry, geometry clamped), or null when it is not one.
+// Every load of a saved layout or a layout code goes through it, so a bad value never reaches the board.
+export function cleanLayout(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   try {
-    const b64 = text.slice(4).replace(/-/g, '+').replace(/_/g, '/');
-    const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
-    const raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0))));
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const c = clean(raw);
     const known = (id) => PLACED_RE.test(id) && !!defOf(id);
     const items = {};
@@ -250,6 +248,19 @@ export function readLayoutCode(code) {
     for (const [id, o] of Object.entries(c.opts)) if (known(id)) opts[id] = o;
     const phone = { order: c.phone.order.filter((id) => items[id]), hidden: c.phone.hidden.filter((id) => items[id]) };
     return { ...c, items, closed, rolled, opts, phone };
+  } catch {
+    return null;
+  }
+}
+
+// The canvas a layout code holds, cleaned, or null when it is not a layout code.
+export function readLayoutCode(code) {
+  const text = String(code || '').trim();
+  if (!/^XC1-[A-Za-z0-9_-]+$/.test(text)) return null;
+  try {
+    const b64 = text.slice(4).replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+    return cleanLayout(JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0)))));
   } catch {
     return null;
   }
@@ -350,13 +361,8 @@ export async function mountCanvas(root) {
     { tip: t('tips.widgets'), 'aria-haspopup': 'dialog', 'aria-expanded': 'false' });
   const fitAllBtn = bar1('frame-corners', t('canvas.fit_all'), () => fitAll(), { tip: t('tips.fit_all') });
   const resetBtn = bar1('arrows-counter-clockwise', t('canvas.reset_layout'), () => resetLayout(), { tip: t('tips.reset_layout') });
-  const starterBtn = dropMenu({
-    label: t('canvas.starter'), icon: 'layout',
-    items: [
-      { label: t('canvas.starter_default'), run: () => applyStarter('default') },
-      { label: t('canvas.starter_bridge'), run: () => applyStarter('bridge') },
-    ],
-  });
+  const layoutsBtn = bar1('layout', t('canvas.layouts'), () => openLayouts(layoutsBtn),
+    { tip: t('tips.layouts'), 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-keyshortcuts': ariaKeys(keyFor('canvas.layouts')) });
   const arrangeBtn = bar1('arrows-down-up', t('canvas.arrange'), () => toggleArrange(), { tip: t('tips.arrange'), 'aria-pressed': 'false' });
   const undoBtn = bar1('arrow-u-up-left', t('canvas.undo'), () => undo(), { 'aria-keyshortcuts': ariaKeys(keyFor('canvas.undo')) });
   const redoBtn = bar1('arrow-u-up-right', t('canvas.redo'), () => redo(),
@@ -370,9 +376,9 @@ export async function mountCanvas(root) {
   const modeSeg = segmented(t('canvas.mode_label'), [['board', t('canvas.mode_board')], ['focus', t('canvas.mode_focus')]],
     { value: mode, onchange: (v) => setMode(v), bare: true, size: 'sm' });
   const divider = h('span', { class: 'xo-bar-div', 'aria-hidden': 'true' });
-  const deskOnly = [modeSeg, widgetsBtn, fitAllBtn, resetBtn, starterBtn, undoBtn, redoBtn, divider];
+  const deskOnly = [modeSeg, widgetsBtn, fitAllBtn, resetBtn, undoBtn, redoBtn, divider];
   const toolbar = h('div', { class: 'xo-canvas-tools' },
-    leaveBtn, modeSeg, widgetsBtn, fitAllBtn, resetBtn, starterBtn, undoBtn, redoBtn, divider, arrangeBtn, newBtn, renameBtn);
+    leaveBtn, modeSeg, widgetsBtn, fitAllBtn, resetBtn, layoutsBtn, undoBtn, redoBtn, divider, arrangeBtn, newBtn, renameBtn);
   const empty = h('p', { class: 'xo-canvas-empty empty' }, t('canvas.empty'));
   const board = h('div', { class: 'xo-board', 'aria-label': t('canvas.board_aria'), role: 'region' });
   const bar = h('div', { class: 'xo-canvas-bar' }, strip.el, toolbar);
@@ -707,7 +713,7 @@ export async function mountCanvas(root) {
     arrangeBtn.focus();
   }
 
-  // The Starter layout button: the current canvas's widgets are replaced by the starter set. Undo puts them back.
+  // The starter layouts, in the Layouts list: the current canvas's widgets are replaced by the starter set. Undo puts them back.
   function applyStarter(name = 'default') {
     if (!grid) return;
     checkpoint('reset_layout');
@@ -1264,6 +1270,9 @@ export async function mountCanvas(root) {
     } else if ((act === 'canvas.redo' || act === 'canvas.redo_alt') && !typing && redoStack.length) {
       e.preventDefault();
       redo();
+    } else if (act === 'canvas.layouts' && !typing) {
+      e.preventDefault();
+      if (layoutsPop) layoutsPop.close(); else openLayouts(layoutsBtn);
     } else if ((act === 'canvas.prev' || act === 'canvas.next') && !typing && canvases.size > 1) {
       e.preventDefault();
       const d = act === 'canvas.next' ? 1 : -1;
@@ -1371,6 +1380,187 @@ export async function mountCanvas(root) {
         canvases.set(id, blank(title, order, pickedIcon));
         await store.save('canvas', id, canvases.get(id), { silent: true });
         await switchTo(id);
+      },
+    });
+  }
+
+  // ---- Layouts: whole canvases saved on the account as `layout` items, and the starters ----
+  // An item is `layout:<uid>` with { name, saved, canvas }; canvas is the cleaned canvas without its order.
+  let layoutsPop = null; // the open Layouts popover, or null
+  let layoutsCodeBox = null; // its layout code box
+  const layoutItems = () => store.byKind('layout')
+    .filter((i) => i.data && typeof i.data.name === 'string' && i.data.canvas && typeof i.data.canvas === 'object')
+    .sort((x, y) => String(y.data.saved).localeCompare(String(x.data.saved)));
+  const shortDate = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  const countWords = (n) => (n === 0 ? t('canvas.helm_count_none') : n === 1 ? t('canvas.helm_count_one') : t('canvas.helm_count', { n }));
+  // The live canvas as a layout payload: geometry read from the board first, cleaned, with no place in the order.
+  function snapshotLayout() {
+    readGeometry();
+    const out = cleanLayout(copy(current())) || clean(current());
+    delete out.order;
+    return out;
+  }
+  async function writeLayout(id, data, message, redraw) {
+    try {
+      await store.save('layout', id, data, { silent: true });
+    } catch (err) {
+      toast(err.message || t('common.not_saved'), 'bad');
+      return false;
+    }
+    if (message) toast(message);
+    redraw?.();
+    return true;
+  }
+  function confirmLayout(message, label, variant, run) {
+    let dlg = null;
+    dlg = openDialog(label, h('div', { class: 'panel' }, h('p', {}, message),
+      h('div', { class: 'row' },
+        button(label, { variant, 'data-fk': 'layout-confirm', onclick: () => { dlg.close(); run(); } }),
+        button(t('common.cancel'), { onclick: () => dlg.close() }))));
+  }
+  const resetStates = () => { for (const k of [...states.keys()]) if (k.startsWith(`${activeId}|`)) states.delete(k); };
+  // Loads a saved layout onto this canvas, name and icon included. Undo puts the canvas back.
+  function loadLayout(item) {
+    const next = cleanLayout(item.data.canvas);
+    if (!next) { toast(t('canvas.code_bad'), 'bad'); return; }
+    checkpoint('load_layout', [activeId]);
+    const c = current();
+    Object.assign(c, { items: next.items, closed: next.closed, rolled: next.rolled, opts: next.opts, float: next.float, phone: next.phone, look: next.look, title: next.title, icon: next.icon });
+    resetStates();
+    focusRolled = null;
+    focusId = null;
+    zoomedId = null;
+    show();
+    readGeometry();
+    persist();
+    toast(t('canvas.layout_loaded', { name: item.data.name }));
+  }
+  // Makes a new canvas from a cleaned canvas and switches to it. The saved layout is not touched.
+  async function newFromCanvas(next, title) {
+    const id = `canvas:${uid()}`;
+    const order = Math.max(-1, ...[...canvases.values()].map((c) => c.order)) + 1;
+    const c = { ...next, order, ...(title ? { title } : {}) };
+    canvases.set(id, c);
+    await store.save('canvas', id, c, { silent: true });
+    await switchTo(id);
+    toast(t('canvas.layout_created', { name: c.title }));
+  }
+  function newFromLayout(item) {
+    const next = cleanLayout(item.data.canvas);
+    if (!next) { toast(t('canvas.code_bad'), 'bad'); return; }
+    return newFromCanvas(next);
+  }
+  // A starter on a new canvas named for it. The board's width sets the tracks; a phone uses a wide desktop's.
+  function newFromStarter(name) {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const px = board.clientWidth || window.innerWidth;
+    const c = clean(blank(t(`canvas.starter_${name}`), 0));
+    if (phone.matches) fillStarter(c, 64, name); else fillStarter(c, px / rem, name, px);
+    return newFromCanvas(cleanLayout(c) || c);
+  }
+
+  function layoutRow(it, redraw, run) {
+    const m = cleanLayout(it.data.canvas);
+    const name = it.data.name;
+    const blocks = m ? Object.entries(m.items).map(([id, g]) => ({ ...g, module: moduleOfWidget(id) })) : [];
+    const meta = t('canvas.layout_meta', { count: countWords(blocks.length), when: shortDate(it.data.saved) });
+    const mn = dropMenu({
+      label: t('canvas.layout_menu', { name }), 'data-fk': `layout-menu-${it.id.replace(/^layout:/, '')}`,
+      items: [
+        { label: t('canvas.layout_rename'), run: () => openForm({
+          title: t('canvas.layout_rename'), fields: [{ name: 'name', label: t('canvas.layout_name'), required: true }], values: { name },
+          saveLabel: t('canvas.layout_rename'), anchor: mn,
+          onSave: async ({ name: n }) => { const v = String(n || '').trim().slice(0, 60); if (v) await writeLayout(it.id, { ...it.data, name: v }, null, redraw); },
+        }) },
+        { label: t('canvas.layout_update'), run: () => confirmLayout(t('canvas.layout_update_confirm', { name }), t('canvas.layout_update'), 'primary',
+          () => writeLayout(it.id, { ...it.data, saved: new Date().toISOString(), canvas: snapshotLayout() }, t('canvas.layout_updated', { name }), redraw)) },
+        { label: t('canvas.layout_copy'), run: async () => {
+          const code = layoutCode(m || it.data.canvas);
+          try { await navigator.clipboard.writeText(code); toast(t('canvas.code_copied')); } catch {
+            if (layoutsCodeBox) { layoutsCodeBox.value = code; layoutsCodeBox.select(); }
+            toast(t('canvas.code_select'));
+          }
+        } },
+        { label: t('canvas.layout_delete'), run: () => confirmLayout(t('canvas.layout_delete_confirm', { name }), t('canvas.layout_delete'), 'danger',
+          async () => { try { await store.remove(it.id); redraw(); } catch (err) { toast(err.message || t('common.not_saved'), 'bad'); } }) },
+      ],
+    });
+    return h('li', { class: 'xo-layout-row', 'data-layout': it.id },
+      h('div', { class: 'xo-layout-plan' }, planSvg(blocks)),
+      h('div', { class: 'xo-layout-info' },
+        h('span', { class: 'xo-layout-name' }, m?.icon ? icon(m.icon) : null, h('span', {}, name)),
+        h('span', { class: 'hint' }, meta)),
+      h('div', { class: 'xo-layout-acts' },
+        button(t('canvas.layout_load'), { class: 'small', 'data-fk': 'layout-load', 'aria-label': `${t('canvas.layout_load')}: ${name}`, onclick: () => run(() => loadLayout(it)) }),
+        button(t('canvas.layout_new'), { class: 'small', 'data-fk': 'layout-new', 'aria-label': `${t('canvas.layout_new')}: ${name}`, onclick: () => run(() => newFromLayout(it)) }),
+        mn));
+  }
+
+  function starterRow(name, run) {
+    const label = t(`canvas.starter_${name}`);
+    const probe = clean(blank(label, 0));
+    if (name === 'bridge') fillStarter(probe, 320, name, 5120); else fillStarter(probe, 64, name);
+    const blocks = Object.entries(probe.items).map(([id, g]) => ({ ...g, module: moduleOfWidget(id) }));
+    return h('li', { class: 'xo-layout-row', 'data-starter': name },
+      h('div', { class: 'xo-layout-plan' }, planSvg(blocks)),
+      h('div', { class: 'xo-layout-info' }, h('span', { class: 'xo-layout-name' }, h('span', {}, label))),
+      h('div', { class: 'xo-layout-acts' },
+        !phone.matches && button(t('canvas.layout_load'), { class: 'small', 'data-fk': 'layout-load', 'aria-label': `${t('canvas.layout_load')}: ${label}`, onclick: () => run(() => applyStarter(name)) }),
+        button(t('canvas.layout_new'), { class: 'small', 'data-fk': 'layout-new', 'aria-label': `${t('canvas.layout_new')}: ${label}`, onclick: () => run(() => newFromStarter(name)) })));
+  }
+
+  function openLayouts(anchor) {
+    if (layoutsPop) { layoutsPop.close(); return; }
+    let after = null;
+    const run = (fn) => { after = fn; layoutsPop?.close(); };
+    const listHost = h('div', { class: 'xo-layouts-list' });
+    const saveBtn = button(t('canvas.layout_save'), { variant: 'primary', 'data-fk': 'layout-save', onclick: () => saveHere() });
+    const redraw = () => {
+      const items = layoutItems();
+      listHost.replaceChildren(h('h3', {}, t('canvas.layouts_mine')),
+        items.length ? h('ul', { class: 'xo-layout-rows' }, items.map((it) => layoutRow(it, redraw, run))) : h('p', { class: 'empty' }, t('canvas.layouts_none')));
+      // A row that held the focus is gone: keep the focus inside the popover.
+      if (layoutsPop && !layoutsPop.contains(document.activeElement)) saveBtn.focus();
+    };
+    function saveHere() {
+      openForm({
+        title: t('canvas.layout_save_title'), fields: [{ name: 'name', label: t('canvas.layout_name'), required: true }],
+        values: { name: current().title }, saveLabel: t('canvas.layout_save'), anchor: saveBtn,
+        onSave: async ({ name }) => {
+          const n = String(name || '').trim().slice(0, 60);
+          if (!n) return t('canvas.name_needed');
+          await writeLayout(`layout:${uid().slice(0, 8)}`, { name: n, saved: new Date().toISOString(), canvas: snapshotLayout() }, t('canvas.layout_saved', { name: n }), redraw);
+        },
+      });
+    }
+    const codeIn = textarea({ rows: 2, 'aria-label': t('canvas.layout_code_label'), 'data-fk': 'layout-code-in', spellcheck: 'false' });
+    layoutsCodeBox = codeIn;
+    const codeAdd = button(t('canvas.layout_code_add'), {
+      class: 'small', 'data-fk': 'layout-code-add',
+      onclick: async () => {
+        const next = readLayoutCode(codeIn.value);
+        if (!next) { toast(t('canvas.code_bad'), 'bad'); return; }
+        delete next.order;
+        if (await writeLayout(`layout:${uid().slice(0, 8)}`, { name: next.title, saved: new Date().toISOString(), canvas: next }, t('canvas.layout_saved', { name: next.title }), redraw)) codeIn.value = '';
+      },
+    });
+    const body = h('div', { class: 'xo-layouts' },
+      h('div', { class: 'xo-layouts-top' }, saveBtn),
+      listHost,
+      h('h3', {}, t('canvas.layouts_starters')),
+      h('ul', { class: 'xo-layout-rows' }, ['default', 'bridge'].map((n) => starterRow(n, run))),
+      h('div', { class: 'xo-code' }, codeIn, h('div', { class: 'xo-code-btns' }, codeAdd)));
+    redraw();
+    anchor.setAttribute('aria-expanded', 'true');
+    layoutsPop = openPopover({
+      title: t('canvas.layouts_title'), body, anchor, form: true, wide: true,
+      onClose: () => {
+        layoutsPop = null;
+        layoutsCodeBox = null;
+        anchor.setAttribute('aria-expanded', 'false');
+        const go = after;
+        after = null;
+        if (go) queueMicrotask(go); // after the popover has put the focus back on its button
       },
     });
   }

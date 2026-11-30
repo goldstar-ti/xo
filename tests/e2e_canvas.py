@@ -90,6 +90,13 @@ def open_canvas(pg):
     pg.wait_for_selector(".xo-canvas .xo-board", timeout=20000)
 
 
+def starter(pg, name):
+    """Loads a starter layout onto this canvas from the Layouts popover."""
+    pg.get_by_role("button", name=W("canvas.layouts"), exact=True).click()
+    pop(pg).locator(f"[data-starter={name}] [data-fk=layout-load]").click()
+    expect(pop(pg)).to_have_count(0)
+
+
 with sync_playwright() as p:
     b = p.chromium.launch(
         executable_path=os.environ.get("XO_CHROME", "/usr/bin/google-chrome") or None, args=["--no-sandbox"]
@@ -165,8 +172,7 @@ with sync_playwright() as p:
     open_canvas(pg)
     expect(pg.locator(".xo-canvas-empty")).to_be_visible()
     expect(pg.get_by_role("button", name=W("canvas.undo"))).to_be_disabled()
-    pg.get_by_role("button", name=W("canvas.starter"), exact=True).click()
-    pg.get_by_role("menuitem", name=W("canvas.starter_default"), exact=True).click()
+    starter(pg, "default")
     expect(pg.locator(".xo-board [data-widget]").first).to_be_attached()
     back_ids = board_ids(pg)
     assert back_ids == starter_ids, (back_ids, starter_ids)
@@ -567,6 +573,97 @@ with sync_playwright() as p:
     assert names(cards) == [main_name, "Second"], names(cards)
     close_chooser()
     expect(helm.locator("h1")).to_have_text(main_name)
+
+    # Layouts: save this layout, load it here (undoable) or as a new canvas, rename, copy a code, add one, delete.
+    def open_layouts():
+        pg.get_by_role("button", name=W("canvas.layouts"), exact=True).click()
+        expect(pop(pg).locator(".xo-layouts")).to_be_visible()
+        return pop(pg).locator(".xo-layouts")
+
+    def close_layouts():
+        pg.keyboard.press("Escape")
+        expect(pop(pg)).to_have_count(0)
+
+    def layout_form():
+        return pg.locator("dialog.xo-pop[open]", has=pg.locator("#f-name"))
+
+    def layout_menu(lay, name, item):
+        lay.get_by_role("button", name=W("canvas.layout_menu", name=name)).click()
+        pg.get_by_role("menu").get_by_role("menuitem", name=item, exact=True).click()
+
+    main_ids = board_ids(pg)
+    lay = open_layouts()
+    expect(lay.get_by_text(W("canvas.layouts_none"))).to_be_visible()
+    expect(lay.locator("[data-starter]")).to_have_count(2)
+    lay.get_by_role("button", name=W("canvas.layout_save"), exact=True).click()
+    expect(layout_form().locator("#f-name")).to_have_value(main_name)
+    layout_form().locator("#f-name").fill("Week plan")
+    layout_form().get_by_role("button", name=W("canvas.layout_save"), exact=True).click()
+    expect(lay.locator("[data-layout]")).to_have_count(1)
+    expect(lay.locator("[data-layout]")).to_contain_text("Week plan")
+    assert lay.locator("[data-layout] svg.xo-plan rect").count() >= 1
+    close_layouts()
+    # Load here on the empty Second canvas: the same widgets and the saved name, and Ctrl+Z puts Second back.
+    helm.get_by_role("button", name=W("canvas.helm_next")).click()
+    expect(helm.locator("h1")).to_have_text("Second")
+    expect(pg.locator(".xo-canvas-empty")).to_be_visible()
+    lay = open_layouts()
+    lay.locator("[data-layout] [data-fk=layout-load]").click()
+    expect(pop(pg)).to_have_count(0)
+    expect(pg.locator(".xo-board [data-widget]").first).to_be_attached()
+    assert board_ids(pg) == main_ids, (board_ids(pg), main_ids)
+    expect(helm.locator("h1")).to_have_text(main_name)
+    pg.keyboard.press("Control+z")
+    expect(helm.locator("h1")).to_have_text("Second")
+    expect(pg.locator(".xo-board [data-widget]")).to_have_count(0)
+    expect(pg.locator(".xo-canvas-empty")).to_be_visible()
+    # New canvas from the layout makes a third canvas with the same widgets; delete it again.
+    lay = open_layouts()
+    lay.locator("[data-layout] [data-fk=layout-new]").click()
+    expect(pop(pg)).to_have_count(0)
+    expect(helm.locator("h1")).to_have_text(main_name)
+    assert len(pips()) == 3, pips()
+    expect(pg.locator(".xo-board [data-widget]").first).to_be_attached()
+    assert board_ids(pg) == main_ids, (board_ids(pg), main_ids)
+    cards = open_chooser()
+    assert names(cards) == [main_name, "Second", main_name], names(cards)
+    cards.locator(".xo-helm-cardwrap").nth(2).get_by_role("button", name=W("canvas.card_menu", name=main_name)).click()
+    pg.get_by_role("menu").get_by_role("menuitem", name=W("canvas.card_delete"), exact=True).click()
+    pg.get_by_role("button", name=W("canvas.card_delete"), exact=True).click()
+    expect(helm.locator("h1")).to_have_text(main_name)
+    expect(helm.get_by_role("tab")).to_have_count(2)
+    # The row menu: rename, copy the code and add it back as a second layout, delete both.
+    lay = open_layouts()
+    layout_menu(lay, "Week plan", W("canvas.layout_rename"))
+    layout_form().locator("#f-name").fill("Week plan 2")
+    layout_form().get_by_role("button", name=W("canvas.layout_rename"), exact=True).click()
+    expect(lay.locator("[data-layout]")).to_contain_text("Week plan 2")
+    ctx.grant_permissions(["clipboard-read", "clipboard-write"])
+    layout_menu(lay, "Week plan 2", W("canvas.layout_copy"))
+    code_in = lay.locator("[data-fk=layout-code-in]")
+    pg.wait_for_timeout(300)
+    code = code_in.input_value()
+    if not code.startswith("XC1-"):
+        code = pg.evaluate("navigator.clipboard.readText()")
+    assert code.startswith("XC1-"), code
+    code_in.fill(code)
+    lay.get_by_role("button", name=W("canvas.layout_code_add"), exact=True).click()
+    expect(lay.locator("[data-layout]")).to_have_count(2)
+    layout_menu(lay, main_name, W("canvas.layout_delete"))
+    pg.get_by_role("button", name=W("canvas.layout_delete"), exact=True).click()
+    expect(lay.locator("[data-layout]")).to_have_count(1)
+    layout_menu(lay, "Week plan 2", W("canvas.layout_delete"))
+    pg.get_by_role("button", name=W("canvas.layout_delete"), exact=True).click()
+    expect(lay.get_by_text(W("canvas.layouts_none"))).to_be_visible()
+    close_layouts()
+    # The l key opens the list from the board; Escape closes it.
+    pg.evaluate("document.activeElement && document.activeElement.blur()")
+    pg.wait_for_timeout(500)
+    pg.keyboard.press("l")
+    expect(pop(pg).locator(".xo-layouts")).to_be_visible()
+    close_layouts()
+    expect(helm.locator("h1")).to_have_text(main_name)
+    assert board_ids(pg) == main_ids, (board_ids(pg), main_ids)
 
     # Appearance, Canvas switcher: Tabs swaps the helm for the tab row while the canvas is open; Helm swaps back.
     pg.evaluate("XOLook.change((s, lk) => { lk.cvNav = 'tabs'; }, { quiet: true })")
@@ -1114,8 +1211,7 @@ with sync_playwright() as p:
     pop(pg).locator("#f-title").fill("Bridge")
     pop(pg).get_by_role("button", name=W("canvas.new_save")).click()
     expect(pg.locator(".xo-canvas-empty")).to_be_visible()
-    pg.get_by_role("button", name=W("canvas.starter"), exact=True).click()
-    pg.get_by_role("menuitem", name=W("canvas.starter_bridge"), exact=True).click()
+    starter(pg, "bridge")
     expect(pg.locator(".xo-board [data-widget]").first).to_be_attached()
     bridge_ids = board_ids(pg)
     columns = [
@@ -1304,8 +1400,7 @@ with sync_playwright() as p:
     )
     pg.wait_for_timeout(500)
     if not pg.locator(".xo-board [data-widget]").count():
-        pg.get_by_role("button", name=W("canvas.starter"), exact=True).click()
-        pg.get_by_role("menuitem", name=W("canvas.starter_default"), exact=True).click()
+        starter(pg, "default")
         expect(pg.locator(".xo-board [data-widget]").first).to_be_attached()
     gaps = pg.evaluate(
         "() => { const r = [...document.querySelectorAll('.xo-board > .grid-stack-item > .grid-stack-item-content')]"
