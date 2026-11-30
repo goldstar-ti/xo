@@ -2,6 +2,7 @@
 import * as M from './model.js';
 import { t } from '../text.js';
 import { button, checkbox, input, select } from '../ui.js';
+import { iconButton } from '../icons.js';
 import { fmtDay, h, openForm, toast, uid } from '../util.js';
 
 const fail = (err) => toast(err.message, 'bad');
@@ -100,7 +101,7 @@ function toolbar(root, ui, ctx) {
     class: 'small',
     onclick: async () => { await M.saveViews(user.filter((v) => v.id !== userView.id)).catch(fail); ctx.redraw(); },
   });
-  const clear = button(t('tracker.list.clear'), { class: 'small', onclick: () => { ui.filters = {}; ctx.save(); ctx.redraw(); } });
+  const clear = iconButton('tabler/filter-off', t('tracker.list.clear'), { onclick: () => { ui.filters = {}; ctx.save(); ctx.redraw(); } });
 
   root.append(h('div', { class: 'tw:flex tw:flex-wrap tw:items-center tw:gap-2' },
     search, viewSel, saveView, dropView, clear),

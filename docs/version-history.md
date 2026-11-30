@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.95.4 | 2026-11-30 | The clock card is taller by default so the year facts fit, and Clear filters on Tasks and the tracker list is an icon button. |
 | 2.95.3 | 2026-11-30 | Saves to one tracker item run in turn, so a checklist line added just after another edit is no longer lost. |
 | 2.95.2 | 2026-11-30 | The clock widget keeps every year fact visible at its default height, with the facts in columns under the face and time. |
 | 2.95.1 | 2026-11-30 | The wording load retries once when it fails, so a brief network error no longer leaves every label showing as its key. |

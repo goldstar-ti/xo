@@ -196,7 +196,7 @@ const blocksFor = (opts) => todayBlocks(opts).blocks;
 // [id, entry]: the 23 widgets, in the order the Widgets list shows them inside each group.
 export const BRIDGE_WIDGETS = [
   ['clock', {
-    group: 'time', w: 6, h: 10, tick: 'second',
+    group: 'time', w: 6, h: 13, tick: 'second',
     opts: [
       { k: 'face', type: 'choice', def: 'both', values: ['digital', 'analogue', 'both'] },
       { k: 'dial', type: 'choice', def: 'ticks', values: ['ticks', 'minutes', 'numerals', 'roman', 'plain'] },

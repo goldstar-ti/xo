@@ -475,7 +475,7 @@ function filterBar(p, ctx, redraw) {
       ctx.meta.tags.length > 0 && group(t('lists.tasks.filter.tags'), categoryChips(ctx, p, set), 'tf-cats'),
       group(t('lists.tasks.filter.focus'), focusSegment(p, set)),
       ctx.meta.places.length > 0 && group(t('lists.tasks.filter.places'), whereControl(ctx, p, set)),
-      h('div', { class: 'tf-end' }, ready, anyFilter(p) && plainLink(t('lists.tasks.filter.clear'), { onclick: () => set({ tags: [], focus: '', places: [], readyOnly: false, custom: {} }) }))),
+      h('div', { class: 'tf-end' }, ready, anyFilter(p) && iconButton('tabler/filter-off', t('lists.tasks.filter.clear'), { onclick: () => set({ tags: [], focus: '', places: [], readyOnly: false, custom: {} }) }))),
     customFilterRows(p, set));
 }
 
@@ -512,7 +512,7 @@ function phoneFilters(p, ctx, redraw) {
     ctx.meta.tags.length > 0 && h('div', { class: 'tf-scroll', role: 'group', 'aria-label': t('lists.tasks.filter.tags') }, categoryChips(ctx, p, set)),
     row(t('lists.tasks.filter.focus'), focusSegment(p, set, { stack: true })),
     ctx.meta.places.length > 0 && row(t('lists.tasks.filter.places'), whereControl(ctx, p, set, { stack: true })),
-    (ready || anyFilter(p)) && h('div', { class: 'tf-phone-ready' }, ready, anyFilter(p) && plainLink(t('lists.tasks.filter.clear'), { onclick: () => set({ tags: [], focus: '', places: [], readyOnly: false, custom: {} }) })),
+    (ready || anyFilter(p)) && h('div', { class: 'tf-phone-ready' }, ready, anyFilter(p) && iconButton('tabler/filter-off', t('lists.tasks.filter.clear'), { onclick: () => set({ tags: [], focus: '', places: [], readyOnly: false, custom: {} }) })),
     customFilterRows(p, set));
 }
 
