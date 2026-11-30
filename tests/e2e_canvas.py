@@ -1081,6 +1081,8 @@ with sync_playwright() as p:
     pg.set_viewport_size({"width": 390, "height": 844})
     pg.wait_for_timeout(400)
     pg.screenshot(path=SHOTS / "clock-popover-390.png")
+    fit = pop(pg).locator(".cw-fmt-edit").evaluate("el => [el.scrollWidth, el.clientWidth]")
+    assert fit[0] <= fit[1] + 1, f"the lines editor overflows its popover at 390: {fit}"
     pg.set_viewport_size({"width": 1280, "height": 900})
     pg.wait_for_timeout(400)
     pc = pop(pg)
@@ -1137,6 +1139,9 @@ with sync_playwright() as p:
         pg.set_viewport_size({"width": vw, "height": 900})
         dc.scroll_into_view_if_needed()
         dc.screenshot(path=SHOTS / f"datecalc-micro-{tag}.png")
+        if vw == 390:
+            mw = dc.locator(".cw-dc-main").first.evaluate("el => el.getBoundingClientRect().width")
+            assert mw >= 200, f"the From input is only {mw}px wide at 390"
     pg.set_viewport_size({"width": 1400, "height": 900})
     dc.get_by_label(W("canvas.cw.datecalc.grain"), exact=True).select_option("day")
     title = widget(pg, "month").locator(".cw-month-title")

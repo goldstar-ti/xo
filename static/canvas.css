@@ -175,7 +175,9 @@ dialog.xo-pop:not(.sheet)[open] .xo-wgroups { flex: 1 1 auto; max-height: none; 
 .cw-dc { display: flex; flex-direction: column; gap: calc(0.5rem * var(--d, 0.8)); }
 .cw-dc-field { display: flex; flex-wrap: wrap; gap: 0.15rem calc(0.5rem * var(--d, 0.8)); }
 .cw-dc-field label { flex: 0 0 100%; }
-.cw-dc-field > :not(label) { flex: 1 1 8rem; min-width: 0; }
+.cw-dc-main { flex: 1 1 15rem; min-width: 0; }
+.cw-dc-extra { flex: 0 0 6rem; min-width: 0; }
+.cw-dc-field > :not(label):not(.cw-dc-main):not(.cw-dc-extra) { flex: 1 1 8rem; min-width: 0; }
 .cw-dc-field label { color: var(--muted); font-size: var(--fs-nav, 0.8125rem); }
 .cw-dc-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(0.5rem * var(--d, 0.8)); }
 .cw-dc-list { list-style: none; margin: 0; padding: 0; }
@@ -220,7 +222,14 @@ dialog.xo-pop:not(.sheet)[open] .xo-wgroups { flex: 1 1 auto; max-height: none; 
 .cw-date { margin-top: calc(0.4rem * var(--d, 0.8)); font-weight: var(--fw-semibold); }
 .cw-greet { color: var(--muted); }
 .cw-row { white-space: pre-wrap; overflow-wrap: anywhere; }
-.cw-fmt-edit { padding: 0.75rem; display: grid; gap: 0.75rem; }
+.cw-fmt-edit { padding: 0.75rem; display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr); }
+.cw-clk, .cw-fmt-palette { min-width: 0; }
+/* The clock colour choice wraps onto rows at phone width; a one-rule gap over the line colour draws the dividers. */
+.cw-clk .xo-seg { display: grid; grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); width: 100%; border-radius: var(--radius); gap: var(--rule); background: var(--line); }
+.cw-clk .xo-seg > button:not(.tw\:btn) { background: var(--surface); border-left: 0; }
+.cw-clk .xo-seg > button.on:not(.tw\:btn) { background: var(--leaf); }
+.cw-clk .xo-seg.tw\:join { gap: 0.25rem; background: none; }
+.cw-clk .xo-seg.tw\:join > .tw\:btn { margin-left: 0; border-radius: var(--radius); }
 .cw-fmt { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 52rem) { .cw-fmt { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); } }
 .cw-fmt-main { display: grid; gap: 0.5rem; align-content: start; }

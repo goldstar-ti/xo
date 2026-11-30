@@ -412,12 +412,12 @@ export const BRIDGE_WIDGETS = [
         }
         const withSecs = (x) => (g !== 'minute' && x.length === 16 ? `${x}:00` : x);
         const main = input(g === 'hour'
-          ? { id, type: 'date', value: v.slice(0, 10) }
-          : { id, type: 'datetime-local', step: g === 'minute' ? '60' : '1', value: g === 'micro' ? v.slice(0, 19) : v });
+          ? { id, class: 'cw-dc-main', type: 'date', value: v.slice(0, 10) }
+          : { id, class: 'cw-dc-main', type: 'datetime-local', step: g === 'minute' ? '60' : '1', value: g === 'micro' ? v.slice(0, 19) : v });
         const extraAttrs = g === 'hour'
-          ? { type: 'number', min: '0', max: '23', step: '1', inputmode: 'numeric', 'aria-label': cw('datecalc.hour'), placeholder: cw('datecalc.hour'), value: String(Number(v.slice(11, 13)) || 0) }
+          ? { class: 'cw-dc-extra', type: 'number', min: '0', max: '23', step: '1', inputmode: 'numeric', 'aria-label': cw('datecalc.hour'), placeholder: cw('datecalc.hour'), value: String(Number(v.slice(11, 13)) || 0) }
           : g === 'micro'
-            ? { type: 'number', min: '0', max: '999999', step: '1', inputmode: 'numeric', 'aria-label': cw('datecalc.micros'), placeholder: cw('datecalc.micros'), value: String(Number(v.slice(20)) || 0) }
+            ? { class: 'cw-dc-extra', type: 'number', min: '0', max: '999999', step: '1', inputmode: 'numeric', 'aria-label': cw('datecalc.micros'), placeholder: cw('datecalc.micros'), value: String(Number(v.slice(20)) || 0) }
             : null;
         const extra = extraAttrs && input(extraAttrs);
         const sync = () => {
