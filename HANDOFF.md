@@ -9,7 +9,7 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 - Batch: the helm, a new Canvas switcher in place of the tab row. Plan: `/home/pj/.claude/plans/canvas-tab-group-main-iterative-pebble-of-f63380db-6096-4558-b7ed-7ca4a99c4db1.md`.
 - Live on xo.tifunction.com since 2026-11-30 17:37, after the backup `backups/xo-20261130_173656.dump`.
 - Versions: 2.100.0 (the helm, CACHE `xo-v82`); 2.101.0 (Appearance, Layout, Canvas widgets: Canvas switcher, Helm or Tabs, look key `cvNav`, CACHE `xo-v83`).
-- b7dabf5 keeps the chooser cards inside the popover at desktop width (CACHE `xo-v84`, no version bump, as 2.101.0 was not yet deployed when it was made). Whether b7dabf5 is in the live build is not recorded here; check the served CACHE name.
+- b7dabf5 keeps the chooser cards inside the popover at desktop width (CACHE `xo-v84`, no version bump, as 2.101.0 was not yet deployed when it was made). It is in the live build: the live service worker serves `xo-v84`.
 - Commits: 480ede1 helm component (`static/js/helm.js`: `helm()`, `planSvg()`); 6fa4a80 Canvas switcher choice; df3868b docs (D-78, CLAUDE.md file map, README); b7dabf5 chooser card fix.
 - Decision D-78: the Canvas switcher is the helm, with the tab row kept as a choice.
 - Tests: full `make test-e2e` passed on all three kits before the one-line CSS fix (E2E OK x3, LOOK, RAIL, canvas, tracker, KITS, tasks, extras, data x3). After the fix, `e2e.py`, `e2e_canvas.py` and `e2e_kits.py` passed again. `make lint` clean.
