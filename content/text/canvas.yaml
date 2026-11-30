@@ -67,6 +67,7 @@ canvas:
   opt_save: Save options
   m_to_pane: Open in side tab
   m_move_to: Move to canvas
+  m_this_widget: This widget
   leave_zoom: Leave zoom
   leave_focus: Leave focus
   fit_all: Fit all

@@ -500,7 +500,7 @@ export async function mountCanvas(root) {
         : { key: 'focus', ico: 'eye-closed', label: t('canvas.m_focus'), run: () => focusOn(id) },
       { key: 'fit', ico: 'arrows-out-line-vertical', label: t('canvas.m_fit'), run: () => { checkpoint('fit'); fitWidget(id); readGeometry(); } },
       { key: 'reset', ico: 'arrow-counter-clockwise', label: t('canvas.m_reset_size'), run: () => resetSize(id) },
-      { key: 'options', ico: 'adjustments', label: t('canvas.m_options'), run: (e) => openOptions(id, e?.currentTarget) },
+      { key: 'options', ico: 'tabler/adjustments', label: t('canvas.m_options'), run: (e) => openOptions(id, e?.currentTarget) },
       ...extraTools(id),
       { key: 'pane', ico: 'sidebar-simple', label: t('canvas.m_to_pane'), run: () => toPane(id) },
     ];
@@ -1078,13 +1078,20 @@ export async function mountCanvas(root) {
     const allTools = goneAt('.xo-w-tools');
     const hidden = new Set(allTools ? toolList(id).map((d) => d.key)
       : [...itemEl(id)?.querySelectorAll('.xo-w-tools > [hidden]') || []].map((b) => b.dataset.tool));
+    // Refresh, Reset size, Options and the widget's own tools are always here, whether or not the bar shows them.
+    const tools = toolList(id);
+    const always = [...['refresh', 'reset', 'options'].map((k) => tools.find((d) => d.key === k)), ...extraTools(id)].filter(Boolean);
+    const alwaysKeys = new Set(always.map((d) => d.key));
     const x = iconButton('x', t('common.close'), { class: 'xo-menu-x' });
     x.addEventListener('click', () => closeMenu()?.focus());
     const el = h('div', { class: 'xo-menu', role: 'menu', 'aria-label': t('canvas.w_more', { name }) },
       h('div', { class: 'xo-menu-bar' }, x),
-      toolList(id).filter((def) => hidden.has(def.key)).map((def) => entry(def.label, def.run, def.ico)),
+      h('p', { class: 'xo-menu-label', role: 'presentation' }, t('canvas.m_this_widget')),
+      always.map((def) => entry(def.label, def.run, def.ico)),
+      toolList(id).filter((def) => hidden.has(def.key) && !alwaysKeys.has(def.key)).map((def) => entry(def.label, def.run, def.ico)),
       goneAt('.xo-w-roll') ? entry(current().rolled[id] ? t('canvas.w_unroll') : t('canvas.w_roll'), () => toggleRoll(id), current().rolled[id] ? 'caret-down' : 'caret-up') : null,
       goneAt('.xo-w-close') ? entry(t('canvas.w_close', { name }), () => closeWidget(id), 'x') : null,
+      others.length ? h('hr', { class: 'xo-menu-sep' }) : null,
       others.length ? h('p', { class: 'xo-menu-label', role: 'presentation' }, t('canvas.m_move_to')) : null,
       others.map(([cid, c]) => entry(c.title, () => moveTo(id, cid))));
     el.addEventListener('keydown', (e) => {

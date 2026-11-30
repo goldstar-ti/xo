@@ -699,6 +699,14 @@ with sync_playwright() as p:
         "%",
         "%q",
     ], sf
+    # Options icon is drawn, and More always lists Refresh, Reset size, Options and the widget's own tools.
+    expect(widget(pg, "clock").locator(".xo-w-tools [data-tool='options'] .ico svg")).to_have_count(1)
+    widget(pg, "clock").hover()
+    widget(pg, "clock").locator(".xo-w-more").click()
+    mn = pg.get_by_role("menu")
+    for key in ("canvas.m_refresh", "canvas.m_reset_size", "canvas.m_options", "canvas.cw.clock.format"):
+        expect(mn.get_by_role("menuitem", name=W(key), exact=True)).to_have_count(1)
+    widget(pg, "clock").locator(".xo-w-more").click()
     # The line builder: an old clock starts on the two default lines, add a third from chips, reload keeps three.
     tool(pg, "clock", W("canvas.cw.clock.format"))
     pb = pop(pg)
