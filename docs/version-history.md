@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.102.0 | 2026-11-30 | Canvas settings (the canvas name's rename popover): show the icon, the name or both, colour the icon, name and button, and give the canvas its own background and pattern. More space between the icon and the name. |
 | 2.101.3 | 2026-11-30 | A side bar row in Appearance can be dragged past several rows in one move, and the page scrolls while you drag near an edge. |
 | 2.101.2 | 2026-11-30 | Appearance keeps its scroll position and keyboard focus when a dial, number box or side bar arrow changes. |
 | 2.101.1 | 2026-11-30 | The widget Options button shows its icon again. A widget's More menu always lists Refresh, Reset size, Options and the widget's own options, under This widget. |
