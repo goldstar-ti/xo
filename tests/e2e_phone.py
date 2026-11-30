@@ -238,7 +238,7 @@ with sync_playwright() as p:
     expect(pg.locator(".ribbon").get_by_role("button", name="Automatic")).to_have_attribute("aria-pressed", "true")
     pg.locator(".ribbon").get_by_role("button", name="Automatic").click()
     expect(pg.locator(".ribbon").get_by_role("button", name="Automatic")).to_have_attribute("aria-pressed", "false")
-    check_sheet(pg, ["New expense", "Totals"], "Totals", ".bills-totals")
+    check_sheet(pg, ["New bill", "Totals"], "Totals", ".bills-totals")
     pg.set_viewport_size({"width": 1280, "height": 900})
     expect(pg.locator(".fab")).to_have_count(0)
     expect(pg.locator(".ribbon")).to_have_count(0)
