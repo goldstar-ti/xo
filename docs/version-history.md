@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.105.0 | 2026-11-30 | Clock colours in the clock's Time and date lines editor: the app's colours, a theme from a theme family, or your own colour for the face, rim, ticks, numbers, hands, second hand, centre and text. |
 | 2.104.0 | 2026-11-30 | Appearance, Wordmark: draw the shape behind the app name with rectangle, ellipse, polygon and line tools (SVG.js and svg.draw.js, kept in the app), or start from a template. Fill, stroke, opacity, blur and corner radius; Size up to 1200% and Padding up to 1000%. Old preset shapes reset to none. |
 | 2.103.0 | 2026-11-30 | Each widget's Options has Look of this widget: background colour, opacity and blur, frame, title bar, title font and screen heading. Anything left on Follow Appearance uses Appearance. |
 | 2.102.0 | 2026-11-30 | Canvas settings (the canvas name's rename popover): show the icon, the name or both, colour the icon, name and button, and give the canvas its own background and pattern. More space between the icon and the name. |
