@@ -428,9 +428,9 @@ export function categoryChips(ctx, p, set) {
   const { all, counts } = categoryCounts(ctx, p);
   const count = (n) => h('span', { class: 'tf-count' }, String(n));
   return h('div', { class: 'chips' },
-    chip([icon(ALL_ICON), h('span', {}, t('lists.tasks.filter.all')), count(all)], { pressed: p.tags.length === 0, onclick: () => set({ tags: [] }) }),
+    chip([icon(ALL_ICON), h('span', {}, t('lists.tasks.filter.all')), count(all)], { kind: 'tag', pressed: p.tags.length === 0, onclick: () => set({ tags: [] }) }),
     ctx.meta.tags.map((x) => chip([icon(tagIcon(x.id)), h('span', {}, x.name), count(counts[x.id] || 0)],
-      { pressed: p.tags.includes(x.id), onclick: () => set({ tags: flip(p.tags, x.id) }) })));
+      { kind: 'tag', pressed: p.tags.includes(x.id), onclick: () => set({ tags: flip(p.tags, x.id) }) })));
 }
 
 // Puts the stacked look (icon above a small word, equal columns) on a segmented control.
@@ -448,7 +448,7 @@ export function whereControl(ctx, p, set, { stack = false } = {}) {
   const places = ctx.meta.places;
   if (places.length > WHERE_MAX) {
     return h('div', { class: 'chips' }, places.map((x) => chip(withIcon(placeIcon(x.id), x.name),
-      { pressed: p.places.includes(x.id), onclick: () => set({ places: flip(p.places, x.id) }) })));
+      { kind: 'place', pressed: p.places.includes(x.id), onclick: () => set({ places: flip(p.places, x.id) }) })));
   }
   const el = segmented(t('lists.tasks.filter.places'), [['', withIcon('tabler/map-pin', t('lists.tasks.filter.anywhere'))], ...places.map((x) => [x.id, withIcon(placeIcon(x.id), x.name)])],
     { value: p.places[0] || '', bare: true, size: 'sm', onchange: (v) => set({ places: v ? [v] : [] }) });
@@ -462,7 +462,7 @@ function customFilterRows(p, set) {
     h('small', { class: 'tw:text-muted' }, def.name),
     h('div', { class: 'chips' }, (def.type === 'yesno' ? [['yes', t('fields.yes')], ['no', t('fields.no')]] : (def.options || []).map((o) => [o, o])).map(([value, label]) => {
       const chosen = p.custom[def.id] || [];
-      return chip(label, { pressed: chosen.includes(value), onclick: () => set({ custom: { ...p.custom, [def.id]: flip(chosen, value) } }) });
+      return chip(label, { kind: 'filter', pressed: chosen.includes(value), onclick: () => set({ custom: { ...p.custom, [def.id]: flip(chosen, value) } }) });
     })))));
 }
 

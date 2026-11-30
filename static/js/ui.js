@@ -83,9 +83,12 @@ export function checkbox(attrs = {}) {
 }
 
 // A choice chip that is either pressed or not. The caller redraws when it changes. One look in every kit (D-76).
+// kind names what the chip chooses (prio, tag, place, focus, status, label, filter, other): with Appearance, Chips, Colourful chips on, each kind has its own hue.
 // tone: 'good', 'mid' or 'bad' tints it green, yellow or amber (check-in groups); omit for the plain chip.
-export function chip(label, { pressed = false, onclick, tone, ...attrs } = {}) {
-  return h('button', { ...attrs, 'aria-pressed': String(!!pressed), onclick, 'data-tone': tone || null, type: 'button', class: join('chip', pressed && 'on', attrs.class) }, label);
+// A pressed chip starts with a tick unless tick is false (a chip that removes itself when pressed).
+export function chip(label, { pressed = false, onclick, tone, kind = 'other', tick = true, ...attrs } = {}) {
+  return h('button', { ...attrs, 'aria-pressed': String(!!pressed), onclick, 'data-tone': tone || null, 'data-chip-kind': kind, type: 'button', class: join('chip', pressed && 'on', attrs.class) },
+    pressed && tick ? icon('tabler/check', 'chip-tick') : null, label);
 }
 
 // A text box with a list of matching options under it. Not a native datalist, so every kit looks the same.
@@ -126,7 +129,7 @@ export function combo(label, { id, value, options = [], multi = false, onchange,
   const drawChips = () => {
     if (!chips) return;
     chips.textContent = '';
-    put(chips, chosen.map((c) => chip(`${c} ×`, { pressed: true, 'aria-label': t('common.labels.remove', { name: c }), onclick: () => { chosen = chosen.filter((x) => x !== c); drawChips(); onchange?.([...chosen]); } })));
+    put(chips, chosen.map((c) => chip(`${c} ×`, { pressed: true, tick: false, kind: 'label', 'aria-label': t('common.labels.remove', { name: c }), onclick: () => { chosen = chosen.filter((x) => x !== c); drawChips(); onchange?.([...chosen]); } })));
   };
   const setOpen = (on) => {
     list.hidden = !on;

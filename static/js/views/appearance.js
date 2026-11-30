@@ -230,7 +230,7 @@ function pvControls() {
     field(pvs('check'), checkbox({ id: 'pv-check', checked: true })),
     toggle(pvs('toggle'), { checked: true, id: 'pv-toggle' }),
     segmented(pvs('seg_label'), [['d', pvs('day')], ['w', pvs('week')], ['m', pvs('month')]], { value: 'w' }),
-    h('div', { class: 'row' }, chip(t('appearance.preview.chosen'), { pressed: true }), chip(t('appearance.preview.not_chosen'), { pressed: false })),
+    h('div', { class: 'row' }, chip(t('appearance.preview.chosen'), { pressed: true, kind: 'tag' }), chip(t('appearance.preview.not_chosen'), { pressed: false, kind: 'tag' }), chip(t('appearance.preview.other_choice'), { pressed: false, kind: 'place' })),
     searchBox({ placeholder: pvs('search'), id: 'pv-search' }),
     numStep({ label: pvs('stepper'), value: 13, min: 9, max: 48, step: 1, format: (v) => t('appearance.text_styles.px', { n: v }), onChange: noop }),
     stepScale({ label: pvs('scale'), value: 3, steps: [{ value: 1, label: pvs('tiny') }, { value: 2, label: pvs('small') }, { value: 3, label: pvs('medium') }, { value: 4, label: pvs('large') }, { value: 5, label: pvs('huge') }] }));
@@ -739,6 +739,18 @@ function build(lk, d) {
     reg('layout', 'pattern', t('appearance.pattern.strength'), dial(t('appearance.pattern.strength'), { id: 'd-patpct', min: 0, max: 40, step: 1, value: pat.pct, def: d.pattern.pct, unit: '%', apply: (v, o) => setPattern({ pct: v }, o) }), { adv: true, changed: pat.pct !== d.pattern.pct });
     reg('layout', 'pattern', t('appearance.pattern.shuffle'), h('div', { class: 'row' }, button(t('appearance.pattern.shuffle'), { 'data-fk': 'pattern-shuffle', onclick: () => setPattern({ seed: newSeed() }) })), { adv: true, changed: false });
   }
+  // Chips: the style of every choice chip, and whether each kind of chip has its own colour (html data-chip-style and data-chip-colour).
+  defAcc('chips', 'layout', A('chips'), { reset: () => L.change((s, l) => { l.chips = { ...d.chips }; }) });
+  const chipSample = (style) => h('span', { class: 'chip-sample', 'aria-hidden': 'true' },
+    [['tag', true], ['place', false], ['focus', false]].map(([kind, on]) => h('span', { class: `chip${on ? ' on' : ''}`, 'data-cs': style, 'data-chip-kind': kind, 'aria-pressed': String(on) },
+      on && icon('tabler/check', 'chip-tick'), t(`appearance.chips.sample_${kind}`))));
+  const chipCards = fkAll(optionCards(t('appearance.chips.style'), L.CHIP_STYLES.map((o) => ({ value: o, title: t(`appearance.chips.style_${o}`), hint: t(`appearance.chips.hint_${o}`), sample: chipSample(o) })),
+    { value: lk.chips.style, onchange: (v) => setLook({ chips: { ...look().chips, style: v } }) }), 'chip-style');
+  reg('layout', 'chips', t('appearance.chips.style'), h('div', { class: 'fig-opts' }, chipCards), { changed: lk.chips.style !== d.chips.style });
+  reg('layout', 'chips', t('appearance.chips.colour'), h('div', { class: 'opt' },
+    toggle(t('appearance.chips.colour'), { checked: lk.chips.colour, 'data-fk': 'chip-colour', onchange: (on) => setLook({ chips: { ...look().chips, colour: on } }) }),
+    h('p', { class: 'hint' }, t('appearance.chips.colour_hint'))), { changed: lk.chips.colour !== d.chips.colour });
+
   defAcc('today_layout', 'layout', A('today_layout'), { reset: () => L.change((s, l) => { ['hero', 'dayline', 'loud', 'line'].forEach((k) => { l[k] = d[k]; }); }) });
   ['hero', 'dayline', 'loud', 'line'].forEach((k) => reg('layout', 'today_layout', t(`appearance.layout.${k}`), cards(t(`appearance.layout.${k}`), k), { adv: true, changed: chg(k) }));
 

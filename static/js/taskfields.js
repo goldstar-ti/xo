@@ -12,14 +12,15 @@ export function prioDot(p) {
   return h('span', { class: 'prio-dot', 'data-prio': key }, h('span', { class: 'xo-sr' }, t(`lists.tasks.priority_sr.${key}`)));
 }
 
-/** Choice chips. options: [[value, label, attrs?]]. A single set reads one value, a multi set reads an array. */
-export function chipSet(options, value, { multi = false, onchange } = {}) {
+/** Choice chips. options: [[value, label, attrs?]]. A single set reads one value, a multi set reads an array. kind is the chips' kind (see chip() in ui.js). */
+export function chipSet(options, value, { multi = false, onchange, kind = 'other' } = {}) {
   let chosen = multi ? [...(value || [])] : value ?? '';
   const node = h('div', { class: 'chips' });
   const draw = () => {
     node.replaceChildren(...options.map(([v, label, attrs]) => {
       const on = multi ? chosen.includes(v) : chosen === v;
       return chip(label, {
+        kind,
         ...attrs,
         pressed: on,
         onclick: () => {

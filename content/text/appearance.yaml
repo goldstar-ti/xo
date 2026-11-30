@@ -44,6 +44,7 @@ appearance:
     now: Now
     chosen: chosen
     not_chosen: not chosen
+    other_choice: another choice
     button: Button
     body: Body text looks like this.
     link: A link looks like this
@@ -603,6 +604,21 @@ appearance:
     hint: The font and weight are under Text, App name.
     shapes: {none: None, rounded: Rounded, pill: Pill, circle: Circle, square: Square, hexagon: Hexagon, shield: Shield}
     shadows: {none: None, soft: Soft, hard: Hard, glow: Glow}
+  chips:
+    style: Chip style
+    style_soft: Soft tag
+    style_dot: Dot tag
+    style_underline: Underline
+    style_pill: Small pill
+    hint_soft: A light tint with small corners. A tick marks the chosen ones.
+    hint_dot: A dashed outline with a coloured dot.
+    hint_underline: Plain text with a line under it.
+    hint_pill: A small rounded tint.
+    sample_tag: Home
+    sample_place: Office
+    sample_focus: Calm
+    colour: Colourful chips
+    colour_hint: Each kind of chip gets its own colour, with lighter and darker tints side by side. Works with Colourful mode on or off.
   figure:
     heading: Figures
     label: Figure style
@@ -713,6 +729,7 @@ appearance:
     spacing_size: Spacing and size
     radius: Radius
     lines_texture: Lines and texture
+    chips: Chips
     today_layout: Today layout
     glass: Glass
     popovers: Popovers

@@ -151,6 +151,8 @@
     wChrome: 'card', wHead: 'full', wTitleFont: 'head', wInner: 'hide', wScale: 100, wGap: 8, icoStroke: 1.75,
     // Colourful mode: parts of the screen take their module's colour. mix is how much colour, op how solid.
     colourful: false,
+    // Chips: their own look apart from buttons. style is soft, dot, underline or pill; colour gives each kind of chip its own hue.
+    chips: { style: 'soft', colour: false },
     cf: { head: { on: true, mix: 100, op: 100 }, border: { on: false, mix: 60, op: 100 }, stroke: { on: false, mix: 100, op: 100 }, text: { on: false, mix: 100, op: 100 }, bg: { on: false, mix: 10, op: 100 } },
     // swatch is a palette slug ('' follows the accent); light and dark are its step 500 and step 300, copied in so it paints before the list loads.
     pattern: { kind: 'none', swatch: '', light: '', dark: '', pct: 12, seed: '' },
@@ -162,6 +164,7 @@
   const TOAST_AT = ['top-left', 'top-center', 'top-right', 'middle-left', 'middle-center', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right']; // Where toasts sit (device only)
   const TOAST_KINDS = ['info', 'done', 'warn', 'bad']; // Toast kinds that take their own colours
   const TOAST_ICONS = ['saved', 'reminder', 'checkin', 'tasks', 'canvas', 'voice', 'sync', 'general', 'bad']; // Toast icon slots
+  const CHIP_STYLES = ['soft', 'dot', 'underline', 'pill'];
   const START_CHOICES = ['auto', 'canvas', 'today']; // Which screen opens when the address has none
   const ICON_KEYS = SECTIONS.concat(['more']); // screens whose icon the owner can change
   const ICON_RE = /^(tabler\/)?[a-z0-9-]{1,60}(:fill)?(@(1|1\.25|1\.5|1\.75|2|2\.25|2\.5))?$/;
@@ -294,6 +297,8 @@
     out.ident = { widgets: cleanIdent(raw.ident && raw.ident.widgets), tabs: cleanIdent(raw.ident && raw.ident.tabs) };
     out.pattern = cleanPattern(raw.pattern);
     out.colourful = raw.colourful === true;
+    const rch = raw.chips && typeof raw.chips === 'object' ? raw.chips : {};
+    out.chips = { style: CHIP_STYLES.includes(rch.style) ? rch.style : d.chips.style, colour: rch.colour === true };
     out.cf = {};
     const rcf = raw.cf && typeof raw.cf === 'object' ? raw.cf : {};
     const step5 = (v, lo, hi, def) => Math.round(clamp(v, lo, hi, def) / 5) * 5;
@@ -525,6 +530,8 @@
     root.dataset.fluid = look.fluid;
     root.dataset.todayColour = look.todayColour;
     root.dataset.colourful = look.colourful ? 'on' : 'off';
+    root.dataset.chipStyle = look.chips.style;
+    root.dataset.chipColour = look.chips.colour ? 'on' : 'off';
     Object.keys(look.cf).forEach((k) => {
       root.dataset[`cf${k[0].toUpperCase()}${k.slice(1)}`] = look.cf[k].on ? 'on' : 'off';
       set(`--cf-${k}-mix`, look.cf[k].mix); set(`--cf-${k}-op`, look.cf[k].op);
@@ -675,7 +682,7 @@
   }
 
   window.XOLook = {
-    THEMES, FONTS, CHOICES, MARK_SHAPES, MARK_SHADOWS, START_CHOICES, TOAST_AT, TOAST_KINDS, TOAST_ICONS, PATTERN_KINDS, SECTIONS, BLOCKS, COLOUR_RANGE, DEFAULT_LOOK,
+    THEMES, FONTS, CHOICES, CHIP_STYLES, MARK_SHAPES, MARK_SHADOWS, START_CHOICES, TOAST_AT, TOAST_KINDS, TOAST_ICONS, PATTERN_KINDS, SECTIONS, BLOCKS, COLOUR_RANGE, DEFAULT_LOOK,
     TYPE_ROLES, TYPE_GROUPS, TYPE_RANGE, COLOUR_GROUPS, COLOUR_TOKENS, SIZE_PRESETS, presetOf, stackOf, ensureFont,
     get state() { return state; },
     get prefs() { return state.prefs; },

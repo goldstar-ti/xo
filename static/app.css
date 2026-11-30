@@ -575,6 +575,57 @@ dialog.sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55%, t
 .chip[data-tone="bad"] { --tone: var(--c-tone-bad); --tone-on: var(--c-tone-bad-on); }
 .chip[data-tone] { background: var(--tone); border-color: transparent; color: var(--ink); }
 .chip[data-tone].on { background: var(--tone-on); border-color: var(--tone-on); color: var(--c-tone-on-ink); }
+/* ---- Chips (Appearance, Chips): style and colour. Style: html[data-chip-style] soft, dot, underline or pill. Colour: html[data-chip-colour="on"] gives each kind of chip
+   (data-chip-kind, set by chip() in ui.js) its own hue, and four tints so neighbours differ. Every chip reads --chip-tint, --chip-solid, --chip-ink and --chip-dot. ---- */
+:root {
+  --c-chip-bg: color-mix(in oklab, var(--leaf) 14%, var(--surface));
+  --ck-t1: 0.95 0.04; --ck-t2: 0.92 0.06; --ck-t3: 0.89 0.08; --ck-t4: 0.86 0.10;
+  --ck-solid: 0.5 0.14; --ck-on: 0.98 0.01; --ck-dot: 0.6 0.15;
+}
+:root[data-scheme="dark"] {
+  --ck-t1: 0.28 0.04; --ck-t2: 0.31 0.06; --ck-t3: 0.34 0.08; --ck-t4: 0.37 0.10;
+  --ck-solid: 0.78 0.12; --ck-on: 0.22 0.03; --ck-dot: 0.78 0.12;
+}
+.chip { --chip-tint: var(--c-chip-bg); --chip-solid: var(--c-chip-on-bg); --chip-ink: var(--c-chip-on-ink); --chip-dot: var(--muted); --ko: 90; }
+/* Hue offsets from the accent hue, in degrees: tag 0, status 60, other 90, place 120, label 180, focus 240, filter 300. Priority keeps its own red, amber and green. */
+.chip[data-chip-kind="tag"] { --ko: 0; }
+.chip[data-chip-kind="status"] { --ko: 60; }
+.chip[data-chip-kind="place"] { --ko: 120; }
+.chip[data-chip-kind="label"] { --ko: 180; }
+.chip[data-chip-kind="focus"] { --ko: 240; }
+.chip[data-chip-kind="filter"] { --ko: 300; }
+:root[data-chip-colour="on"] .chip {
+  --ck-h: calc(var(--ah) + var(--ko));
+  --chip-tint: oklch(var(--ck-t1) var(--ck-h)); --chip-solid: oklch(var(--ck-solid) var(--ck-h)); --chip-ink: oklch(var(--ck-on) var(--ck-h)); --chip-dot: oklch(var(--ck-dot) var(--ck-h));
+}
+:root[data-chip-colour="on"] .chip:nth-child(4n+2) { --chip-tint: oklch(var(--ck-t2) var(--ck-h)); }
+:root[data-chip-colour="on"] .chip:nth-child(4n+3) { --chip-tint: oklch(var(--ck-t3) var(--ck-h)); }
+:root[data-chip-colour="on"] .chip:nth-child(4n+4) { --chip-tint: oklch(var(--ck-t4) var(--ck-h)); }
+:root .chip[data-prio="high"] { --pt: var(--c-prio-high); --chip-solid: var(--c-prio-high); --chip-ink: var(--paper); --chip-dot: var(--c-prio-high); }
+:root .chip[data-prio="normal"] { --pt: var(--c-prio-normal); --chip-solid: var(--c-prio-normal); --chip-ink: var(--prio-on-normal); --chip-dot: var(--c-prio-normal); }
+:root .chip[data-prio="low"] { --pt: var(--c-prio-low); --chip-solid: var(--c-prio-low); --chip-ink: var(--prio-on-low); --chip-dot: var(--c-prio-low); }
+:root[data-chip-colour="on"] .chip[data-prio]:nth-child(n) { --chip-tint: color-mix(in oklab, var(--pt) 18%, var(--surface)); }
+/* Check-in groups (D-76) keep their own hues in every style and with Colourful chips on or off. */
+:root[data-chip-style] .chip[data-tone] { --chip-tint: var(--tone); --chip-solid: var(--tone-on); --chip-ink: var(--c-tone-on-ink); --chip-dot: var(--tone-on); }
+/* The style of each look: custom properties per style, then one rule that applies them. A .chip with data-cs (the Appearance samples) takes that style whatever the look says. */
+:root[data-chip-style="soft"] .chip:not([data-cs]), .chip[data-cs="soft"] { --cx-bg: var(--chip-tint); --cx-ink: var(--ink); --cx-bw: 0; --cx-bs: solid; --cx-bc: transparent; --cx-r: calc(var(--radius) * 0.35); --cx-fw: var(--fw-regular); --cx-sh: none; }
+:root[data-chip-style="soft"] .chip:not([data-cs])[aria-pressed="true"], .chip[data-cs="soft"][aria-pressed="true"] { --cx-bg: var(--chip-solid); --cx-ink: var(--chip-ink); --cx-fw: var(--fw-medium); }
+:root[data-chip-style="dot"] .chip:not([data-cs]), .chip[data-cs="dot"] { --cx-bg: transparent; --cx-ink: var(--ink); --cx-bw: 1px; --cx-bs: dashed; --cx-bc: var(--line); --cx-r: calc(var(--radius) * 0.2); --cx-fw: var(--fw-regular); --cx-sh: none; }
+:root[data-chip-style="dot"] .chip:not([data-cs])[aria-pressed="true"], .chip[data-cs="dot"][aria-pressed="true"] { --cx-bg: var(--chip-tint); --cx-bs: solid; --cx-bc: var(--chip-solid); --cx-fw: var(--fw-medium); }
+:root[data-chip-style="underline"] .chip:not([data-cs]), .chip[data-cs="underline"] { --cx-bg: transparent; --cx-ink: var(--ink); --cx-bw: 0; --cx-bs: solid; --cx-bc: transparent; --cx-r: 0; --cx-fw: var(--fw-regular); --cx-sh: inset 0 -2px 0 var(--line); }
+:root[data-chip-style="underline"] .chip:not([data-cs])[aria-pressed="true"], .chip[data-cs="underline"][aria-pressed="true"] { --cx-sh: inset 0 -3px 0 var(--chip-solid); --cx-fw: var(--fw-semibold); }
+:root[data-chip-style="pill"] .chip:not([data-cs]), .chip[data-cs="pill"] { --cx-bg: var(--chip-tint); --cx-ink: var(--ink); --cx-bw: 0; --cx-bs: solid; --cx-bc: transparent; --cx-r: var(--pill); --cx-fw: var(--fw-regular); --cx-sh: none; }
+:root[data-chip-style="pill"] .chip:not([data-cs])[aria-pressed="true"], .chip[data-cs="pill"][aria-pressed="true"] { --cx-bg: var(--chip-solid); --cx-ink: var(--chip-ink); --cx-fw: var(--fw-medium); }
+:root[data-chip-colour="on"][data-chip-style="underline"] .chip:not([data-cs]):not([aria-pressed="true"]), :root[data-chip-colour="on"] .chip[data-cs="underline"]:not([aria-pressed="true"]) { --cx-sh: inset 0 -2px 0 var(--chip-dot); }
+:root[data-chip-style] .chip, .chip[data-cs] { background: var(--cx-bg); color: var(--cx-ink); border: var(--cx-bw) var(--cx-bs) var(--cx-bc); border-radius: var(--cx-r); font-weight: var(--cx-fw); box-shadow: var(--cx-sh); }
+:root[data-chip-style="pill"] .chip:not([data-cs]), .chip[data-cs="pill"] { font-size: var(--fs-small, 0.75rem); }
+:root[data-chip-style="dot"] .chip:not([data-cs])::before, .chip[data-cs="dot"]::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin-inline-end: 0.45em; border-radius: 50%; background: var(--chip-dot); vertical-align: middle; }
+:root[data-chip-style="dot"] .chip:not([data-cs]) .ico, .chip[data-cs="dot"] .ico, :root[data-chip-style="underline"] .chip:not([data-cs]) .chip-tick, .chip[data-cs="underline"] .chip-tick { display: none; }
+:root[data-chip-style="soft"] .chip:not([data-cs])[aria-pressed="true"]:has(.chip-tick) .ico:not(.chip-tick), .chip[data-cs="soft"][aria-pressed="true"]:has(.chip-tick) .ico:not(.chip-tick) { display: none; }
+:root[data-chip-style="pill"] .chip:not([data-cs])[aria-pressed="true"]:has(.chip-tick) .ico:not(.chip-tick), .chip[data-cs="pill"][aria-pressed="true"]:has(.chip-tick) .ico:not(.chip-tick) { display: none; }
+/* The four style cards in Appearance: three sample chips, one pressed. They are spans, so they sit inside the card's button. */
+.chip-sample { display: flex; flex-wrap: wrap; gap: 0.35rem; pointer-events: none; }
+.chip-sample .chip { min-height: 1.75rem; padding: 0.1rem 0.6rem; font-size: var(--fs-small, 0.75rem); }
 .reveal:not(:empty) { margin-top: calc(1rem * var(--d, 0.8)); padding: calc(1rem * var(--d, 0.8)); background: var(--c-reveal-bg); border-radius: var(--radius); }
 .reveal > * + * { margin-top: calc(0.6rem * var(--d, 0.8)); }
 .reveal h3 { margin-top: calc(1rem * var(--d, 0.8)); }
