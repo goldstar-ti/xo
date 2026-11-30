@@ -157,7 +157,7 @@ with sync_playwright() as p:
     tab("screens")
     acc("bottom_tabs")
     pg.select_option("#tab-1", "bills")
-    assert pg.locator(".tabs a").nth(1).inner_text() == "Bills"
+    assert pg.locator(".tabs a").nth(1).inner_text() == "Expenses"
     # hide a Today block and move one
     acc("blocks")
     pg.locator('[data-fk="blk:coming"]').uncheck()
@@ -166,7 +166,7 @@ with sync_playwright() as p:
     pg.goto(BASE + "/#/today")
     pg.wait_for_selector(".dayline", state="attached")
     assert pg.locator(".greet").inner_text().endswith("Captain.")
-    assert pg.get_by_role("heading", name="Coming up").count() == 0
+    assert pg.get_by_role("heading", name="Upcoming").count() == 0
     assert (
         ":" in pg.locator(".dayline .t").first.inner_text() and "m" not in pg.locator(".dayline .t").first.inner_text()
     )

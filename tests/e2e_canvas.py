@@ -944,9 +944,9 @@ with sync_playwright() as p:
     placed_before = board_ids(pg)
     assert len(placed_before) > 1, placed_before
     pg.get_by_role("button", name="Widgets", exact=True).click()
-    pop(pg).get_by_role("button", name="Take every widget off this canvas").click()
+    pop(pg).get_by_role("button", name="Remove all widgets.").click()
     expect(pg.locator(".xo-board [data-widget]")).to_have_count(0)
-    expect(pop(pg).get_by_role("button", name="Take every widget off this canvas")).to_be_disabled()
+    expect(pop(pg).get_by_role("button", name="Remove all widgets.")).to_be_disabled()
     expect(pg.locator("#toasts .xo-toast").last).to_contain_text("All widgets are off.")
     pop(pg).get_by_role("button", name="Close", exact=True).click()
     expect(pop(pg)).to_have_count(0)
