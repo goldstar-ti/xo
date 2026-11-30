@@ -4,6 +4,26 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 ## Current state
 
+### Check-in layout (2026-12-01, 2.116.0, D-86)
+
+- Deployed live 2026-12-01: version 2.116.0. Commits:
+  - d22f5d7: layout, pager and stepper setting.
+  - df29536: version 2.116.0 and D-86.
+  - c8e6829: pager keeps keyboard focus when its last or first page disables a button.
+  - af1cf9f: `tests/e2e_checkin.py` added and wired into `make test-e2e`.
+  - a330c93: selected check-in tab readable; pager filter has a placeholder.
+- Layout: check-ins sit in `.checkin-host > .checkin`, container `ci` on the host. Columns from 60rem; chip groups and the pager take two columns from 44rem.
+- Stepper: setting `checkinSteps` is `auto` (below 640 px), `always` or `never`. The tab strip shows when stepping and the width is 640 px or wider. Skipped in canvas widgets (`.xo-w-body`).
+- `pager({ items, perPage, render, filter, label, filterLabel })` in `static/js/ui.js` returns `{ node, redraw }`. Wording under `common.pager`.
+- Saved check-in shape unchanged; `tests/e2e_checkin.py` checks it.
+- Parked:
+  - reuse `pager()` for the Tasks stale review and the Close the day lists;
+  - at 900 px the page layout steps (body under 640 px) and leaves space on the right;
+  - in the wa kit the filter shows its label above the box and as a placeholder.
+- PJ to-do:
+  1. Open Settings, Evening check-in, One question at a time, and pick a mode.
+  2. Open the evening check-in as a pane tab and maximise the split (the double-chevron button) to see columns.
+
 ### Known issues and flakes batch (2026-11-30, 2.115.1 to 2.115.8)
 
 - Live on xo.tifunction.com since 2026-11-30 23:53: version 2.115.8. Backup before deploy: `backups/xo-20261130_235235.dump`. Health OK direct and through nobbie-nginx; `content/text` mount present.
