@@ -127,7 +127,7 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 ## Known issues
 
 1. Clock facts (37c8c85): a clock placed before 2.95.2 keeps its old height and can cut them off. Owner to-do: press Fit on it.
-2. Docker restarts (2026-11-29 18:39 and 21:38, 2026-11-30 20:44) left `xo-app` and `xo-db` stopped. `deploy/xo-stack.service` brings them back once installed (owner to-do). Swap is full (8 of 8 GiB); the restart cause is not found.
+2. Docker restarts left `xo-app` and `xo-db` stopped (2026-11-29 18:39 and 21:38, 2026-11-30 20:44). Cause found for 20:44 (owner's log, 2026-12-01): dockerd 29.6.0 died with a Go `fatal error: concurrent map iteration and map write` inside its built-in BuildKit (`solver.(*subBuilder).EachValue` from `llbsolver.loadProxyNetwork`), during several image builds at once; systemd restarted it (restart counter 5), and with `live-restore` off every container was stopped. Not memory: the OOM kills in the kernel log are from 2026-11-28. Fixes: install `deploy/xo-stack.service`, turn on `live-restore`, and avoid parallel image builds (see owner to-do).
 
 ## Not verified by eye in a browser
 
@@ -216,6 +216,6 @@ The `-agents.md` plan companion (section 0) prepended to every agent kept their 
 More in `.claude/COMMON_MISTAKES.md`.
 30. Install the XO stack unit (needs root): `sudo cp /home/pj/projects/xo/deploy/xo-stack.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable xo-stack.service`
 31. Optional, keeps containers through a Docker restart: add `"live-restore": true` to `/etc/docker/daemon.json`, then `sudo systemctl reload docker`.
-32. Why Docker restarts: `sudo journalctl -u docker --since '2026-11-30 20:40' --until '2026-11-30 20:50'` and `sudo journalctl -k | grep -i oom`.
+32. Done 2026-12-01: the restart was a BuildKit crash inside dockerd during parallel builds (Known issues 2). Optional: build on a separate BuildKit container so a crash cannot take dockerd down: `docker buildx create --name xo-builder --driver docker-container --use`.
 33. On a clock placed before 2.95.2 that cuts off its facts: open its title bar tools and press Fit (or select it and press F).
 34. Known issues batch (2.115.8): on the phone, open New canvas and its Icon picker; open the clock's Time and date lines and Clock colours; set the Date calculator to microseconds. Veto any default in "Known issues and flakes batch".
