@@ -4,22 +4,24 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 ## Current state
 
-- Live: 2.95.0, service worker CACHE `xo-v78`, deployed 2026-11-30 with `make up` after the backup `backups/xo-20261130_034230.dump`. Health is green directly and through the tunnel.
+- Live: 2.95.0, service worker CACHE `xo-v78`, deployed 2026-11-30 with `make up` after the backup `backups/xo-20261130_034230.dump`. Health is green directly and through the tunnel. Version in the tree: 2.99.1, not deployed.
 - `main` is pushed to 75f0fe6. After it, not pushed or deployed: 377ee0a (2.95.1, the wording load retries once), 37c8c85 (2.95.2, clock facts in a full-width two-column row, default height 10), 0e21c63 (tests use the staged wording), bdb2d2a (lint clean), a96fc54 (2.95.3, CACHE `xo-v81`, tracker saves queued per item).
-- Decisions are logged to D-76. The next one is D-77.
-- 7699b62 (2.96.0, D-76): chips have one soft look in every kit, and check-in chips take their group's hue. Not deployed: a `make up` now would also ship another session's uncommitted chip-style work (`look.chips`, `CHIP_STYLES`).
+- Decisions are logged to D-77. The next one is D-78.
+- 7699b62 (2.96.0, D-76): chips have one soft look in every kit, and check-in chips take their group's hue.
+- 2026-11-30, `main` merged with `origin/design-handoff-5k` (9672e8e, docs only). Local `main` is 22 or more commits ahead of `origin/main`, not pushed. New since 2.96.0: 2.97.0 clock hands animate (d9dc835), 2.98.0 shortcuts for the side split tabs, theme and canvas layout (792b48a), 2.99.0 chip styles and Colourful chips (bb6ad5d, D-77), 2.99.1 shorter wording, Bills renamed to Expenses, tests read wording from the app. A `make up` now ships all of it.
+- `origin/bridge-and-large-screens` is superseded by the Canvas screen (its day line and Web Awesome fixes are already on `main`); do not merge it. `origin/design-port` and `origin/ui-text-cleanup` are fully merged and can be deleted.
 - Built since the design port (see `docs/ROADMAP.md` for the full list):
   - the design handoff items 1 to 5 (D-39 to D-53);
   - polish batch 3 (2.55.0 to 2.66.3, D-54 to D-61);
   - batch 4, Tasks and palette (2.66.4 to 2.71.2, D-62 to D-66);
   - batch 3 phase 2, side split, messages, labels, folders and projects (2.72.0 to 2.77.0, D-67 to D-70);
   - batch 5, Appearance, widgets, Shortcuts, clock and messages (up to 2.95.0, D-71 to D-75).
-- The owner's own wording edits in `content/text/app.yaml` and `content/text/forms.yaml` are uncommitted. They are live anyway, because `content/text` is bind-mounted. They include renaming Bills to "Expenses" in the side bar.
+- The owner's wording edits (Bills renamed Expenses, shorter Today, More and canvas text) are committed in 2.99.1.
 
 ## Tests
 
-- Last full run (2026-11-30, a96fc54): `make test-api` 16 passed; `make lint` clean; `make test-e2e` passed in full.
-- The test app reads `.scratch/test-text` (git's index), so unstaged wording edits never fail a test. Committed wording changes still can, until the tests look wording up by key (proposed, not planned yet).
+- Last full run (2026-11-30, 2.99.1): `make test-api` 16 passed; `make lint` clean; `make test-e2e` passed in full (exit 0).
+- The test app reads `.scratch/test-text` (git's index), so unstaged wording edits never fail a test. Tests must not hard-code wording: `tests/wording.py` gives `W('key')` from `/api/text`. The canvas, look, modules and phone tests use it; the other test files still have literal wording that an edit can break.
 - Sequencing: `e2e_look`, `e2e_kits`, `e2e_canvas` and `e2e_rail` need the account that `e2e.py` has just created, so no reset before them. `e2e_extras` needs `reset_db` first. JS modules are served at `/js/...`, not `/static/js/...`.
 - Known flakes (each passed on rerun, cause not found):
   1. Fixed in a96fc54: the tracker checklist flake was two saves to one item racing in `updateItem` (`static/js/tracker/model.js`); saves now queue per item. The tracker file passed 12 of 12 runs; the old failure was never caught live.

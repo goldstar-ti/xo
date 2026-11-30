@@ -4,6 +4,10 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.99.1 | 2026-11-30 | Shorter wording on Today, More, the canvas and the appointment form. Bills are Expenses in the side bar, More and the canvas Widgets list. The browser tests read their wording from the app (`tests/wording.py`). |
+| 2.99.0 | 2026-11-30 | Appearance, Chips: four chip styles (soft tag, dot tag, underline, small pill) and Colourful chips, which gives each kind of chip its own hue. A pressed chip shows a tick. |
+| 2.98.0 | 2026-11-30 | New keys: Z and X step through the side split's tabs, Q closes the tab, T switches light and dark. On the canvas, R resets the layout, F fits every widget and W opens the Widgets list. |
+| 2.97.0 | 2026-11-30 | The clock face stays in the page between redraws, so the hands move on their own timer and the second hand sweeps by default. Animate the hands adds eased steps and a first sweep from 12, and reduced motion turns both off. |
 | 2.96.0 | 2026-11-30 | Chips are soft filled pills in every kit, no longer outlined like buttons. Check-in chips take their group's hue: green positive, yellow neutral, amber negative. |
 | 2.95.6 | 2026-11-30 | Remove, reset, move and step buttons show Tabler icons (cancel, chevrons, plus, minus, counter-clockwise arrow) instead of text glyphs. |
 | 2.95.5 | 2026-11-30 | Board cards show their details on their own line, and the task form's Focus chips carry icons. Every Clear filters control is already an icon button. |

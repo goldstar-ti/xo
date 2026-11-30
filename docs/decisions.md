@@ -308,3 +308,7 @@ Clock lines use strftime(3) patterns with three XO extras (%Q, %J, %K). Why: the
 ## D-76 (2026-11-30): Chips have one look in every kit, tinted by check-in group
 
 `chip()` builds the XO chip in every kit, a soft fill with no outline, and chips from a grouped check-in list take their group's hue: green positive, yellow neutral, amber negative. Why: the kit chips looked like buttons, and the owner asked for hue by group. Ungrouped lists stay plain so the app does not judge an answer.
+
+## D-77 (2026-11-30): Chip style and colour are Appearance options
+
+`look.chips` holds `style` (soft, dot, underline, pill; default soft, the D-76 look) and `colour` (off by default). The style sets `data-chip-style` and the colour sets `data-chip-colour` on `<html>`. `chip()` takes a `kind` (prio, tag, place, focus, status, label, filter, other) and with Colourful chips on each kind takes its own hue, offset from the accent hue, with four tints so neighbours differ. Check-in group tones and priority colours keep their own hues. Why: the owner likes dials, and one chip look did not suit every theme. The preference stays on the device with the rest of the look.
