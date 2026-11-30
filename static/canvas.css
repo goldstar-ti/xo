@@ -179,7 +179,12 @@ dialog.xo-pop:not(.sheet)[open] .xo-wgroups { flex: 1 1 auto; max-height: none; 
 .xo-clock-tick.is-quarter { stroke-width: 2; stroke: var(--ink); }
 .xo-clock-tick.is-minute { stroke-width: 0.8; }
 .xo-clock-num { fill: var(--ink); font-size: 9px; font-family: var(--font-num); }
-.xo-clock-hand { stroke: var(--ink); stroke-linecap: round; }
+.xo-clock-hand { stroke: var(--ink); stroke-linecap: round; transform-box: view-box; transform-origin: 50px 50px; }
+.xo-clock.is-anim:not(.is-sweep) .xo-clock-hand-h, .xo-clock.is-anim:not(.is-sweep) .xo-clock-hand-m { transition: transform 1s linear; }
+.xo-clock.is-anim:not(.is-sweep) .xo-clock-hand-s { transition: transform 0.2s cubic-bezier(0.4, 2, 0.55, 1); }
+.xo-clock.is-anim.is-intro .xo-clock-hand { transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.xo-clock.is-jump .xo-clock-hand { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .xo-clock .xo-clock-hand { transition: none !important; } }
 .xo-clock-hand-h { stroke-width: 3; }
 .xo-clock-hand-m { stroke-width: 2; }
 .xo-clock-hand-s { stroke: var(--danger); stroke-width: 1; }

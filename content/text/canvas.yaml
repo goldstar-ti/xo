@@ -278,6 +278,7 @@ canvas:
       hands_slim: Slim
       hands_block: Block
       sweep: Smooth second hand
+      animate: Animate the hands
       hour24: 24-hour time
       f_quarter: Show the quarter
       f_week: Show the week number

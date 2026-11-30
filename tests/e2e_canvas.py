@@ -572,6 +572,36 @@ with sync_playwright() as p:
     pop(pg).locator("#f-seconds").check()
     pop(pg).get_by_role("button", name="Save options").click()
     expect(widget(pg, "clock").locator(".cw-sec")).to_have_text(re.compile(r"^\d\d$"))
+    # The clock hands move on their own: smooth second hand by default, same svg kept across the one-second redraw.
+    hand_js = (
+        "() => { const e = document.querySelector('.cw-clock .xo-clock-hand-s');"
+        " const r = e.getBoundingClientRect(); return e.style.transform + ' ' + [r.x, r.y, r.width, r.height].join(','); }"
+    )
+    pg.emulate_media(reduced_motion="no-preference")
+    pg.wait_for_timeout(1200)
+    first = pg.evaluate(hand_js)
+    pg.wait_for_timeout(1200)
+    again = pg.evaluate(hand_js)
+    assert first != again, f"the second hand did not move: {first} {again}"
+    pg.evaluate("() => { window.__hand = document.querySelector('.cw-clock .xo-clock-hand-s'); }")
+    pg.wait_for_timeout(1300)
+    assert pg.evaluate("() => window.__hand === document.querySelector('.cw-clock .xo-clock-hand-s') && window.__hand.isConnected"), (
+        "the clock face was rebuilt"
+    )
+    tool(pg, "clock", "Options")
+    pop(pg).locator("#f-sweep").uncheck()
+    pop(pg).locator("#f-animate").uncheck()
+    pop(pg).get_by_role("button", name="Save options").click()
+    expect(widget(pg, "clock").locator("svg.xo-clock")).not_to_have_class(re.compile("is-anim"))
+    pg.evaluate("() => { window.__hand = document.querySelector('.cw-clock .xo-clock-hand-s'); }")
+    t0 = pg.evaluate(hand_js)
+    pg.wait_for_timeout(1500)
+    assert pg.evaluate("() => window.__hand === document.querySelector('.cw-clock .xo-clock-hand-s')"), "face rebuilt, animate off"
+    assert t0 != pg.evaluate(hand_js), "the second hand did not tick with animate off"
+    tool(pg, "clock", "Options")
+    pop(pg).locator("#f-sweep").check()
+    pop(pg).locator("#f-animate").check()
+    pop(pg).get_by_role("button", name="Save options").click()
     # strftime: the conversions, checked on a fixed date.
     sf = pg.evaluate(
         """async () => {

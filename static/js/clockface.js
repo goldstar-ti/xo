@@ -49,19 +49,87 @@ export function buildClockFace(svg, { dial = 'ticks', hands = 'classic', label =
   svg.append(el('circle', { class: 'xo-clock-hub', cx: 50, cy: 50, r: 3 }));
 }
 
+const HANDS = [['.xo-clock-hand-h', 120], ['.xo-clock-hand-m', 10], ['.xo-clock-hand-s', 1 / 6]];
+
 /**
- * Turn the hands to a time. Angles come from the seconds since midnight, so they only move forwards.
+ * Turn the hands to a time. Each hand keeps a running angle that only increases, so a CSS transition never spins
+ * a hand backwards over 59 to 0 or midnight. The angle is set with the CSS transform property so it can transition.
  * @param {SVGElement} svg A face from buildClockFace.
  * @param {Date} date The time to show.
- * @param {{smooth?:boolean}} opts smooth adds milliseconds so the second hand sweeps.
+ * @param {{smooth?:boolean, from?:number}} opts smooth adds milliseconds so the second hand sweeps; from 0 starts every hand at 12.
  */
 export function setClockHands(svg, date, { smooth = false } = {}) {
   const s = date.getHours() * 3600 + date.getMinutes() * 60 + date.getSeconds() + (smooth ? date.getMilliseconds() / 1000 : 0);
-  const turn = (sel, deg) => {
+  const run = svg._xoAngles ||= {};
+  for (const [sel, per] of HANDS) {
     const hand = svg.querySelector(sel);
-    if (hand) hand.setAttribute('transform', `rotate(${deg.toFixed(2)} 50 50)`);
+    if (!hand) continue;
+    const target = per === 1 / 6 ? s * 6 : s / per;
+    const cur = run[sel] ?? 0;
+    const next = run[sel] === undefined ? target % 360 : cur + ((((target - cur) % 360) + 360) % 360);
+    run[sel] = next;
+    hand.style.transform = `rotate(${next.toFixed(2)}deg)`;
+  }
+}
+
+/**
+ * Keep a face running: moves the hands on their own timer, so the svg can stay in the page while the widget around
+ * it redraws. Safe to call again with new options. Stops by itself once the svg has been out of the page for a while.
+ * @param {SVGElement} svg A face from buildClockFace.
+ * @param {{sweep?:boolean, animate?:boolean}} opts sweep runs the second hand continuously; animate adds the eased
+ *   steps and the first sweep from 12. Reduced motion turns both off.
+ */
+export function runClock(svg, { sweep = false, animate = true } = {}) {
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const smooth = !!sweep && !reduce;
+  const anim = !!animate && !reduce;
+  let st = svg._xoRun;
+  const fresh = !st;
+  if (fresh) st = svg._xoRun = { running: false, away: 0, hidden: false, intro: false };
+  st.smooth = smooth;
+  svg.classList.toggle('is-anim', anim);
+  svg.classList.toggle('is-sweep', smooth);
+  const draw = () => setClockHands(svg, new Date(), { smooth: st.smooth });
+  const next = () => {
+    if (st.smooth) st.raf = requestAnimationFrame(step);
+    else st.timer = setTimeout(step, 1005 - (Date.now() % 1000));
   };
-  turn('.xo-clock-hand-h', s / 120);
-  turn('.xo-clock-hand-m', s / 10);
-  turn('.xo-clock-hand-s', s * 6);
+  const step = () => {
+    if (!svg.isConnected) {
+      st.away = st.away || Date.now();
+      if (Date.now() - st.away > 3000) { st.running = false; return; }
+    } else st.away = 0;
+    if (document.hidden) { st.hidden = true; next(); return; }
+    if (st.hidden) {
+      // Back from a hidden tab: jump to the time without a spin.
+      st.hidden = false;
+      svg.classList.add('is-jump');
+      draw();
+      svg.getBoundingClientRect();
+      svg.classList.remove('is-jump');
+    } else draw();
+    next();
+  };
+  if (st.running) {
+    // Options changed while running: restart the timer in the right mode.
+    cancelAnimationFrame(st.raf);
+    clearTimeout(st.timer);
+    if (!st.intro) step();
+    return;
+  }
+  st.running = true;
+  if (anim && fresh) {
+    // First draw: hands start at 12 and sweep to the time once, then the timer takes over.
+    st.intro = true;
+    svg._xoAngles = {};
+    for (const [sel] of HANDS) { svg._xoAngles[sel] = 0; const hand = svg.querySelector(sel); if (hand) hand.style.transform = 'rotate(0deg)'; }
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      svg.classList.add('is-intro');
+      setClockHands(svg, new Date(), { smooth: false });
+      setTimeout(() => { svg.classList.remove('is-intro'); st.intro = false; if (st.running) step(); }, 650);
+    }));
+  } else {
+    draw();
+    next();
+  }
 }

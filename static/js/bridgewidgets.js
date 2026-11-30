@@ -8,7 +8,7 @@
 // Wording is under `canvas` in content/text/canvas.yaml: names `canvas.widgets.<id>`, descriptions `canvas.about.<id>`,
 // option labels `canvas.opts.<id>.<k>`, widget text `canvas.cw.<id>.*`.
 import * as store from './store.js';
-import { buildClockFace, setClockHands } from './clockface.js';
+import { buildClockFace, runClock } from './clockface.js';
 import { WEEKLY_QUESTIONS } from './content.js';
 import { addPeriod, daysInYear, diff, yearFacts } from './datecalc.js';
 import { editAppointment, editBill, editObligation, editReport, editRoutine, editTask } from './forms.js';
@@ -193,6 +193,9 @@ const dcCopy = (value) => {
 
 const blocksFor = (opts) => todayBlocks(opts).blocks;
 
+// The analogue face kept for each clock body, so a redraw puts the same svg back.
+const FACES = new WeakMap();
+
 // [id, entry]: the 23 widgets, in the order the Widgets list shows them inside each group.
 export const BRIDGE_WIDGETS = [
   ['clock', {
@@ -201,7 +204,8 @@ export const BRIDGE_WIDGETS = [
       { k: 'face', type: 'choice', def: 'both', values: ['digital', 'analogue', 'both'] },
       { k: 'dial', type: 'choice', def: 'ticks', values: ['ticks', 'minutes', 'numerals', 'roman', 'plain'] },
       { k: 'hands', type: 'choice', def: 'classic', values: ['classic', 'slim', 'block'] },
-      { k: 'sweep', type: 'bool', def: false },
+      { k: 'sweep', type: 'bool', def: true },
+      { k: 'animate', type: 'bool', def: true },
       { k: 'hour24', type: 'bool', def: false },
       { k: 'seconds', type: 'bool', def: false },
       { k: 'date', type: 'bool', def: true },
@@ -234,19 +238,17 @@ export const BRIDGE_WIDGETS = [
       ];
       let analogue = false;
       if (o.face !== 'digital') {
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        buildClockFace(svg, { dial: o.dial, hands: o.hands, label: cw('clock.label') });
-        const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        const smooth = o.sweep && !reduce;
-        setClockHands(svg, now, { smooth });
-        if (smooth) {
-          const frame = () => {
-            if (!svg.isConnected || document.hidden) { if (svg.isConnected) requestAnimationFrame(frame); return; }
-            setClockHands(svg, new Date(), { smooth: true });
-            requestAnimationFrame(frame);
-          };
-          requestAnimationFrame(frame);
+        // The face stays on the widget body between draws, so the hands keep moving and can transition.
+        const key = `${o.dial}|${o.hands}`;
+        let kept = FACES.get(el);
+        if (!kept || kept.key !== key) {
+          const made = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          buildClockFace(made, { dial: o.dial, hands: o.hands, label: cw('clock.label') });
+          kept = { key, svg: made };
+          FACES.set(el, kept);
         }
+        const svg = kept.svg;
+        runClock(svg, { sweep: o.sweep, animate: o.animate });
         analogue = h('div', { class: 'cw-face' }, svg);
       }
       put(el, h('div', { class: `cw-clock s-${o.scale} f-${o.face}` }, analogue, digital && h('div', { class: 'cw-digital' }, ...digital), factLines.length > 0 && h('div', { class: 'cw-facts' }, ...factLines)));
