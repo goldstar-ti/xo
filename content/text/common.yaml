@@ -57,3 +57,8 @@ common:
     yesterday: yesterday
     in_days: 'in {n} days'
     days_ago: '{n} days ago'
+  pager:
+    prev: Previous page
+    next: Next page
+    page_of: 'Page {n} of {total}'
+    none: Nothing matches.

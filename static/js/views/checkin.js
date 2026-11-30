@@ -1,9 +1,9 @@
 import * as store from '../store.js';
 import { GUARD_TEXT, WEEKLY_QUESTIONS } from '../content.js';
 import * as lookups from '../lookups.js';
-import { addDays, fmtDay, fmtDuration, fmtLong, h, toast, today, withPhoneLinks, ymd, put } from '../util.js';
+import { addDays, fmtDay, fmtDuration, fmtLong, h, toast, today, uid, withPhoneLinks, ymd, put } from '../util.js';
 import { allTasks, pickTask, saveTask } from '../taskdata.js';
-import { button, callout, chip, disclosure, foldAllButton, linkRow, playRing, plainLink, progress, segmented, tickBox } from '../ui.js';
+import { button, callout, chip, disclosure, foldAllButton, linkRow, pager, playRing, plainLink, progress, segmented, tickBox } from '../ui.js';
 import { mdEditor } from '../mdeditor.js';
 import { plainText } from '../markdown.js';
 import { isOn } from '../modules.js';
@@ -94,7 +94,7 @@ function customSection(state) {
   return editor && h('section', { class: 'question' }, h('h2', {}, t('fields.kinds.checkin')), editor);
 }
 
-const q = (label, control, hint) => h('div', { class: 'question' }, h('h2', {}, label), hint && h('p', { class: 'hint' }, hint), control);
+const q = (label, control, hint, { span = false } = {}) => h('div', { class: span ? 'question span' : 'question' }, h('h2', {}, label), hint && h('p', { class: 'hint' }, hint), control);
 
 function saveBar(type, day, state) {
   const btn = button(t('checkin.save'), { variant: 'primary', class: 'big' });
@@ -160,6 +160,15 @@ function shutdown(day) {
   const fail = (err) => toast(err.message, 'bad');
   const redraw = () => draw();
   const act = (promise) => promise.then(redraw).catch(fail);
+  // Made once, so picking a task (which redraws this section) keeps the page and the filter.
+  const pg = pager({
+    label: t('checkin.shutdown.tomorrow_heading'),
+    filterLabel: t('checkin.pager.filter'),
+    filter: (i, query) => String(i.data.title || '').toLowerCase().includes(query.trim().toLowerCase()),
+    render: (i) => h('li', {},
+      h('span', { class: 'row-main' }, i.data.title),
+      chip(t(i.data.today === tomorrow ? 'checkin.shutdown.picked' : 'checkin.shutdown.pick'), { class: 'small', pressed: i.data.today === tomorrow, onclick: () => act(pickTask(i, tomorrow)) })),
+  });
   const draw = () => {
     const all = allTasks().filter((i) => !i.data.archived);
     const open = all.filter((i) => i.data.today === day && !i.data.done);
@@ -172,6 +181,7 @@ function shutdown(day) {
     const options = (est) => [...new Set([0.5, 1, 1.5, 2, 3].map((f) => Math.max(5, Math.round((est * f) / 5) * 5)))];
     const candidates = all.filter((i) => i.data.status === 'todo' && !i.data.today);
     wrap.replaceChildren();
+    pg.redraw([...plannedTomorrow, ...candidates]);
     put(wrap,
       q(t('checkin.shutdown.heading'),
         open.length
@@ -187,9 +197,7 @@ function shutdown(day) {
           options(i.data.est).map((mins) => chip(fmtDuration(mins), { class: 'small', onclick: () => act(saveTask(i.id, { ...i.data, actual: mins })) }))))),
         t('checkin.shutdown.actual_hint')),
       isOn('tasks.three') && q(t('checkin.shutdown.tomorrow_heading'),
-        h('ul', { class: 'list' }, [...plannedTomorrow, ...candidates].map((i) => h('li', {},
-          h('span', { class: 'row-main' }, i.data.title),
-          chip(t(i.data.today === tomorrow ? 'checkin.shutdown.picked' : 'checkin.shutdown.pick'), { class: 'small', pressed: i.data.today === tomorrow, onclick: () => act(pickTask(i, tomorrow)) })))),
+        pg.node,
         t('checkin.shutdown.tomorrow_note', { n: plannedTomorrow.length })));
   };
   draw();
@@ -207,7 +215,7 @@ function evening(root, day, state) {
   put(root, 
     summary && h('p', { class: 'note' }, summary + '.'),
     store.settings().shutdown && isOn('tasks.closeday') && shutdown(day),
-    q(t('checkin.evening.did'), lookupChips('did', state, 'did', { as: checks }), t('checkin.evening.did_hint')),
+    q(t('checkin.evening.did'), lookupChips('did', state, 'did', { as: checks }), t('checkin.evening.did_hint'), { span: true }),
     q(t('checkin.evening.body'), lookupChips('body', state, 'body')),
     store.settings().logSigns && signsBlock(state),
     q(t('checkin.evening.ok'), textBox(state, 'ok', t('checkin.evening.ok'), { rows: 2 }), t('checkin.evening.ok_hint')),
@@ -293,10 +301,11 @@ function landing(root) {
   );
 }
 
-// Below 40rem a check-in shows one question at a time: a progress bar, Back and Next links, and the
-// save bar on the last question. Every answer stays in the same form, so Save still saves everything.
-let stepMq = null;
-let stepFn = null;
+// Below 40rem (or always, or never: Settings, Evening check-in) a check-in shows one question at a time:
+// a progress bar, Back and Next links, and the save bar on the last question. From 40rem a tab strip
+// names the questions. Every answer stays in the same form, so Save still saves everything.
+// Canvas widgets (.xo-w-body) never step. The width is watched, so a tab that resizes switches modes.
+const TABS_FROM = 40 * 16;
 
 function stepper(body, bar) {
   const kids = [...body.children].filter((c) => c !== bar);
@@ -307,35 +316,72 @@ function stepper(body, bar) {
   });
   if (pending.length) { if (steps.length) steps[steps.length - 1].push(...pending); else steps.push(pending); }
   if (steps.length < 2) return;
-  const wraps = steps.map((nodes) => h('div', { class: 'checkin-step' }, nodes));
+  const wraps = steps.map((nodes) => h('div', { class: 'checkin-step', id: `ci-${uid().slice(0, 8)}` }, nodes));
   const last = wraps.length - 1;
   let at = 0;
   const head = h('div', { class: 'checkin-progress' });
   const back = plainLink(t('checkin.phone.back'), { onclick: () => go(at - 1) });
   const next = plainLink(t('checkin.phone.next'), { onclick: () => go(at + 1) });
   const nav = h('div', { class: 'checkin-nav' }, back, next);
-  const mq = window.matchMedia(PHONE);
-  function draw() {
-    const on = mq.matches;
-    wraps.forEach((w, i) => { w.hidden = on && i !== at; });
+  const names = wraps.map((w, i) => w.querySelector('h2')?.textContent.trim() || t('checkin.phone.step_of', { n: i + 1, total: wraps.length }));
+  const tabs = h('div', { class: 'checkin-tabs', role: 'tablist', 'aria-label': t('checkin.steps.tabs_label') });
+  const tabBtns = wraps.map((w, i) => {
+    const tab = h('button', { type: 'button', role: 'tab', class: 'checkin-tab', id: `${w.id}-tab`, 'aria-controls': w.id, title: names[i], onclick: () => go(i) }, names[i]);
+    tab.addEventListener('keydown', (e) => {
+      const to = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: last }[e.key];
+      if (to === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      go(to, true);
+    });
+    return tab;
+  });
+  tabs.append(...tabBtns);
+  let on = null;
+  let showTabs = null;
+  function paint() {
+    wraps.forEach((w, i) => {
+      w.hidden = on && i !== at;
+      if (showTabs) { w.setAttribute('role', 'tabpanel'); w.setAttribute('aria-labelledby', `${w.id}-tab`); } else { w.removeAttribute('role'); w.removeAttribute('aria-labelledby'); }
+    });
+    tabs.hidden = !showTabs;
     head.hidden = nav.hidden = !on;
     back.hidden = at === 0;
     next.hidden = at === last;
     bar.hidden = on && at !== last;
+    tabBtns.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === at));
+      tab.tabIndex = i === at ? 0 : -1;
+    });
     head.replaceChildren(progress((at + 1) / wraps.length, t('checkin.phone.progress_label')),
       h('span', { class: 'meta' }, t('checkin.phone.step_of', { n: at + 1, total: wraps.length })));
   }
-  function go(i) {
-    at = Math.min(last, Math.max(0, i));
-    draw();
-    head.scrollIntoView({ block: 'start' });
+  function measure() {
+    const mode = store.settings().checkinSteps || 'auto';
+    const width = body.isConnected ? body.clientWidth : 0;
+    // Not laid out yet (still detached, or mid-transition): keep what is shown, or guess from the viewport the first time.
+    if (!width && on !== null) return;
+    const inWidget = !!body.closest('.xo-w-body');
+    const narrow = width ? width < TABS_FROM : window.matchMedia(PHONE).matches;
+    const nowOn = !inWidget && (mode === 'always' || (mode === 'auto' && narrow));
+    const nowTabs = nowOn && width >= TABS_FROM;
+    if (nowOn === on && nowTabs === showTabs) return;
+    on = nowOn;
+    showTabs = nowTabs;
+    body.classList.toggle('stepping', on);
+    paint();
   }
-  body.replaceChildren(head, ...wraps, nav, bar);
-  if (stepMq) stepMq.removeEventListener('change', stepFn);
-  stepMq = mq;
-  stepFn = () => { if (body.isConnected) draw(); };
-  mq.addEventListener('change', stepFn);
-  draw();
+  function go(i, focusTab = false) {
+    at = Math.min(last, Math.max(0, i));
+    paint();
+    if (focusTab) tabBtns[at].focus(); else head.scrollIntoView({ block: 'start' });
+  }
+  body.replaceChildren(tabs, head, ...wraps, nav, bar);
+  const watch = new ResizeObserver(() => {
+    if (!body.isConnected) { watch.disconnect(); return; }
+    measure();
+  });
+  watch.observe(body);
+  measure();
 }
 
 export function render(root, type, dayParam) {
@@ -346,10 +392,8 @@ export function render(root, type, dayParam) {
   const title = t(`checkin.title.${type}`);
   put(root, h('header', { class: 'page-head' }, h('h1', {}, title), h('p', { class: 'meta' }, fmtLong(day) + (existing ? t('checkin.saved_suffix') : ''))));
   const body = h('div', { class: 'checkin' });
-  put(root, body);
+  put(root, h('div', { class: 'checkin-host' }, body));
   ({ morning, evening, weekly })[type](body, day, state);
-  if (document.body.dataset.view === 'checkin') {
-    const bar = body.querySelector(':scope > .savebar');
-    if (bar) stepper(body, bar);
-  }
+  const bar = body.querySelector(':scope > .savebar');
+  if (bar) stepper(body, bar);
 }

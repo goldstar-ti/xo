@@ -1,6 +1,6 @@
 import * as store from '../store.js';
 import { fmtTime, h, kvSet, toast, today, put, uid } from '../util.js';
-import { button, callout, field, keyCaps, focusControl, input, menu, select, textarea, toggle } from '../ui.js';
+import { button, callout, field, keyCaps, focusControl, input, menu, segmented, select, textarea, toggle } from '../ui.js';
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { icon, iconButton } from '../icons.js';
@@ -368,7 +368,8 @@ export function render(root) {
     keys: keysEditor(s),
     fields: fieldsEditor(),
     evening: h('section', {}, h('h2', {}, t('settings.evening.heading')),
-      toggle('logSigns', t('settings.evening.log_signs'), t('settings.evening.log_signs_hint'))),
+      toggle('logSigns', t('settings.evening.log_signs'), t('settings.evening.log_signs_hint')),
+      field(t('settings.checkin_steps.label'), segmented(t('settings.checkin_steps.label'), [['auto', t('settings.checkin_steps.auto')], ['always', t('settings.checkin_steps.always')], ['never', t('settings.checkin_steps.never')]], { bare: true, value: s.checkinSteps || 'auto', onchange: (v) => saveSettings({ checkinSteps: v }) }), t('settings.checkin_steps.hint'))),
     lookups: lookupEditor(s, saveSettings),
     guard: h('section', {}, h('h2', {}, t('settings.guard.heading')),
       toggle('showGuard', t('settings.guard.show'), t('settings.guard.show_hint'))),

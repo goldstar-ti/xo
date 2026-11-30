@@ -221,3 +221,8 @@ checkin:
     step_of: 'Question {n} of {total}'
     back: Back
     next: Next
+  # The Tomorrow list pages three at a time; the steps tab strip shows when one question at a time is on in a wide tab.
+  pager:
+    filter: Filter tasks
+  steps:
+    tabs_label: Check-in questions

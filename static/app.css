@@ -286,6 +286,11 @@ button:disabled { opacity: 0.55; cursor: default; }
   body[data-view="diary"] #view > .group { break-inside: avoid; }
 }
 
+/* A check-in being filled in gets a wider column so its questions can sit side by side (the .checkin-host container decides). */
+@media (min-width: 60rem) {
+  body[data-view="checkin"] #view:has(> .checkin-host) { max-width: 80rem; }
+}
+
 /* My plan, Tasks (list), Check-in history and Bills on a wide main area: the repeating groups sit in a .flow block that runs in columns, read top to bottom, then across. */
 @container main (min-width: 84rem) {
   body:is([data-view="plan"], [data-view="tasks"], [data-view="checkin"], [data-view="bills"]) #view:has(> .flow) { max-width: none; }
@@ -555,6 +560,7 @@ dialog.sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55%, t
 .services a { font-size: var(--fs-large, 1.0625rem); font-weight: var(--fw-large, 600); line-height: var(--lh-large, 1.5); letter-spacing: var(--ls-large, 0em); }
 
 /* ---- check-ins and plan ---- */
+.checkin-host { container: ci / inline-size; }
 .checkin > * + * { margin-top: calc(2rem * var(--d)); }
 .question h2 { margin-bottom: calc(0.35rem * var(--d, 0.8)); }
 .question .hint { margin-bottom: calc(0.6rem * var(--d, 0.8)); }
@@ -564,6 +570,10 @@ dialog.sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55%, t
   background: var(--c-chip-bg); border: calc(var(--rule) + 0.5px) solid var(--c-chip-border); border-radius: var(--pill); font-weight: var(--fw-medium);
 }
 .chip-group + .chip-group { margin-top: calc(0.9rem * var(--d)); }
+@container ci (min-width: 44rem) {
+  .chip-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: calc(0.9rem * var(--d)) calc(1.5rem * var(--d)); }
+  .chip-group + .chip-group { margin-top: 0; }
+}
 .chip-group h3 { font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-small, 400); line-height: var(--lh-small, 1.4); letter-spacing: var(--ls-small, 0em); color: var(--muted); }
 .chip-group .chips { margin-top: calc(0.35rem * var(--d, 0.8)); }
 .lookup-table { width: 100%; border-collapse: collapse; margin-top: calc(0.75rem * var(--d, 0.8)); }
@@ -1112,7 +1122,7 @@ dialog.sheet.form-sheet[open] { display: flex; flex-direction: column; padding: 
 }
 
 /* ---- check-ins, plan, settings, More and sign-in ---- */
-.checks { display: grid; gap: calc(0.35rem * var(--d)); }
+.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); justify-items: start; gap: calc(0.35rem * var(--d)); }
 .checks .field.check { min-height: 2.5rem; }
 .callout-body strong { display: block; font-weight: var(--fw-semibold); }
 .callout-body .own { margin-top: calc(0.2rem * var(--d, 0.8)); }
@@ -1341,15 +1351,36 @@ dialog.fab-sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55
   .plan-fold .xo-disc-title .meta { white-space: nowrap; }
   body[data-view="plan"] #view > .plan-progress { margin-top: calc(0.75rem * var(--d, 0.8)); }
   body[data-view="checkin"] #view > .ribbon { margin-top: calc(0.75rem * var(--d, 0.8)); }
-  .checkin-progress { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: calc(0.75rem * var(--d, 0.8)); scroll-margin-top: 4.5rem; }
-  .checkin-progress .meta { white-space: nowrap; }
-  .checkin-nav { display: flex; align-items: center; justify-content: space-between; gap: calc(1rem * var(--d, 0.8)); }
-  .checkin-nav .xo-link { min-height: 2.5rem; display: inline-flex; align-items: center; font-size: var(--fs-body, 1rem); font-weight: var(--fw-body, 400); line-height: var(--lh-body, 1.5); letter-spacing: var(--ls-body, 0em); }
-  .checkin-nav .xo-link:last-child { margin-left: auto; }
   .more-list .link-row { min-height: 3.25rem; }
   :root[data-concept-nav="on"] .more-list .link-row-ico { color: var(--concept, var(--leaf)); }
 }
-.checkin-step[hidden], .checkin-progress[hidden], .checkin-nav[hidden], .checkin-nav [hidden], .checkin .savebar[hidden] { display: none; }
+.checkin-progress { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: calc(0.75rem * var(--d, 0.8)); scroll-margin-top: 4.5rem; }
+.checkin-progress .meta { white-space: nowrap; }
+.checkin-nav { display: flex; align-items: center; justify-content: space-between; gap: calc(1rem * var(--d, 0.8)); }
+.checkin-nav .xo-link { min-height: 2.5rem; display: inline-flex; align-items: center; font-size: var(--fs-body, 1rem); font-weight: var(--fw-body, 400); line-height: var(--lh-body, 1.5); letter-spacing: var(--ls-body, 0em); }
+.checkin-nav .xo-link:last-child { margin-left: auto; }
+.checkin-tabs { display: flex; flex-wrap: wrap; gap: calc(0.4rem * var(--d, 0.8)); }
+.checkin-tab { min-height: 2.5rem; max-width: 14rem; padding: 0 calc(0.9rem * var(--d, 0.8)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; color: var(--ink); background: transparent; border: var(--rule) solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.checkin-tab[aria-selected="true"] { color: var(--leaf-ink); background: var(--leaf-soft); border-color: var(--leaf); font-weight: var(--fw-semibold); }
+.checkin-tab:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 1px; }
+.xo-pager { display: block; }
+.xo-pager-bar { display: flex; flex-wrap: wrap; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); margin-bottom: calc(0.6rem * var(--d, 0.8)); }
+.xo-pager-bar .xo-search, .xo-pager-bar wa-input, .xo-pager-bar > input { flex: 1 1 12rem; min-width: 0; }
+.xo-pager-bar .meta { white-space: nowrap; }
+.xo-pager-list { list-style: none; margin: 0; padding: 0; }
+.xo-pager-list[hidden], .xo-pager-bar[hidden], .xo-pager-bar [hidden] { display: none; }
+.checkin-tabs[hidden], .checkin-step[hidden], .checkin-progress[hidden], .checkin-nav[hidden], .checkin-nav [hidden], .checkin .savebar[hidden] { display: none; }
+@container ci (min-width: 44rem) {
+  .xo-pager-list { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: calc(1.5rem * var(--d, 0.8)); }
+}
+@container ci (min-width: 60rem) {
+  .checkin:not(.stepping) { columns: 2 30rem; column-gap: calc(2.5rem * var(--d, 0.8)); }
+  .checkin:not(.stepping) > * + * { margin-top: 0; }
+  .checkin:not(.stepping) > .checkin-step, .checkin:not(.stepping) > .question { break-inside: avoid; margin-bottom: calc(2rem * var(--d)); }
+  .checkin:not(.stepping) > .question.span, .checkin:not(.stepping) > .checkin-step:has(> .span, > .shutdown),
+  .checkin:not(.stepping) > .savebar, .checkin:not(.stepping) > .note, .checkin:not(.stepping) > .checkin-progress,
+  .checkin:not(.stepping) > .checkin-tabs, .checkin:not(.stepping) > .checkin-nav { column-span: all; }
+}
 
 /* A number with minus and plus buttons (numStep in ui.js). Grey while the value follows a default. */
 .xo-num { display: inline-flex; align-items: center; gap: calc(0.2rem * var(--d, 0.8)); }

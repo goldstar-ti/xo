@@ -476,6 +476,54 @@ export function searchBox({ placeholder = '', oninput, value = '', label, ...att
   return el;
 }
 
+// A paged list with an optional filter box. render(item) returns an li; filter(item, query) -> bool.
+// redraw(newItems) swaps the items and keeps the current page and filter. ArrowLeft and ArrowRight on
+// the pager (outside the filter box) turn the page, as a component key like the tree's roving focus.
+export function pager({ items = [], perPage = 6, render, filter, label, filterLabel } = {}) {
+  let all = items;
+  let page = 0;
+  let query = '';
+  const list = h('ul', { class: 'list xo-pager-list' });
+  const note = h('p', { class: 'note', hidden: true }, t('common.pager.none'));
+  const prev = iconButton('caret-left', t('common.pager.prev'), { onclick: () => go(page - 1, prev) });
+  const next = iconButton('caret-right', t('common.pager.next'), { onclick: () => go(page + 1, next) });
+  const where = h('span', { class: 'meta', 'aria-live': 'polite' });
+  const box = filter ? searchBox({ label: filterLabel, oninput: (v) => { query = v; page = 0; draw(); } }) : null;
+  const bar = h('div', { class: 'xo-pager-bar' }, box, prev, where, next);
+  const node = h('div', { class: 'xo-pager', role: 'group', 'aria-label': label || null }, bar, list, note);
+  const shown = () => (filter && query.trim() ? all.filter((item) => filter(item, query)) : all);
+  function draw() {
+    const rows = shown();
+    const total = Math.max(1, Math.ceil(rows.length / perPage));
+    page = Math.min(Math.max(0, page), total - 1);
+    list.replaceChildren(...rows.slice(page * perPage, (page + 1) * perPage).map(render));
+    list.hidden = !rows.length;
+    note.hidden = !!rows.length;
+    prev.hidden = next.hidden = where.hidden = total < 2;
+    prev.disabled = page === 0;
+    next.disabled = page === total - 1;
+    where.textContent = t('common.pager.page_of', { n: page + 1, total });
+    bar.hidden = !box && total < 2;
+  }
+  function go(n, from) {
+    page = n;
+    draw();
+    if (from?.disabled) (from === prev ? next : prev).focus();
+  }
+  node.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (e.target.closest?.('input, textarea, select, wa-input, [contenteditable]')) return;
+    const to = page + (e.key === 'ArrowLeft' ? -1 : 1);
+    const total = Math.max(1, Math.ceil(shown().length / perPage));
+    if (to < 0 || to >= total) return;
+    e.preventDefault();
+    go(to);
+  });
+  draw();
+  return { node, redraw(newItems) { all = newItems; draw(); } };
+}
+
 // A font chooser. fonts: the same list select() takes, groups of [value, label]. A font value
 // "g:<slug>|<Family>" is a catalogue font: it loads (through XOLook.ensureFont) only when it is
 // chosen or highlighted. mono: the fallback for the sample is a monospace face.

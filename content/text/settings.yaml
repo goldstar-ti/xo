@@ -83,6 +83,12 @@ settings:
     reset_all: Reset these shortcuts
     reset_all_confirm: Tap again to reset
     clash: '{key} is already used for "{action}". Choose another key or change that one first.'
+  checkin_steps:
+    label: One question at a time
+    auto: When narrow
+    always: Always
+    never: Never
+    hint: 'When narrow means below about 640 pixels, as on a phone or in a narrow tab. Every answer still saves together.'
   evening:
     heading: Evening check-in
     log_signs: Ask about my early warning signs
