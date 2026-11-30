@@ -5,7 +5,7 @@ import { isOn } from './modules.js';
 import * as store from './store.js';
 import { askAddLabel } from './labels.js';
 import { allTasks, saveMeta, saveTask, taskMeta } from './taskdata.js';
-import { placeIcon, prioIcon, tagIcon, withIcon } from './taskicons.js';
+import { focusIcon, placeIcon, prioIcon, tagIcon, withIcon } from './taskicons.js';
 import { blockedEditor, chipSet, repeatEditor, subtaskEditor } from './taskfields.js';
 import { normaliseTask } from './tasks.js';
 import { t, text } from './text.js';
@@ -85,7 +85,7 @@ export function editTask(item, preset = {}) {
       isOn('tasks.repeats') && fld('task', 'repeat', { type: 'custom', tab: 'when', hint: true, filled: (v) => v.every !== 'none', build: (v) => repeatEditor(v) }),
       fld('task', 'est', { type: 'number', tab: 'effort', half: true, hint: true }),
       fld('task', 'actual', { type: 'number', tab: 'effort', half: true, hint: true }),
-      fld('task', 'energy', { type: 'custom', tab: 'effort', build: (v) => chipSet(Object.entries(text('forms.task.energies')), v) }),
+      fld('task', 'energy', { type: 'custom', tab: 'effort', build: (v) => chipSet(Object.entries(text('forms.task.energies')).map(([key, label]) => [key, withIcon(focusIcon(key), label)]), v) }),
       fld('task', 'places', { type: 'custom', tab: 'effort', build: (v) => chipSet(iconed(meta.places, placeIcon), v, { multi: true }) }),
       isOn('tasks.dependencies') && { name: 'blockedBy', tab: 'links', label: t('forms.task.labels.blocked_by'), hint: t('forms.task.hints.blocked_by'), type: 'custom', build: (v) => blockedEditor(v, item?.id) },
       fld('task', 'project', { type: 'custom', tab: 'links', build: (v) => projectPicker(v) }),

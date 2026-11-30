@@ -314,6 +314,10 @@ with sync_playwright() as p:
     assert where.count() >= 1
     for i in range(where.count()):
         expect(where.nth(i).locator(".ico svg")).to_have_count(1)
+    focus = dlg.locator("fieldset", has_text="Focus it needs").locator(".chips > *")
+    assert focus.count() == 4
+    for i in range(focus.count()):
+        expect(focus.nth(i).locator(".ico svg")).to_have_count(1)
     dlg.get_by_role("tab", name="Task").click()
     dlg.get_by_role("button", name="Cancel").click()
     expect(pg.locator("dialog[open]")).to_have_count(0)

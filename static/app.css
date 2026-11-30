@@ -297,6 +297,7 @@ body[data-view="tasks"] #view:has(.tasks-board, .tasks-table) { max-width: none;
 .tasks-projects .tree-extra small { color: var(--muted); }
 .task-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(0.75rem * var(--d, 0.8)); align-items: start; }
 @container tasks (max-width: 36rem) { .task-board { grid-template-columns: 1fr; } }
+.task-cards > article > small { display: block; margin-top: calc(2px * var(--d, 0.8)); }
 .task-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: calc(0.5rem * var(--d, 0.8)); }
 .tasks-table .task-table { width: 100%; }
 
