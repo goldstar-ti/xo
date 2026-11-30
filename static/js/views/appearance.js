@@ -15,6 +15,7 @@ import { openIconPicker } from '../iconpicker.js';
 import { CAT_ICON, notify } from '../notices.js';
 import { pickScreenIcon } from '../iconpicker.js';
 import { previewPattern } from '../pattern.js';
+import { loadSvgDraw } from '../svgdraw.js';
 import { fmtTime, h, kvSet, openDialog, put, toast, uid } from '../util.js';
 
 export const live = false;
@@ -919,29 +920,47 @@ function build(lk, d) {
   reg('screens', null, t('appearance.behaviour.header_title'), field(t('appearance.behaviour.header_title'), input({ id: 'p-title', type: 'text', maxlength: 24, value: p.title, 'data-fk': 'p-title', onchange: (e) => setPrefs({ title: e.target.value }) }), null, { half: true }), { changed: p.title !== 'XO' });
   reg('screens', null, t('appearance.behaviour.call_me'), field(t('appearance.behaviour.call_me'), input({ id: 'p-call', type: 'text', maxlength: 30, value: p.callMe, placeholder: t('appearance.behaviour.call_me_placeholder'), 'data-fk': 'p-call', onchange: (e) => setPrefs({ callMe: e.target.value }) }), t('appearance.behaviour.call_me_hint'), { half: true }), { changed: p.callMe !== '' });
   // Wordmark designer: the app name drawn in a shape. Font and weight stay in Text, App name.
-  defAcc('wordmark', 'screens', A('wordmark'), { reset: () => L.change((s, l) => { l.mark = { ...d.mark }; }) });
+  defAcc('wordmark', 'screens', A('wordmark'), { reset: () => L.change((s, l) => { l.mark = JSON.parse(JSON.stringify(d.mark)); }) });
   const mk = lk.mark;
   const markSet = (patch, o) => L.change((s, l) => { Object.assign(l.mark, patch); }, o);
-  const markLabels = text('appearance.mark.shapes');
+  const drawSet = (patch, o) => L.change((s, l) => { Object.assign(l.mark.draw, patch); }, o);
+  const isTpl = (tpl) => mk.shape === 'drawn' && mk.draw.kind === tpl.kind && JSON.stringify(mk.draw.pts) === JSON.stringify(tpl.pts);
+  const tplName = Object.keys(L.MARK_TEMPLATES).find((k) => isTpl(L.MARK_TEMPLATES[k])) || '';
+  const tplLabels = text('appearance.mark.templates');
+  const tplOpts = ['none', ...Object.keys(L.MARK_TEMPLATES)].map((k) => [k, tplLabels[k]]);
   reg('screens', 'wordmark', t('appearance.mark.sample'), h('div', { class: 'mark-sample' }, h('p', { class: 'brand' }, h('span', { class: 'brand-mark' }, h('span', { class: 'brand-text' }, p.title)))), {});
-  reg('screens', 'wordmark', t('appearance.mark.shape'), h('div', { class: 'fig-opts' }, fkAll(optionCards(t('appearance.mark.shape'),
-    L.MARK_SHAPES.map((o) => ({ value: o, title: markLabels[o], sample: drawn('mark-card', o) })), { value: mk.shape, onchange: (v) => markSet({ shape: v }) }), 'mark-shape')), { changed: mk.shape !== d.mark.shape });
-  reg('screens', 'wordmark', t('appearance.mark.size'), dial(t('appearance.mark.size'), { id: 'd-marksize', min: 60, max: 300, step: 5, value: mk.size, def: d.mark.size, unit: '%', apply: (v, o) => markSet({ size: v }, o) }), { changed: mk.size !== d.mark.size });
-  reg('screens', 'wordmark', t('appearance.mark.pad'), dial(t('appearance.mark.pad'), { id: 'd-markpad', min: 0, max: 200, step: 5, value: mk.pad, def: d.mark.pad, unit: '%', apply: (v, o) => markSet({ pad: v }, o) }), { adv: true, changed: mk.pad !== d.mark.pad });
-  reg('screens', 'wordmark', t('appearance.mark.outline'), dial(t('appearance.mark.outline'), { id: 'd-markoutline', min: 0, max: 6, step: 1, value: mk.outline, def: d.mark.outline, unit: 'px', apply: (v, o) => markSet({ outline: v }, o) }), { adv: true, changed: mk.outline !== d.mark.outline });
-  const markColour = (key, token) => {
-    const label = t(`appearance.mark.${key}`);
-    const pick = colourField({ value: mk[key] || now.light[token] || '#808080', label, onchange: (v) => markSet({ [key]: v }) });
+  reg('screens', 'wordmark', t('appearance.mark.editor'), h('div', { class: 'mark-editor' },
+    h('p', { class: 'hint' }, t('appearance.mark.editor_hint')),
+    markToolbar(() => L.change((s, l) => { l.mark.shape = 'none'; l.mark.draw = JSON.parse(JSON.stringify(d.mark.draw)); })),
+    markStage(mk, (kind, pts) => L.change((s, l) => { l.mark.shape = 'drawn'; Object.assign(l.mark.draw, { kind, pts }); })),
+    h('div', { class: 'opt' },
+      fkAll(segmented(t('appearance.mark.start'), tplOpts, { value: mk.shape === 'none' ? 'none' : tplName, onchange: (v) => {
+        if (v === 'none') markSet({ shape: 'none' });
+        else L.change((s, l) => { l.mark.shape = 'drawn'; Object.assign(l.mark.draw, JSON.parse(JSON.stringify(L.MARK_TEMPLATES[v]))); });
+      } }), 'mark-start'))), { changed: mk.shape !== d.mark.shape });
+  reg('screens', 'wordmark', t('appearance.mark.size'), dial(t('appearance.mark.size'), { id: 'd-marksize', min: 60, max: 1200, step: 5, value: mk.size, def: d.mark.size, unit: '%', apply: (v, o) => markSet({ size: v }, o) }), { changed: mk.size !== d.mark.size });
+  reg('screens', 'wordmark', t('appearance.mark.pad'), dial(t('appearance.mark.pad'), { id: 'd-markpad', min: 0, max: 1000, step: 5, value: mk.pad, def: d.mark.pad, unit: '%', apply: (v, o) => markSet({ pad: v }, o) }), { adv: true, changed: mk.pad !== d.mark.pad });
+  const drawDial = (key, id, label, max, unit) => reg('screens', 'wordmark', label, dial(label, { id, min: 0, max, step: 1, value: mk.draw[key], def: d.mark.draw[key], unit, apply: (v, o) => drawSet({ [key]: v }, o) }), { changed: mk.draw[key] !== d.mark.draw[key] });
+  const markColour = (key, token, label = t(`appearance.mark.${key}`), get = () => mk[key], save = (v) => markSet({ [key]: v })) => {
+    const pick = colourField({ value: get() || now.light[token] || '#808080', label, onchange: save });
     pick.dataset.fk = `mark-${key}`;
     const clear = iconButton('arrow-counter-clockwise', `${t('appearance.mark.clear')}: ${label}`, { class: 'dial-btn', 'data-fk': `mark-${key}-reset`,
-      onclick: () => markSet({ [key]: '' }) });
-    clear.hidden = !mk[key];
+      onclick: () => save('') });
+    clear.hidden = !get();
     return h('div', { class: 'colour-row' }, h('span', { class: 'colour-name' }, label), h('span', { class: 'colour-cell' }, pick, clear),
-      !mk[key] && h('small', { class: 'colour-mode' }, t('appearance.mark.theme')));
+      !get() && h('small', { class: 'colour-mode' }, t('appearance.mark.theme')));
   };
+  const drawColour = (key, token) => markColour(`draw-${key}`, token, t(`appearance.mark.${key}`), () => mk.draw[key], (v) => drawSet({ [key]: v }));
+  reg('screens', 'wordmark', t('appearance.mark.fill'), drawColour('fill', 'leaf'), { changed: !!mk.draw.fill });
+  drawDial('fillOp', 'd-markfillop', t('appearance.mark.fill_op'), 100, '%');
+  reg('screens', 'wordmark', t('appearance.mark.stroke'), drawColour('stroke', 'ink'), { changed: !!mk.draw.stroke });
+  drawDial('strokeW', 'd-markstrokew', t('appearance.mark.stroke_w'), 128, 'px');
+  drawDial('strokeOp', 'd-markstrokeop', t('appearance.mark.stroke_op'), 100, '%');
+  drawDial('blur', 'd-markblur', t('appearance.mark.blur'), 120, 'px');
+  drawDial('radius', 'd-markradius', t('appearance.mark.radius'), 50, '%');
+  reg('screens', 'wordmark', t('appearance.mark.square'), toggle(t('appearance.mark.square'), { checked: mk.draw.square, 'data-fk': 'mark-square', onchange: (on) => drawSet({ square: on }) }), { changed: mk.draw.square !== d.mark.draw.square });
   reg('screens', 'wordmark', t('appearance.mark.bg'), markColour('bg', 'leaf'), { adv: true, changed: !!mk.bg });
   reg('screens', 'wordmark', t('appearance.mark.ink'), markColour('ink', 'ink'), { adv: true, changed: !!mk.ink });
-  reg('screens', 'wordmark', t('appearance.mark.outlineColour'), markColour('outlineColour', 'line'), { adv: true, changed: !!mk.outlineColour });
   reg('screens', 'wordmark', t('appearance.mark.shadowColour'), markColour('shadowColour', 'ink'), { adv: true, changed: !!mk.shadowColour });
   const shadowOpts = text('appearance.mark.shadows');
   reg('screens', 'wordmark', t('appearance.mark.shadow'), fkAll(segmented(t('appearance.mark.shadow'), L.MARK_SHADOWS.map((o) => [o, shadowOpts[o]]), { value: mk.shadow, onchange: (v) => markSet({ shadow: v }) }), 'mark-shadow'), { adv: true, changed: mk.shadow !== d.mark.shadow });
@@ -1182,6 +1201,109 @@ const isWide = (root) => {
   // The parent is measured, not #view, because #view only widens once this screen is in it.
   return ((root.parentElement || root).clientWidth || window.innerWidth) >= WIDE_REM * 16;
 };
+
+// ---- Wordmark editor: the shape is drawn on a square stage with SVG.js and svg.draw.js, saved as points 0-100 in look.mark.draw ----
+let svgLib = null; // window.SVG once loaded, kept so a redraw of the screen does not flash "Loading"
+let markTool = null; // the chosen drawing tool, kept across redraws
+let markStop = null; // ends a drawing in progress (removes its key listener)
+const MARK_TOOLS = [['rect', 'tabler/square'], ['ellipse', 'tabler/circle'], ['polygon', 'tabler/polygon'], ['polyline', 'tabler/line']];
+
+// Whole numbers 0-100, with a point that repeats the one before it (a double click adds two) dropped.
+function tidyPoints(raw, kind) {
+  const out = [];
+  raw.forEach(([x, y]) => {
+    const q = [Math.round(Math.min(100, Math.max(0, x))), Math.round(Math.min(100, Math.max(0, y)))];
+    const last = out[out.length - 1];
+    if (!last || Math.hypot(q[0] - last[0], q[1] - last[1]) >= 2) out.push(q);
+  });
+  if (kind === 'polygon' && out.length > 2 && Math.hypot(out[0][0] - out[out.length - 1][0], out[0][1] - out[out.length - 1][1]) < 2) out.pop();
+  return out;
+}
+
+// The stage: a 10% grid, the saved shape and (while a tool is picked) the shape being drawn. `save(kind, pts)` stores a finished drawing.
+function markStage(mk, save) {
+  const box = h('div', { class: 'mark-stage', 'data-fk': 'mark-stage', role: 'img', 'aria-label': t('appearance.mark.editor') });
+  const note = h('p', { class: 'hint mark-stage-note' }, t('appearance.mark.loading'));
+  const wrap = h('div', {}, box, note);
+  markStop?.();
+  markStop = null;
+  const build = (SVG) => {
+    note.hidden = true;
+    const draw = SVG().addTo(box).viewbox(0, 0, 100, 100).attr('preserveAspectRatio', 'none');
+    for (let i = 1; i < 10; i += 1) { draw.line(i * 10, 0, i * 10, 100).addClass('mark-grid'); draw.line(0, i * 10, 100, i * 10).addClass('mark-grid'); }
+    const dr = mk.draw;
+    if (mk.shape !== 'none') {
+      const g = draw.group();
+      g.node.innerHTML = L.markShapes(dr, { fill: dr.fill || mk.bg || 'var(--leaf)', stroke: dr.stroke || 'var(--ink)', inner: '' });
+    }
+    let el = null;
+    const end = () => { document.removeEventListener('keydown', onKey); window.removeEventListener('pointerup', onUp); el = null; markStop = null; };
+    const finish = (kind, pts) => { end(); if (pts.length >= 2) { markTool = null; save(kind, pts); } };
+    const handler = () => el.remember('_paintHandler');
+    function onKey(e) {
+      if (!el) return;
+      if (e.key === 'Escape') { e.preventDefault(); handler().cancel(); end(); }
+      if (e.key === 'Enter' && (markTool === 'polygon' || markTool === 'polyline')) { e.preventDefault(); done(); }
+    }
+    function done() {
+      const kind = markTool;
+      handler().done();
+      const pts = tidyPoints(el.array().valueOf(), kind);
+      el.remove();
+      finish(kind, pts);
+    }
+    function onUp(e) {
+      if (!el || (markTool !== 'rect' && markTool !== 'ellipse')) return;
+      const kind = markTool;
+      handler().stop(e);
+      let pts;
+      if (kind === 'rect') { const x = el.attr('x'), y = el.attr('y'); pts = [[x, y], [x + el.attr('width'), y + el.attr('height')]]; } else {
+        const cx = el.attr('cx'), cy = el.attr('cy'), rx = el.attr('rx'), ry = el.attr('ry');
+        pts = [[cx - rx, cy - ry], [cx + rx, cy + ry]];
+      }
+      el.remove();
+      const tidy = pts.map(([x, y]) => [Math.round(Math.min(100, Math.max(0, x))), Math.round(Math.min(100, Math.max(0, y)))]);
+      if (Math.abs(tidy[1][0] - tidy[0][0]) < 2 || Math.abs(tidy[1][1] - tidy[0][1]) < 2) { end(); return; }
+      finish(kind, tidy);
+    }
+    box.addEventListener('pointerdown', (e) => {
+      if (!markTool || el || e.button !== 0 || (markTool !== 'rect' && markTool !== 'ellipse')) return;
+      e.preventDefault();
+      el = markTool === 'rect' ? draw.rect(0, 0) : draw.ellipse(0, 0);
+      el.addClass('mark-live').draw(e, { drawCircles: false });
+      document.addEventListener('keydown', onKey);
+      window.addEventListener('pointerup', onUp);
+      markStop = () => { handler()?.cancel(); end(); };
+    });
+    box.addEventListener('click', (e) => {
+      if (markTool !== 'polygon' && markTool !== 'polyline') return;
+      if (!el) {
+        el = markTool === 'polygon' ? draw.polygon([[0, 0]]) : draw.polyline([[0, 0]]);
+        el.addClass('mark-live').draw(e, { drawCircles: false });
+        document.addEventListener('keydown', onKey);
+        markStop = () => { handler()?.cancel(); end(); };
+      } else {
+        handler().update(e);
+        el.draw('point', e);
+      }
+    });
+    box.addEventListener('dblclick', () => { if (el && (markTool === 'polygon' || markTool === 'polyline')) done(); });
+  };
+  if (svgLib) build(svgLib);
+  else loadSvgDraw().then((SVG) => { svgLib = SVG; build(SVG); }).catch(() => { note.textContent = t('appearance.mark.load_failed'); });
+  return wrap;
+}
+
+// The toolbar: one button per drawing tool and Clear. Choosing a tool needs no redraw of the screen, so the buttons repaint themselves.
+function markToolbar(clear) {
+  const bar = h('div', { class: 'mark-tools', role: 'group', 'aria-label': t('appearance.mark.editor') });
+  const labels = text('appearance.mark.tools');
+  const paint = () => bar.querySelectorAll('[data-tool]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.tool === markTool)); });
+  MARK_TOOLS.forEach(([k, ic]) => bar.append(iconButton(ic, labels[k], { 'data-tool': k, 'data-fk': `mark-tool:${k}`, 'aria-pressed': String(markTool === k),
+    onclick: () => { markStop?.(); markTool = markTool === k ? null : k; paint(); } })));
+  bar.append(iconButton('tabler/eraser', labels.clear, { 'data-fk': 'mark-tool:clear', onclick: () => { markStop?.(); markTool = null; paint(); clear(); } }));
+  return bar;
+}
 
 export function render(root) {
   const a = L.active();

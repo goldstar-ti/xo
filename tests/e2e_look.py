@@ -303,15 +303,81 @@ with sync_playwright() as p:
         "XOLook.change((s, lk) => { lk.fig = { radius: null, pad: 100, bg: '', ink: '', border: 0, align: "
         "'start', label: 'below', size: 100 }; lk.figure = 'plain'; })"
     )
-    # wordmark: a circle shape reaches the rail brand and survives a look code
-    pg.evaluate("XOLook.change((s, lk) => { lk.mark.shape = 'circle'; lk.mark.size = 150; lk.mark.outline = 2; })")
-    assert pg.evaluate("document.documentElement.dataset.markShape") == "circle"
+    # wordmark: a shape drawn with SVG.js, with fill, stroke, blur and corner radius
     pg.set_viewport_size({"width": 1280, "height": 800})
+    fresh()
+    tab("screens")
+    acc("wordmark")
+    pg.locator('[data-fk="mark-start:hexagon"]').click()
+    pg.wait_for_function("document.documentElement.dataset.markShape === 'drawn'")
+    assert "polygon" in pg.evaluate("document.documentElement.style.getPropertyValue('--mark-svg')")
+    pg.locator('[data-fk="d-markstrokew-n"]').fill("6")
+    pg.locator('[data-fk="d-markstrokew-n"]').press("Enter")
     pg.wait_for_selector(".side .brand-mark")
-    br = pg.evaluate("getComputedStyle(document.querySelector('.side .brand-mark')).borderRadius")
-    assert br == "50%", br
-    mk = pg.evaluate("XOLook.decode(XOLook.encode(XOLook.active().look)).mark")
-    assert mk["shape"] == "circle" and mk["size"] == 150 and mk["outline"] == 2, mk
+    pg.wait_for_selector(".mark-stage svg")
+    pg.locator("#acc-wordmark").screenshot(path=SHOTS / "mark-1280.png")
+    pg.set_viewport_size({"width": 390, "height": 800})
+    fresh()
+    tab("screens")
+    acc("wordmark")
+    pg.wait_for_selector(".mark-stage svg")
+    sb = pg.locator('[data-fk="mark-stage"]').bounding_box()
+    assert sb["x"] >= 0 and sb["x"] + sb["width"] <= 390 and abs(sb["width"] - sb["height"]) < 2, sb
+    assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), (
+        "horizontal scroll at 390"
+    )
+    pg.locator("#acc-wordmark").screenshot(path=SHOTS / "mark-390.png")
+    pg.set_viewport_size({"width": 1280, "height": 800})
+    fresh()
+    tab("screens")
+    acc("wordmark")
+    pg.wait_for_selector(".mark-stage svg")
+
+    def stage_pt(fx, fy):
+        box = pg.locator('[data-fk="mark-stage"]')
+        box.scroll_into_view_if_needed()
+        bb = box.bounding_box()
+        return bb["x"] + bb["width"] * fx, bb["y"] + bb["height"] * fy
+
+    pg.locator('[data-fk="mark-tool:rect"]').click()
+    pg.mouse.move(*stage_pt(0.2, 0.2))
+    pg.mouse.down()
+    pg.mouse.move(*stage_pt(0.5, 0.4), steps=5)
+    pg.mouse.move(*stage_pt(0.8, 0.6), steps=5)
+    pg.mouse.up()
+    pg.wait_for_function("XOLook.active().look.mark.draw.kind === 'rect'")
+    dr = pg.evaluate("XOLook.active().look.mark.draw")
+    want = [[20, 20], [80, 60]]
+    assert all(abs(dr["pts"][i][j] - want[i][j]) <= 2 for i in range(2) for j in range(2)), dr
+    pg.wait_for_selector(".mark-stage svg")
+    pg.locator('[data-fk="mark-tool:polygon"]').click()
+    for fx, fy in [(0.2, 0.8), (0.5, 0.2)]:
+        pg.mouse.click(*stage_pt(fx, fy))
+    pg.mouse.click(*stage_pt(0.8, 0.8))
+    pg.mouse.dblclick(*stage_pt(0.5, 0.95))
+    pg.wait_for_function("XOLook.active().look.mark.draw.kind === 'polygon'")
+    dr = pg.evaluate("XOLook.active().look.mark.draw")
+    assert len(dr["pts"]) == 4, dr
+    # the controls hold their extremes across a reload
+    pg.wait_for_selector(".mark-stage svg")
+    for fk, v in [
+        ("d-markstrokew-n", "128"),
+        ("d-markblur-n", "40"),
+        ("d-markradius-n", "30"),
+        ("d-marksize-n", "1200"),
+    ]:
+        pg.locator(f'[data-fk="{fk}"]').fill(v)
+        pg.locator(f'[data-fk="{fk}"]').press("Enter")
+        pg.wait_for_timeout(200)
+    pg.evaluate("XOLook.change((s, lk) => { lk.mark.pad = 1000; })")
+    pg.reload()
+    pg.wait_for_selector(".dayline", state="attached")
+    mk = pg.evaluate("XOLook.active().look.mark")
+    assert mk["size"] == 1200 and mk["pad"] == 1000, mk
+    assert mk["draw"]["strokeW"] == 128 and mk["draw"]["blur"] == 40 and mk["draw"]["radius"] == 30, mk
+    assert mk["draw"]["kind"] == "polygon" and len(mk["draw"]["pts"]) == 4, mk
+    rt = pg.evaluate("XOLook.decode(XOLook.encode(XOLook.active().look)).mark")
+    assert rt == mk, (rt, mk)
     pg.evaluate("XOLook.change((s, lk) => { lk.mark = XOLook.defaultLook().mark; })")
     assert pg.evaluate("document.documentElement.dataset.markShape") is None
     fresh()

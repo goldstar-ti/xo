@@ -592,20 +592,31 @@ appearance:
     clear: Use the theme colour
   mark:
     sample: Sample
-    shape: Shape
+    editor: Draw the shape
+    editor_hint: Pick a tool and draw in the square. For a polygon or line, click each point and double-click to finish. Escape cancels.
+    tools: {rect: Rectangle, ellipse: Ellipse, polygon: Polygon, polyline: Line, clear: Clear the shape}
+    start: Start from
+    templates: {none: None, rounded: Rounded, pill: Pill, circle: Circle, square: Square, hexagon: Hexagon, shield: Shield, star: Star, bubble: Speech bubble}
+    fill: Fill
+    fill_op: Fill opacity
+    stroke: Stroke
+    stroke_w: Stroke width
+    stroke_op: Stroke opacity
+    blur: Blur
+    radius: Corner radius
+    square: Keep it square
+    loading: Loading the drawing tools.
+    load_failed: The drawing tools did not load. Reload the page and try again.
     size: Size
     pad: Padding
-    outline: Outline
     bg: Background
     ink: Text
-    outlineColour: Outline colour
     shadowColour: Shadow colour
     shadow: Shadow
     inner: Inner shadow
     theme: The theme
     clear: Use the theme colour
     hint: The font and weight are under Text, App name.
-    shapes: {none: None, rounded: Rounded, pill: Pill, circle: Circle, square: Square, hexagon: Hexagon, shield: Shield}
     shadows: {none: None, soft: Soft, hard: Hard, glow: Glow}
   chips:
     style: Chip style

@@ -36,8 +36,22 @@
     serif: { name: 'System serif', stack: 'Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif' },
   };
 
-  // Wordmark shapes and shadows (the look's `mark`).
-  const MARK_SHAPES = ['none', 'rounded', 'pill', 'circle', 'square', 'hexagon', 'shield'];
+  // Wordmark: None, or a shape drawn in Appearance (`mark.draw`); shadows are a separate choice.
+  const MARK_SHAPES = ['none', 'drawn'];
+  const MARK_KINDS = ['rect', 'ellipse', 'polygon', 'polyline'];
+  const BOX = [[0, 0], [100, 100]];
+  const MARK_DRAW = { kind: 'rect', pts: BOX, square: false, fill: '', fillOp: 100, stroke: '', strokeW: 0, strokeOp: 100, blur: 0, radius: 0 };
+  // Starting points for the wordmark editor: each is the kind, points, squareness and corner radius of a drawn shape.
+  const MARK_TEMPLATES = {
+    rounded: { kind: 'rect', pts: BOX, square: false, radius: 12 },
+    pill: { kind: 'rect', pts: BOX, square: false, radius: 50 },
+    circle: { kind: 'ellipse', pts: BOX, square: true, radius: 0 },
+    square: { kind: 'rect', pts: BOX, square: true, radius: 0 },
+    hexagon: { kind: 'polygon', pts: [[25, 0], [75, 0], [100, 50], [75, 100], [25, 100], [0, 50]], square: false, radius: 0 },
+    shield: { kind: 'polygon', pts: [[0, 0], [100, 0], [100, 60], [50, 100], [0, 60]], square: false, radius: 0 },
+    star: { kind: 'polygon', pts: [[50, 0], [61, 35], [98, 35], [68, 57], [79, 91], [50, 70], [21, 91], [32, 57], [2, 35], [39, 35]], square: true, radius: 0 },
+    bubble: { kind: 'polygon', pts: [[0, 0], [100, 0], [100, 80], [40, 80], [22, 100], [24, 80], [0, 80]], square: false, radius: 0 },
+  };
   const MARK_SHADOWS = ['none', 'soft', 'hard', 'glow'];
   const CHOICES = {
     mode: ['auto', 'light', 'dark'],
@@ -146,7 +160,7 @@
     space: 0.8, chrome: 1, zoom: 100, mono: 'mono',
     fs: {}, colours: { light: {}, dark: {} }, rCard: null, rPill: null, rDialog: null,
     glassAlpha: 0, glassBlur: 14, pop: { bg: '', ink: '', op: 100 }, toast: { w: 100, fs: 100, op: 100, kinds: {}, icons: {} }, figure: 'plain', fig: { radius: null, pad: 100, bg: '', ink: '', border: 0, align: 'start', label: 'below', size: 100 }, ident: { widgets: {}, tabs: {} },
-    mark: { shape: 'none', size: 100, pad: 100, bg: '', ink: '', shadow: 'none', shadowColour: '', inner: false, outline: 0, outlineColour: '' },
+    mark: { shape: 'none', size: 100, pad: 100, bg: '', ink: '', shadow: 'none', shadowColour: '', inner: false, draw: MARK_DRAW },
     corners: 'round', density: 'regular', rule: 'fine', texture: 'none',
     hero: 'plain', dayline: 'line', loud: 'regular', line: 'plain', kit: 'xo', axes: {}, motion: 'system', fluid: 'off', todayColour: 'module',
     wChrome: 'card', wHead: 'full', wTitleFont: 'head', wInner: 'hide', cvNav: 'helm', wScale: 100, wGap: 8, icoStroke: 1.75,
@@ -172,6 +186,62 @@
 
   const clamp = (n, lo, hi, fallback) => { n = Number(n); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback; };
   const text = (v, max, fallback) => (typeof v === 'string' ? v.slice(0, max) : fallback);
+
+  // The drawn wordmark shape, cleaned: points are whole numbers 0-100 (at most 64); anything unusable falls back to the full rectangle.
+  function cleanMarkDraw(raw) {
+    const r = raw && typeof raw === 'object' ? raw : {};
+    const hex = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : '');
+    let kind = MARK_KINDS.includes(r.kind) ? r.kind : 'rect';
+    let pts = (Array.isArray(r.pts) ? r.pts.slice(0, 64) : []).map((q) => (Array.isArray(q) ? [Math.round(clamp(q[0], 0, 100, NaN)), Math.round(clamp(q[1], 0, 100, NaN))] : null))
+      .filter((q) => q && Number.isFinite(q[0]) && Number.isFinite(q[1]));
+    if (kind === 'rect' || kind === 'ellipse') pts = pts.slice(0, 2);
+    if (pts.length < 2) { kind = 'rect'; pts = BOX.map((q) => [...q]); }
+    return {
+      kind, pts, square: r.square === true, fill: hex(r.fill), fillOp: Math.round(clamp(r.fillOp, 0, 100, 100)), stroke: hex(r.stroke),
+      strokeW: Math.round(clamp(r.strokeW, 0, 128, 0)), strokeOp: Math.round(clamp(r.strokeOp, 0, 100, 100)), blur: Math.round(clamp(r.blur, 0, 120, 0)),
+      radius: Math.round(clamp(r.radius, 0, 50, 0)),
+    };
+  }
+
+  // A polygon or polyline as a path with rounded corners: step back from each vertex along both edges, then curve through the vertex.
+  function roundedPath(pts, r, closed) {
+    const n = pts.length;
+    const f = (v) => Number(v.toFixed(3));
+    const near = (a, b, t) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1; return [a[0] + (dx / d) * t, a[1] + (dy / d) * t]; };
+    const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const corner = (i) => {
+      const v = pts[i], pr = pts[(i + n - 1) % n], nx = pts[(i + 1) % n];
+      const t = Math.min(r, dist(v, pr) / 2, dist(v, nx) / 2);
+      return [near(v, pr, t), v, near(v, nx, t)];
+    };
+    const pt = (q) => `${f(q[0])} ${f(q[1])}`;
+    let d = '';
+    for (let i = 0; i < n; i += 1) {
+      if (!closed && (i === 0 || i === n - 1)) { d += `${i === 0 ? 'M' : 'L'}${pt(pts[i])}`; continue; }
+      const [a, v, b] = corner(i);
+      d += `${i === 0 ? 'M' : 'L'}${pt(a)}Q${pt(v)} ${pt(b)}`;
+    }
+    return closed ? `${d}Z` : d;
+  }
+
+  // The SVG for a drawn wordmark shape: the shapes only (`markShapes`, for the editor stage) or a whole image (`markSvg`, the wordmark's background).
+  // `c` carries real colours: { fill, stroke, inner } where `inner` is the inner shadow colour or ''.
+  function markShapes(d, c) {
+    const op = (v) => Number((v / 100).toFixed(2));
+    const stroke = d.strokeW > 0 ? `stroke:${c.stroke};stroke-width:${d.strokeW}px;stroke-opacity:${op(d.strokeOp)};stroke-linejoin:round;` : 'stroke:none;';
+    const attrs = `style="fill:${c.fill};fill-opacity:${op(d.fillOp)};${stroke}" vector-effect="non-scaling-stroke"${c.inner ? ' filter="url(#mki)"' : ''}`;
+    const [a, b] = d.pts;
+    let shape;
+    if (d.kind === 'rect') shape = `<rect x="${Math.min(a[0], b[0])}" y="${Math.min(a[1], b[1])}" width="${Math.abs(b[0] - a[0])}" height="${Math.abs(b[1] - a[1])}" rx="${d.radius}" ry="${d.radius}" ${attrs}/>`;
+    else if (d.kind === 'ellipse') shape = `<ellipse cx="${(a[0] + b[0]) / 2}" cy="${(a[1] + b[1]) / 2}" rx="${Math.abs(b[0] - a[0]) / 2}" ry="${Math.abs(b[1] - a[1]) / 2}" ${attrs}/>`;
+    else if (d.radius > 0) shape = `<path d="${roundedPath(d.pts, d.radius, d.kind === 'polygon')}" ${attrs}/>`;
+    else shape = `<${d.kind} points="${d.pts.map((q) => q.join(',')).join(' ')}" ${attrs}/>`;
+    const defs = c.inner ? `<defs><filter id="mki" x="-20%" y="-20%" width="140%" height="140%"><feOffset in="SourceAlpha" dy="2" result="o"/><feGaussianBlur in="o" stdDeviation="2" result="b"/>`
+      + `<feComposite in="SourceAlpha" in2="b" operator="out" result="inv"/><feFlood flood-color="${c.inner}" flood-opacity="0.35" result="fc"/><feComposite in="fc" in2="inv" operator="in" result="sh"/>`
+      + `<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/></feMerge></filter></defs>` : '';
+    return defs + shape;
+  }
+  const markSvg = (d, c) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">${markShapes(d, c)}</svg>`;
 
   // Identity colours: a map of widget or tab key to { swatch, light, dark, op, title }, rebuilt entry by entry.
   // `light` and `dark` are the palette's step 500 and step 300, copied in when it is chosen, so no palette list is
@@ -270,9 +340,9 @@
     };
     const rmk = raw.mark && typeof raw.mark === 'object' ? raw.mark : {};
     out.mark = {
-      shape: MARK_SHAPES.includes(rmk.shape) ? rmk.shape : 'none', size: Math.round(clamp(rmk.size, 60, 300, 100) / 5) * 5, pad: Math.round(clamp(rmk.pad, 0, 200, 100) / 5) * 5,
+      shape: MARK_SHAPES.includes(rmk.shape) ? rmk.shape : 'none', size: Math.round(clamp(rmk.size, 60, 1200, 100) / 5) * 5, pad: Math.round(clamp(rmk.pad, 0, 1000, 100) / 5) * 5,
       bg: popHex(rmk.bg), ink: popHex(rmk.ink), shadow: MARK_SHADOWS.includes(rmk.shadow) ? rmk.shadow : 'none', shadowColour: popHex(rmk.shadowColour),
-      inner: rmk.inner === true, outline: Math.round(clamp(rmk.outline, 0, 6, 0)), outlineColour: popHex(rmk.outlineColour),
+      inner: rmk.inner === true, draw: cleanMarkDraw(rmk.draw),
     };
     out.rCard = raw.rCard === null || raw.rCard === undefined ? null : clamp(raw.rCard, 0, 32, null);
     out.rPill = raw.rPill === null || raw.rPill === undefined ? null : clamp(raw.rPill, 0, 40, null);
@@ -510,23 +580,25 @@
     root.dataset.figLabel = fg.label;
     // Wordmark: nothing is set while the shape is None, so the app name renders as plain text.
     const mk = look.mark;
-    const markVars = ['--mark-size', '--mark-pad', '--mark-bg', '--mark-ink', '--mark-out', '--mark-inner', '--mark-filter'];
-    if (mk.shape === 'none') { delete root.dataset.markShape; markVars.forEach((k) => root.style.removeProperty(k)); } else {
+    const markVars = ['--mark-size', '--mark-pad', '--mark-ink', '--mark-svg', '--mark-blur', '--mark-sw', '--mark-filter'];
+    if (mk.shape === 'none') { delete root.dataset.markShape; delete root.dataset.markSquare; markVars.forEach((k) => root.style.removeProperty(k)); } else {
       root.dataset.markShape = mk.shape;
-      const clipped = mk.shape === 'hexagon' || mk.shape === 'shield';
-      const oc = mk.outlineColour || 'var(--line)';
+      const dr = mk.draw;
+      // The shape is an image, so it needs real colours: read what the theme tokens resolve to.
+      const probe = (v) => { const e = document.createElement('i'); e.style.color = v; root.append(e); const c = getComputedStyle(e).color; e.remove(); return c; };
       const sc = mk.shadowColour || 'color-mix(in oklch, var(--ink) 45%, transparent)';
       const opt = (k, v) => { if (v) set(k, v); else root.style.removeProperty(k); };
       set('--mark-size', mk.size / 100); set('--mark-pad', mk.pad / 100);
-      opt('--mark-bg', mk.bg); opt('--mark-ink', mk.ink);
+      opt('--mark-ink', mk.ink);
+      const svg = markSvg(dr, { fill: dr.fill || mk.bg || probe('var(--leaf)'), stroke: dr.stroke || probe('var(--ink)'), inner: mk.inner ? (mk.shadowColour || probe('var(--ink)')) : '' });
+      set('--mark-svg', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+      set('--mark-blur', `${dr.blur}px`); set('--mark-sw', `${dr.strokeW}px`);
+      if (dr.square) root.dataset.markSquare = ''; else delete root.dataset.markSquare;
       const filters = [];
-      if (mk.outline > 0 && clipped) { const n = mk.outline; [[n, 0], [-n, 0], [0, n], [0, -n]].forEach(([x, y]) => filters.push(`drop-shadow(${x}px ${y}px 0 ${oc})`)); }
       if (mk.shadow === 'soft') filters.push(`drop-shadow(0 2px 6px ${sc})`);
       if (mk.shadow === 'hard') filters.push(`drop-shadow(3px 3px 0 ${sc})`);
       if (mk.shadow === 'glow') filters.push(`drop-shadow(0 0 8px ${mk.shadowColour || 'var(--leaf)'})`);
       opt('--mark-filter', filters.join(' '));
-      opt('--mark-out', mk.outline > 0 && !clipped ? `0 0 0 ${mk.outline}px ${oc}` : '');
-      opt('--mark-inner', mk.inner ? `inset 0 2px 6px ${sc}` : '');
     }
     root.dataset.fluid = look.fluid;
     root.dataset.todayColour = look.todayColour;
@@ -683,7 +755,7 @@
   }
 
   window.XOLook = {
-    THEMES, FONTS, CHOICES, CHIP_STYLES, MARK_SHAPES, MARK_SHADOWS, START_CHOICES, TOAST_AT, TOAST_KINDS, TOAST_ICONS, PATTERN_KINDS, SECTIONS, BLOCKS, COLOUR_RANGE, DEFAULT_LOOK,
+    THEMES, FONTS, CHOICES, CHIP_STYLES, MARK_SHAPES, MARK_SHADOWS, MARK_TEMPLATES, MARK_DRAW, markSvg, markShapes, cleanMarkDraw, START_CHOICES, TOAST_AT, TOAST_KINDS, TOAST_ICONS, PATTERN_KINDS, SECTIONS, BLOCKS, COLOUR_RANGE, DEFAULT_LOOK,
     TYPE_ROLES, TYPE_GROUPS, TYPE_RANGE, COLOUR_GROUPS, COLOUR_TOKENS, SIZE_PRESETS, presetOf, stackOf, ensureFont,
     get state() { return state; },
     get prefs() { return state.prefs; },
