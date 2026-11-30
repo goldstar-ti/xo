@@ -250,7 +250,7 @@ function shell() {
   const bellBtn = () => iconButton('tabler/bell', t('notices.open'), { class: 'notices-btn', tip: t('tips.notices'), onclick: (e) => openNotices(e.currentTarget) });
   const actions = () => h('div', { class: 'head-actions' }, bellBtn(), lookBtn(), planBtn());
   const brand = () => h('p', { class: 'brand' }, h('span', { class: 'brand-mark' }, h('span', { class: 'brand-text' }, L.prefs.title)));
-  const toggleSide = h('button', { type: 'button', class: 'xo-icon-btn side-toggle', onclick: () => L.change((s) => { s.prefs.side = s.prefs.side === 'icons' ? 'open' : 'icons'; }, { quiet: true }) }, icon(CHROME.collapse));
+  const toggleSide = iconButton(CHROME.collapse, t('app.side.collapse'), { class: 'side-toggle', onclick: () => L.change((s) => { s.prefs.side = s.prefs.side === 'icons' ? 'open' : 'icons'; }, { quiet: true }) });
   app.replaceChildren(
     h('aside', { class: 'side' }, h('div', { class: 'side-head' }, brand()), h('nav', { 'aria-label': t('app.sections_aria'), 'data-mods': visibleNav().join(',') }, visibleNav().map((k) => navLink(k))), h('div', { class: 'side-foot' }, toggleSide, bellBtn(), lookBtn(), planBtn()), sideGrip()),
     h('div', { class: 'main' },

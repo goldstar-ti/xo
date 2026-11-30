@@ -11,7 +11,7 @@ import { t, text } from './text.js';
 import { DEFAULT_ICONS, icon } from './icons.js';
 import { closeActiveTab, cycleTab, paneOn, toggleMax, togglePane } from './pane.js';
 import { openPopover } from './popover.js';
-import { focusControl, input, keyCaps, nativeField } from './ui.js';
+import { focusControl, input, keyCaps, nativeField, plainLink } from './ui.js';
 import { dialogOpen, h, openDialog, toast } from './util.js';
 import { dictateInto, micButton, voiceEnabled } from './voice.js';
 import { allNotes, createNote } from './views/notes.js';
@@ -129,7 +129,7 @@ export function openShortcuts() {
       h('tbody', {}, rows.map((a) => h('tr', {},
         h('td', { class: 'tw:p-1 tw:pr-4' }, actionLabel(a.id)),
         h('td', { class: 'tw:p-1' }, keyCaps(keyLabel(keyFor(a.id)))))))),
-    h('p', { class: 'hint' }, h('a', { href: '#/settings', onclick: () => dlg.close() }, t('keys.change_link')))));
+    h('p', { class: 'hint' }, plainLink(t('keys.change_link'), { href: '#/settings', onclick: () => dlg.close() }))));
 }
 
 function onKey(e) {
