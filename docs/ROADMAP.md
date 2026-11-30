@@ -69,6 +69,22 @@ Build one at a time, with tests, and keep each first version small. Each section
 - **2.94.0**: message positions, size, opacity, colours and icons.
 - **2.95.0**: Appearance sections as a tree.
 
+## Built in polish batch 6 (2.95.1 to 2.112.0, D-76 to D-82)
+
+- **2.96.0 to 2.99.0** (D-76, D-77): soft chips, chip styles and Colourful chips; Z, X, Q, T keys and canvas R, F, W keys.
+- **2.100.0 to 2.101.0** (D-78): the helm canvas switcher, with Tabs kept as a choice.
+- **2.102.0**: canvas settings: icon, name, colours, own background and pattern.
+- **2.103.0** (D-79): Look of this widget in each widget's Options.
+- **2.104.0**: drawn wordmark shapes with SVG.js and svg.draw.js (`static/js/svgdraw.js`).
+- **2.105.0 and 2.106.0** (D-80): clock colours, and the Date calculator's Precision.
+- **2.107.0 and 2.112.0** (D-82): My shapes and My looks saved to the account.
+- **2.108.0 to 2.111.0** (D-81): longer sliders, message and popover styling, tooltips above the pointer, keycaps.
+
+## Parked from batch 6
+
+- Dragging single points of a drawn wordmark shape (needs svg.select.js and svg.resize.js).
+- Converting Appearance to update in place without a full rebuild.
+
 ## Parked from batch 5
 
 - Per-icon line weight for Phosphor icons (today only Tabler outline icons take it).
