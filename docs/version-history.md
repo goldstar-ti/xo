@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.109.0 | 2026-11-30 | Appearance, Popovers and dialogs: popover blur, and dialog opacity and blur. Messages: padding, a drop shadow or glow with size and colour, and width, text size, opacity and colours now in Standard. |
 | 2.108.1 | 2026-11-30 | Appearance, Widget and tab colours: widgets are grouped and sorted by name, Colour the title shows once, the opacity dial no longer crowds the row (and sits on its own row on a phone), and copies of a widget take its colour. |
 | 2.108.0 | 2026-11-30 | Every Appearance slider goes four times as far (zoom to 700%, widget gap to 96 px, text size to 96 px, and so on). Opacity, colour and font weight ranges stay as they were. |
 | 2.107.0 | 2026-11-30 | Appearance, Wordmark, My shapes: save a drawn shape by name to your account, then use, update, rename or delete it on any device. Start from wraps so every template name shows in full. |
