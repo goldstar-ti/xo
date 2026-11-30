@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.115.6 | 2026-11-30 | The first canvas lays out its starter widgets from the board's width, as the Starter layout does, so both give the same columns. |
 | 2.115.5 | 2026-11-30 | In the Web Awesome kit, a select that has not loaded yet keeps to one line, so Settings no longer runs past the edge of a phone screen. |
 | 2.115.4 | 2026-11-30 | The side bar toggle and the shortcut list's Settings link are built with the kit controls, so they follow the chosen kit. This completes D-48 (D-85). |
 | 2.115.3 | 2026-11-30 | When the font list arrives, only the Appearance screen or widget redraws, so the Widgets popover and a half-filled Scheduled looks form stay open. |
