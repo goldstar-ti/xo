@@ -1,4 +1,4 @@
-// The widget canvas: a row of canvas tabs over a GridStack board of widgets, with a side pane of
+// The widget canvas: the helm (or a row of canvas tabs) over a GridStack board of widgets, with a side pane of
 // widget tabs, after NOBBIE's v3 shell. The Canvas screen (views/canvas.js) mounts it with
 //
 //   const canvas = await mountCanvas(root);   // and canvas.destroy() when the screen leaves
@@ -19,7 +19,7 @@
 // grip (Alt+Arrow moves, Alt+Shift+Arrow resizes) and Take off. The More menu lists the tools the
 // bar had no room for, then Move to another canvas. The canvas bar is icon buttons: Widgets (a
 // popover of ticks that puts widgets on and takes them off), Fit all, Reset layout, Undo (also
-// Ctrl+Z), Redo (Ctrl+Shift+Z or Ctrl+Y), then New canvas and Rename canvas. Zoom shows one widget
+// Ctrl+Z), Redo (Ctrl+Shift+Z or Ctrl+Y), then New canvas and Rename canvas. The switcher at the left is the helm (static/js/helm.js) unless the look's cvNav is 'tabs'. Zoom shows one widget
 // alone until Esc or Leave zoom; Focus rolls up the others and Leave focus rolls them down again.
 // Undo and Redo step back and forward through this visit's changes.
 //
@@ -42,6 +42,7 @@ import { ariaKeys, keyFor, matchKey, setScope } from './keymap.js';
 import { DEFAULT_ICONS, VALUE_RE, icon, iconButton, setIcon, setLabel } from './icons.js';
 import { openPopover } from './popover.js';
 import { tabSet, tabStrip } from './tabs.js';
+import { helm } from './helm.js';
 import { tree } from './tree.js';
 import { t } from './text.js';
 import { button, foldAllButton, menu as dropMenu, searchBox, segmented, textarea } from './ui.js';
@@ -312,7 +313,15 @@ export async function mountCanvas(root) {
   const dupObs = new Map(); // widgetId -> MutationObserver that hides a screen heading repeating the title
 
   // ---- layout ----
-  const strip = tabStrip({ label: t('canvas.tabs_aria'), onSelect: (id) => switchTo(id), onRename: (id) => { if (id === activeId) openRename(); } });
+  // The canvas switcher: the helm (one name with arrows, pips and a chooser), or the tab row when Appearance,
+  // Canvas switcher says Tabs (look.cvNav).
+  const navKind = () => (window.XOLook.active().look.cvNav === 'tabs' ? 'tabs' : 'helm');
+  const makeStrip = (kind) => {
+    const opts = { label: t('canvas.tabs_aria'), onSelect: (id) => switchTo(id), onRename: (id) => { if (id === activeId) openRename(); } };
+    return kind === 'tabs' ? tabStrip(opts) : helm({ ...opts, onNew: () => openNew() });
+  };
+  let stripKind = navKind();
+  let strip = makeStrip(stripKind);
   const tool = (label, onclick, extra = {}) => button(label, { class: 'small', onclick, ...extra });
   const bar1 = (ico, label, onclick, extra = {}) => iconButton(ico, label, { onclick, ...extra });
   const widgetsBtn = bar1('squares-four', t('canvas.widgets_btn'), () => openWidgets(widgetsBtn),
@@ -377,9 +386,30 @@ export async function mountCanvas(root) {
     };
   }
 
-  function drawTabs() {
-    strip.set([...canvases].map(([key, c]) => ({ key, label: c.title, icon: c.icon })), activeId);
+  // A canvas's widgets as blocks for the helm's plan: their place on the board, or on a phone one bar per widget shown.
+  function planBlocks(c) {
+    if (!c) return [];
+    const ids = placed(c);
+    if (!phone.matches) return ids.map((id) => c.items[id]);
+    const hid = new Set(c.phone.hidden);
+    return ids.filter((id) => !hid.has(id)).map((id, i) => ({ x: 0, y: i * 3, w: COLUMNS, h: 3 }));
   }
+
+  function drawTabs() {
+    strip.set([...canvases].map(([key, c]) => ({ key, label: c.title, icon: c.icon, blocks: () => planBlocks(canvases.get(key)) })), activeId);
+  }
+
+  // Appearance can swap the helm and the tab row while the canvas is open.
+  const onLook = () => {
+    if (navKind() === stripKind) return;
+    stripKind = navKind();
+    const fresh = makeStrip(stripKind);
+    strip.close?.();
+    strip.el.replaceWith(fresh.el);
+    strip = fresh;
+    drawTabs();
+  };
+  window.addEventListener('xo:look', onLook);
 
   function syncBar() {
     const mode = zoomedId ? 'zoom' : focusRolled ? 'focus' : '';
@@ -1343,6 +1373,8 @@ export async function mountCanvas(root) {
       phone.removeEventListener('change', onPhone);
       board.removeEventListener('keydown', onBoardKey);
       document.removeEventListener('keydown', onDocKey);
+      window.removeEventListener('xo:look', onLook);
+      strip.close?.();
       setScope('canvas', false);
       closeMenu();
       widgetsPop?.close();

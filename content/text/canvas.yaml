@@ -15,6 +15,12 @@ canvas:
   first_title: Main
   untitled: New
   tabs_aria: Canvases
+  helm_choose: Choose a canvas
+  helm_prev: Previous canvas
+  helm_next: Next canvas
+  helm_count_none: No widgets
+  helm_count_one: 1 widget
+  helm_count: '{n} widgets'
   board_aria: Widgets
   empty: Empty. Add a widget.
   icon_label: Icon

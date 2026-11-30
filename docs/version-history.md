@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.100.0 | 2026-11-30 | The Canvas shows one canvas name, the helm, in place of the tab row. Arrows and dots step between canvases, and the name opens a chooser with a small plan of each canvas and New canvas. |
 | 2.99.1 | 2026-11-30 | Shorter wording on Today, More, the canvas and the appointment form. Bills are Expenses in the side bar, More and the canvas Widgets list. The browser tests read their wording from the app (`tests/wording.py`). |
 | 2.99.0 | 2026-11-30 | Appearance, Chips: four chip styles (soft tag, dot tag, underline, small pill) and Colourful chips, which gives each kind of chip its own hue. A pressed chip shows a tick. |
 | 2.98.0 | 2026-11-30 | New keys: Z and X step through the side split's tabs, Q closes the tab, T switches light and dark. On the canvas, R resets the layout, F fits every widget and W opens the Widgets list. |

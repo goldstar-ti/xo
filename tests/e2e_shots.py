@@ -167,6 +167,22 @@ with sync_playwright() as p:
         page.wait_for_timeout(400)
         shot(page, "xo", "canvas", width)
 
+    # --- the helm's chooser with two canvases, at desktop and phone width
+    page.set_viewport_size(SIZES["1280"])
+    page.wait_for_timeout(400)
+    page.get_by_role("button", name=W("canvas.new")).click()
+    page.locator("dialog.xo-pop[open] #f-title").fill("Second")
+    page.locator("dialog.xo-pop[open]").get_by_role("button", name=W("canvas.new_save")).click()
+    page.locator(".xo-helm").get_by_role("button", name=W("canvas.helm_prev")).click()
+    for width in ("1280", "360"):
+        page.set_viewport_size(SIZES[width])
+        page.wait_for_timeout(400)
+        page.locator(".xo-helm-name").click()
+        page.wait_for_selector(".xo-helm-cards")
+        shot(page, "xo", "canvas-helm", width)
+        page.keyboard.press("Escape")
+        page.wait_for_selector(".xo-helm-cards", state="detached")
+
     # --- the Bridge starter on the canvas, xo kit, 5120 x 2160
     page.set_viewport_size({"width": 5120, "height": 2160})
     page.get_by_role("button", name=W("canvas.starter"), exact=True).click()

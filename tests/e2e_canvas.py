@@ -119,17 +119,20 @@ with sync_playwright() as p:
 
     # The Canvas screen: a brand-new first canvas called Main starts from the starter layout.
     open_canvas(pg)
-    # the canvas bar: no visible label on the mode toggle, one row centred, no line under the tabs
+    # the canvas bar: no visible label on the mode toggle, one row centred
     expect(pg.locator(".xo-canvas-tools .xo-ctl-label")).to_have_count(0)
     seg = pg.locator(".xo-canvas-tools .xo-seg, .xo-canvas-tools wa-radio-group").first.bounding_box()
     wb = pg.get_by_role("button", name=W("canvas.widgets_btn"), exact=True).bounding_box()
     assert seg["height"] <= 2.5 * 13 + 1, seg
     assert abs((seg["y"] + seg["height"] / 2) - (wb["y"] + wb["height"] / 2)) <= 2, (seg, wb)
-    tl = ".xo-canvas-bar .xo-tablist"
-    assert pg.evaluate(f"getComputedStyle(document.querySelector('{tl}')).borderBottomWidth") == "0px"
+    # The helm: one canvas shows its name alone; the arrows and pips wait for a second canvas.
+    helm = pg.locator(".xo-canvas-bar .xo-helm")
+    helm_name = helm.locator(".xo-helm-name")
+    expect(helm.locator("h1")).to_have_text(W("canvas.first_title"))
+    expect(helm_name).to_have_attribute("aria-expanded", "false")
     tabs = pg.get_by_role("tablist", name=W("canvas.tabs_aria"))
-    expect(tabs.get_by_role("tab")).to_have_count(1)
-    expect(tabs.get_by_role("tab", name=W("canvas.first_title"))).to_have_attribute("aria-selected", "true")
+    expect(tabs).to_be_hidden()
+    expect(helm.get_by_role("button", name=W("canvas.helm_next"))).to_be_hidden()
     expect(pg.locator(".xo-board [data-widget]").first).to_be_attached()
     starter_ids = board_ids(pg)
     assert len(starter_ids) >= 8 and "clock" in starter_ids and "tasks-list" in starter_ids, starter_ids
@@ -188,12 +191,12 @@ with sync_playwright() as p:
     pg.evaluate("XOLook.change((s, l) => { l.wInner = 'show'; }, { quiet: true })")
     expect(widget(pg, "tasks").locator(".xo-w-body .page-head h1")).to_be_visible()
 
-    # Widget and tab colours: a chosen palette tints the frame and the active tab's underline; reset clears it.
+    # Widget and tab colours: a chosen palette tints the frame and the helm's underline; reset clears it.
     frame = "document.querySelector('[data-widget=\"tasks\"] > .xo-w')"
     top = f"getComputedStyle({frame}).borderTopColor"
     plain = pg.evaluate(top)
-    plain_underline = tabs.locator(".xo-tab").first.evaluate("e => getComputedStyle(e).borderBottomColor")
-    tab_id = tabs.get_by_role("tab").first.get_attribute("data-tid")
+    plain_underline = helm.locator(".xo-helm-title").evaluate("e => getComputedStyle(e).borderBottomColor")
+    tab_id = helm_name.get_attribute("data-tid")
     pg.evaluate(
         "(tid) => XOLook.change((s, lk) => {"
         " lk.ident.widgets.tasks = {"
@@ -204,7 +207,7 @@ with sync_playwright() as p:
     )
     pg.wait_for_function(f"{frame} && {top} != {plain!r}")
     assert pg.evaluate(f"getComputedStyle({frame}.querySelector('.xo-w-title')).color") == "rgb(230, 57, 101)"
-    underline = tabs.locator(".xo-tab").first.evaluate("e => getComputedStyle(e).borderBottomColor")
+    underline = helm.locator(".xo-helm-title").evaluate("e => getComputedStyle(e).borderBottomColor")
     assert underline != plain_underline
     pg.evaluate("XOLook.change((s, lk) => { lk.ident = { widgets: {}, tabs: {} }; }, { quiet: true })")
     pg.wait_for_function(f"{frame} && {top} == {plain!r}")
@@ -384,11 +387,40 @@ with sync_playwright() as p:
     expect(tabs.get_by_role("tab", name="Second").locator("svg")).to_have_count(1)
     expect(tabs.get_by_role("tab")).to_have_count(2)
     expect(tabs.get_by_role("tab", name="Second")).to_have_attribute("aria-selected", "true")
+    expect(helm.locator("h1")).to_have_text("Second")
+    expect(helm_name.locator(".xo-helm-ico svg")).to_have_count(1)
     expect(pg.locator(".xo-canvas-empty")).to_be_visible()
     tabs.get_by_role("tab", name="Second").focus()
     pg.keyboard.press("ArrowLeft")
     expect(tabs.get_by_role("tab", name=W("canvas.first_title"))).to_be_focused()
     expect(widget(pg, "tasks")).to_have_count(1)
+
+    # The helm's arrows step through the canvases and wrap; the name opens the chooser of plan cards.
+    helm.get_by_role("button", name=W("canvas.helm_next")).click()
+    expect(helm.locator("h1")).to_have_text("Second")
+    helm.get_by_role("button", name=W("canvas.helm_next")).click()
+    expect(helm.locator("h1")).to_have_text(W("canvas.first_title"))
+    helm.get_by_role("button", name=W("canvas.helm_prev")).click()
+    expect(tabs.get_by_role("tab", name="Second")).to_have_attribute("aria-selected", "true")
+    helm_name.click()
+    expect(helm_name).to_have_attribute("aria-expanded", "true")
+    cards = pop(pg).locator(".xo-helm-cards")
+    expect(cards.locator(".xo-helm-card[data-key]")).to_have_count(2)
+    expect(cards.locator(".xo-helm-card.on")).to_contain_text("Second")
+    expect(cards.locator(".xo-helm-card.on")).to_contain_text(W("canvas.helm_count_none"))
+    main_card = cards.locator(".xo-helm-card", has_text=W("canvas.first_title"))
+    assert main_card.locator("svg.xo-plan rect").count() >= 1
+    pg.screenshot(path=SHOTS / "canvas-helm-chooser.png")
+    main_card.click()
+    expect(pop(pg)).to_have_count(0)
+    expect(helm.locator("h1")).to_have_text(W("canvas.first_title"))
+    expect(widget(pg, "tasks")).to_have_count(1)
+    # New canvas in the chooser opens the same form as the bar's button.
+    helm_name.click()
+    pop(pg).locator(".xo-helm-new").click()
+    expect(pop(pg).locator("#f-title")).to_be_visible()
+    pop(pg).get_by_role("button", name=W("common.cancel")).click()
+    expect(pop(pg)).to_have_count(0)
 
     # Move Bills to Second, check it arrived, then undo the move.
     more(pg, "bills", "Second")
@@ -531,7 +563,8 @@ with sync_playwright() as p:
     dlg = pop(pg)
     dlg.get_by_role("button", name=W("common.delete")).click()
     dlg.get_by_role("button", name=W("common.delete_confirm")).click()
-    expect(tabs.get_by_role("tab")).to_have_count(1)
+    expect(tabs).to_be_hidden()
+    expect(helm.locator("h1")).to_have_text("Home base")
 
     # Every widget in the registry renders on one canvas without an error; Fit all and Reset layout run.
     pg.get_by_role("button", name=W("canvas.new")).click()
@@ -723,6 +756,7 @@ with sync_playwright() as p:
     expect(widget(pg, "tasks").locator(".xo-w-body .page-head h1")).to_have_text(W("app.nav.tasks"))
     expect(pg.get_by_role("button", name=W("canvas.widgets_btn"), exact=True)).to_be_hidden()
     expect(widget(pg, "tasks").locator(".xo-w-grip")).to_have_count(0)
+    expect(helm_name).to_be_visible()
     pg.screenshot(path=SHOTS / "canvas-phone.png")
 
     # Phone order and hide: Arrange, Hide Tasks, the choice survives a reload, Down changes the order.

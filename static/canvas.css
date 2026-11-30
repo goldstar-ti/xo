@@ -340,6 +340,56 @@ html[data-w-inner="hide"] .xo-w-body .xo-dup-head { display: none; }
 .xo-canvas-bar .xo-tablist { border-bottom: 0; }
 .xo-canvas-tools .xo-seg { margin-right: calc(0.25rem * var(--d, 0.8)); align-self: center; }
 
+/* ---- the helm: one canvas name with arrows, pips and a chooser (static/js/helm.js) ---- */
+.xo-canvas-bar .xo-helm { flex: 1 1 16rem; }
+.xo-helm { display: flex; align-items: center; gap: calc(0.25rem * var(--d, 0.8)); min-width: 0; }
+.xo-helm [hidden] { display: none; }
+.xo-helm .xo-tab { border-bottom: 0; margin-bottom: 0; }
+.xo-helm .xo-helm-title { flex: 0 1 auto; min-width: 0; margin: 0; border-bottom: 3px solid var(--leaf); }
+.xo-helm-name {
+  display: inline-flex; align-items: center; gap: calc(0.4rem * var(--d, 0.8)); max-width: 100%; min-height: 2.5rem;
+  padding: 0 calc(0.35rem * var(--d, 0.8)); background: transparent; border: 0; border-radius: var(--radius);
+  color: var(--ink); font: inherit; letter-spacing: inherit; cursor: pointer;
+}
+.xo-helm-name:hover { background: var(--leaf-soft); }
+.xo-helm-text { display: inline-block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xo-helm-ico { display: inline-flex; }
+.xo-helm-ico .ico { width: 0.8em; height: 0.8em; }
+.xo-helm-caret { width: 0.55em; height: 0.55em; color: var(--muted); }
+.xo-helm-step { color: var(--muted); }
+.xo-helm-pips { display: flex; align-items: center; margin-left: calc(0.5rem * var(--d, 0.8)); overflow-x: auto; scrollbar-width: none; }
+.xo-helm-pip {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 1.5rem; min-height: 2.5rem; padding: 0;
+  background: transparent; border: 0; color: var(--ident, var(--muted)); cursor: pointer;
+}
+.xo-helm .xo-tab.on > .xo-helm-pip { color: var(--ident, var(--leaf)); }
+.xo-helm-pip:hover { color: var(--ink); }
+.xo-helm-pip .ico { width: 1rem; height: 1rem; }
+.xo-helm-dot { width: 0.5rem; height: 0.5rem; border: 1.5px solid currentColor; border-radius: 50%; }
+.xo-helm .xo-tab.on .xo-helm-dot { background: currentColor; scale: 1.25; }
+@media (pointer: coarse) { .xo-helm-pip { min-width: 2.5rem; } }
+@keyframes xo-helm-next { from { opacity: 0; translate: 0.6rem 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes xo-helm-prev { from { opacity: 0; translate: -0.6rem 0; } to { opacity: 1; translate: 0 0; } }
+:root[data-xo-motion="full"] .xo-helm-from-next { animation: xo-helm-next 160ms ease-out; }
+:root[data-xo-motion="full"] .xo-helm-from-prev { animation: xo-helm-prev 160ms ease-out; }
+
+/* The chooser: a card per canvas with a plan of its widgets. */
+.xo-helm-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: calc(0.75rem * var(--d, 0.8)); min-width: min(28rem, 80vw); }
+.xo-helm-card {
+  display: flex; flex-direction: column; align-items: stretch; gap: calc(0.3rem * var(--d, 0.8)); min-width: 0;
+  padding: calc(0.5rem * var(--d, 0.8)); background: var(--surface); border: var(--rule) solid var(--line); border-radius: var(--radius);
+  color: var(--muted); font: inherit; text-align: left; cursor: pointer;
+}
+.xo-helm-card:hover { border-color: var(--leaf); }
+.xo-helm-card.on { border-color: var(--leaf); box-shadow: inset 0 0 0 1px var(--leaf); }
+.xo-plan { display: block; width: 100%; height: 3.75rem; background: var(--paper); border-radius: calc(var(--radius) / 2); }
+.xo-plan rect { fill: var(--muted); opacity: 0.45; }
+.xo-helm-card.on .xo-plan rect { fill: var(--leaf); opacity: 0.8; }
+.xo-helm-card-name { display: flex; align-items: center; gap: calc(0.35rem * var(--d, 0.8)); min-width: 0; color: var(--ink); font-weight: var(--fw-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xo-helm-card-name .ico { width: 1rem; height: 1rem; }
+.xo-helm-card-count { color: var(--muted); font-size: var(--fs-small, 0.75rem); }
+.xo-helm-new { align-items: center; justify-content: center; min-height: 6rem; border-style: dashed; }
+
 /* ---- Bridge widgets (static/js/morewidgets.js) ---- */
 .cw-now .cw-time { font-size: 3rem; }
 .cw-strip7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: calc(0.25rem * var(--d, 0.8)); margin-top: calc(0.75rem * var(--d, 0.8)); }
