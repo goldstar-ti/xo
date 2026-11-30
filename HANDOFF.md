@@ -6,7 +6,8 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 - Live: 2.95.0, service worker CACHE `xo-v78`, deployed 2026-11-30 with `make up` after the backup `backups/xo-20261130_034230.dump`. Health is green directly and through the tunnel.
 - `main` is pushed to 75f0fe6. After it, not pushed or deployed: 377ee0a (2.95.1, the wording load retries once), 37c8c85 (2.95.2, clock facts in a full-width two-column row, default height 10), 0e21c63 (tests use the staged wording), bdb2d2a (lint clean), a96fc54 (2.95.3, CACHE `xo-v81`, tracker saves queued per item).
-- Decisions are logged to D-75. The next one is D-76.
+- Decisions are logged to D-76. The next one is D-77.
+- 7699b62 (2.96.0, D-76): chips have one soft look in every kit, and check-in chips take their group's hue. Not deployed: a `make up` now would also ship another session's uncommitted chip-style work (`look.chips`, `CHIP_STYLES`).
 - Built since the design port (see `docs/ROADMAP.md` for the full list):
   - the design handoff items 1 to 5 (D-39 to D-53);
   - polish batch 3 (2.55.0 to 2.66.3, D-54 to D-61);
@@ -85,6 +86,7 @@ Checked only by Playwright asserts and screenshots:
 17. To undo the made-up data: `make seed-demo-remove`.
 18. Before production: reinstate CLAUDE.md rule 5 (no personal names or details) and remove every personal detail added while it was paused (D-8).
 19. Veto any default worth vetoing from earlier batches (`git show 75f0fe6:HANDOFF.md`); each is a small change.
+20. Chips (2.96.0, after deploy): open the morning check-in on the phone and desktop; check the green, yellow and amber groups, and that chosen chips read clearly.
 
 ## What worked
 
