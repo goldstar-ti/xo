@@ -1235,6 +1235,12 @@ with sync_playwright() as p:
     assert stray == 0, stray
     roles = pg.evaluate("[...document.querySelectorAll('.pv-role')].map((e) => e.textContent.trim())")
     assert roles and len(roles) == len(set(roles)), roles
+    # SVG.js and its draw plugin load from /vendor/svgjs/ on demand
+    svg_ok = pg.evaluate(
+        "async () => { const { loadSvgDraw } = await import('/js/svgdraw.js'); await loadSvgDraw();"
+        " return [typeof SVG, typeof SVG().draw]; }"
+    )
+    assert svg_ok == ["function", "function"], svg_ok
     b.close()
 print("errors:", errs or "none")
 assert not errs
