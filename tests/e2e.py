@@ -7,6 +7,7 @@ XO_KIT (xo, daisy or wa; default xo) picks the component kit the whole flow runs
 
 import json
 import os
+import re
 import sys
 import urllib.request
 from datetime import datetime, timedelta
@@ -362,9 +363,15 @@ with sync_playwright() as p:
     page.get_by_role("treeitem", name=W("settings.keys.heading"), exact=True).locator("> .tree-row").click()
     expect(page.locator(".keys-table")).to_be_visible()
     expect(page.get_by_role("heading", name=W("settings.times.heading"))).to_have_count(0)
-    kbd = page.locator(".keys-table kbd", has_text=W("keys.none")).first
-    if kbd.count():
-        assert kbd.evaluate("e => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).fontSize)") < 1.8
+    expect(page.locator(".keys-table td > span.muted", has_text=W("keys.none")).first).to_be_visible()
+    expect(page.locator(".keys-table td:has(> span.muted) .xo-kbd")).to_have_count(0)
+    ctrl_k = (
+        page.locator(".keys-table tr")
+        .filter(has=page.locator(".xo-kbd", has_text=re.compile(r"^Ctrl$")))
+        .filter(has=page.locator(".xo-kbd", has_text=re.compile(r"^K$")))
+        .first
+    )
+    expect(ctrl_k.locator(".xo-kbd")).to_have_count(2)
     expect(page.get_by_role("button", name=W("settings.keys.reset_all"))).to_be_visible()
     page.get_by_role("treeitem", name=W("settings.groups.typing"), exact=True).locator("> .tree-row").click()
     expect(page.locator("#s-voice")).to_have_count(1)
