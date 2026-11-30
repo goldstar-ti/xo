@@ -57,7 +57,7 @@ with sync_playwright() as p:
 
     def fresh():
         pg.goto(BASE + "/#/appearance")
-        pg.wait_for_selector(".look-screen")
+        pg.wait_for_selector('.look-screen[data-fonts="ready"]')
 
     def step_to(sel, value):
         """Type a value into a slider row's number box (the box is shown in the units the row displays)."""
@@ -237,6 +237,7 @@ with sync_playwright() as p:
     pg.fill("#sch-name", "Night")
     pg.fill("#sch-from", "00:00")
     pg.fill("#sch-to", "23:59")
+    expect(pg.locator("#sch-name")).to_have_value("Night")
     pg.get_by_role("button", name=W("appearance.scheduled.add")).click()
     expect(pg.locator(".banner")).to_contain_text("Night")
     pg.locator('[data-fk="theme:wasabi"]').click()

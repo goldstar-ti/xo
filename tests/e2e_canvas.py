@@ -885,8 +885,8 @@ with sync_playwright() as p:
         pop(pg).get_by_role("button", name=W("common.expand_all")).click()
         pop(pg).locator(f"li[data-widget='{wid}'] > .tree-row").click()
         expect(pg.locator(f".xo-board [data-widget='{wid}'] .xo-w-body > *").first).to_be_attached()
-        # A widget that mounts may redraw the screen and close the popover itself, so close it directly.
-        pg.evaluate("document.querySelectorAll('dialog.xo-pop[open]').forEach((d) => d.close())")
+        expect(pop(pg)).to_be_visible()
+        pop(pg).get_by_role("button", name=W("common.close"), exact=True).click()
     expect(pg.locator(".xo-w-body .empty", has_text=W("canvas.w_failed"))).to_have_count(0)
     pg.get_by_role("button", name=W("canvas.fit_all")).click()
     pg.get_by_role("button", name=W("canvas.reset_layout")).click()

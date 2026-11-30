@@ -324,13 +324,14 @@ function preview() {
 // The font catalogue is fetched once, the first time Advanced is open, and kept here.
 let catalogue = null;
 let loadingCatalogue = false;
+const waitingRoots = new Set(); // roots drawn before the catalogue arrived, redrawn locally when it does
 let axisInfo = {}; // slug -> { tag: [min, default, max] } for the fonts that have axes besides weight
 function loadCatalogue() {
   if (catalogue || loadingCatalogue) return;
   loadingCatalogue = true;
-  // The axis ranges load first, so the one redraw after the catalogue arrives already has them.
+  // The axis ranges load first, so the one local redraw after the catalogue arrives already has them.
   const axes = fetch('/vendor/fonts/axes.json').then((r) => (r.ok ? r.json() : {})).then((a) => { axisInfo = a && typeof a === 'object' ? a : {}; }).catch(() => {});
-  axes.then(() => fetch('/vendor/fonts/catalogue.json')).then((r) => (r.ok ? r.json() : [])).then((list) => { catalogue = Array.isArray(list) ? list : []; redraw(); }).catch(() => { catalogue = []; });
+  axes.then(() => fetch('/vendor/fonts/catalogue.json')).then((r) => (r.ok ? r.json() : [])).then((list) => { catalogue = Array.isArray(list) ? list : []; for (const r of waitingRoots) if (r.isConnected) { r.replaceChildren(); render(r); } waitingRoots.clear(); }).catch(() => { catalogue = []; });
 }
 const FONT_OK = (f) => /^[a-z0-9-]{1,60}$/.test(f.slug) && /^[A-Za-z0-9 ]{1,60}$/.test(f.family);
 // NOBBIE's weight hint: the variable range, or the static weights the font has (the slider uses the nearest).
@@ -1463,6 +1464,7 @@ export function render(root) {
     });
     root.xoWatch.observe(root.parentElement || root);
   }
+  if (!catalogue) waitingRoots.add(root);
   loadCatalogue();
   build(lk, d);
   root.dataset.view = view;
