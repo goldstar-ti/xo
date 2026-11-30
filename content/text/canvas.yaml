@@ -152,6 +152,25 @@ canvas:
     options: changing a widget's options
     shortcuts: editing shortcuts
     clock_rows: editing clock lines
+    clock_colours: changing clock colours
+  # The clock's colours section, under its lines editor.
+  clockc:
+    heading: Clock colours
+    from: Colours from
+    from_app: The app
+    from_family: A theme family
+    from_own: My own
+    theme: Theme
+    face: Face
+    rim: Rim
+    tick: Ticks
+    quarter: Quarter ticks
+    num: Numbers
+    hand: Hands
+    sec: Second hand
+    hub: Centre
+    text: Time and date text
+    clear: Use the theme colour
   # The clock's line builder (static/js/formatbuilder.js). Each chip inserts a strftime(3) conversion.
   fmt:
     title: Time and date lines

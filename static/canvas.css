@@ -183,12 +183,12 @@ dialog.xo-pop:not(.sheet)[open] .xo-wgroups { flex: 1 1 auto; max-height: none; 
 .cw-dc-row .xo-icon-btn { grid-column: 2; grid-row: 1 / span 2; }
 .cw-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); column-gap: calc(1rem * var(--d, 0.8)); margin-top: calc(0.5rem * var(--d, 0.8)); color: var(--muted); font-variant-numeric: tabular-nums; }
 .cw-fact { margin: 0; }
-.xo-clock-face { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
-.xo-clock-tick { stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; }
-.xo-clock-tick.is-quarter { stroke-width: 2; stroke: var(--ink); }
+.xo-clock-face { fill: var(--clk-face, var(--surface)); stroke: var(--clk-rim, var(--line)); stroke-width: 1.5; }
+.xo-clock-tick { stroke: var(--clk-tick, var(--muted)); stroke-width: 1.5; stroke-linecap: round; }
+.xo-clock-tick.is-quarter { stroke-width: 2; stroke: var(--clk-quarter, var(--ink)); }
 .xo-clock-tick.is-minute { stroke-width: 0.8; }
-.xo-clock-num { fill: var(--ink); font-size: 9px; font-family: var(--font-num); }
-.xo-clock-hand { stroke: var(--ink); stroke-linecap: round; transform-box: view-box; transform-origin: 50px 50px; }
+.xo-clock-num { fill: var(--clk-num, var(--ink)); font-size: 9px; font-family: var(--font-num); }
+.xo-clock-hand { stroke: var(--clk-hand, var(--ink)); stroke-linecap: round; transform-box: view-box; transform-origin: 50px 50px; }
 .xo-clock.is-anim:not(.is-sweep) .xo-clock-hand-h, .xo-clock.is-anim:not(.is-sweep) .xo-clock-hand-m { transition: transform 1s linear; }
 .xo-clock.is-anim:not(.is-sweep) .xo-clock-hand-s { transition: transform 0.2s cubic-bezier(0.4, 2, 0.55, 1); }
 .xo-clock.is-anim.is-intro .xo-clock-hand { transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.3, 1); }
@@ -196,8 +196,15 @@ dialog.xo-pop:not(.sheet)[open] .xo-wgroups { flex: 1 1 auto; max-height: none; 
 @media (prefers-reduced-motion: reduce) { .xo-clock .xo-clock-hand { transition: none !important; } }
 .xo-clock-hand-h { stroke-width: 3; }
 .xo-clock-hand-m { stroke-width: 2; }
-.xo-clock-hand-s { stroke: var(--danger); stroke-width: 1; }
-.xo-clock-hub { fill: var(--danger); }
+.xo-clock-hand-s { stroke: var(--clk-sec, var(--danger)); stroke-width: 1; }
+.xo-clock-hub { fill: var(--clk-hub, var(--danger)); }
+.cw-clock.themed .cw-digital { color: var(--ink); }
+.cw-clock.has-text .cw-digital { color: var(--clk-text); }
+.cw-clk { display: flex; flex-direction: column; gap: calc(0.5rem * var(--d, 0.8)); margin-top: calc(0.75rem * var(--d, 0.8)); }
+.cw-clk h3 { margin: 0; font-size: var(--fs-body, 1rem); }
+.cw-clk-own { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: calc(0.5rem * var(--d, 0.8)); }
+.cw-clk-row { display: flex; flex-direction: column; gap: 0.15rem; }
+.cw-clk-row > span { color: var(--muted); font-size: var(--fs-nav, 0.8125rem); }
 .xo-clock.hands-slim .xo-clock-hand-h { stroke-width: 1.8; }
 .xo-clock.hands-slim .xo-clock-hand-m { stroke-width: 1.2; }
 .xo-clock.hands-block .xo-clock-hand-h { stroke-width: 5; stroke-linecap: butt; }

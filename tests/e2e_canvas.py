@@ -791,6 +791,39 @@ with sync_playwright() as p:
     expect(pop(pg).locator(".cw-fmt-pat")).to_have_count(3)
     expect(pop(pg).locator(".cw-fmt-pat").nth(2)).to_have_value("%A %Y")
     pg.keyboard.press("Escape")
+    # Clock colours: own, then a theme family, then back to the app.
+    tool(pg, "clock", W("canvas.cw.clock.format"))
+    pc = pop(pg)
+    pc.get_by_role("radio", name=W("canvas.clockc.from_own"), exact=True).click()
+    sec = pc.locator("[data-fk='clock-col-sec'] .xo-hex")
+    sec.fill("#0000ff")
+    sec.press("Enter")
+    sec.blur()
+    expect(widget(pg, "clock").locator(".xo-clock-hand-s")).to_have_css("stroke", "rgb(0, 0, 255)")
+    pg.screenshot(path=SHOTS / "clock-popover-1280.png")
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.wait_for_timeout(400)
+    pg.screenshot(path=SHOTS / "clock-popover-390.png")
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    pg.wait_for_timeout(400)
+    pc = pop(pg)
+    pc.get_by_role("radio", name=W("canvas.clockc.from_family"), exact=True).click()
+    theme = pc.locator("[data-fk='clock-theme']")
+    expect(theme.locator("option")).not_to_have_count(1)
+    theme.select_option(index=1)
+    expect(widget(pg, "clock").locator(".cw-clock")).to_have_class(re.compile(r"\bthemed\b"))
+    assert pg.evaluate(
+        "() => document.querySelector('.xo-board [data-widget=clock] .cw-clock').style.getPropertyValue('--nh')"
+    ), "no theme numbers on the clock"
+    widget(pg, "clock").screenshot(path=SHOTS / "clock-family.png")
+    pc.get_by_role("radio", name=W("canvas.clockc.from_own"), exact=True).click()
+    widget(pg, "clock").screenshot(path=SHOTS / "clock-own.png")
+    pc.get_by_role("radio", name=W("canvas.clockc.from_app"), exact=True).click()
+    expect(widget(pg, "clock").locator(".cw-clock")).not_to_have_class(re.compile(r"\bthemed\b"))
+    assert not pg.evaluate(
+        "() => document.querySelector('.xo-board [data-widget=clock] .cw-clock').getAttribute('style') || ''"
+    ).strip(), "colours left on the clock"
+    pg.keyboard.press("Escape")
     # The date calculator: between two dates, then add a month.
     dc = widget(pg, "datecalc")
     dc.get_by_label(W("canvas.cw.datecalc.from"), exact=True).fill("2026-01-01")

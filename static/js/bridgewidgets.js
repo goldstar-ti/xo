@@ -21,7 +21,7 @@ import { screenName } from './names.js';
 import { isOn } from './modules.js';
 import { openPopover } from './popover.js';
 import { notify } from './notices.js';
-import { button, input, segmented, select, toggle } from './ui.js';
+import { button, colourField, input, segmented, select, toggle } from './ui.js';
 import { addDays, daysBetween, fmtDay, fmtLong, fmtMoney, fmtTime, h, put, relDay, toDate, today } from './util.js';
 import { billsPart, diaryPart, obligationParts, routinePart } from './views/lists.js';
 import { openPlanCard, planCardBody } from './views/plan.js';
@@ -151,11 +151,70 @@ function editClockRows(ctx, opener) {
   const draw = () => {
     const saved = cleanRows(ctx.fresh().rows);
     const builder = formatBuilder({ rows: saved || DEFAULT_ROWS, onChange: (rows) => ctx.setOpts({ rows }, 'clock_rows') });
-    const reset = button(t('canvas.fmt.reset'), { variant: 'row', class: 'link', onclick: () => { ctx.setOpts({ rows: null }, 'clock_rows'); draw(); } });
-    body.replaceChildren(builder, h('div', { class: 'row' }, reset));
+    const resetAll = button(t('canvas.fmt.reset'), { variant: 'row', class: 'link', onclick: () => { ctx.setOpts({ rows: null, colours: null }, 'clock_rows'); draw(); } });
+    body.replaceChildren(builder, h('div', { class: 'row' }, resetAll), colourSection());
+  };
+  const colourSection = () => {
+    const sec = h('div', { class: 'cw-clk' }, h('h3', {}, t('canvas.clockc.heading')));
+    const cur = () => cleanClockColours(ctx.fresh().colours) || { from: 'app', theme: '', ...Object.fromEntries(CLOCK_PARTS.map((k) => [k, ''])) };
+    const save = (patch) => ctx.setOpts({ colours: { ...cur(), ...patch } }, 'clock_colours');
+    const from = segmented(t('canvas.clockc.from'), [['app', t('canvas.clockc.from_app')], ['family', t('canvas.clockc.from_family')], ['own', t('canvas.clockc.from_own')]], {
+      value: cur().from,
+      onchange: (v) => { save({ from: v }); sec.replaceWith(colourSection()); },
+    });
+    put(sec, from);
+    if (cur().from === 'family') {
+      const pick = select([['', '']], { 'aria-label': t('canvas.clockc.theme'), 'data-fk': 'clock-theme' });
+      const fill = (m) => {
+        const opts = [['', t('canvas.clockc.theme')], ...m.FAMILIES.map((f) => [f.name, f.themes.map((th) => [th.id, th.name])])];
+        const fresh = select(opts, { 'aria-label': t('canvas.clockc.theme'), 'data-fk': 'clock-theme' });
+        fresh.addEventListener('change', () => save({ theme: fresh.value }));
+        pick.replaceWith(fresh);
+        fresh.value = cur().theme;
+      };
+      import('./family-themes.js').then((m) => { familyMod = m; fill(m); });
+      put(sec, pick);
+    } else if (cur().from === 'own') {
+      const grid = h('div', { class: 'cw-clk-own' });
+      for (const k of CLOCK_PARTS) {
+        const label = t(`canvas.clockc.${k}`);
+        const field = colourField({ value: cur()[k] || '#808080', label, 'data-fk': `clock-col-${k}`, onchange: (v) => save({ [k]: v }) });
+        const clear = h('button', { type: 'button', class: 'xo-link', 'data-fk': `clock-col-${k}-reset`, onclick: () => { save({ [k]: '' }); sec.replaceWith(colourSection()); } }, t('canvas.clockc.clear'));
+        put(grid, h('div', { class: 'cw-clk-row' }, h('span', {}, label), field, clear));
+      }
+      put(sec, grid);
+    }
+    return sec;
   };
   draw();
   openPopover({ title: t('canvas.fmt.title'), body, anchor: opener?.isConnected ? opener : null, form: false, wide: true });
+}
+
+// ---- Clock colours ----
+// colours: { from: 'app' | 'family' | 'own', theme: 'fam:...', face, rim, tick, quarter, num, hand, sec, hub, text }.
+// A family colours the whole clock through the theme numbers (a .themed root); own sets one variable per part.
+const CLOCK_PARTS = ['face', 'rim', 'tick', 'quarter', 'num', 'hand', 'sec', 'hub', 'text'];
+const HEX_RE = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
+const cleanClockColours = (v) => {
+  if (!v || typeof v !== 'object' || !['app', 'family', 'own'].includes(v.from)) return undefined;
+  const out = { from: v.from, theme: typeof v.theme === 'string' ? v.theme.slice(0, 60) : '' };
+  for (const k of CLOCK_PARTS) out[k] = typeof v[k] === 'string' && HEX_RE.test(v[k]) ? v[k].toLowerCase() : '';
+  return out;
+};
+const THEME_VARS = ['nh', 'nc', 'ah', 'ac', 'wh', 'al', 'ad', 'pl'];
+let familyMod = null;
+const findTheme = (id) => familyMod?.FAMILIES.flatMap((f) => f.themes).find((th) => th.id === id);
+// Puts the colours on the clock root. A family waits for family-themes.js the first time, then paints again.
+function paintClockColours(root, colours) {
+  const c = cleanClockColours(colours);
+  const th = c?.from === 'family' ? findTheme(c.theme) : null;
+  root.classList.toggle('themed', !!th);
+  for (const k of THEME_VARS) { if (th) root.style.setProperty(`--${k}`, String(th.c[k])); else root.style.removeProperty(`--${k}`); }
+  for (const k of CLOCK_PARTS) {
+    if (c?.from === 'own' && c[k]) root.style.setProperty(`--clk-${k}`, c[k]); else root.style.removeProperty(`--clk-${k}`);
+  }
+  root.classList.toggle('has-text', c?.from === 'own' && !!c.text);
+  if (c?.from === 'family' && c.theme && !familyMod) import('./family-themes.js').then((m) => { familyMod = m; if (root.isConnected) paintClockColours(root, colours); });
 }
 
 // Appointments, bills and tasks that fall on one day, for the week strip and the month calendar.
@@ -213,6 +272,7 @@ export const BRIDGE_WIDGETS = [
       { k: 'scale', type: 'choice', def: 'm', values: ['s', 'm', 'l', 'xl'] },
       ...CLOCK_FACTS.map((f) => ({ k: `f_${f}`, type: 'bool', def: true })),
       { k: 'rows', type: 'list', def: null, clean: cleanRows, hidden: true },
+      { k: 'colours', type: 'list', def: null, clean: cleanClockColours, hidden: true },
     ],
     tools: (ctx) => (ctx.canvasId ? [tool('format', 'tabler/clock-edit', cw('clock.format'), (e) => editClockRows(ctx, e?.currentTarget))] : []),
     draw(el, o) {
@@ -251,7 +311,9 @@ export const BRIDGE_WIDGETS = [
         runClock(svg, { sweep: o.sweep, animate: o.animate });
         analogue = h('div', { class: 'cw-face' }, svg);
       }
-      put(el, h('div', { class: `cw-clock s-${o.scale} f-${o.face}` }, analogue, digital && h('div', { class: 'cw-digital' }, ...digital), factLines.length > 0 && h('div', { class: 'cw-facts' }, ...factLines)));
+      const root = h('div', { class: `cw-clock s-${o.scale} f-${o.face}` }, analogue, digital && h('div', { class: 'cw-digital' }, ...digital), factLines.length > 0 && h('div', { class: 'cw-facts' }, ...factLines));
+      paintClockColours(root, o.colours);
+      put(el, root);
     },
   }],
   ['datecalc', {
