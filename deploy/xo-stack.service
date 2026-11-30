@@ -1,0 +1,24 @@
+# /etc/systemd/system/xo-stack.service
+[Unit]
+# Brings the XO compose stack up at boot and again each time Docker starts.
+#
+# The Docker daemon on gs-sv-008 restarted itself on 2026-11-29 and 2026-11-30
+# (live-restore=false), and xo-app and xo-db stayed down afterwards.
+# Based on nobbie-stack.service. BindsTo stops this unit when Docker stops or
+# fails, and WantedBy=docker.service starts it again when Docker comes back,
+# so a daemon restart re-runs "docker compose up -d".
+# No ExecStop: stopping this unit never removes or stops the containers.
+Description=XO compose stack
+BindsTo=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/home/pj/projects/xo
+ExecStart=/usr/bin/docker compose up -d
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target docker.service

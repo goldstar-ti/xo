@@ -41,6 +41,23 @@ While XO is down, `https://xo.tifunction.com` returns 502. NOBBIE is not
 affected: nginx resolves `host.docker.internal` from its hosts file, so it starts
 and reloads whether XO is running or not.
 
+## Bring XO back after a Docker restart
+
+The Docker daemon on gs-sv-008 can restart itself (`live-restore` is off), and
+`restart: unless-stopped` does not always bring `xo-app` and `xo-db` back.
+`deploy/xo-stack.service` runs `docker compose up -d` at boot and each time
+Docker starts. Install it once (needs root):
+
+```bash
+sudo cp /home/pj/projects/xo/deploy/xo-stack.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable xo-stack.service
+```
+
+Check it with `systemctl status xo-stack.service`. To keep containers running
+through a daemon restart instead, add `"live-restore": true` to
+`/etc/docker/daemon.json` and run `sudo systemctl reload docker`.
+
 ## Logs
 
 ```bash
