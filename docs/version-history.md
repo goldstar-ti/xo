@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.115.5 | 2026-11-30 | In the Web Awesome kit, a select that has not loaded yet keeps to one line, so Settings no longer runs past the edge of a phone screen. |
 | 2.115.4 | 2026-11-30 | The side bar toggle and the shortcut list's Settings link are built with the kit controls, so they follow the chosen kit. This completes D-48 (D-85). |
 | 2.115.3 | 2026-11-30 | When the font list arrives, only the Appearance screen or widget redraws, so the Widgets popover and a half-filled Scheduled looks form stay open. |
 | 2.115.2 | 2026-11-30 | The canvas screen waits for the old canvas to finish saving before it mounts again, so a first canvas no longer comes back empty after a quick change of look. |
