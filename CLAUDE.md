@@ -180,6 +180,7 @@ make format        # ruff format and auto-fix, in place
 ```
 
 The browser tests run in `mcr.microsoft.com/playwright/python` sharing the test app's network, so the app is `http://localhost:8000` (a secure context).
+The test app reads its wording from `.scratch/test-text`, which `make test-text` (run by `make test-e2e` and `make shots`) fills from git's index: the last commit plus anything staged. The owner edits `content/text` live and leaves it unstaged, so those edits never fail a test. Stage any wording you add (`git add content/text/<file>`, never the owner's unstaged files; use `git add -p` when you share a file) before running the browser tests, or the test app will not have it.
 To run them elsewhere, `XO_CHROME` sets the browser path (empty means Playwright's own Chromium; unset means `/usr/bin/google-chrome`).
 Run both browser tests after any front-end change. They catch console errors and CSP violations.
 

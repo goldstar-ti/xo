@@ -47,6 +47,10 @@ services:
       DATABASE_URL: postgresql+asyncpg://xo_test:xo_test@db:5432/xo_test
       SECRET_KEY: test-only
       COOKIE_SECURE: "true"
+    # The wording the tests see is git's index (the last commit plus anything staged), copied by
+    # `make test-text`, so unstaged edits to content/text never fail a test.
+    volumes:
+      - ./.scratch/test-text:/srv/xo/content/text:ro
     depends_on:
       db:
         condition: service_healthy

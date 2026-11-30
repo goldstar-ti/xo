@@ -5,7 +5,7 @@ TEST := docker compose -f docker-compose.test.yml
 BACKUP_DIR := ./backups
 BUN := docker run --rm --user "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$(CURDIR)":/x -w /x/tailwind oven/bun:1-debian
 
-.PHONY: family-themes icons help up down restart-app logs ps health db-backup db-restore confirm css test test-api test-e2e test-down shots lint format seed-demo seed-demo-remove
+.PHONY: family-themes icons help up down restart-app logs ps health db-backup db-restore confirm css test test-api test-e2e test-down test-text shots lint format seed-demo seed-demo-remove
 SEED_COMPOSE ?= docker compose
 RUFF := docker run --rm -w /srv/xo
 RUFF_PATHS := app scripts tests
@@ -75,13 +75,21 @@ test-api: ## API tests against the throwaway xo-test database (never the real on
 	$(TEST) --profile run build
 	$(TEST) run --rm pytest; s=$$?; $(TEST) down -v; exit $$s
 
+test-text: ## Copy content/text as staged in git (unstaged edits left out) to .scratch/test-text for the test app.
+	mkdir -p .scratch/test-text
+	find .scratch/test-text -type f -delete
+	git archive "$$(git write-tree)" content/text | tar -x -C .scratch/test-text --strip-components=2
+	chmod -R a+rX .scratch/test-text
+
 test-e2e: ## e2e.py per kit (xo, daisy, wa), e2e_look.py, e2e_modules.py, e2e_pane.py, e2e_phone.py, e2e_canvas.py, e2e_tracker.py, e2e_kits.py, e2e_tasks.py, e2e_extras.py, e2e_data.py per kit against a throwaway instance with an empty database.
+	$(MAKE) test-text
 	$(TEST) --profile run build
 	$(TEST) up -d --wait app
 	$(TEST) run --rm e2e; s=$$?; $(TEST) down -v; exit $$s
 
 shots: ## Screenshots of every screen in every kit and two widths into ./.scratch/shots (not a test).
 	mkdir -p .scratch/shots
+	$(MAKE) test-text
 	$(TEST) --profile run build
 	$(TEST) up -d --wait app
 	$(TEST) run --rm shots; s=$$?; $(TEST) down -v; exit $$s
