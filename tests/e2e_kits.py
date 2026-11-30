@@ -437,6 +437,24 @@ with sync_playwright() as p:
             box = pp.locator(f'.tf-phone-row[aria-label="{label}"] .stack').bounding_box()
             assert box["width"] >= vw - 40, f"{kit}: {label} is {box['width']}px wide"
         print("phone tasks fits:", kit)
+        if kit == "wa":
+            # Settings must not scroll sideways in the Web Awesome kit (an invisible element past the edge).
+            pp.set_viewport_size({"width": 360, "height": 800})
+            pp.goto(BASE + "/#/settings")
+            pp.reload()
+            pp.wait_for_selector(".settings-body", timeout=20000)
+            pp.wait_for_timeout(500)
+            over = pp.evaluate(
+                "(() => { const out = []; const walk = (r) => r.querySelectorAll('*').forEach((e) => {"
+                " const b = e.getBoundingClientRect();"
+                " if (b.right > innerWidth + 1 && b.width)"
+                " out.push([e.tagName, e.className, e.id, Math.round(b.right)]);"
+                " if (e.shadowRoot) walk(e.shadowRoot); }); walk(document); return out; })()"
+            )
+            assert pp.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (
+                f"wa: Settings scrolls sideways at 360: {over}"
+            )
+            print("phone settings fits:", kit)
     phone.close()
     # --- The canvas helm and its chooser in every kit (the account tests/e2e.py made).
     desk = browser.new_context(viewport={"width": 1280, "height": 900}, timezone_id="Australia/Perth", locale="en-AU")
