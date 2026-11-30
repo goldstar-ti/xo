@@ -180,7 +180,18 @@ export function normaliseLabels(raw) {
 
 // Applies field changes, recording one event per changed field. Moving into a closing status
 // sets closed_at; moving out of one clears it and the resolution.
-export async function updateItem(id, changes, { note = '' } = {}) {
+// Saves for one item run one after another: each reads the item only after the one before it has
+// been stored, so two quick edits (a label, then a checklist line) cannot overwrite each other.
+const queues = new Map();
+export function updateItem(id, changes, opts = {}) {
+  const run = (queues.get(id) || Promise.resolve()).then(() => applyUpdate(id, changes, opts));
+  const tail = run.catch(() => {});
+  queues.set(id, tail);
+  tail.then(() => { if (queues.get(id) === tail) queues.delete(id); });
+  return run;
+}
+
+async function applyUpdate(id, changes, { note = '' } = {}) {
   const it = item(id);
   if (!it || it.readOnly) return;
   const next = { ...strip(it) };

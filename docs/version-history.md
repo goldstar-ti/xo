@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.95.3 | 2026-11-30 | Saves to one tracker item run in turn, so a checklist line added just after another edit is no longer lost. |
 | 2.95.2 | 2026-11-30 | The clock widget keeps every year fact visible at its default height, with the facts in columns under the face and time. |
 | 2.95.1 | 2026-11-30 | The wording load retries once when it fails, so a brief network error no longer leaves every label showing as its key. |
 | 2.95.0 | 2026-11-30 | The Appearance sections are a tree: each group with its accordions under it, a count of changed settings on each, and Sections as a collapsible list on a phone. |
