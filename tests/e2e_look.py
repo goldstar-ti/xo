@@ -185,7 +185,11 @@ with sync_playwright() as p:
     pg.locator("#d-marksize").scroll_into_view_if_needed()
     pg.locator('[data-fk="d-marksize-n"]').scroll_into_view_if_needed()
     pg.evaluate("window.scrollBy(0, 40)")
-    keep_js = "({ y: window.scrollY, inner: [...document.querySelectorAll('[data-keep-scroll]')].map((e) => [e.dataset.keepScroll, e.scrollTop]), fk: document.activeElement?.dataset?.fk || null })"
+    keep_js = (
+        "({ y: window.scrollY, "
+        "inner: [...document.querySelectorAll('[data-keep-scroll]')].map((e) => [e.dataset.keepScroll, e.scrollTop]), "
+        "fk: document.activeElement?.dataset?.fk || null })"
+    )
 
     def kept(before, what, fk=None):
         pg.wait_for_timeout(300)
