@@ -21,6 +21,12 @@ canvas:
   helm_count_none: No widgets
   helm_count_one: 1 widget
   helm_count: '{n} widgets'
+  card_menu: 'Actions for {name}'
+  card_rename: Rename
+  card_left: Move left
+  card_right: Move right
+  card_delete: Delete canvas
+  delete_confirm: 'Delete the canvas {name} and its layout? Its widgets stay available to other canvases.'
   board_aria: Widgets
   empty: Empty. Add a widget.
   icon_label: Icon

@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.114.0 | 2026-11-30 | The canvas chooser's cards can be dragged into a new order, and each card has a menu to rename, move or delete its canvas. The plans show each widget in its module's colour, and a canvas's tab colour underlines its card. |
 | 2.113.0 | 2026-11-30 | Keys [ and ] step to the previous and next canvas. The kits test checks the helm and its chooser in every kit. |
 | 2.112.0 | 2026-11-30 | My themes becomes My looks: save every Appearance setting, wordmark and side bar included, under a name and the device it was made on (Desktop, Mobile, Tablet or Other). Looks are kept on your account, so any device can apply, update, rename, export or delete them. Old device-only themes are not carried over. |
 | 2.111.0 | 2026-11-30 | Keyboard shortcuts are drawn as keycaps in Settings, the shortcut list and tooltips, one cap per key. |

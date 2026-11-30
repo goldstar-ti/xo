@@ -1,6 +1,6 @@
 // The helm: one canvas name with arrows, pips and a chooser, in place of a row of tabs.
 //
-// helm({ label, onSelect, onRename, onNew, keys }) returns { el, set(items, active), step(delta), close() }: the shape
+// helm({ label, onSelect, onRename, onCardRename, onMove, onDelete, onNew, keys }) returns { el, set(items, active), step(delta), close() }: the shape
 // of tabStrip() in tabs.js plus step() and close(), so the canvas can swap one for the other. step(1) and step(-1) do
 // what the arrows do (wrapping, with the name sliding in from the right side). keys is { prev, next }: the shortcuts
 // for the arrows, set as aria-keyshortcuts.
@@ -12,12 +12,19 @@
 // - The pips are an ARIA tablist named `label`: one tab per item (its icon, or a dot), with Left, Right, Home and
 //   End as in tabStrip(). A double-click on a pip calls onRename(key).
 // - With one item the arrows and pips are hidden.
+// - Each card has a corner menu (Rename, Move left, Move right, Delete, as the options allow). onCardRename(key) (or
+//   onRename when it is not given) runs after the chooser has closed; onMove(key, toIndex) takes the new index of
+//   the item and the owner then calls set() again; onDelete(key) runs after the chooser has closed. Cards also
+//   drag into a new order (HTML5 drag, so a mouse or pen: a touch screen uses the menu's Move items) and Alt+Left
+//   and Alt+Right on a focused card move it. The chooser redraws in place after a move.
+// - A block with a `module` id draws its rect with data-module, so the plan shows the module's colour.
 // The name and each pip sit in a .xo-tab wrapper with data-tid on the button, so the tab colours from Appearance
 // (identStyle() in boot.js) reach them. Styles: static/canvas.css, loaded with the canvas by grid.js. The buttons
 // are plain buttons, part of the component's look like the tab strip's, so the Kit choice leaves them alone.
 import { icon, iconButton } from './icons.js';
 import { openPopover } from './popover.js';
 import { t } from './text.js';
+import { menu } from './ui.js';
 import { h, put } from './util.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -46,12 +53,13 @@ export function planSvg(blocks = [], { cols = 24, minRows = 15, maxRows = 45 } =
     r.setAttribute('width', Math.max(b.w * kx - 2, 1).toFixed(2));
     r.setAttribute('height', Math.max(b.h * ky - 2, 1).toFixed(2));
     r.setAttribute('rx', '1.5');
+    if (b.module) r.dataset.module = b.module;
     svg.append(r);
   }
   return svg;
 }
 
-export function helm({ label, onSelect, onRename, onNew, keys: shortcuts } = {}) {
+export function helm({ label, onSelect, onRename, onCardRename, onMove, onDelete, onNew, keys: shortcuts } = {}) {
   const base = `xh${++seq}`;
   let current = { items: [], active: null };
   let pop = null; // the open chooser, or null
@@ -125,28 +133,100 @@ export function helm({ label, onSelect, onRename, onNew, keys: shortcuts } = {})
   }
 
   // The chooser: a card per item with a plan of its widgets, then New canvas.
-  function toggle() {
-    if (pop) { pop.close(); return; }
+  let dragKey = null;
+  function fillCards(body, focus = null) {
     const { items, active } = current;
-    const body = h('div', { class: 'xo-helm-cards' });
-    put(body, items.map((it) => {
+    const kinds = () => keys();
+    const move = (key, to, what) => {
+      if (!onMove || to < 0 || to >= kinds().length || to === kinds().indexOf(key)) return;
+      onMove(key, to);
+      fillCards(body, { key, what });
+    };
+    const cards = items.map((it, i) => {
       const blocks = blocksOf(it);
       const on = it.key === active;
       const card = h('button', {
-        type: 'button', class: on ? 'xo-helm-card on' : 'xo-helm-card', 'data-key': it.key, 'aria-current': on ? 'true' : null,
+        type: 'button', class: on ? 'xo-helm-card on' : 'xo-helm-card', 'data-key': it.key, 'data-tid': it.key, 'aria-current': on ? 'true' : null,
+        draggable: onMove ? 'true' : null,
         onclick: () => { after = on ? null : () => onSelect?.(it.key); pop?.close(); },
+        onkeydown: (e) => {
+          if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+          e.preventDefault();
+          move(it.key, kinds().indexOf(it.key) + (e.key === 'ArrowLeft' ? -1 : 1), 'card');
+        },
       }, planSvg(blocks));
       const cardName = h('span', { class: 'xo-helm-card-name' });
       put(cardName, it.icon ? icon(it.icon) : null, it.label);
       put(card, cardName, h('span', { class: 'xo-helm-card-count' }, countText(blocks.length)));
-      return card;
-    }));
+      const rename = onCardRename || onRename;
+      const rows = [
+        rename && { label: t('canvas.card_rename'), icon: 'pencil-simple', run: () => { after = () => rename(it.key); pop?.close(); } },
+        onMove && i > 0 && { label: t('canvas.card_left'), icon: 'caret-left', run: () => move(it.key, i - 1, 'menu') },
+        onMove && i < items.length - 1 && { label: t('canvas.card_right'), icon: 'caret-right', run: () => move(it.key, i + 1, 'menu') },
+        onDelete && items.length > 1 && { label: t('canvas.card_delete'), icon: 'trash', run: () => { after = () => onDelete(it.key); pop?.close(); } },
+      ].filter(Boolean);
+      const wrap = h('span', { class: 'xo-tab xo-helm-cardwrap', 'data-wrap': it.key }, card);
+      if (rows.length) {
+        wrap.append(menu({ label: t('canvas.card_menu', { name: it.label }), items: rows, class: 'xo-helm-card-menu', 'data-menu': it.key }));
+      }
+      if (onMove) {
+        const clear = () => wrap.classList.remove('xo-helm-drop-before', 'xo-helm-drop-after');
+        const side = (e) => {
+          const r = wrap.getBoundingClientRect();
+          return e.clientX < r.left + r.width / 2 ? 'before' : 'after';
+        };
+        card.addEventListener('dragstart', (e) => {
+          dragKey = it.key;
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', it.key);
+          card.classList.add('xo-helm-dragging');
+        });
+        card.addEventListener('dragend', () => {
+          dragKey = null;
+          card.classList.remove('xo-helm-dragging');
+          body.querySelectorAll('.xo-helm-drop-before, .xo-helm-drop-after').forEach((n) => n.classList.remove('xo-helm-drop-before', 'xo-helm-drop-after'));
+        });
+        wrap.addEventListener('dragover', (e) => {
+          if (dragKey == null || dragKey === it.key) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          const s = side(e);
+          wrap.classList.toggle('xo-helm-drop-before', s === 'before');
+          wrap.classList.toggle('xo-helm-drop-after', s === 'after');
+        });
+        wrap.addEventListener('dragleave', (e) => { if (!wrap.contains(e.relatedTarget)) clear(); });
+        wrap.addEventListener('drop', (e) => {
+          if (dragKey == null || dragKey === it.key) return;
+          e.preventDefault();
+          const from = kinds().indexOf(dragKey);
+          const j = kinds().indexOf(it.key);
+          const after2 = side(e) === 'after';
+          const to = after2 ? (j > from ? j : j + 1) : (j > from ? j - 1 : j);
+          const key = dragKey;
+          dragKey = null;
+          clear();
+          move(key, to, 'card');
+        });
+      }
+      return wrap;
+    });
+    body.replaceChildren();
+    put(body, cards);
     if (onNew) {
       put(body, h('button', {
         type: 'button', class: 'xo-helm-card xo-helm-new',
         onclick: () => { after = () => onNew(); pop?.close(); },
       }, icon('plus'), h('span', { class: 'xo-helm-card-name' }, t('canvas.new'))));
     }
+    if (focus) {
+      body.querySelector(focus.what === 'menu' ? `[data-menu="${CSS.escape(focus.key)}"]` : `.xo-helm-card[data-key="${CSS.escape(focus.key)}"]`)?.focus();
+    }
+  }
+
+  function toggle() {
+    if (pop) { pop.close(); return; }
+    const body = h('div', { class: 'xo-helm-cards' });
+    fillCards(body);
     name.setAttribute('aria-expanded', 'true');
     pop = openPopover({
       title: label, body, anchor: name, form: false,

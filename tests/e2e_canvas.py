@@ -209,6 +209,12 @@ with sync_playwright() as p:
     assert pg.evaluate(f"getComputedStyle({frame}.querySelector('.xo-w-title')).color") == "rgb(230, 57, 101)"
     underline = helm.locator(".xo-helm-title").evaluate("e => getComputedStyle(e).borderBottomColor")
     assert underline != plain_underline
+    # The same tab colour underlines the canvas's card in the chooser.
+    helm_name.click()
+    card_wrap = pop(pg).locator(f".xo-helm-cardwrap[data-wrap='{tab_id}']")
+    assert card_wrap.evaluate("e => getComputedStyle(e).borderBottomColor") not in ("rgba(0, 0, 0, 0)", "transparent")
+    helm_name.click()
+    expect(pop(pg)).to_have_count(0)
     pg.evaluate("XOLook.change((s, lk) => { lk.ident = { widgets: {}, tabs: {} }; }, { quiet: true })")
     pg.wait_for_function(f"{frame} && {top} == {plain!r}")
 
@@ -467,6 +473,100 @@ with sync_playwright() as p:
     expect(pop(pg).locator("#f-title")).to_be_visible()
     pop(pg).get_by_role("button", name=W("common.cancel")).click()
     expect(pop(pg)).to_have_count(0)
+
+    # Chooser cards: module colours, the card menu, keys and drag to reorder, rename and delete from a card.
+    def open_chooser():
+        helm_name.click()
+        expect(pop(pg).locator(".xo-helm-cards")).to_be_visible()
+        return pop(pg).locator(".xo-helm-cards")
+
+    def close_chooser():
+        helm_name.click()
+        expect(pop(pg)).to_have_count(0)
+
+    def names(c):
+        return [n.strip() for n in c.locator(".xo-helm-card[data-key] .xo-helm-card-name").all_inner_texts()]
+
+    def pips():
+        return helm.get_by_role("tab").evaluate_all("els => els.map((e) => e.getAttribute('aria-label'))")
+
+    def card_menu(c, name, item):
+        c.get_by_role("button", name=W("canvas.card_menu", name=name)).click()
+        pg.get_by_role("menu").get_by_role("menuitem", name=item, exact=True).click()
+
+    main_name = W("canvas.first_title")
+    cards = open_chooser()
+    assert cards.locator(".xo-helm-card", has_text=main_name).locator("svg.xo-plan rect[data-module]").count() >= 1
+    assert names(cards) == [main_name, "Second"], names(cards)
+    # Menu: Move right puts Second first, in the chooser and in the pips, and survives a reload.
+    with pg.expect_response(lambda r: r.request.method == "PUT" and "/api/items/canvas" in r.url):
+        card_menu(cards, main_name, W("canvas.card_right"))
+        expect(cards.locator(".xo-helm-card[data-key]").first).to_contain_text("Second")
+    pg.wait_for_timeout(600)
+    assert names(cards) == ["Second", main_name], names(cards)
+    close_chooser()
+    assert pips() == ["Second", main_name], pips()
+    pg.reload()
+    pg.wait_for_selector(".xo-helm h1")
+    expect(helm.locator("h1")).to_have_text(main_name)
+    expect(widget(pg, "tasks")).to_have_count(1)
+    pg.wait_for_load_state("networkidle")
+    assert pips() == ["Second", main_name], pips()
+    cards = open_chooser()
+    assert names(cards) == ["Second", main_name], names(cards)
+    # The edge cards offer only the moves that exist.
+    edge = cards.get_by_role("button", name=W("canvas.card_menu", name=main_name))
+    edge.click()
+    expect(pg.get_by_role("menu").get_by_role("menuitem", name=W("canvas.card_right"), exact=True)).to_have_count(0)
+    edge.click()
+    expect(pg.get_by_role("menu")).to_have_count(0)
+    card_menu(cards, main_name, W("canvas.card_left"))
+    expect(cards.locator(".xo-helm-card[data-key]").first).to_contain_text(main_name)
+    assert names(cards) == [main_name, "Second"], names(cards)
+    # Keys: Alt+Right and Alt+Left on a focused card move it and keep the focus there.
+    main_card = cards.locator(".xo-helm-card", has_text=main_name)
+    main_card.focus()
+    pg.keyboard.press("Alt+ArrowRight")
+    assert names(cards) == ["Second", main_name], names(cards)
+    expect(main_card).to_be_focused()
+    pg.keyboard.press("Alt+ArrowLeft")
+    assert names(cards) == [main_name, "Second"], names(cards)
+    expect(main_card).to_be_focused()
+    # Drag: Main dropped on the right half of Second goes after it; the menu puts it back.
+    second_card = cards.locator(".xo-helm-card", has_text="Second")
+    box = second_card.bounding_box()
+    main_card.drag_to(second_card, target_position={"x": box["width"] * 0.8, "y": box["height"] / 2})
+    expect(cards.locator(".xo-helm-card[data-key]").first).to_contain_text("Second")
+    assert names(cards) == ["Second", main_name], names(cards)
+    card_menu(cards, main_name, W("canvas.card_left"))
+    assert names(cards) == [main_name, "Second"], names(cards)
+    # Rename from a card switches to that canvas and opens its form.
+    card_menu(cards, "Second", W("canvas.card_rename"))
+    expect(pop(pg).locator("#f-title")).to_have_value("Second")
+    expect(helm.locator("h1")).to_have_text("Second")
+    pop(pg).get_by_role("button", name=W("common.cancel")).click()
+    expect(pop(pg)).to_have_count(0)
+    helm.get_by_role("button", name=W("canvas.helm_next")).click()
+    expect(helm.locator("h1")).to_have_text(main_name)
+    # Delete from a card asks first. Second stays for the Rename test later, so make a spare one to delete.
+    cards = open_chooser()
+    pop(pg).locator(".xo-helm-new").click()
+    pop(pg).locator("#f-title").fill("Spare")
+    pop(pg).get_by_role("button", name=W("canvas.new_save")).click()
+    expect(helm.locator("h1")).to_have_text("Spare")
+    cards = open_chooser()
+    assert names(cards) == [main_name, "Second", "Spare"], names(cards)
+    card_menu(cards, "Spare", W("canvas.card_delete"))
+    pg.get_by_role("button", name=W("common.cancel"), exact=True).click()
+    expect(helm.locator("h1")).to_have_text("Spare")
+    cards = open_chooser()
+    card_menu(cards, "Spare", W("canvas.card_delete"))
+    pg.get_by_role("button", name=W("canvas.card_delete"), exact=True).click()
+    expect(helm.locator("h1")).to_have_text(main_name)
+    cards = open_chooser()
+    assert names(cards) == [main_name, "Second"], names(cards)
+    close_chooser()
+    expect(helm.locator("h1")).to_have_text(main_name)
 
     # Appearance, Canvas switcher: Tabs swaps the helm for the tab row while the canvas is open; Helm swaps back.
     pg.evaluate("XOLook.change((s, lk) => { lk.cvNav = 'tabs'; }, { quiet: true })")

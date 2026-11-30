@@ -46,7 +46,7 @@ import { helm } from './helm.js';
 import { tree } from './tree.js';
 import { t, text } from './text.js';
 import { button, colourField, foldAllButton, menu as dropMenu, rangeDial, searchBox, segmented, select, textarea } from './ui.js';
-import { dialogOpen, h, motionStill, openForm, put, toast, uid } from './util.js';
+import { dialogOpen, h, motionStill, openDialog, openForm, put, toast, uid } from './util.js';
 import { moduleOfWidget, widgetOn } from './modules.js';
 import { WIDGETS, WLOOK_CHOICES, cleanOpts, cleanWidgetLook, optsFor, typeOf } from './widgets.js';
 
@@ -335,7 +335,12 @@ export async function mountCanvas(root) {
   const navKind = () => (window.XOLook.active().look.cvNav === 'tabs' ? 'tabs' : 'helm');
   const makeStrip = (kind) => {
     const opts = { label: t('canvas.tabs_aria'), onSelect: (id) => switchTo(id), onRename: (id) => { if (id === activeId) openRename(); } };
-    return kind === 'tabs' ? tabStrip(opts) : helm({ ...opts, onNew: () => openNew(), keys: { prev: ariaKeys(keyFor('canvas.prev')), next: ariaKeys(keyFor('canvas.next')) } });
+    const cardOpts = {
+      onCardRename: async (id) => { if (id !== activeId) await switchTo(id); openRename(); },
+      onMove: (id, to) => moveCanvas(id, to),
+      onDelete: (id) => askDeleteCanvas(id),
+    };
+    return kind === 'tabs' ? tabStrip(opts) : helm({ ...opts, ...cardOpts, onNew: () => openNew(), keys: { prev: ariaKeys(keyFor('canvas.prev')), next: ariaKeys(keyFor('canvas.next')) } });
   };
   let stripKind = navKind();
   let strip = makeStrip(stripKind);
@@ -407,9 +412,9 @@ export async function mountCanvas(root) {
   function planBlocks(c) {
     if (!c) return [];
     const ids = placed(c);
-    if (!phone.matches) return ids.map((id) => c.items[id]);
+    if (!phone.matches) return ids.map((id) => ({ ...c.items[id], module: moduleOfWidget(id) }));
     const hid = new Set(c.phone.hidden);
-    return ids.filter((id) => !hid.has(id)).map((id, i) => ({ x: 0, y: i * 3, w: COLUMNS, h: 3 }));
+    return ids.filter((id) => !hid.has(id)).map((id, i) => ({ x: 0, y: i * 3, w: COLUMNS, h: 3, module: moduleOfWidget(id) }));
   }
 
   function drawTabs() {
@@ -1421,6 +1426,54 @@ export async function mountCanvas(root) {
     return h('div', { class: 'xo-look-row' }, h('span', { class: 'xo-look-name' }, label), pick, reset);
   }
 
+  // Removes a canvas (the open one or another) and drops the undo steps that would bring it back.
+  async function deleteCanvas(gone) {
+    if (!canvases.has(gone) || canvases.size < 2) return;
+    dirty.delete(gone);
+    await store.remove(gone);
+    canvases.delete(gone);
+    for (const stack of [undoStack, redoStack]) {
+      for (let i = stack.length - 1; i >= 0; i--) if (stack[i].states[gone]) stack.splice(i, 1);
+    }
+    if (gone === activeId) {
+      activeId = canvases.keys().next().value;
+      writeLocal(ACTIVE_KEY, activeId);
+      show();
+    } else {
+      drawTabs();
+    }
+  }
+
+  // The chooser card's Delete: a question first, since the canvas and its layout go.
+  function askDeleteCanvas(id) {
+    const c = canvases.get(id);
+    if (!c || canvases.size < 2) return;
+    let dlg = null;
+    dlg = openDialog(t('canvas.card_delete'), h('div', { class: 'panel' }, h('p', {}, t('canvas.delete_confirm', { name: c.title })),
+      h('div', { class: 'row' },
+        button(t('canvas.card_delete'), { variant: 'danger', 'data-fk': 'canvas-card-delete', onclick: () => { dlg.close(); deleteCanvas(id); } }),
+        button(t('common.cancel'), { onclick: () => dlg.close() }))));
+  }
+
+  // Moves a canvas to a new place in the order and saves the order. Not part of undo.
+  function moveCanvas(id, to) {
+    const ids = [...canvases.keys()];
+    const from = ids.indexOf(id);
+    if (from < 0 || to < 0 || to >= ids.length || to === from) return;
+    ids.splice(to, 0, ...ids.splice(from, 1));
+    const all = new Map(canvases);
+    canvases.clear();
+    ids.forEach((k, n) => {
+      const c = all.get(k);
+      canvases.set(k, c);
+      if (c.order !== n) {
+        c.order = n;
+        store.save('canvas', k, c, { silent: true });
+      }
+    });
+    drawTabs();
+  }
+
   function openRename() {
     const c = current();
     const look = cleanLook(c.look);
@@ -1448,19 +1501,7 @@ export async function mountCanvas(root) {
         await store.save('canvas', activeId, c, { silent: true });
         drawTabs();
       },
-      onDelete: canvases.size > 1 ? async () => {
-        const gone = activeId;
-        dirty.delete(gone);
-        await store.remove(gone);
-        canvases.delete(gone);
-        // Undo steps that would bring the deleted canvas back are dropped.
-        for (const stack of [undoStack, redoStack]) {
-          for (let i = stack.length - 1; i >= 0; i--) if (stack[i].states[gone]) stack.splice(i, 1);
-        }
-        activeId = canvases.keys().next().value;
-        writeLocal(ACTIVE_KEY, activeId);
-        show();
-      } : null,
+      onDelete: canvases.size > 1 ? () => deleteCanvas(activeId) : null,
     });
   }
 

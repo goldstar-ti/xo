@@ -848,7 +848,7 @@ export function menu({ label = t('common.more_actions'), items = [], icon: ic = 
     (btn.closest('dialog[open]') || document.body).append(list);
     btn.setAttribute('aria-expanded', 'true');
     place();
-    rows().find((r) => !r.disabled)?.focus();
+    rows().find((r) => !r.disabled)?.focus({ preventScroll: true }); // a scroll would close the menu
     document.addEventListener('pointerdown', outside, true);
     window.addEventListener('resize', shut);
     window.addEventListener('scroll', shut, true);

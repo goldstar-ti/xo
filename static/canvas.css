@@ -426,6 +426,17 @@ html .xo-w.xo-w[style*="--own-blur"] { backdrop-filter: blur(var(--own-blur)); -
 .xo-plan { display: block; width: 100%; height: 3.75rem; background: var(--paper); border-radius: calc(var(--radius) / 2); }
 .xo-plan rect { fill: var(--muted); opacity: 0.45; }
 .xo-helm-card.on .xo-plan rect { fill: var(--leaf); opacity: 0.8; }
+.xo-plan rect[data-module], .xo-helm-card.on .xo-plan rect[data-module] { fill: var(--m); opacity: 0.55; }
+.xo-helm-card.on .xo-plan rect[data-module] { opacity: 0.9; }
+.xo-helm-cards > .xo-tab { position: relative; display: flex; min-width: 0; margin-bottom: 0; border-bottom: 3px solid transparent; border-radius: var(--radius); }
+.xo-helm-cards > .xo-tab > .xo-helm-card { flex: 1; }
+.xo-helm-card[draggable] { cursor: grab; }
+.xo-helm-card.xo-helm-dragging { opacity: 0.5; }
+.xo-helm-drop-before { box-shadow: inset 3px 0 0 var(--leaf); }
+.xo-helm-drop-after { box-shadow: inset -3px 0 0 var(--leaf); }
+.xo-helm-card-menu { position: absolute; top: calc(0.25rem * var(--d, 0.8)); right: calc(0.25rem * var(--d, 0.8)); opacity: 0; }
+.xo-helm-cards > .xo-tab:hover .xo-helm-card-menu, .xo-helm-cards > .xo-tab:focus-within .xo-helm-card-menu, .xo-helm-card-menu[aria-expanded="true"] { opacity: 1; }
+@media (pointer: coarse) { .xo-helm-card-menu { opacity: 1; min-width: 2.5rem; min-height: 2.5rem; } }
 .xo-helm-card-name { display: flex; align-items: center; gap: calc(0.35rem * var(--d, 0.8)); min-width: 0; color: var(--ink); font-weight: var(--fw-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xo-helm-card-name .ico { width: 1rem; height: 1rem; }
 .xo-helm-card-count { color: var(--muted); font-size: var(--fs-small, 0.75rem); }
