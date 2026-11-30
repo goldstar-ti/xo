@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.108.0 | 2026-11-30 | Every Appearance slider goes four times as far (zoom to 700%, widget gap to 96 px, text size to 96 px, and so on). Opacity, colour and font weight ranges stay as they were. |
 | 2.107.0 | 2026-11-30 | Appearance, Wordmark, My shapes: save a drawn shape by name to your account, then use, update, rename or delete it on any device. Start from wraps so every template name shows in full. |
 | 2.106.0 | 2026-11-30 | The Date calculator has a Precision choice: year, year and month, date, date and hour, to the minute, to the second, or to the microsecond. From and To always share it, and the results and the units you can add follow it. |
 | 2.105.0 | 2026-11-30 | Clock colours in the clock's Time and date lines editor: the app's colours, a theme from a theme family, or your own colour for the face, rim, ticks, numbers, hands, second hand, centre and text. |
