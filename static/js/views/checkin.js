@@ -20,13 +20,16 @@ const FUEL = text('checkin.fuel_chips');
 
 export const live = false;
 
-function chips(options, state, name, { multi = true, onchange } = {}) {
+const TONES = { positive: 'good', neutral: 'mid', negative: 'bad' };
+
+function chips(options, state, name, { multi = true, onchange, toneOf } = {}) {
   const wrap = h('div', { class: 'chips', role: 'group' });
   const draw = () => {
     wrap.replaceChildren(...options.map((opt) => {
       const on = multi ? (state[name] || []).includes(opt) : state[name] === opt;
       return chip(opt, {
         pressed: on,
+        tone: toneOf?.(opt),
         onclick: () => {
           if (multi) {
             const set = new Set(state[name] || []);
@@ -63,9 +66,11 @@ function checks(options, state, name) {
 
 // Chips for an editable lookup list, under its group names when the list has groups and the
 // setting is on. A saved answer that is no longer in the list still shows, so it can be seen and cleared.
-function lookupChips(key, state, name, opts = {}) {
-  const { as = chips } = opts;
+function lookupChips(key, state, name, options = {}) {
+  const { as = chips } = options;
   const rows = lookups.rows(key);
+  const groupOf = new Map(rows.map((r) => [r.text, r.group]));
+  const opts = { ...options, toneOf: (opt) => TONES[groupOf.get(opt)] };
   const known = new Set(rows.map((r) => r.text));
   const extra = [].concat(state[name] || []).filter((v) => v && !known.has(v));
   if (!lookups.grouped(key)) return as([...known, ...extra], state, name, opts);

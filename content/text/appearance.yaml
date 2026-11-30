@@ -418,6 +418,13 @@ appearance:
       c-chip-border: Chip border
       c-chip-on-bg: Chosen chip
       c-chip-on-ink: Chosen chip text
+      c-tone-good: Positive chip
+      c-tone-good-on: Chosen positive chip
+      c-tone-mid: Neutral chip
+      c-tone-mid-on: Chosen neutral chip
+      c-tone-bad: Negative chip
+      c-tone-bad-on: Chosen negative chip
+      c-tone-on-ink: Chosen tinted chip text
       c-tag: Tag
       c-field-bg: Field
       c-field-border: Field border

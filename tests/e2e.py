@@ -358,6 +358,12 @@ with sync_playwright() as p:
     page.goto(f"{BASE}/#/checkin/evening")
     unstep(page)
     expect(page.locator(".chip-group h3", has_text="Negative").first).to_be_visible()
+    neg = page.locator(".chip-group").filter(has=page.locator("h3", has_text="Negative")).filter(has=page.locator(".chip")).first.locator(".chip").first
+    pos = page.locator(".chip-group").filter(has=page.locator("h3", has_text="Positive")).filter(has=page.locator(".chip")).first.locator(".chip").first
+    expect(neg).to_have_attribute("data-tone", "bad")
+    expect(pos).to_have_attribute("data-tone", "good")
+    bg = "e => getComputedStyle(e).backgroundColor"
+    assert neg.evaluate(bg) != pos.evaluate(bg)
     page.goto(f"{BASE}/#/settings")
     settings_node(page, "checkins")
     rows = page.locator(".lookup-table tbody tr")

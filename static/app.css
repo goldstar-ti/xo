@@ -58,7 +58,8 @@
   --c-tabs-bg: var(--surface); --c-tabs-ink: var(--muted); --c-tabs-on: var(--leaf);
   --c-primary-bg: var(--leaf); --c-primary-ink: var(--leaf-ink);
   --c-ghost-ink: var(--leaf); --c-ghost-border: var(--line); --c-danger-ink: var(--danger);
-  --c-chip-bg: var(--surface); --c-chip-border: var(--line); --c-chip-on-bg: var(--leaf); --c-chip-on-ink: var(--leaf-ink);
+  --c-chip-bg: color-mix(in oklab, var(--line) 45%, var(--surface)); --c-chip-border: transparent; --c-chip-on-bg: var(--leaf); --c-chip-on-ink: var(--leaf-ink);
+  --c-tone-good: oklch(0.93 0.06 145); --c-tone-good-on: oklch(0.8 0.15 145); --c-tone-mid: oklch(0.95 0.07 100); --c-tone-mid-on: oklch(0.88 0.16 100); --c-tone-bad: oklch(0.93 0.06 65); --c-tone-bad-on: oklch(0.8 0.14 65); --c-tone-on-ink: oklch(0.2 0.02 90);
   --c-tag: var(--ochre);
   --c-field-bg: var(--surface); --c-field-border: var(--line); --c-field-focus: var(--leaf); --c-check: var(--leaf);
   --c-sheet-bg: var(--paper); --c-backdrop: #0a100d;
@@ -89,6 +90,7 @@
   --danger: oklch(0.78 0.12 25);
   --c-prio-normal: oklch(0.8 0.13 75); --c-prio-low: oklch(0.75 0.13 145);
   --prio-on-normal: var(--paper); --prio-on-low: var(--paper);
+  --c-tone-good: oklch(0.32 0.06 145); --c-tone-good-on: oklch(0.75 0.14 145); --c-tone-mid: oklch(0.34 0.06 100); --c-tone-mid-on: oklch(0.85 0.15 100); --c-tone-bad: oklch(0.32 0.06 65); --c-tone-bad-on: oklch(0.76 0.13 65);
   --concept-today: oklch(0.78 0.108 271.1); --concept-diary: oklch(0.78 0.059 199.5); --concept-tasks: oklch(0.78 0.103 254.3); --concept-notes: oklch(0.78 0.048 63.1); --concept-obligations: oklch(0.78 0.05 249.7); --concept-routine: oklch(0.78 0.076 150.4); --concept-bills: oklch(0.78 0.087 47.3); --concept-checkin: oklch(0.78 0.12 294.4); --concept-plan: oklch(0.78 0.118 29.5); --concept-tracker: oklch(0.78 0.119 349.8); --concept-canvas: oklch(0.78 0.108 271.1); --concept-appearance: var(--ink); --concept-settings: var(--ink);
 }
 
@@ -568,6 +570,11 @@ dialog.sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55%, t
   .lookup-table td.text { grid-column: 1 / -1; }
 }
 .chip.on { background: var(--c-chip-on-bg); border-color: var(--c-chip-on-bg); color: var(--c-chip-on-ink); font-weight: var(--fw-semibold); }
+.chip[data-tone="good"] { --tone: var(--c-tone-good); --tone-on: var(--c-tone-good-on); }
+.chip[data-tone="mid"] { --tone: var(--c-tone-mid); --tone-on: var(--c-tone-mid-on); }
+.chip[data-tone="bad"] { --tone: var(--c-tone-bad); --tone-on: var(--c-tone-bad-on); }
+.chip[data-tone] { background: var(--tone); border-color: transparent; color: var(--ink); }
+.chip[data-tone].on { background: var(--tone-on); border-color: var(--tone-on); color: var(--c-tone-on-ink); }
 .reveal:not(:empty) { margin-top: calc(1rem * var(--d, 0.8)); padding: calc(1rem * var(--d, 0.8)); background: var(--c-reveal-bg); border-radius: var(--radius); }
 .reveal > * + * { margin-top: calc(0.6rem * var(--d, 0.8)); }
 .reveal h3 { margin-top: calc(1rem * var(--d, 0.8)); }
@@ -1058,7 +1065,7 @@ body[data-view="settings"], [data-module="settings"] { --m: var(--concept-settin
 :root[data-today-colour="ink"] :is(body[data-view="today"], body[data-view="canvas"], [data-module="today"], [data-module="canvas"]) { --m: var(--ink); }
 .xo-w-ico { display: none; }
 :root[data-concept-nav="on"]:not([data-own-buttons]) :is(#view, [data-module]) .primary:not(.tw\:btn) { --c-primary-bg: var(--m); --c-primary-ink: var(--paper); }
-:root[data-concept-nav="on"]:not([data-own-buttons]) :is(#view, [data-module]) .chip.on { --c-chip-on-bg: var(--m-soft); --c-chip-on-ink: var(--ink); border-color: var(--m); }
+:root[data-concept-nav="on"]:not([data-own-buttons]) :is(#view, [data-module]) .chip.on:not([data-tone]) { --c-chip-on-bg: var(--m-soft); --c-chip-on-ink: var(--ink); border-color: var(--m); }
 :root[data-concept-nav="on"] .xo-w-ico { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: var(--radius); background: var(--m-soft); color: var(--m); }
 :root[data-concept-nav="on"] .xo-w-ico .ico { width: 0.9375rem; height: 0.9375rem; }
 /* The one solid lead card: Next up, in the module colour. Overdue and leave-now stay ochre. */

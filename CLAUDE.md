@@ -116,7 +116,7 @@ Conventions:
   - `@theme inline` keeps each utility reading the variable on its own element, so `.themed` swatches and the dark scheme work.
   - No Preflight. Utilities are unlayered and `tw.css` loads after `app.css`, so a utility beats an `app.css` rule of the same specificity.
   - Existing screens stay on `app.css` until the owner approves a conversion plan.
-- Component kits: the Appearance option `kit` (`xo` default, `daisy`, `wa`) sets `data-kit` on `<html>`. Build buttons, fields and chips with `static/js/ui.js`, never with raw elements, so one switch restyles every screen. Write every daisyUI class in full in `ui.js` (Tailwind only compiles what it finds). Web Awesome's theme is mapped to the XO tokens in `static/kit-wa.css`. New screens use `ui.js` and `t()`; existing screens move over in batches.
+- Component kits: the Appearance option `kit` (`xo` default, `daisy`, `wa`) sets `data-kit` on `<html>`. Build buttons, fields and chips with `static/js/ui.js`, never with raw elements, so one switch restyles every screen. Chips are the exception: `chip()` builds the XO chip in every kit (D-76); `tone: 'good' | 'mid' | 'bad'` tints it. Write every daisyUI class in full in `ui.js` (Tailwind only compiles what it finds). Web Awesome's theme is mapped to the XO tokens in `static/kit-wa.css`. New screens use `ui.js` and `t()`; existing screens move over in batches.
 - Tap targets at least 2.5rem. Keyboard focus must stay visible. Honour `prefers-reduced-motion`.
 - A frequent action with a well-known icon is an `iconButton()` with a label from YAML. A modal dialog is only for a question that needs an answer; forms and lists open with `openPopover()` or `openForm({ anchor })`.
 

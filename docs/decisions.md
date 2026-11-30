@@ -304,3 +304,7 @@ The wordmark is part of the look, so it travels in look codes. Why: it is appear
 ## D-75 (2026-11-30): Clock lines use strftime(3) patterns with three XO extras
 
 Clock lines use strftime(3) patterns with three XO extras (%Q, %J, %K). Why: the owner asked for strftime, and the extras cover the year facts.
+
+## D-76 (2026-11-30): Chips have one look in every kit, tinted by check-in group
+
+`chip()` builds the XO chip in every kit, a soft fill with no outline, and chips from a grouped check-in list take their group's hue: green positive, yellow neutral, amber negative. Why: the kit chips looked like buttons, and the owner asked for hue by group. Ungrouped lists stay plain so the app does not judge an answer.

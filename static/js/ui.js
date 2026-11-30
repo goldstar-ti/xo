@@ -82,20 +82,10 @@ export function checkbox(attrs = {}) {
   return h('input', { ...attrs, type: 'checkbox' });
 }
 
-// A choice chip that is either pressed or not. The caller redraws when it changes.
-export function chip(label, { pressed = false, onclick, ...attrs } = {}) {
-  const k = kit();
-  const state = { 'aria-pressed': String(!!pressed), onclick };
-  if (k === 'wa') {
-    const el = h('wa-tag', { ...attrs, ...state, role: 'button', tabindex: '0', variant: pressed ? 'brand' : 'neutral', appearance: pressed ? 'filled' : 'outlined' }, label);
-    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
-    return el;
-  }
-  if (k === 'daisy') {
-    const cls = pressed ? 'tw:badge tw:badge-lg tw:badge-primary tw:min-h-10 tw:cursor-pointer' : 'tw:badge tw:badge-lg tw:badge-outline tw:min-h-10 tw:cursor-pointer';
-    return h('button', { ...attrs, ...state, type: 'button', class: join(cls, attrs.class) }, label);
-  }
-  return h('button', { ...attrs, ...state, type: 'button', class: join('chip', pressed && 'on', attrs.class) }, label);
+// A choice chip that is either pressed or not. The caller redraws when it changes. One look in every kit (D-76).
+// tone: 'good', 'mid' or 'bad' tints it green, yellow or amber (check-in groups); omit for the plain chip.
+export function chip(label, { pressed = false, onclick, tone, ...attrs } = {}) {
+  return h('button', { ...attrs, 'aria-pressed': String(!!pressed), onclick, 'data-tone': tone || null, type: 'button', class: join('chip', pressed && 'on', attrs.class) }, label);
 }
 
 // A text box with a list of matching options under it. Not a native datalist, so every kit looks the same.

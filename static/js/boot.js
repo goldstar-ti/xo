@@ -97,7 +97,7 @@
     ['accent', ['leaf', 'leaf-ink', 'leaf-soft', 'ochre', 'ochre-soft', 'danger']],
     ['bars', ['c-top-bg', 'c-top-ink', 'c-side-bg', 'c-side-ink', 'c-side-on', 'c-tabs-bg', 'c-tabs-ink', 'c-tabs-on']],
     ['buttons', ['c-primary-bg', 'c-primary-ink', 'c-ghost-ink', 'c-ghost-border', 'c-danger-ink']],
-    ['chips', ['c-chip-bg', 'c-chip-border', 'c-chip-on-bg', 'c-chip-on-ink', 'c-tag']],
+    ['chips', ['c-chip-bg', 'c-chip-border', 'c-chip-on-bg', 'c-chip-on-ink', 'c-tone-good', 'c-tone-good-on', 'c-tone-mid', 'c-tone-mid-on', 'c-tone-bad', 'c-tone-bad-on', 'c-tone-on-ink', 'c-tag']],
     ['fields', ['c-field-bg', 'c-field-border', 'c-field-focus', 'c-check']],
     ['dialogs', ['c-sheet-bg', 'c-backdrop']],
     ['today', ['c-next-head', 'c-urgent', 'c-now', 'c-time', 'c-done', 'c-missed', 'c-appt']],
