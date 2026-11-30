@@ -1361,7 +1361,7 @@ dialog.fab-sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55
 .checkin-nav .xo-link:last-child { margin-left: auto; }
 .checkin-tabs { display: flex; flex-wrap: wrap; gap: calc(0.4rem * var(--d, 0.8)); }
 .checkin-tab { min-height: 2.5rem; max-width: 14rem; padding: 0 calc(0.9rem * var(--d, 0.8)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; color: var(--ink); background: transparent; border: var(--rule) solid var(--line); border-radius: var(--radius); cursor: pointer; }
-.checkin-tab[aria-selected="true"] { color: var(--leaf-ink); background: var(--leaf-soft); border-color: var(--leaf); font-weight: var(--fw-semibold); }
+.checkin-tab[aria-selected="true"] { color: var(--ink); background: var(--leaf-soft); border-color: var(--leaf); font-weight: var(--fw-semibold); box-shadow: inset 0 -2px 0 var(--leaf); }
 .checkin-tab:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 1px; }
 .xo-pager { display: block; }
 .xo-pager-bar { display: flex; flex-wrap: wrap; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); margin-bottom: calc(0.6rem * var(--d, 0.8)); }

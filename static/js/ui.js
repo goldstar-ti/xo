@@ -488,7 +488,7 @@ export function pager({ items = [], perPage = 6, render, filter, label, filterLa
   const prev = iconButton('caret-left', t('common.pager.prev'), { onclick: () => go(page - 1) });
   const next = iconButton('caret-right', t('common.pager.next'), { onclick: () => go(page + 1) });
   const where = h('span', { class: 'meta', 'aria-live': 'polite' });
-  const box = filter ? searchBox({ label: filterLabel, oninput: (v) => { query = v; page = 0; draw(); } }) : null;
+  const box = filter ? searchBox({ label: filterLabel, placeholder: filterLabel, oninput: (v) => { query = v; page = 0; draw(); } }) : null;
   const bar = h('div', { class: 'xo-pager-bar' }, box, prev, where, next);
   const node = h('div', { class: 'xo-pager', role: 'group', 'aria-label': label || null }, bar, list, note);
   const shown = () => (filter && query.trim() ? all.filter((item) => filter(item, query)) : all);
