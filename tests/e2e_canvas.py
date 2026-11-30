@@ -563,7 +563,9 @@ with sync_playwright() as p:
           return { f, e: [e.getFullYear(), e.getMonth(), e.getDate()] };
         }"""
     )
-    assert facts["f"] == {"quarter": 4, "week": 49, "daysDone": 334, "weeksDone": 47, "daysLeft": 31, "weeksLeft": 4}, facts
+    assert facts["f"] == {"quarter": 4, "week": 49, "daysDone": 334, "weeksDone": 47, "daysLeft": 31, "weeksLeft": 4}, (
+        facts
+    )
     assert facts["e"] == [2026, 1, 28], facts
     expect(widget(pg, "clock").locator(".cw-sec")).to_have_count(0)
     tool(pg, "clock", "Options")
@@ -575,10 +577,22 @@ with sync_playwright() as p:
         """async () => {
           const { strftime } = await import('/js/strftime.js');
           const d = new Date(2026, 10, 30, 13, 5, 9);
-          return ['%A %-d %B %Y', '%I:%M %p', '%-I:%M %P', '%V', '%j', '%^a', '%Q', '%F %T', '%%', '%q'].map((p) => strftime(p, d));
+          return ['%A %-d %B %Y', '%I:%M %p', '%-I:%M %P', '%V', '%j', '%^a', '%Q', '%F %T', '%%',
+            '%q'].map((p) => strftime(p, d));
         }"""
     )
-    assert sf == ["Monday 30 November 2026", "01:05 PM", "1:05 pm", "49", "334", "MON", "4", "2026-11-30 13:05:09", "%", "%q"], sf
+    assert sf == [
+        "Monday 30 November 2026",
+        "01:05 PM",
+        "1:05 pm",
+        "49",
+        "334",
+        "MON",
+        "4",
+        "2026-11-30 13:05:09",
+        "%",
+        "%q",
+    ], sf
     # The line builder: an old clock starts on the two default lines, add a third from chips, reload keeps three.
     tool(pg, "clock", "Edit time and date lines")
     pb = pop(pg)
@@ -912,7 +926,9 @@ with sync_playwright() as p:
 
     # Space between widgets: with 16px, side-by-side cards sit at least 14px apart.
     pg.evaluate("XOLook.change((s, lk) => { lk.wGap = 16; })")
-    pg.wait_for_function("() => getComputedStyle(document.documentElement).getPropertyValue('--w-gap').trim() === '16px'")
+    pg.wait_for_function(
+        "() => getComputedStyle(document.documentElement).getPropertyValue('--w-gap').trim() === '16px'"
+    )
     pg.wait_for_timeout(500)
     if not pg.locator(".xo-board [data-widget]").count():
         pg.get_by_role("button", name="Starter layout", exact=True).click()
@@ -921,10 +937,14 @@ with sync_playwright() as p:
     gaps = pg.evaluate(
         "() => { const r = [...document.querySelectorAll('.xo-board > .grid-stack-item > .grid-stack-item-content')]"
         ".map((e) => e.getBoundingClientRect()); const g = [];"
-        " for (const a of r) for (const b of r) if (a !== b && a.top < b.bottom - 4 && b.top < a.bottom - 4 && b.left >= a.right - 1) g.push(b.left - a.right);"
+        " for (const a of r) for (const b of r) if (a !== b && a.top < b.bottom - 4 && b.top < a.bottom - "
+        "4 && b.left >= a.right - 1) g.push(b.left - a.right);"
         " return g; }"
     )
-    assert gaps and min(gaps) >= 14, (gaps, pg.evaluate("() => document.querySelector('.xo-canvas')?.outerHTML.slice(0, 1500)"))
+    assert gaps and min(gaps) >= 14, (
+        gaps,
+        pg.evaluate("() => document.querySelector('.xo-canvas')?.outerHTML.slice(0, 1500)"),
+    )
     pg.evaluate("XOLook.change((s, lk) => { lk.wGap = 8; })")
 
     b.close()

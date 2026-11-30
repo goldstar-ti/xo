@@ -117,11 +117,12 @@ with sync_playwright() as p:
     # side bar order and hiding: Notes first, Bills hidden; kept after a reload; hidden screens still open
     pg.goto(BASE + "/#/today")
     pg.wait_for_selector(".dayline")
-    pg.evaluate(
-        "XOLook.change((s) => { s.prefs.nav = { order: ['notes'], hidden: ['bills'] }; }, { quiet: true })"
-    )
+    pg.evaluate("XOLook.change((s) => { s.prefs.nav = { order: ['notes'], hidden: ['bills'] }; }, { quiet: true })")
     pg.evaluate("window.dispatchEvent(new CustomEvent('xo:look', { detail: { quiet: true } }))")
-    names = lambda: pg.evaluate("[...document.querySelectorAll('aside.side nav a')].map(a => a.dataset.nav)")
+
+    def names():
+        return pg.evaluate("[...document.querySelectorAll('aside.side nav a')].map(a => a.dataset.nav)")
+
     pg.wait_for_function("document.querySelector('aside.side nav a').dataset.nav === 'notes'")
     got = names()
     assert got[0] == "notes" and "bills" not in got and "appearance" in got, got

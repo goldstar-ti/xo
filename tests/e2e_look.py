@@ -227,7 +227,11 @@ with sync_playwright() as p:
     pg.evaluate("XOLook.change((s, lk) => { lk.zoom = 100; lk.glassAlpha = 0; lk.figure = 'plain'; })")
     # popover look: a half-clear red background has alpha below 0.5
     pg.evaluate("XOLook.change((s, lk) => { lk.pop = { bg: '#ff000080', ink: '', op: 50 }; })")
-    popbg = pg.evaluate("(() => { const d = document.createElement('dialog'); d.className = 'xo-pop'; d.setAttribute('open', ''); document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; })()")
+    popbg = pg.evaluate(
+        "(() => { const d = document.createElement('dialog'); d.className = 'xo-pop'; "
+        "d.setAttribute('open', ''); document.body.append(d); const c = "
+        "getComputedStyle(d).backgroundColor; d.remove(); return c; })()"
+    )
     m = re.search(r"/\s*([0-9.]+)\)", popbg)
     assert m and float(m.group(1)) < 0.5, popbg
     pg.evaluate("XOLook.change((s, lk) => { lk.pop = { bg: '', ink: '', op: 100 }; })")
@@ -235,9 +239,15 @@ with sync_playwright() as p:
     pg.evaluate("XOLook.change((s, lk) => { lk.fig.radius = 0; lk.fig.align = 'end'; lk.figure = 'tint'; })")
     pg.goto(BASE + "/#/bills")
     pg.wait_for_selector(".figure")
-    figs = pg.evaluate("(() => { const c = getComputedStyle(document.querySelector('.figure')); return [c.borderRadius, c.textAlign]; })()")
+    figs = pg.evaluate(
+        "(() => { const c = getComputedStyle(document.querySelector('.figure')); return [c.borderRadius, "
+        "c.textAlign]; })()"
+    )
     assert figs[0] == "0px" and figs[1] == "end", figs
-    pg.evaluate("XOLook.change((s, lk) => { lk.fig = { radius: null, pad: 100, bg: '', ink: '', border: 0, align: 'start', label: 'below', size: 100 }; lk.figure = 'plain'; })")
+    pg.evaluate(
+        "XOLook.change((s, lk) => { lk.fig = { radius: null, pad: 100, bg: '', ink: '', border: 0, align: "
+        "'start', label: 'below', size: 100 }; lk.figure = 'plain'; })"
+    )
     # wordmark: a circle shape reaches the rail brand and survives a look code
     pg.evaluate("XOLook.change((s, lk) => { lk.mark.shape = 'circle'; lk.mark.size = 150; lk.mark.outline = 2; })")
     assert pg.evaluate("document.documentElement.dataset.markShape") == "circle"
@@ -537,7 +547,10 @@ with sync_playwright() as p:
     pg.locator("aside.look-preview #pv-widget").select_option("bills")
     expect(pg.locator("aside.look-preview .pv-live .xo-w-title")).to_have_text("Bills")
     assert pg.evaluate("localStorage.getItem('xo-pv-widget')") == "bills"
-    stripe = lambda: pg.evaluate("getComputedStyle(document.querySelector('aside.look-preview .pv-live')).borderLeftWidth")
+
+    def stripe():
+        return pg.evaluate("getComputedStyle(document.querySelector('aside.look-preview .pv-live')).borderLeftWidth")
+
     before = stripe()
     pg.evaluate("XOLook.change((s, l) => { l.wChrome = 'stripe'; })")
     expect(pg.locator("aside.look-preview .pv-live .xo-w-title")).to_have_text("Bills")
@@ -939,14 +952,28 @@ with sync_playwright() as p:
     vp = pg.viewport_size
     assert box["x"] < 40 and abs(box["y"] + box["height"] / 2 - vp["height"] / 2) < 40, (box, vp)
     # a Warning background with alpha, and a different icon for Tasks
-    pg.evaluate("XOLook.change((s, l) => { l.toast.kinds.warn = { bg: '#00ff0080', ink: '' }; l.toast.icons.tasks = 'tabler/star'; })")
-    pg.evaluate("import('/js/notices.js').then((m) => { m.notify('Warn check', { kind: 'warn', cat: 'general' }); m.notify('Tasks check', { kind: 'info', cat: 'tasks' }); })")
-    bg = pg.locator("#toasts .xo-toast.warn", has_text="Warn check").evaluate("(e) => getComputedStyle(e).backgroundColor")
+    pg.evaluate(
+        "XOLook.change((s, l) => { l.toast.kinds.warn = { bg: '#00ff0080', ink: '' }; l.toast.icons.tasks "
+        "= 'tabler/star'; })"
+    )
+    pg.evaluate(
+        "import('/js/notices.js').then((m) => { m.notify('Warn check', { kind: 'warn', cat: 'general' }); "
+        "m.notify('Tasks check', { kind: 'info', cat: 'tasks' }); })"
+    )
+    bg = pg.locator("#toasts .xo-toast.warn", has_text="Warn check").evaluate(
+        "(e) => getComputedStyle(e).backgroundColor"
+    )
     alpha = float(bg.split(",")[-1].strip(" )")) if bg.startswith("rgba") else 1.0
     assert abs(alpha - 0.5) < 0.02, bg
-    assert pg.evaluate("document.querySelector('#toasts .xo-toast[data-cat=tasks] .xo-toast-icon .ico').dataset.icon") == "tabler/star"
+    assert (
+        pg.evaluate("document.querySelector('#toasts .xo-toast[data-cat=tasks] .xo-toast-icon .ico').dataset.icon")
+        == "tabler/star"
+    )
     assert pg.evaluate("XOLook.active().look.toast.icons.tasks") == "tabler/star"
-    pg.evaluate("XOLook.change((s, l) => { l.toast = { w: 100, fs: 100, op: 100, kinds: {}, icons: {} }; s.prefs.toastAt = 'bottom-center'; })")
+    pg.evaluate(
+        "XOLook.change((s, l) => { l.toast = { w: 100, fs: 100, op: 100, kinds: {}, icons: {} }; "
+        "s.prefs.toastAt = 'bottom-center'; })"
+    )
     pg.locator('[data-fk="motion:full"]').click()
     assert pg.evaluate("XOLook.active().look.motion") == "full" and pg.evaluate(motion) == "full"
     # a dialog fades and rises in with Full, and runs no animation at all with Reduce

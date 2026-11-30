@@ -152,7 +152,8 @@ with sync_playwright() as p:
         one('cmp-scale', ui.stepScale({ label: 'Size', value: 1, onchange: (v) => { w.__scale = v; },
           steps: [{ value: 1, label: 'Tiny' }, { value: 2, label: 'Small' }, { value: 3, label: 'Medium' },
             { value: 4, label: 'Large' }, { value: 5, label: 'Huge' }] })),
-        one('cmp-range', ui.rangeDial({ id: 'cmp-range-in', label: 'Zoom', min: 50, max: 150, step: 5, value: 100, def: 100, unit: '%',
+        one('cmp-range', ui.rangeDial({ id: 'cmp-range-in', label: 'Zoom', min: 50, max: 150,
+          step: 5, value: 100, def: 100, unit: '%',
           onInput: (v) => { w.__range = v; } }).node),
         one('cmp-menu', ui.menu({ label: 'More', items: [
           { label: 'First', run: () => { w.__ran = 'first'; } },
