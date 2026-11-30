@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.101.2 | 2026-11-30 | Appearance keeps its scroll position and keyboard focus when a dial, number box or side bar arrow changes. |
 | 2.101.1 | 2026-11-30 | The widget Options button shows its icon again. A widget's More menu always lists Refresh, Reset size, Options and the widget's own options, under This widget. |
 | 2.101.0 | 2026-11-30 | Appearance, Layout, Canvas widgets has a Canvas switcher choice: Helm, or Tabs for the tab row. |
 | 2.100.0 | 2026-11-30 | The Canvas shows one canvas name, the helm, in place of the tab row. Arrows and dots step between canvases, and the name opens a chooser with a small plan of each canvas and New canvas. |
