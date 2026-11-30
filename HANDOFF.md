@@ -4,6 +4,23 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 ## Current state
 
+### Helm follow-ups and My layouts (2026-11-30)
+
+- Live on xo.tifunction.com since 2026-11-30 22:25: version 2.115.0, service worker CACHE `xo-v88`. Backup before deploy: `backups/xo-20261130_222447.dump`.
+- Commits:
+  - 8c2ab67 (2.113.0, `xo-v86`): keys `[` and `]` for the previous and next canvas; the kits test checks the helm and its chooser in xo, daisy and wa.
+  - 9ff15db (2.114.0, `xo-v87`): chooser cards reorder by drag (desktop) and Alt+Left and Alt+Right; a card menu (Rename, Move left, Move right, Delete with a confirm); plans coloured by module; tab colours underline the cards. `menu()` in `ui.js` focuses its first row with `preventScroll`, as a scroll closed the menu inside a scrolling popover.
+  - 357c4b1 (2.115.0, `xo-v88`, D-83): My layouts. A Layouts button on the canvas bar (key `l`) replaces the Starter layout menu. Save this layout stores the whole canvas (name, icon, look, widgets, options, phone order) as kind `layout` (`layout:<uid>`, payload `{ name, saved, canvas }`). Each saved layout has Load here (undoable), New canvas, Rename, Update with this canvas, Copy layout code and Delete. Starters: Default and Bridge (Load here is desktop only). Add from a layout code box. `cleanLayout()` in `canvas.js` cleans every load.
+- Tests: full `make test-e2e` passed on all kits (E2E OK x3, LOOK, RAIL, canvas, tracker, helm ok xo/daisy/wa, KITS, tasks, extras, data x3); `make test-api` 18 passed; `make lint` clean; `make shots` OK.
+- Checked by eye in screenshots: the chooser with module-coloured plans at 1280 and 360 px (xo kit, light); the Layouts popover at 1280 px light and dark and 360 px light (one-off screenshots on the test stack).
+- Not checked in a browser: the card menu and drag by hand; the chooser and Layouts popover in daisy and wa; a load on a real phone; keys `[`, `]` and `l` by hand.
+- Known quirks:
+  1. The Layouts popover is a form popover: it closes on X or Escape, not on an outside press, so `l` does not toggle it closed.
+  2. The test waits 500 ms before pressing `l` after a confirm (one unexplained failure, then it passes).
+  3. The `canvas.starter` wording key is now unused.
+  4. The Add from a layout code box has only a screen-reader label.
+- Parked: the other three Canvas switcher sketches (deck plans, signal pennants, card fan).
+
 ### Appearance and canvas batch (2026-11-30, 2.101.1 to 2.112.0)
 
 - Plan: `/home/pj/.claude/plans/wordmark-add-14-more-expressive-feigenbaum-of-2d891e82-e74d-4dd0-b510-79ea4cdf4e75.md` (13 items, two lanes L and C).
@@ -50,7 +67,7 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 - Tests: full `make test-e2e` passed on all three kits before the one-line CSS fix (E2E OK x3, LOOK, RAIL, canvas, tracker, KITS, tasks, extras, data x3). After the fix, `e2e.py`, `e2e_canvas.py` and `e2e_kits.py` passed again. `make lint` clean.
 - Checked in screenshots (`make shots`): closed helm at 1280 and 360 px (xo kit); chooser at 1280 and 360 px (xo kit, light); dark Ink canvas at 360 and 1920 px.
 - Not checked in a browser: the chooser in the daisy and wa kits; the chooser in dark; Tabs mode by eye (by test only); the slide animation; touch-size dots on a real phone.
-- Parked: keys for previous and next canvas (`[` and `]` in the canvas scope); drag chooser cards to reorder canvases; Rename and Delete from a chooser card; plans tinted by module colour, and tab colours on the cards; the helm in `tests/e2e_kits.py`; the other three sketches (deck plans, signal pennants, card fan) as more Canvas switcher choices.
+- Parked: the other three sketches (deck plans, signal pennants, card fan) as more Canvas switcher choices.
 - PJ to-do: Owner to-do items 21 to 23.
 
 - Before the helm batch, live was 2.95.0, service worker CACHE `xo-v78`, deployed 2026-11-30 with `make up` after the backup `backups/xo-20261130_034230.dump`. Health was green directly and through the tunnel.
@@ -148,7 +165,10 @@ Checked only by Playwright asserts and screenshots:
 20. Chips (2.96.0, after deploy): open the morning check-in on the phone and desktop; check the green, yellow and amber groups, and that chosen chips read clearly.
 21. Canvas on desktop and phone: press the canvas name, then check the chooser and the arrows.
 22. If you prefer the old tab row on a device: Appearance, Layout, Canvas widgets, Canvas switcher: Tabs.
-23. Pick which parked helm items to do next.
+23. Helm follow-ups and My layouts (2.113.0 to 2.115.0, live):
+    1. On desktop, drag a chooser card to reorder, use a card's menu, and press `[` and `]`.
+    2. Save a layout on one device, then load it on the phone (Layouts, Load here or New canvas).
+    3. Say whether the Layouts popover should close on an outside press, and whether the Add from a layout code box needs a visible label.
 24. Reload XO twice on each device so the service worker `xo-v85` takes over.
 25. Old My themes and the old wordmark shape are gone (no migration). Draw a new wordmark: Appearance, Wordmark, Start from, then Save this shape. Save a look: Appearance, My looks, name it, pick the device, Save this look.
 26. On the phone and desktop, try: dragging a side bar row several places; a dial in Appearance (the page should not jump); hovering a button (tooltip above the pointer); Settings, Keyboard shortcuts (keycaps).
