@@ -338,10 +338,10 @@ with sync_playwright() as p:
     w.get_by_role("searchbox", name="Find a widget").fill("zzzz")
     expect(w.get_by_text("No widget matches.")).to_be_visible()
     expect(w.locator("[role=treeitem]:visible")).to_have_count(0)
-    w.get_by_role("searchbox", name="Find a widget").fill("bills")
+    w.get_by_role("searchbox", name="Find a widget").fill(W("canvas.widgets.bills").lower())
     assert w.locator("li[data-widget]:visible").count() >= 2
     for i in range(w.locator("li[data-widget]:visible").count()):
-        assert "bills" in w.locator("li[data-widget]:visible").nth(i).get_attribute("aria-label").lower()
+        assert W("canvas.widgets.bills").lower() in w.locator("li[data-widget]:visible").nth(i).get_attribute("aria-label").lower()
     pg.get_by_role("button", name="Widgets", exact=True).click()
     expect(pop(pg)).to_have_count(0)
     assert node(pg, "bills")["h"] == 16
