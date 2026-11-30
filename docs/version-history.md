@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.115.1 | 2026-11-30 | Saves to one item run one after another, so the last edit is the one kept. Fixes a custom field option that could vanish when its type and options were changed quickly in Settings (D-84). |
 | 2.115.0 | 2026-11-30 | My layouts: the Layouts button on the canvas saves a canvas's layout to your account and loads it on any device, onto this canvas or as a new one. The starter layouts moved into the same list. |
 | 2.114.0 | 2026-11-30 | The canvas chooser's cards can be dragged into a new order, and each card has a menu to rename, move or delete its canvas. The plans show each widget in its module's colour, and a canvas's tab colour underlines its card. |
 | 2.113.0 | 2026-11-30 | Keys [ and ] step to the previous and next canvas. The kits test checks the helm and its chooser in every kit. |
