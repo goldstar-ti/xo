@@ -53,6 +53,7 @@
     bubble: { kind: 'polygon', pts: [[0, 0], [100, 0], [100, 80], [40, 80], [22, 100], [24, 80], [0, 80]], square: false, radius: 0 },
   };
   const MARK_SHADOWS = ['none', 'soft', 'hard', 'glow'];
+  const TOAST_SHADOWS = ['none', 'shadow', 'glow'];
   const CHOICES = {
     mode: ['auto', 'light', 'dark'],
     corners: ['square', 'soft', 'round', 'pill'],
@@ -159,7 +160,7 @@
     body: 'gsflex', head: 'intertight', sub: 'same', num: 'same', base: null, wShift: 0, lhMul: 1, lsShift: 0,
     space: 0.8, chrome: 1, zoom: 100, mono: 'mono',
     fs: {}, colours: { light: {}, dark: {} }, rCard: null, rPill: null, rDialog: null,
-    glassAlpha: 0, glassBlur: 14, pop: { bg: '', ink: '', op: 100 }, toast: { w: 100, fs: 100, op: 100, kinds: {}, icons: {} }, figure: 'plain', fig: { radius: null, pad: 100, bg: '', ink: '', border: 0, align: 'start', label: 'below', size: 100 }, ident: { widgets: {}, tabs: {} },
+    glassAlpha: 0, glassBlur: 14, pop: { bg: '', ink: '', op: 100, blur: 0 }, dlg: { op: 100, blur: 0 }, toast: { w: 100, fs: 100, op: 100, pad: 100, shadow: 'shadow', lift: 12, shadowColour: '', kinds: {}, icons: {} }, figure: 'plain', fig: { radius: null, pad: 100, bg: '', ink: '', border: 0, align: 'start', label: 'below', size: 100 }, ident: { widgets: {}, tabs: {} },
     mark: { shape: 'none', size: 100, pad: 100, bg: '', ink: '', shadow: 'none', shadowColour: '', inner: false, draw: MARK_DRAW },
     corners: 'round', density: 'regular', rule: 'fine', texture: 'none',
     hero: 'plain', dayline: 'line', loud: 'regular', line: 'plain', kit: 'xo', axes: {}, motion: 'system', fluid: 'off', todayColour: 'module',
@@ -323,12 +324,15 @@
     out.glassBlur = clamp(raw.glassBlur, 0, 120, 14);
     const rp = raw.pop && typeof raw.pop === 'object' ? raw.pop : {};
     const popHex = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v) ? v.toLowerCase() : '');
-    out.pop = { bg: popHex(rp.bg), ink: popHex(rp.ink), op: Math.round(clamp(rp.op, 40, 100, 100) / 5) * 5 };
+    out.pop = { bg: popHex(rp.bg), ink: popHex(rp.ink), op: Math.round(clamp(rp.op, 40, 100, 100) / 5) * 5, blur: Math.round(clamp(rp.blur, 0, 120, 0)) };
+    const rd = raw.dlg && typeof raw.dlg === 'object' ? raw.dlg : {};
+    out.dlg = { op: Math.round(clamp(rd.op, 40, 100, 100) / 5) * 5, blur: Math.round(clamp(rd.blur, 0, 120, 0)) };
     const rt = raw.toast && typeof raw.toast === 'object' ? raw.toast : {};
     const rtk = rt.kinds && typeof rt.kinds === 'object' ? rt.kinds : {};
     const rti = rt.icons && typeof rt.icons === 'object' ? rt.icons : {};
     out.toast = {
       w: Math.round(clamp(rt.w, 60, 800, 100) / 5) * 5, fs: Math.round(clamp(rt.fs, 80, 640, 100) / 5) * 5, op: Math.round(clamp(rt.op, 40, 100, 100) / 5) * 5,
+      pad: Math.round(clamp(rt.pad, 50, 1200, 100) / 5) * 5, shadow: TOAST_SHADOWS.includes(rt.shadow) ? rt.shadow : 'shadow', lift: Math.round(clamp(rt.lift, 0, 192, 12)), shadowColour: popHex(rt.shadowColour),
       kinds: Object.fromEntries(TOAST_KINDS.map((k) => [k, { bg: popHex(rtk[k] && rtk[k].bg), ink: popHex(rtk[k] && rtk[k].ink) }]).filter(([, v]) => v.bg || v.ink)),
       icons: Object.fromEntries(TOAST_ICONS.filter((k) => typeof rti[k] === 'string' && ICON_RE.test(rti[k])).map((k) => [k, rti[k]])),
     };
@@ -538,8 +542,16 @@
     set('--d', look.space); set('--chrome', look.chrome); set('--zoom', look.zoom / 100);
     set('--ico-stroke', look.icoStroke);
     set('--glass-alpha', look.glassAlpha / 100); set('--glass-blur', look.glassBlur + 'px');
-    set('--pop-bg', look.pop.bg || 'var(--paper)'); set('--pop-ink', look.pop.ink || 'var(--ink)'); set('--pop-op', look.pop.op);
+    set('--pop-bg', look.pop.bg || 'var(--paper)'); set('--pop-ink', look.pop.ink || 'var(--ink)'); set('--pop-op', look.pop.op); set('--pop-blur', look.pop.blur + 'px');
+    set('--dlg-op', look.dlg.op); set('--dlg-blur', look.dlg.blur + 'px');
     set('--toast-w', look.toast.w / 100); set('--toast-fs', look.toast.fs / 100); set('--toast-op', look.toast.op / 100);
+    {
+      const tl = look.toast, lift = tl.lift;
+      set('--toast-pad', tl.pad / 100);
+      set('--toast-shadow', tl.shadow === 'none' ? 'none'
+        : tl.shadow === 'glow' ? `0 0 ${lift}px color-mix(in oklch, ${tl.shadowColour || 'var(--leaf)'} 70%, transparent)`
+          : `0 ${lift / 3}px ${lift}px color-mix(in oklch, ${tl.shadowColour || 'var(--ink)'} 35%, transparent)`);
+    }
     root.dataset.toastSized = look.toast.w !== 100 ? 'on' : 'off';
     TOAST_KINDS.forEach((k) => ['bg', 'ink'].forEach((part) => {
       const v = look.toast.kinds[k] && look.toast.kinds[k][part];
@@ -758,7 +770,7 @@
   }
 
   window.XOLook = {
-    THEMES, FONTS, CHOICES, CHIP_STYLES, MARK_SHAPES, MARK_SHADOWS, MARK_TEMPLATES, MARK_DRAW, markSvg, markShapes, cleanMarkDraw, START_CHOICES, TOAST_AT, TOAST_KINDS, TOAST_ICONS, PATTERN_KINDS, SECTIONS, BLOCKS, COLOUR_RANGE, DEFAULT_LOOK,
+    THEMES, FONTS, CHOICES, CHIP_STYLES, MARK_SHAPES, MARK_SHADOWS, TOAST_SHADOWS, MARK_TEMPLATES, MARK_DRAW, markSvg, markShapes, cleanMarkDraw, START_CHOICES, TOAST_AT, TOAST_KINDS, TOAST_ICONS, PATTERN_KINDS, SECTIONS, BLOCKS, COLOUR_RANGE, DEFAULT_LOOK,
     TYPE_ROLES, TYPE_GROUPS, TYPE_RANGE, COLOUR_GROUPS, COLOUR_TOKENS, SIZE_PRESETS, presetOf, stackOf, ensureFont,
     get state() { return state; },
     get prefs() { return state.prefs; },

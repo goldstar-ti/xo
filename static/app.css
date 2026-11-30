@@ -382,6 +382,8 @@ section > h2, .group > h2 { margin-bottom: calc(0.5rem * var(--d, 0.8)); display
 :root[data-fig-align] .figure { text-align: var(--fig-align); }
 :root[data-fig-label="above"] .figure { display: flex; flex-direction: column-reverse; }
 :root[data-glass="on"] :is(.top, .side, .tabs, dialog.sheet) { backdrop-filter: blur(var(--glass-blur)); }
+:root[data-glass="on"] dialog.sheet:not(.xo-pop) { backdrop-filter: blur(max(var(--dlg-blur, 0px), var(--glass-blur, 0px))); }
+:root[data-glass="on"] dialog.xo-pop { backdrop-filter: blur(max(var(--pop-blur, 0px), var(--glass-blur, 0px))); }
 .num { font-family: var(--font-num); }
 .row { display: flex; flex-wrap: wrap; gap: calc(0.6rem * var(--d, 0.8)); }
 .stack { display: grid; gap: calc(0.75rem * var(--d, 0.8)); max-width: 26rem; }
@@ -533,10 +535,11 @@ section > .quick { margin-bottom: calc(0.75rem * var(--d, 0.8)); }
 dialog.sheet {
   width: min(34rem, 100%); max-width: 100%; max-height: 92dvh;
   margin: auto auto 0; padding: calc(1.25rem * var(--d, 0.8)) calc(1.25rem * var(--d, 0.8)) calc(1.25rem * var(--d, 0.8) + env(safe-area-inset-bottom));
-  background: color-mix(in oklch, var(--c-sheet-bg) calc(100% - var(--glass-alpha) * 100%), transparent); color: var(--ink);
+  background: color-mix(in oklch, var(--c-sheet-bg) calc((100% - var(--glass-alpha) * 100%) * var(--dlg-op, 100) / 100), transparent); color: var(--ink);
   border: 0; border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
   overflow-y: auto;
 }
+dialog.sheet:not(.xo-pop) { -webkit-backdrop-filter: blur(var(--dlg-blur, 0px)); backdrop-filter: blur(var(--dlg-blur, 0px)); }
 dialog.sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55%, transparent); }
 @media (min-width: 40rem) {
   dialog.sheet { margin: auto; border-radius: var(--radius-dialog); border: var(--rule) solid var(--line); }
@@ -1039,6 +1042,7 @@ dialog.xo-pop {
   background: color-mix(in oklch, var(--pop-bg, var(--paper)) calc(var(--pop-op, 100) * 1%), transparent); color: var(--pop-ink, var(--ink));
   border: var(--rule) solid var(--line); border-radius: var(--radius);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); overflow: auto;
+  -webkit-backdrop-filter: blur(var(--pop-blur, 0px)); backdrop-filter: blur(var(--pop-blur, 0px));
 }
 dialog.xo-pop.wide { width: min(40rem, calc(100vw - 2rem)); }
 .xo-pop-head {
@@ -1224,8 +1228,8 @@ wa-checkbox.xo-tick-wa { min-height: 2.5rem; --checked-icon-color: var(--paper);
 dialog.fab-sheet {
   position: fixed; inset: auto 0 0 0; width: 100%; max-width: none; max-height: 85dvh; margin: 0; padding: 0;
   border: 0; border-radius: var(--radius-dialog) var(--radius-dialog) 0 0; overflow: hidden;
-  background: color-mix(in oklch, var(--surface) 97%, transparent); color: var(--ink);
-  -webkit-backdrop-filter: blur(var(--glass-blur, 14px)); backdrop-filter: blur(var(--glass-blur, 14px));
+  background: color-mix(in oklch, var(--surface) calc(97% * var(--dlg-op, 100) / 100), transparent); color: var(--ink);
+  -webkit-backdrop-filter: blur(max(var(--dlg-blur, 0px), var(--glass-blur, 14px))); backdrop-filter: blur(max(var(--dlg-blur, 0px), var(--glass-blur, 14px)));
 }
 dialog.fab-sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55%, transparent); }
 .fab-sheet-in { display: flex; flex-direction: column; max-height: 85dvh; padding-bottom: env(safe-area-inset-bottom); }
@@ -1587,7 +1591,8 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
 }
 .xo-toast {
   display: flex; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); pointer-events: auto;
-  padding: calc(0.5rem * var(--d, 0.8)) calc(0.5rem * var(--d, 0.8)) calc(0.5rem * var(--d, 0.8)) calc(0.9rem * var(--d, 0.8));
+  padding: calc(0.5rem * var(--d, 0.8) * var(--toast-pad, 1)) calc(0.5rem * var(--d, 0.8) * var(--toast-pad, 1)) calc(0.5rem * var(--d, 0.8) * var(--toast-pad, 1)) calc(0.9rem * var(--d, 0.8) * var(--toast-pad, 1));
+  box-shadow: var(--toast-shadow, 0 4px 12px color-mix(in oklch, var(--ink) 35%, transparent));
   background: var(--toast-k-bg, var(--ink)); color: var(--toast-k-ink, var(--paper)); border-radius: var(--radius); font-weight: var(--fw-semibold);
   font-size: calc(1em * var(--toast-fs, 1)); opacity: var(--toast-op, 1);
   animation: xo-toast-in 0.15s ease-out;
@@ -1602,7 +1607,7 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
 .xo-toast .xo-icon-btn, .xo-toast .xo-icon-btn:hover:not(:disabled) { color: inherit; flex: none; }
 .xo-toast-action { flex: none; }
 /* The other kits draw their own message box inside the toast. */
-:root:not([data-kit="xo"]) .xo-toast, :root:not([data-kit="xo"]) .xo-toast.bad { background: var(--toast-k-bg, var(--surface)); color: var(--toast-k-ink, var(--ink)); padding: 0 calc(0.25rem * var(--d, 0.8)) 0 calc(0.5rem * var(--d, 0.8)); border: var(--rule) solid var(--line); }
+:root:not([data-kit="xo"]) .xo-toast, :root:not([data-kit="xo"]) .xo-toast.bad { background: var(--toast-k-bg, var(--surface)); color: var(--toast-k-ink, var(--ink)); padding: 0 calc(0.25rem * var(--d, 0.8) * var(--toast-pad, 1)) 0 calc(0.5rem * var(--d, 0.8) * var(--toast-pad, 1)); border: var(--rule) solid var(--line); }
 @keyframes xo-toast-in { from { opacity: 0; transform: translateY(0.5rem); } to { opacity: 1; transform: none; } }
 :root[data-xo-motion="still"] .xo-toast { animation: none; }
 .notices-btn { position: relative; }

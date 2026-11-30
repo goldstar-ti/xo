@@ -527,6 +527,11 @@ appearance:
     w: Width
     fs: Text size
     op: Opacity
+    pad: Padding
+    shadow: Shadow
+    shadows: {none: None, shadow: Drop shadow, glow: Glow}
+    lift: Shadow size
+    shadow_colour: Shadow colour
     bg: '{kind}: background'
     ink: '{kind}: text colour'
     theme: The theme
@@ -589,8 +594,13 @@ appearance:
     bg: Popover background
     ink: Popover text
     op: Popover opacity
+    blur: Popover blur
+    blur_hint: Blurs what shows through a popover. Lower the opacity to see it.
     theme: The theme
     clear: Use the theme colour
+  dlg:
+    op: Dialog opacity
+    blur: Dialog blur
   mark:
     sample: Sample
     editor: Draw the shape
@@ -763,7 +773,7 @@ appearance:
     chips: Chips
     today_layout: Today layout
     glass: Glass
-    popovers: Popovers
+    popovers: Popovers and dialogs
     messages: Messages
     figures: Figures
     wordmark: Wordmark

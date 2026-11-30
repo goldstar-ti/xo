@@ -1334,6 +1334,44 @@ with sync_playwright() as p:
         == "tabler/star"
     )
     assert pg.evaluate("XOLook.active().look.toast.icons.tasks") == "tabler/star"
+    # message shadow: Glow with size 24 puts a 24px blur in the box-shadow; the sample button fires a toast
+    vp0 = pg.viewport_size
+    pg.set_viewport_size({"width": 1280, "height": 800})
+    pg.evaluate(
+        "XOLook.change((s, l) => { l.toast.shadow = 'glow'; l.toast.lift = 24; s.prefs.toastAt = 'bottom-center'; })"
+    )
+    assert pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--toast-pad').trim()") == "1"
+    pg.locator('[data-fk="toast-sample"]').first.click()
+    glow = pg.locator("#toasts .xo-toast").last
+    expect(glow).to_be_visible()
+    assert "24px" in glow.evaluate("(e) => getComputedStyle(e).boxShadow")
+    pg.wait_for_timeout(300)
+    pg.screenshot(path=SHOTS / "toast-glow.png")
+    pg.evaluate("XOLook.change((s, l) => { l.toast.shadow = 'none'; })")
+    assert pg.evaluate("getComputedStyle(document.querySelector('#toasts .xo-toast')).boxShadow") == "none"
+    # popover blur and dialog opacity and blur
+    pg.evaluate("XOLook.change((s, l) => { l.pop.blur = 10; l.dlg.op = 60; l.dlg.blur = 14; })")
+    popfilter = pg.evaluate(
+        "(() => { const d = document.createElement('dialog'); d.className = 'xo-pop'; "
+        "d.setAttribute('open', ''); document.body.append(d); const c = "
+        "getComputedStyle(d).backdropFilter; d.remove(); return c; })()"
+    )
+    assert "blur(10px)" in popfilter, popfilter
+    tab("share")
+    pg.locator('[data-fk="reset-all"]').click()
+    expect(pg.locator("dialog[open]")).to_have_count(1)
+    dstyle = pg.locator("dialog[open]").evaluate(
+        "(e) => { const c = getComputedStyle(e); return [c.backdropFilter, c.backgroundColor]; }"
+    )
+    assert "blur(14px)" in dstyle[0], dstyle
+    dm = re.search(r"/\s*([0-9.]+)\)", dstyle[1])
+    assert dm and float(dm.group(1)) < 1, dstyle
+    pg.screenshot(path=SHOTS / "dialog-blur.png")
+    pg.keyboard.press("Escape")
+    expect(pg.locator("dialog[open]")).to_have_count(0)
+    pg.evaluate("XOLook.change((s, l) => { l.pop.blur = 0; l.dlg = { op: 100, blur: 0 }; })")
+    pg.set_viewport_size(vp0)
+    tab("effects")
     pg.evaluate(
         "XOLook.change((s, l) => { l.toast = { w: 100, fs: 100, op: 100, kinds: {}, icons: {} }; "
         "s.prefs.toastAt = 'bottom-center'; })"

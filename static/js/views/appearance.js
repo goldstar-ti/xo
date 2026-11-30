@@ -813,10 +813,23 @@ function build(lk, d) {
     L.TOAST_KINDS.forEach((k) => notify(t('appearance.messages.sample_text', { kind: t(`appearance.messages.kinds.${k}`) }), { kind: k, cat: 'general' }));
   } });
   reg('effects', 'messages', t('appearance.messages.sample'), h('div', { class: 'opt' }, sample), { changed: false });
-  [['w', 60, 800, 10], ['fs', 80, 640, 5], ['op', 40, 100, 5]].forEach(([key, min, max, step]) => {
+  [['w', 60, 800, 10, 'd-toast-w'], ['fs', 80, 640, 5, 'd-toast-fs'], ['op', 40, 100, 5, 'd-toast-op'], ['pad', 50, 1200, 5, 'd-toastpad']].forEach(([key, min, max, step, id]) => {
     const label = t(`appearance.messages.${key}`);
-    reg('effects', 'messages', label, dial(label, { id: `d-toast-${key}`, min, max, step, value: tk[key], def: d.toast[key], unit: '%', apply: (v, o) => setToast((x) => { x[key] = v; }, o) }), { adv: true, changed: tk[key] !== d.toast[key] });
+    reg('effects', 'messages', label, dial(label, { id, min, max, step, value: tk[key], def: d.toast[key], unit: '%', apply: (v, o) => setToast((x) => { x[key] = v; }, o) }), { changed: tk[key] !== d.toast[key] });
   });
+  const toastShadows = text('appearance.messages.shadows');
+  reg('effects', 'messages', t('appearance.messages.shadow'), fkAll(segmented(t('appearance.messages.shadow'), L.TOAST_SHADOWS.map((o) => [o, toastShadows[o]]), { value: tk.shadow, onchange: (v) => setToast((x) => { x.shadow = v; }) }), 'toast-shadow'), { adv: true, changed: tk.shadow !== d.toast.shadow });
+  if (tk.shadow !== 'none') {
+    const liftLabel = t('appearance.messages.lift');
+    reg('effects', 'messages', liftLabel, dial(liftLabel, { id: 'd-toastlift', min: 0, max: 192, step: 1, value: tk.lift, def: d.toast.lift, unit: 'px', apply: (v, o) => setToast((x) => { x.lift = v; }, o) }), { adv: true, changed: tk.lift !== d.toast.lift });
+    const scLabel = t('appearance.messages.shadow_colour');
+    const scPick = colourField({ value: tk.shadowColour || now.light.ink || '#808080', label: scLabel, onchange: (v) => setToast((x) => { x.shadowColour = v; }) });
+    scPick.dataset.fk = 'toast-shadowColour';
+    const scClear = iconButton('arrow-counter-clockwise', `${t('appearance.messages.clear')}: ${scLabel}`, { class: 'dial-btn', 'data-fk': 'toast-shadowColour-reset', onclick: () => setToast((x) => { x.shadowColour = ''; }) });
+    scClear.hidden = !tk.shadowColour;
+    reg('effects', 'messages', scLabel, h('div', { class: 'colour-row' }, h('span', { class: 'colour-name' }, scLabel), h('span', { class: 'colour-cell' }, scPick, scClear),
+      !tk.shadowColour && h('small', { class: 'colour-mode' }, t('appearance.messages.theme'))), { adv: true, changed: !!tk.shadowColour });
+  }
   L.TOAST_KINDS.forEach((kind) => ['bg', 'ink'].forEach((part) => {
     const kindName = t(`appearance.messages.kinds.${kind}`);
     const label = t(`appearance.messages.${part}`, { kind: kindName });
@@ -827,7 +840,7 @@ function build(lk, d) {
       onclick: () => setToast((x) => { if (x.kinds[kind]) { x.kinds[kind] = { ...x.kinds[kind], [part]: '' }; if (!x.kinds[kind].bg && !x.kinds[kind].ink) delete x.kinds[kind]; } }) });
     clear.hidden = !cur;
     reg('effects', 'messages', label, h('div', { class: 'colour-row' }, h('span', { class: 'colour-name' }, label), h('span', { class: 'colour-cell' }, pick, clear),
-      !cur && h('small', { class: 'colour-mode' }, t('appearance.messages.theme'))), { adv: true, changed: !!cur });
+      !cur && h('small', { class: 'colour-mode' }, t('appearance.messages.theme'))), { changed: !!cur });
   }));
   L.TOAST_ICONS.forEach((cat) => {
     const label = t('appearance.messages.icon', { cat: t(`appearance.messages.cats.${cat}`) });
@@ -848,7 +861,7 @@ function build(lk, d) {
     reg('effects', 'glass', t('appearance.glass.alpha'), dial(t('appearance.glass.alpha'), { id: 'd-glassalpha', min: 0, max: 60, step: 5, value: lk.glassAlpha, def: d.glassAlpha, unit: '%', apply: (v, o) => setLook({ glassAlpha: v }, o) }), { adv: true, changed: false });
     reg('effects', 'glass', t('appearance.glass.blur'), dial(t('appearance.glass.blur'), { id: 'd-glassblur', min: 0, max: 120, step: 1, value: lk.glassBlur, def: d.glassBlur, unit: 'px', apply: (v, o) => setLook({ glassBlur: v }, o) }), { adv: true, changed: false });
   }
-  defAcc('popovers', 'effects', A('popovers'), { reset: () => L.change((s, l) => { l.pop = { ...d.pop }; }) });
+  defAcc('popovers', 'effects', A('popovers'), { reset: () => L.change((s, l) => { l.pop = { ...d.pop }; l.dlg = { ...d.dlg }; }) });
   const popColour = (key, token) => {
     const label = t(`appearance.pop.${key}`);
     const pick = colourField({ value: lk.pop[key] || now.light[token] || '#808080', label, onchange: (v) => L.change((s, l) => { l.pop[key] = v; }) });
@@ -862,6 +875,9 @@ function build(lk, d) {
   reg('effects', 'popovers', t('appearance.pop.bg'), popColour('bg', 'paper'), { adv: true, changed: !!lk.pop.bg });
   reg('effects', 'popovers', t('appearance.pop.ink'), popColour('ink', 'ink'), { adv: true, changed: !!lk.pop.ink });
   reg('effects', 'popovers', t('appearance.pop.op'), dial(t('appearance.pop.op'), { id: 'd-popop', min: 40, max: 100, step: 5, value: lk.pop.op, def: d.pop.op, unit: '%', apply: (v, o) => L.change((s, l) => { l.pop.op = v; }, o) }), { adv: true, changed: lk.pop.op !== d.pop.op });
+  reg('effects', 'popovers', t('appearance.pop.blur'), h('div', { class: 'opt' }, dial(t('appearance.pop.blur'), { id: 'd-popblur', min: 0, max: 120, step: 1, value: lk.pop.blur, def: d.pop.blur, unit: 'px', apply: (v, o) => L.change((s, l) => { l.pop.blur = v; }, o) }), h('p', { class: 'hint' }, t('appearance.pop.blur_hint'))), { adv: true, changed: lk.pop.blur !== d.pop.blur });
+  reg('effects', 'popovers', t('appearance.dlg.op'), dial(t('appearance.dlg.op'), { id: 'd-dlgop', min: 40, max: 100, step: 5, value: lk.dlg.op, def: d.dlg.op, unit: '%', apply: (v, o) => L.change((s, l) => { l.dlg.op = v; }, o) }), { adv: true, changed: lk.dlg.op !== d.dlg.op });
+  reg('effects', 'popovers', t('appearance.dlg.blur'), dial(t('appearance.dlg.blur'), { id: 'd-dlgblur', min: 0, max: 120, step: 1, value: lk.dlg.blur, def: d.dlg.blur, unit: 'px', apply: (v, o) => L.change((s, l) => { l.dlg.blur = v; }, o) }), { adv: true, changed: lk.dlg.blur !== d.dlg.blur });
   defAcc('figures', 'effects', A('figures'), { reset: () => L.change((s, l) => { l.figure = d.figure; l.fig = { ...d.fig }; }) });
   reg('effects', 'figures', t('appearance.figure.label'), h('div', { class: 'fig-opts' }, cards(t('appearance.figure.label'), 'figure', (o) => drawn('fig-sample', o, '12'))), { adv: true, changed: chg('figure') });
   const fg = lk.fig;
