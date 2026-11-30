@@ -915,6 +915,9 @@ with sync_playwright() as p:
     for width, name in ((1280, "ident-1280"), (390, "ident-390")):
         pg.set_viewport_size({"width": width, "height": 900})
         row.scroll_into_view_if_needed()
+        if width == 390:
+            nb2 = row.locator('[data-fk$="-n"]').bounding_box()
+            assert nb2 and nb2["x"] + nb2["width"] <= 390, nb2
         pg.locator("#acc-ident").screenshot(path=SHOTS / f"{name}.png")
     pg.set_viewport_size({"width": 412, "height": 880})
     pg.get_by_role("button", name=W("appearance.acc.reset_one", name=W("appearance.acc.ident"))).click()

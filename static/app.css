@@ -748,8 +748,9 @@ dialog.sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55%, t
 .ident-row { display: grid; grid-template-columns: minmax(7rem, 11rem) auto minmax(0, 1fr); align-items: center; gap: calc(0.5rem * var(--d, 0.8)) calc(0.75rem * var(--d, 0.8)); padding-block: calc(0.4rem * var(--d, 0.8)); border-bottom: var(--rule) solid var(--line); }
 .ident-row .ident-name { font-size: var(--fs-label, 0.9375rem); font-weight: var(--fw-label, 600); }
 .ident-row .ident-title { grid-column: 2 / -1; }
+.ident-row > * { min-width: 0; }
 .ident-row .dial { min-width: 0; }
-@container main (max-width: 30rem) { .ident-row { grid-template-columns: 1fr auto; } .ident-row .ident-dial, .ident-row .ident-title { grid-column: 1 / -1; } }
+@media (max-width: 40rem) { .ident-row { grid-template-columns: 1fr auto; } .ident-row .ident-dial, .ident-row .ident-title { grid-column: 1 / -1; } }
 .ident-swatch { width: 2rem; height: 2rem; padding: 0; border-radius: 50%; border: 3px solid var(--paper); box-shadow: 0 0 0 1.5px var(--line); background: var(--swatch, var(--paper)); color: var(--muted); }
 .ident-family h3 { margin: calc(0.9rem * var(--d, 0.8)) 0 calc(0.4rem * var(--d, 0.8)); font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-small, 400); line-height: var(--lh-small, 1.4); letter-spacing: var(--ls-small, 0em); }
 .colour-table th, .colour-table td { padding: calc(0.35rem * var(--d, 0.8)) calc(0.5rem * var(--d, 0.8)) calc(0.35rem * var(--d, 0.8)) 0; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
