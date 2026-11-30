@@ -206,6 +206,15 @@ with sync_playwright() as p:
         assert page.evaluate("window.__clicks") == 2
         expect(host.get_by_role("button", name="Chosen")).to_have_attribute("aria-pressed", "true")
         expect(host.get_by_role("button", name="Spare")).to_have_attribute("aria-pressed", "false")
+        # Chips look like tags, not buttons: no border, a different fill, a tick when chosen, a full tap target.
+        chosen_chip = host.get_by_role("button", name="Chosen")
+        spare_chip = host.get_by_role("button", name="Spare")
+        expect(chosen_chip.locator(".chip-tick")).to_have_count(1)
+        expect(spare_chip.locator(".chip-tick")).to_have_count(0)
+        assert spare_chip.evaluate("(e) => getComputedStyle(e).borderTopWidth") == "0px", f"{kit} chip has a border"
+        press_bg = host.get_by_role("button", name="Press").evaluate("(e) => getComputedStyle(e).backgroundColor")
+        assert spare_chip.evaluate("(e) => getComputedStyle(e).backgroundColor") != press_bg, f"{kit} chip looks like a button"
+        assert spare_chip.evaluate("(e) => e.getBoundingClientRect().height") >= 2.5 * page.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)") - 1, f"{kit} chip tap target"
         expect(host.get_by_text("A hint")).to_have_count(1)
         # New controls render in every kit.
         expect(host.get_by_text("Due soon")).to_be_visible()

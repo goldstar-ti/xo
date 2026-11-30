@@ -926,6 +926,69 @@ with sync_playwright() as p:
         "XOLook.change((s, l) => { l.colourful = false; l.cf = JSON.parse(JSON.stringify(XOLook.defaultLook().cf)); })"
     )
     assert pg.evaluate(root_attr, "data-colourful") == "off"
+    # Chips: their own look apart from buttons (style), and a hue per kind (colour). Samples live in Appearance, Layout, Chips.
+    tab("layout")
+    acc("chips")
+    assert pg.evaluate(root_attr, "data-chip-style") == "soft" and pg.evaluate(root_attr, "data-chip-colour") == "off"
+    assert pg.locator('[data-fk="chip-style:soft"]').count() == 1 and pg.locator('[data-fk="chip-style:pill"]').count() == 1
+    pg.locator('[data-fk="chip-style:dot"]').click()
+    assert pg.evaluate(root_attr, "data-chip-style") == "dot"
+    assert pg.evaluate("XOLook.active().look.chips.style") == "dot"
+    pg.locator('[data-fk="chip-colour"]').click()
+    assert pg.evaluate(root_attr, "data-chip-colour") == "on"
+    chips_code = pg.evaluate("XOLook.encode(XOLook.active().look)")
+    assert pg.evaluate("(c) => XOLook.decode(c).chips", chips_code) == {"style": "dot", "colour": True}
+    junk = pg.evaluate("XOLook.decode(XOLook.encode({ ...XOLook.defaultLook(), chips: { style: 'wild', colour: 'yes' } })).chips")
+    assert junk == {"style": "soft", "colour": False}, junk
+    pg.evaluate("XOLook.change((s, l) => { l.chips = { style: 'soft', colour: false }; })")
+    CHIPS = """async () => {
+      const ui = await import('/js/ui.js');
+      const host = document.createElement('div');
+      host.id = 'chip-host';
+      const row = (id, chips) => { const d = document.createElement('div'); d.id = id; d.className = 'chips'; d.append(...chips); return d; };
+      host.append(
+        ui.button('Plain button', { onclick: () => {} }),
+        row('r-tag', [ui.chip('Tag one', { kind: 'tag' }), ui.chip('Tag two', { kind: 'tag' })]),
+        row('r-tag-on', [ui.chip('Tag chosen', { kind: 'tag', pressed: true })]),
+        row('r-place-on', [ui.chip('Place chosen', { kind: 'place', pressed: true })]),
+        row('r-prio', [ui.chip('High', { kind: 'prio', pressed: true, 'data-prio': 'high' })]),
+      );
+      document.body.append(host);
+      return true;
+    }"""
+    HUE = """(sel) => {
+      const bg = getComputedStyle(document.querySelector(sel)).backgroundColor;
+      const ok = bg.match(/oklch\\(\\s*[\\d.]+%?\\s+[\\d.]+\\s+([\\d.]+)/);
+      if (ok) return parseFloat(ok[1]);
+      const c = document.createElement('canvas'); c.width = c.height = 1;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.fillStyle = getComputedStyle(document.querySelector(sel)).backgroundColor; x.fillRect(0, 0, 1, 1);
+      const [r, g, b] = x.getImageData(0, 0, 1, 1).data.map((v) => v / 255);
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+      if (!d) return -1;
+      const hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return (hh * 60 + 360) % 360;
+    }"""
+    BG = "(sel) => getComputedStyle(document.querySelector(sel)).backgroundColor"
+    assert pg.evaluate(CHIPS)
+    unpressed = "#r-tag .chip:first-child"
+    assert pg.evaluate("(s) => getComputedStyle(document.querySelector(s)).borderTopWidth", unpressed) == "0px"
+    assert pg.evaluate(BG, unpressed) != pg.evaluate(BG, "#chip-host > button")
+    assert pg.locator("#r-tag-on .chip .chip-tick").count() == 1 and pg.locator(f"{unpressed} .chip-tick").count() == 0
+    pg.evaluate("XOLook.change((s, l) => { l.chips.style = 'dot'; })")
+    assert pg.evaluate("(s) => getComputedStyle(document.querySelector(s)).borderTopStyle", unpressed) == "dashed"
+    pg.evaluate("XOLook.change((s, l) => { l.chips.style = 'soft'; })")
+    off_bgs = pg.evaluate("['#r-tag .chip:first-child', '#r-tag .chip:last-child'].map((s) => getComputedStyle(document.querySelector(s)).backgroundColor)")
+    pg.evaluate("XOLook.change((s, l) => { l.chips.colour = true; })")
+    on_bgs = pg.evaluate("['#r-tag .chip:first-child', '#r-tag .chip:last-child'].map((s) => getComputedStyle(document.querySelector(s)).backgroundColor)")
+    assert on_bgs[0] != on_bgs[1], f"neighbouring chips share a tint: {on_bgs}"
+    assert on_bgs != off_bgs
+    h_tag, h_place, h_high = (pg.evaluate(HUE, f"{r} .chip") for r in ("#r-tag-on", "#r-place-on", "#r-prio"))
+    gap = min(abs(h_tag - h_place), 360 - abs(h_tag - h_place))
+    assert gap > 40, f"tag {h_tag} and place {h_place} hues too close"
+    assert h_high <= 30 or h_high >= 340, f"High priority left the red family: {h_high}"
+    pg.evaluate("document.getElementById('chip-host').remove()")
+    pg.evaluate("XOLook.change((s, l) => { l.chips = { style: 'soft', colour: false }; })")
     # the opening screen pref is cleaned and set in Appearance, Screens
     assert pg.evaluate("XOLook.state.prefs.start") == "auto"
     tab("screens")
