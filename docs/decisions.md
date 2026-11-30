@@ -316,3 +316,7 @@ Clock lines use strftime(3) patterns with three XO extras (%Q, %J, %K). Why: the
 ## D-78 (2026-11-30): The Canvas switcher is the helm, with the tab row kept as a choice
 
 The owner asked for something other than a tab row for the canvases and chose the helm from four sketches (deck plans, helm title, signal pennants, card fan). One name with arrows and dots keeps the bar the same length however many canvases there are, and the chooser shows each canvas as a plan of its widgets, so a canvas is recognised by its shape. The dots are the ARIA tablist, so the keys and the screen reader behaviour of the tab row carry over, and the tab colours reach the helm through the same `.xo-tab` hook. The tab row stays as Appearance, Canvas switcher: Tabs (`cvNav`), per device like the rest of the look.
+
+## D-79 (2026-11-30): A widget's own look lives in its options
+
+Per-widget overrides of background, opacity, blur, frame, title bar, title font and screen heading are stored in `opts.look` on the placed widget (cleaned by `cleanWidgetLook()` in `static/js/widgets.js`) and painted as `data-own-*` attributes and `--own-bg`/`--own-blur` on `.xo-w`. Unset keys follow Appearance. Why: the owner wanted each widget to override Appearance, and the canvas already saves per-widget options with the canvas, so the override travels with the layout. Each Appearance rule skips a widget that has its own value, and a twin rule applies the widget's value.
