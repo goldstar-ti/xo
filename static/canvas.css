@@ -316,33 +316,54 @@ dialog.xo-pop:not(.sheet)[open] .xo-wgroups { flex: 1 1 auto; max-height: none; 
 /* Size: Widget text size scales the body of every widget. 100% is no change. */
 .xo-w-body { zoom: var(--w-scale, 1); }
 
+/* Each rule below has a twin keyed on the widget's own data-own-* attribute (set from its Options, Look of this widget).
+   The root rule skips a widget that has its own value, so the widget's choice wins in either direction. */
+
 /* Title font. */
 .xo-w-title { font-family: var(--font-head); }
-html[data-w-title-font="body"] .xo-w-title { font-family: var(--font-body); }
-html[data-w-title-font="num"] .xo-w-title { font-family: var(--font-num); }
+html[data-w-title-font="body"] .xo-w:not([data-own-font]) .xo-w-title, .xo-w[data-own-font="body"] .xo-w-title { font-family: var(--font-body); }
+html[data-w-title-font="num"] .xo-w:not([data-own-font]) .xo-w-title, .xo-w[data-own-font="num"] .xo-w-title { font-family: var(--font-num); }
+.xo-w[data-own-font="head"] .xo-w-title { font-family: var(--font-head); }
 
 /* Frame: card (the default above), outline, flat or stripe. */
-html[data-w-chrome="outline"] .xo-w { background: transparent; border-color: var(--line); }
-html[data-w-chrome="outline"] .xo-w-head { border-bottom-color: var(--line); }
-html[data-w-chrome="flat"] .xo-w { background: transparent; border-color: transparent; }
-html[data-w-chrome="flat"] .xo-w-head { border-bottom: var(--rule) solid var(--line); }
-html[data-w-chrome="stripe"] .xo-w { border-color: transparent; border-left: 0.3rem solid var(--c-w-title); border-radius: 0 var(--radius) var(--radius) 0; }
-html[data-w-chrome="stripe"] .xo-w-head { border-bottom-color: transparent; }
+.xo-w[data-own-chrome="card"] { background: var(--c-w-bg); border: var(--rule) solid var(--c-w-border); border-radius: var(--radius); }
+.xo-w[data-own-chrome="card"] .xo-w-head { border-bottom: var(--rule) solid var(--c-w-border); }
+html[data-w-chrome="outline"] .xo-w:not([data-own-chrome]), .xo-w[data-own-chrome="outline"] { background: transparent; border-color: var(--line); }
+html[data-w-chrome="outline"] .xo-w:not([data-own-chrome]) .xo-w-head, .xo-w[data-own-chrome="outline"] .xo-w-head { border-bottom-color: var(--line); }
+html[data-w-chrome="flat"] .xo-w:not([data-own-chrome]), .xo-w[data-own-chrome="flat"] { background: transparent; border-color: transparent; }
+html[data-w-chrome="flat"] .xo-w:not([data-own-chrome]) .xo-w-head, .xo-w[data-own-chrome="flat"] .xo-w-head { border-bottom: var(--rule) solid var(--line); }
+html[data-w-chrome="stripe"] .xo-w:not([data-own-chrome]), .xo-w[data-own-chrome="stripe"] { border-color: transparent; border-left: 0.3rem solid var(--c-w-title); border-radius: 0 var(--radius) var(--radius) 0; }
+html[data-w-chrome="stripe"] .xo-w:not([data-own-chrome]) .xo-w-head, .xo-w[data-own-chrome="stripe"] .xo-w-head { border-bottom-color: transparent; }
 
 /* Title bar: full (the default), slim, or none (a bar that shows on hover or focus so a widget can still be moved). */
-html[data-w-head="slim"] .xo-w-head { min-height: 1.75rem; padding-left: calc(0.6rem * var(--d, 0.8)); }
-html[data-w-head="slim"] .xo-w-title { font-size: 0.8125rem; }
-html[data-w-head="slim"] .xo-w-btn { min-width: 1.75rem; min-height: 1.75rem; }
-html[data-w-head="none"] .xo-w { position: relative; }
-html[data-w-head="none"] .xo-w-head {
+.xo-w[data-own-head="full"] .xo-w-head { position: static; z-index: auto; opacity: 1; background: transparent; min-height: 2.5rem; padding-left: calc(0.85rem * var(--d, 0.8)); }
+.xo-w[data-own-head="full"] .xo-w-title { font-size: var(--fs-brand, 0.9375rem); }
+.xo-w[data-own-head="full"] .xo-w-btn { min-width: 2rem; min-height: 2rem; }
+.xo-board-list .xo-w[data-own-head="full"] .xo-w-head { display: flex; }
+html[data-w-head="slim"] .xo-w:not([data-own-head]) .xo-w-head, .xo-w[data-own-head="slim"] .xo-w-head { min-height: 1.75rem; padding-left: calc(0.6rem * var(--d, 0.8)); }
+html[data-w-head="slim"] .xo-w:not([data-own-head]) .xo-w-title, .xo-w[data-own-head="slim"] .xo-w-title { font-size: 0.8125rem; }
+html[data-w-head="slim"] .xo-w:not([data-own-head]) .xo-w-btn, .xo-w[data-own-head="slim"] .xo-w-btn { min-width: 1.75rem; min-height: 1.75rem; }
+.xo-w[data-own-head="slim"] .xo-w-head { position: static; z-index: auto; opacity: 1; background: transparent; }
+html[data-w-head="none"] .xo-w:not([data-own-head]), .xo-w[data-own-head="none"] { position: relative; }
+html[data-w-head="none"] .xo-w:not([data-own-head]) .xo-w-head, .xo-w[data-own-head="none"] .xo-w-head {
   position: absolute; inset: 0 0 auto 0; z-index: 2; background: var(--surface); opacity: 0; transition: opacity 0.12s;
 }
-html[data-w-head="none"] .xo-w:hover .xo-w-head, html[data-w-head="none"] .xo-w:focus-within .xo-w-head,
-html[data-w-head="none"] .xo-w-rolled .xo-w-head { opacity: 1; }
-html[data-w-head="none"] .xo-board-list .xo-w-head { display: none; }
+html[data-w-head="none"] .xo-w:not([data-own-head]):hover .xo-w-head, html[data-w-head="none"] .xo-w:not([data-own-head]):focus-within .xo-w-head,
+.xo-w[data-own-head="none"]:hover .xo-w-head, .xo-w[data-own-head="none"]:focus-within .xo-w-head,
+html[data-w-head="none"] .xo-w-rolled .xo-w:not([data-own-head]) .xo-w-head, .xo-w-rolled .xo-w[data-own-head="none"] .xo-w-head { opacity: 1; }
+html[data-w-head="none"] .xo-board-list .xo-w:not([data-own-head]) .xo-w-head, .xo-board-list .xo-w[data-own-head="none"] .xo-w-head { display: none; }
 
 /* A screen's own heading inside a widget that repeats the widget's name. */
-html[data-w-inner="hide"] .xo-w-body .xo-dup-head { display: none; }
+html[data-w-inner="hide"] .xo-w:not([data-own-inner]) .xo-w-body .xo-dup-head, .xo-w[data-own-inner="hide"] .xo-w-body .xo-dup-head { display: none; }
+html[data-w-inner="hide"] .xo-w[data-own-inner="show"] .xo-w-body .xo-dup-head { display: revert; }
+
+/* A widget's own background and blur, from its Options. These come last so they beat the frame rules above. */
+html .xo-w.xo-w[style*="--own-bg"] { background: var(--own-bg); }
+html .xo-w.xo-w[style*="--own-blur"] { backdrop-filter: blur(var(--own-blur)); -webkit-backdrop-filter: blur(var(--own-blur)); }
+
+/* The look editor in a widget's Options. */
+.xo-wlook { display: grid; gap: calc(0.5rem * var(--d, 0.8)); }
+.xo-wlook-sel { display: flex; align-items: center; flex-wrap: wrap; gap: calc(0.5rem * var(--d, 0.8)); }
 
 /* ---- Board and Focus control: it hides with the other desktop-only bar items ---- */
 .xo-canvas-tools > [hidden] { display: none; }

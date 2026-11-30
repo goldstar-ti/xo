@@ -54,6 +54,33 @@ export function registerWidget(id, def) {
 /** The registry id of a placed id: `bills:2` is `bills`. */
 export const typeOf = (id) => String(id).split(':')[0];
 
+export const WLOOK_CHOICES = {
+  chrome: ['card', 'outline', 'flat', 'stripe'],
+  head: ['full', 'slim', 'none'],
+  font: ['head', 'body', 'num'],
+  inner: ['show', 'hide'],
+};
+
+/**
+ * A widget's own look: only the keys that are set and valid. `bg` is a hex colour, `op` a whole 0-100 and `blur` a
+ * whole 0-120; chrome, head, font and inner take the same values as the Appearance Canvas widgets options.
+ *
+ * @param {object} raw Whatever was stored or typed.
+ * @returns {object|undefined} A new object, or undefined when nothing is set.
+ */
+export function cleanWidgetLook(raw) {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const out = {};
+  if (typeof raw.bg === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(raw.bg.trim())) out.bg = raw.bg.trim().toLowerCase();
+  const int = (v, max) => { const n = Number(v); return v !== '' && v != null && Number.isFinite(n) ? Math.min(max, Math.max(0, Math.round(n))) : null; };
+  const op = int(raw.op, 100);
+  if (op !== null && op !== 100) out.op = op;
+  const blur = int(raw.blur, 120);
+  if (blur) out.blur = blur;
+  for (const [k, list] of Object.entries(WLOOK_CHOICES)) if (list.includes(raw[k])) out[k] = raw[k];
+  return Object.keys(out).length ? out : undefined;
+}
+
 /**
  * The options a stored widget may carry: known keys with valid values only, plus `title` (trimmed, at most 60
  * characters) when it is not empty. Unknown types keep only the title. Missing options are left out; use
@@ -68,6 +95,8 @@ export function cleanOpts(type, raw) {
   const out = {};
   const title = typeof raw.title === 'string' ? raw.title.trim().slice(0, 60) : '';
   if (title) out.title = title;
+  const lk = cleanWidgetLook(raw.look);
+  if (lk) out.look = lk;
   for (const o of WIDGETS[type]?.opts || []) {
     if (!(o.k in raw)) continue;
     if (o.type === 'bool') { if (typeof raw[o.k] === 'boolean') out[o.k] = raw[o.k]; }

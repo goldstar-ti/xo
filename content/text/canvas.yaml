@@ -57,6 +57,20 @@ canvas:
   pattern_label: Canvas pattern
   patterns: {none: None, grid: Grid, dots: Dots, ruled: Ruled, diagonal: Diagonal}
   theme_colour: Use the theme colour
+  wlook:
+    heading: Look of this widget
+    hint: Anything left on Follow Appearance uses Appearance, Canvas widgets.
+    follow: Follow Appearance
+    bg: Background
+    op: Background opacity
+    blur: Blur behind
+    chrome: Frame
+    head: Title bar
+    font: Title font
+    inner: Screen heading
+    inner_show: Show
+    inner_hide: Hide when it repeats the title
+    clear: Clear this widget's look
   name_label: Canvas name
   name_needed: Give the canvas a name.
   tab_close: Close {name}

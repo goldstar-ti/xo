@@ -44,11 +44,11 @@ import { openPopover } from './popover.js';
 import { tabSet, tabStrip } from './tabs.js';
 import { helm } from './helm.js';
 import { tree } from './tree.js';
-import { t } from './text.js';
-import { button, colourField, foldAllButton, menu as dropMenu, searchBox, segmented, textarea } from './ui.js';
+import { t, text } from './text.js';
+import { button, colourField, foldAllButton, menu as dropMenu, rangeDial, searchBox, segmented, select, textarea } from './ui.js';
 import { dialogOpen, h, motionStill, openForm, put, toast, uid } from './util.js';
 import { moduleOfWidget, widgetOn } from './modules.js';
-import { WIDGETS, cleanOpts, optsFor, typeOf } from './widgets.js';
+import { WIDGETS, WLOOK_CHOICES, cleanOpts, cleanWidgetLook, optsFor, typeOf } from './widgets.js';
 
 const COLUMNS = 24;
 const CELL_PX = 28; // Two rows hold a 2.5rem title bar once the margins are taken off.
@@ -588,6 +588,7 @@ export async function mountCanvas(root) {
     }
     const body = h('div', { class: 'xo-w-body' });
     const content = h('section', { class: 'grid-stack-item-content xo-w', 'aria-label': title }, head, body);
+    paintLook(content, current().opts[id]?.look);
     const item = h('div', { class: rolled ? 'grid-stack-item xo-w-rolled' : 'grid-stack-item', 'gs-id': id, 'data-widget': id, ...(mod ? { 'data-module': mod } : {}) }, content);
     const done = renderWidget(id, body, ctxFor(id));
     if (done) cleanups.set(id, done);
@@ -1034,6 +1035,7 @@ export async function mountCanvas(root) {
     const body = el.querySelector('.xo-w-body');
     if (body) watchHeadings(id, body);
     el.querySelector('section')?.setAttribute('aria-label', name);
+    paintLook(el.querySelector('.xo-w'), current().opts[id]?.look);
     set('.xo-w-more', t('canvas.w_more', { name }));
     set('.xo-w-grip', t('canvas.w_move', { name }));
     set('.xo-w-close', t('canvas.w_close', { name }));
@@ -1054,6 +1056,7 @@ export async function mountCanvas(root) {
         ...(def.opts || []).filter((o) => !o.hidden).map((o) => (o.type === 'bool'
           ? { name: o.k, label: label(o), type: 'checkbox' }
           : { name: o.k, label: label(o), type: 'select', options: o.values.map((v) => [v, t(`canvas.opts.${type}.${o.k}_${v}`)]) })),
+        { name: 'look', label: t('canvas.wlook.heading'), type: 'custom', hint: t('canvas.wlook.hint'), build: () => lookEditor(c.opts[id]?.look) },
       ],
       values: { title: c.opts[id]?.title || '', ...optsFor(type, c.opts[id]) },
       saveLabel: t('canvas.opt_save'),
@@ -1069,6 +1072,50 @@ export async function mountCanvas(root) {
         refresh(id);
       },
     });
+  }
+
+  // The per-widget look in Options: a background with opacity and blur, and four choices that override Appearance.
+  // Every control left empty or at its default follows Appearance. Returns { node, read }; read() gives the raw look.
+  function lookEditor(look) {
+    const cur = cleanWidgetLook(look) || {};
+    const state = { bg: cur.bg || '', op: cur.op ?? 100, blur: cur.blur ?? 0 };
+    const sels = {};
+    const labels = {
+      chrome: text('appearance.choices.wChrome'), head: text('appearance.choices.wHead'),
+      font: text('appearance.choices.wTitleFont'), inner: { show: t('canvas.wlook.inner_show'), hide: t('canvas.wlook.inner_hide') },
+    };
+    const node = h('div', { class: 'xo-wlook' });
+    const pick = colourField({ value: state.bg || '#808080', label: t('canvas.wlook.bg'), 'data-fk': 'wlook-bg', onchange: (v) => { state.bg = v; } });
+    const clearBg = h('button', { type: 'button', class: 'xo-link', 'data-fk': 'wlook-bg-reset', onclick: () => { state.bg = ''; pick.value = '#808080'; } }, t('canvas.theme_colour'));
+    const op = rangeDial({ label: t('canvas.wlook.op'), min: 0, max: 100, value: state.op, def: 100, unit: '%', fk: 'wlook-op', onInput: (v) => { state.op = v; } });
+    const blur = rangeDial({ label: t('canvas.wlook.blur'), min: 0, max: 120, value: state.blur, def: 0, unit: 'px', fk: 'wlook-blur', onInput: (v) => { state.blur = v; } });
+    put(node, h('div', { class: 'xo-look-row' }, h('span', { class: 'xo-look-name' }, t('canvas.wlook.bg')), pick, clearBg), op.node, blur.node);
+    for (const k of Object.keys(WLOOK_CHOICES)) {
+      const sel = select([['', t('canvas.wlook.follow')], ...WLOOK_CHOICES[k].map((v) => [v, labels[k][v]])], { 'data-fk': `wlook-${k}`, 'aria-label': t(`canvas.wlook.${k}`) });
+      sel.value = cur[k] || '';
+      sels[k] = sel;
+      put(node, h('label', { class: 'xo-wlook-sel' }, h('span', { class: 'xo-look-name' }, t(`canvas.wlook.${k}`)), sel));
+    }
+    const clear = h('button', { type: 'button', class: 'xo-link', 'data-fk': 'wlook-clear', onclick: () => {
+      state.bg = ''; pick.value = '#808080'; state.op = 100; op.set(100); state.blur = 0; blur.set(0);
+      for (const sel of Object.values(sels)) sel.value = '';
+    } }, t('canvas.wlook.clear'));
+    put(node, clear);
+    return { node, read: () => ({ ...state, ...Object.fromEntries(Object.entries(sels).map(([k, sel]) => [k, sel.value])) }) };
+  }
+
+  // Own look on one widget: data attributes the CSS twins read, and two variables for the background and blur.
+  function paintLook(content, raw) {
+    if (!content) return;
+    const look = cleanWidgetLook(raw) || {};
+    for (const k of Object.keys(WLOOK_CHOICES)) {
+      if (look[k]) content.dataset[`own${k[0].toUpperCase()}${k.slice(1)}`] = look[k]; else delete content.dataset[`own${k[0].toUpperCase()}${k.slice(1)}`];
+    }
+    const op = look.op ?? 100;
+    if (look.bg) content.style.setProperty('--own-bg', `color-mix(in oklch, ${look.bg} ${op}%, transparent)`);
+    else if (look.op !== undefined) content.style.setProperty('--own-bg', `color-mix(in oklch, var(--c-w-bg) ${op}%, transparent)`);
+    else content.style.removeProperty('--own-bg');
+    if (look.blur) content.style.setProperty('--own-blur', `${look.blur}px`); else content.style.removeProperty('--own-blur');
   }
 
   // ---- the More menu ----
