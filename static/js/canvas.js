@@ -1138,6 +1138,15 @@ export async function mountCanvas(root) {
     if (act === 'canvas.undo' && !typing && undoStack.length) {
       e.preventDefault();
       undo();
+    } else if (act === 'canvas.reset' && !typing) {
+      e.preventDefault();
+      resetLayout();
+    } else if (act === 'canvas.fit' && !typing) {
+      e.preventDefault();
+      fitAll();
+    } else if (act === 'canvas.widgets' && !typing && widgetsBtn.offsetParent) {
+      e.preventDefault();
+      openWidgets(widgetsBtn);
     } else if ((act === 'canvas.redo' || act === 'canvas.redo_alt') && !typing && redoStack.length) {
       e.preventDefault();
       redo();

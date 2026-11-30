@@ -37,6 +37,9 @@ keys:
     global_pane_toggle: Show or minimise the side split
     global_pane_max: Maximise or restore the side split
     global_pane_close: Close the side split's tab
+    global_tab_prev: Switch to the side split's tab on the left
+    global_tab_next: Switch to the side split's tab on the right
+    global_theme: Switch between light and dark
     global_go: 'Go to {screen}'
     tasks_new: Add a task
     tasks_next: Next task
@@ -81,3 +84,6 @@ keys:
     canvas_undo: Undo the last layout change
     canvas_redo: Redo the last undone layout change
     canvas_redo_alt: Redo the last undone layout change (second key)
+    canvas_reset: Reset the layout
+    canvas_fit: Fit every widget to its content
+    canvas_widgets: Show or hide the Widgets list

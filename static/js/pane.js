@@ -35,7 +35,7 @@ export function paneElement() {
   strip = h('div', { class: 'pane-tabs', role: 'tablist', 'aria-label': t('pane.label') });
   minBtn = iconButton('tabler/chevrons-right', t('pane.min'), { class: 'pane-min', tip: t('tips.pane_min'), onclick: () => setMin(!isMin()) });
   maxBtn = iconButton('tabler/chevrons-left', t('pane.max'), { class: 'pane-max', tip: t('tips.pane_max'), 'aria-pressed': 'false', onclick: () => toggleMax() });
-  const head = h('div', { class: 'pane-head' }, strip, h('div', { class: 'pane-tools' }, minBtn, maxBtn));
+  const head = h('div', { class: 'pane-head' }, strip, h('div', { class: 'pane-tools' }, maxBtn, minBtn));
   launchers = h('div', { class: 'pane-launchers', role: 'group', 'aria-label': t('pane.launchers') },
     ['settings', 'appearance'].map((k) => iconButton(k === 'settings' ? 'tabler/settings' : 'tabler/palette', t(`pane.open_${k}`), { class: 'pane-launch', onclick: () => openLauncher?.(k) })));
   bodies = h('div', { class: 'pane-bodies' });
@@ -151,6 +151,15 @@ export function togglePane() {
   if (max) setMax(false);
   else if (tabs.length === 0) setMin(false);
   else setMin(!isMin());
+}
+
+/** Shows the tab beside the one showing (step -1 or 1), wrapping round. */
+export function cycleTab(step) {
+  if (!paneOn() || tabs.length < 2) return;
+  const i = tabs.indexOf(active);
+  const next = tabs[(i + step + tabs.length) % tabs.length];
+  show(next);
+  next.button.focus();
 }
 
 /** Closes the tab that is showing. */

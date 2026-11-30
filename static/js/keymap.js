@@ -23,7 +23,10 @@ const ACTIONS = [
   { id: 'global.md_preview', scope: 'global', key: 'p' },
   { id: 'global.pane_toggle', scope: 'global', key: '`' },
   { id: 'global.pane_max', scope: 'global', key: 'a' },
-  { id: 'global.pane_close', scope: 'global', key: '' },
+  { id: 'global.pane_close', scope: 'global', key: 'q' },
+  { id: 'global.tab_prev', scope: 'global', key: 'z' },
+  { id: 'global.tab_next', scope: 'global', key: 'x' },
+  { id: 'global.theme', scope: 'global', key: 't' },
   { id: 'tasks.new', scope: 'tasks', key: 'n' },
   { id: 'tasks.next', scope: 'tasks', key: 'j' },
   { id: 'tasks.next_alt', scope: 'tasks', key: 'ArrowDown' },
@@ -67,6 +70,9 @@ const ACTIONS = [
   { id: 'canvas.undo', scope: 'canvas', key: 'Ctrl+z' },
   { id: 'canvas.redo', scope: 'canvas', key: 'Ctrl+Shift+z' },
   { id: 'canvas.redo_alt', scope: 'canvas', key: 'Ctrl+y' },
+  { id: 'canvas.reset', scope: 'canvas', key: 'r' },
+  { id: 'canvas.fit', scope: 'canvas', key: 'f' },
+  { id: 'canvas.widgets', scope: 'canvas', key: 'w' },
 ];
 
 const MODIFIER_KEYS = ['Control', 'Shift', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'Dead', 'OS', 'Fn'];

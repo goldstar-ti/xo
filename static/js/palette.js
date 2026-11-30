@@ -9,7 +9,7 @@ import { screenName } from './names.js';
 import { fuzzyScore } from './tasks.js';
 import { t, text } from './text.js';
 import { DEFAULT_ICONS, icon } from './icons.js';
-import { closeActiveTab, paneOn, toggleMax, togglePane } from './pane.js';
+import { closeActiveTab, cycleTab, paneOn, toggleMax, togglePane } from './pane.js';
 import { openPopover } from './popover.js';
 import { focusControl, input, nativeField } from './ui.js';
 import { dialogOpen, h, openDialog, toast } from './util.js';
@@ -162,6 +162,14 @@ function onKey(e) {
   } else if (id === 'global.pane_close') {
     if (!paneOn()) return;
     closeActiveTab();
+  } else if (id === 'global.tab_prev' || id === 'global.tab_next') {
+    if (!paneOn()) return;
+    cycleTab(id === 'global.tab_prev' ? -1 : 1);
+  } else if (id === 'global.theme') {
+    const L = window.XOLook;
+    const mode = document.documentElement.dataset.scheme === 'dark' ? 'light' : 'dark';
+    L.change((s, look) => { look.mode = mode; });
+    toast(t('palette.theme_now', { mode: t(`palette.mode_${mode}`) }));
   } else if (id.startsWith('global.go_')) {
     const screen = id.slice('global.go_'.length);
     if (!isOn(screen)) return;

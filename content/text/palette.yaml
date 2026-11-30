@@ -12,6 +12,9 @@
 #
 palette:
   zoom_now: "Zoom {zoom}%"
+  theme_now: "Theme: {mode}"
+  mode_light: light
+  mode_dark: dark
   open: Commands
   heading: Commands
   placeholder: Type a command or a new task
