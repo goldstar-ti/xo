@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.115.8 | 2026-11-30 | At phone width the clock's Time and date lines editor stays inside its popover (the clock colour choice wraps onto rows), and the date calculator gives its date and time box the full width with the hour or microseconds box beside or below it. |
 | 2.115.7 | 2026-11-30 | The icon picker opens to the right of its field, else to the left, else below or above with a scrolling list, so it no longer covers the New canvas form's buttons. |
 | 2.115.6 | 2026-11-30 | The first canvas lays out its starter widgets from the board's width, as the Starter layout does, so both give the same columns. |
 | 2.115.5 | 2026-11-30 | In the Web Awesome kit, a select that has not loaded yet keeps to one line, so Settings no longer runs past the edge of a phone screen. |
