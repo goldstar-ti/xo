@@ -11,6 +11,9 @@ let tip = null;
 let target = null;
 let timer = 0;
 let watch = 0;
+let px = null;
+let py = null;
+let viaPointer = false;
 
 const plain = () => window.XOLook?.prefs?.tips === 'plain';
 
@@ -68,9 +71,20 @@ function show(el) {
   const hgt = box.offsetHeight;
   const vw = document.documentElement.clientWidth;
   const vh = window.innerHeight;
-  let top = a.bottom + GAP;
-  if (top + hgt > vh - EDGE && a.top - GAP - hgt >= EDGE) top = a.top - GAP - hgt;
-  const left = Math.min(Math.max(a.left + (a.width - w) / 2, EDGE), Math.max(vw - w - EDGE, EDGE));
+  let top;
+  let cx = a.left + a.width / 2;
+  if (viaPointer && px !== null) {
+    // Armed by the pointer: the box sits above it, so the pointer never covers the text. Below only when there is no room above.
+    const gap = Number(window.XOLook?.prefs?.tipGap ?? 16);
+    cx = px;
+    top = py - gap - hgt;
+    if (top < EDGE) top = py + gap + 24;
+  } else {
+    // Armed by focus: above the element, below when there is no room.
+    top = a.top - GAP - hgt;
+    if (top < EDGE) top = a.bottom + GAP;
+  }
+  const left = Math.min(Math.max(cx - w / 2, EDGE), Math.max(vw - w - EDGE, EDGE));
   box.style.left = `${left}px`;
   box.style.top = `${Math.max(top, EDGE)}px`;
   box.classList.add('on');
@@ -78,20 +92,24 @@ function show(el) {
   watch = setInterval(() => { if (!target || !target.isConnected) hide(); }, 400);
 }
 
-function arm(el, delay) {
+function arm(el, delay, pointer = false) {
   prepare(el);
   if (plain()) return;
   if (el === target) return;
   hide();
+  viaPointer = pointer;
   timer = setTimeout(() => show(el), delay);
 }
 
 export function installTips() {
+  const track = (e) => { if (e.pointerType !== 'touch') { px = e.clientX; py = e.clientY; } };
+  document.addEventListener('pointermove', track, { passive: true });
   document.addEventListener('pointerover', (e) => {
     if (e.pointerType === 'touch') return;
+    track(e);
     const el = e.target.closest?.(SEL);
-    if (el) arm(el, 450);
-  });
+    if (el) arm(el, 450, true);
+  }, { passive: true });
   document.addEventListener('pointerout', (e) => {
     if (!target && !timer) return;
     const el = e.target.closest?.(SEL);

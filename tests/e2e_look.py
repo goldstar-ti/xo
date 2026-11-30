@@ -1473,6 +1473,21 @@ with sync_playwright() as p:
         " return [typeof SVG, typeof SVG().draw]; }"
     )
     assert svg_ok == ["function", "function"], svg_ok
+    # a rich tooltip opens above the pointer, at least the gap clear of it
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    fresh()
+    pg.evaluate(
+        "document.body.insertAdjacentHTML('beforeend', '<button id=tip-probe data-tip-title=Probe"
+        ' data-tip="Probe help" style="position:fixed;left:400px;top:400px;'
+        "width:80px;height:30px;z-index:50\">x</button>')"
+    )
+    pg.mouse.move(300, 300)
+    pg.mouse.move(440, 415)
+    pg.wait_for_selector(".xo-tip.on", timeout=3000)
+    pg.wait_for_timeout(600)
+    tipbox = pg.locator(".xo-tip.on").bounding_box()
+    assert tipbox["y"] + tipbox["height"] <= 415 - 16 + 0.5, tipbox
+    pg.screenshot(path=SHOTS / "tip-pointer.png")
     b.close()
 print("errors:", errs or "none")
 assert not errs

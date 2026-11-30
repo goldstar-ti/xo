@@ -512,6 +512,8 @@ appearance:
     rich: Rich
     plain: Plain
     hint: Rich tooltips show the name in bold, a line of help and the key, if there is one.
+    gap: Space above the pointer
+    gap_hint: Raise this if your pointer covers the tooltip.
   toast_at:
     label: Where messages appear
     top-left: Top left
