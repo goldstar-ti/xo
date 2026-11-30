@@ -377,7 +377,7 @@ with sync_playwright() as p:
     # Move Bills to Second, check it arrived, then undo the move.
     more(pg, "bills", "Second")
     expect(widget(pg, "bills")).to_have_count(0)
-    expect(pg.locator("#toasts .xo-toast").last).to_contain_text("Bills is now on Second.")
+    expect(pg.locator("#toasts .xo-toast").last).to_contain_text(f"{W('canvas.widgets.bills')} is now on Second.")
     tabs.get_by_role("tab", name="Second").click()
     expect(widget(pg, "bills")).to_have_count(1)
     pg.get_by_role("button", name="Undo").click()
@@ -402,7 +402,7 @@ with sync_playwright() as p:
     pg.wait_for_selector(".dayline")
     open_canvas(pg)
     expect(side.get_by_role("tab", name=W("canvas.widgets.bills"))).to_be_visible()
-    side.get_by_role("button", name="Close Bills").click()
+    side.get_by_role("button", name=f"Close {W('canvas.widgets.bills')}").click()
     expect(side).to_be_hidden()
     add(pg, W("canvas.widgets.bills"))
 
@@ -445,7 +445,7 @@ with sync_playwright() as p:
     pg.get_by_role("button", name="Widgets", exact=True).click()
     row = leaf(pg, W("canvas.widgets.bills"))
     expect(row.locator(".xo-wcount")).to_be_hidden()
-    row.get_by_role("button", name="Add another Bills").click()
+    row.get_by_role("button", name=f"Add another {W('canvas.widgets.bills')}").click()
     expect(widget(pg, "bills:2")).to_have_count(1)
     expect(row.locator(".xo-wcount")).to_have_text("2 on this canvas")
     pop(pg).get_by_role("button", name="Close", exact=True).click()
