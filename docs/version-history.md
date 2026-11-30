@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.112.0 | 2026-11-30 | My themes becomes My looks: save every Appearance setting, wordmark and side bar included, under a name and the device it was made on (Desktop, Mobile, Tablet or Other). Looks are kept on your account, so any device can apply, update, rename, export or delete them. Old device-only themes are not carried over. |
 | 2.111.0 | 2026-11-30 | Keyboard shortcuts are drawn as keycaps in Settings, the shortcut list and tooltips, one cap per key. |
 | 2.110.0 | 2026-11-30 | Tooltips, rich and plain, show above the pointer (above the control when reached by keyboard). Appearance, Effects: Space above the pointer, 16 px by default. |
 | 2.109.0 | 2026-11-30 | Appearance, Popovers and dialogs: popover blur, and dialog opacity and blur. Messages: padding, a drop shadow or glow with size and colour, and width, text size, opacity and colours now in Standard. |

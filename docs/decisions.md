@@ -328,3 +328,7 @@ At precisions finer than a date, the Date calculator reads From and To as wall-c
 ## D-81 (2026-11-30): Tooltips sit above the pointer
 
 A tooltip opened by the mouse or pen is placed with its bottom edge a set gap above the pointer, centred on it, and drops below only when there is no room at the top. A tooltip opened by keyboard focus sits above its control. The gap is `prefs.tipGap` (0 to 384 px, default 16). Why: the owner found the pointer covering tooltips placed below the control; above the pointer keeps the text in view wherever the control is.
+
+## D-82 (2026-11-30): Named looks and wordmark shapes are saved on the server
+
+The active look still lives on the device in `localStorage` (`xo-look`) and is not synced. A look the owner saves by name is an item of kind `look` (`look:<uid>`, payload `{ name, device, saved, look, prefs }`), and a saved wordmark shape is kind `mark_shape`. `state.myThemes` is only a cache of the saved looks for the theme grid, refreshed from the store. Nothing is migrated: old device-only themes and old preset wordmark shapes are dropped. CLAUDE.md rule 4 is narrowed to match. Why: the owner wants to make a look on one device and use it on another, and to pick Desktop, Mobile, Tablet or Other when saving. The live look stays per device so a phone and a desktop can differ.
