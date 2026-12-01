@@ -24,6 +24,8 @@ common:
   save: Save
   apply: Apply
   pick_colour: Pick colour
+  colour_save: Save this colour to my swatches
+  colour_saved: Saved to my swatches
   cancel: Cancel
   close: Close
   sheet:

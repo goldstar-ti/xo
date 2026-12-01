@@ -1,6 +1,8 @@
 // Colour picker: Pickr (classic theme, vendored in static/vendor/pickr) on a hex box and a chip.
 // Dragging writes the box live (input); Apply writes it and fires change; closing without Apply restores the old value.
 import { t } from './text.js';
+import * as store from './store.js';
+import { FAMILIES } from './family-themes.js';
 
 let Pickr = null;
 let cssAdded = false;
@@ -37,6 +39,63 @@ function themeColours() {
   });
   probe.remove();
   return out;
+}
+
+const SAVED_MAX = 24;
+const RECENT_KEY = 'xo-recent-colours';
+const RECENT_MAX = 8;
+const SWATCH_MAX = 32;
+const norm = (v) => String(v || '').trim().toLowerCase();
+
+// Colours the owner saved to the account: item `swatches`, payload { colours: [hex] }.
+export function savedColours() {
+  const list = store.get('swatches')?.data?.colours;
+  return Array.isArray(list) ? list.map(norm).filter(Boolean).slice(0, SAVED_MAX) : [];
+}
+
+// Add a colour to the saved list (no duplicates, newest first, capped). Returns false when it was already there.
+export async function saveColour(hex) {
+  const c = norm(hex);
+  const now = savedColours();
+  if (!c || now.includes(c)) return false;
+  await store.save('swatches', 'swatches', { colours: [c, ...now].slice(0, SAVED_MAX) });
+  window.dispatchEvent(new CustomEvent('xo:look', { detail: { quiet: false } })); // Redraws Appearance, which lists them.
+  return true;
+}
+
+export async function removeSavedColour(hex) {
+  const c = norm(hex);
+  await store.save('swatches', 'swatches', { colours: savedColours().filter((x) => x !== c) });
+}
+
+// Last colours applied on this device, newest first.
+function recentColours() {
+  try {
+    const list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    return Array.isArray(list) ? list.map(norm).filter(Boolean).slice(0, RECENT_MAX) : [];
+  } catch { return []; }
+}
+
+function pushRecent(hex) {
+  const c = norm(hex);
+  if (!c) return;
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify([c, ...recentColours().filter((x) => x !== c)].slice(0, RECENT_MAX)));
+  } catch { /* storage is blocked: the strip just stays empty */ }
+}
+
+// The palette of the family the active theme belongs to.
+function familyColours() {
+  const id = window.XOLook?.active?.().look?.theme;
+  const fam = FAMILIES.find((f) => f.themes.some((th) => th.id === id));
+  return fam ? fam.themes.map((th) => norm(th.swatch)) : [];
+}
+
+// Saved, then recent, then the theme family, then the current tokens; no duplicates, at most 32.
+function swatchList() {
+  const out = [];
+  [savedColours(), recentColours(), familyColours(), themeColours()].forEach((g) => g.forEach((c) => { if (c && !out.includes(c)) out.push(c); }));
+  return out.slice(0, SWATCH_MAX);
 }
 
 // Keep the popup inside the viewport: below the trigger when it fits, else above, else pinned to the top edge.
@@ -80,7 +139,7 @@ export function attachColourPicker(input, { trigger = input, alpha = true } = {}
       container: trigger.closest('dialog:modal') || 'body',
       theme: 'classic',
       default: valid() ? input.value : '#000000',
-      swatches: themeColours(),
+      swatches: swatchList(),
       lockOpacity: !alpha,
       comparison: false,
       position: 'bottom-start',
@@ -92,6 +151,8 @@ export function attachColourPicker(input, { trigger = input, alpha = true } = {}
     pickr.on('show', () => {
       before = input.value;
       saved = false;
+      while (pickr.removeSwatch(0));
+      swatchList().forEach((c) => pickr.addSwatch(c));
       if (valid()) pickr.setColor(input.value, true);
       requestAnimationFrame(() => fitPopup(pickr.getRoot().app, trigger));
     });
@@ -99,6 +160,7 @@ export function attachColourPicker(input, { trigger = input, alpha = true } = {}
     pickr.on('save', (color) => {
       if (color) input.value = toHex(color, alpha);
       saved = true;
+      pushRecent(input.value);
       fire('input');
       input.dispatchEvent(new Event('xo:picked'));
       pickr.hide();

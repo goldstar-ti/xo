@@ -505,6 +505,10 @@ appearance:
       Red: Reds and warm
       Green: Greens and earth
       Blue: Blues and cool
+  swatches:
+    heading: My swatches
+    remove: 'Remove {colour}'
+    none: No saved swatches yet.
   ident:
     heading: Widget and tab colours
     hint: Give a widget or canvas its own colour so you can spot it. These stay on this device.

@@ -693,6 +693,21 @@ with sync_playwright() as p:
     assert alpha == "#11223380", alpha
     bg = pg.evaluate("getComputedStyle(document.querySelector('.look-preview-body .primary')).backgroundColor")
     assert bg.replace(" ", "") in ("rgba(17,34,51,0.5)", "rgba(17,34,51,0.501961)"), bg
+    # saved swatches: save the field's colour, the account holds it, the picker offers it, the Theme tab lists it
+    field = pg.locator('[data-fk="col-c-primary-bg-light"]')
+    field.get_by_role("button", name=W("common.colour_save")).click()
+    expect(pg.get_by_text(W("common.colour_saved"))).to_be_visible()
+    got = pg.evaluate("fetch('/api/items/swatches').then(r => r.json())")
+    assert "#11223380" in got["payload"]["colours"], got
+    field.locator(".xo-colour-chip").click()
+    pg.wait_for_selector(".pcr-swatches button")
+    sw = pg.evaluate(
+        "[...document.querySelectorAll('.pcr-swatches button')].map(b => b.style.getPropertyValue('--pcr-color'))"
+    )
+    assert any("17,34,51" in c.replace(" ", "") or "11223380" in c for c in sw), sw
+    pg.keyboard.press("Escape")
+    expect(pg.locator('[data-fk="my-swatches"]')).to_contain_text("#11223380")
+    print("swatches ok")
     pg.get_by_role(
         "button",
         name=W(

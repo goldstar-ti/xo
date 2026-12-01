@@ -12,6 +12,7 @@ import { WIDGETS } from '../widgets.js';
 import { DEFAULT_ICONS, KIND_ICONS, icon, iconButton, paintIcon } from '../icons.js';
 import { openPopover } from '../popover.js';
 import { openIconPicker } from '../iconpicker.js';
+import { removeSavedColour, savedColours } from '../colourpicker.js';
 import { CAT_ICON, notify } from '../notices.js';
 import { pickScreenIcon } from '../iconpicker.js';
 import { previewPattern } from '../pattern.js';
@@ -737,6 +738,10 @@ function build(lk, d) {
   });
   if (store.all().length > 0 && syncLooks()) queueMicrotask(redraw);
   defAcc('my_themes', 'theme', A('my_themes'));
+  reg('theme', 'my_themes', t('appearance.swatches.heading'), h('div', { class: 'opt', 'data-fk': 'my-swatches' }, h('span', {}, t('appearance.swatches.heading')),
+    savedColours().length ? h('div', { class: 'swatches' }, savedColours().map((c) => h('span', { class: 'my-swatch' },
+      h('span', { class: 'xo-colour-chip', style: `--chip:${c}` }), h('code', {}, c),
+      iconButton('tabler/trash', t('appearance.swatches.remove', { colour: c }), { onclick: () => removeSavedColour(c).then(redraw, lookOffline) })))) : h('p', { class: 'hint' }, t('appearance.swatches.none'))));
   reg('theme', 'my_themes', t('appearance.my_themes.save'), saveRow());
   reg('theme', 'my_themes', t('appearance.my_themes.heading'), themeTools());
   const now = themeColours();

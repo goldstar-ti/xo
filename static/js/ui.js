@@ -7,7 +7,7 @@
 // daisyUI class below is a complete literal string. Never build one from pieces.
 import { t } from './text.js';
 import { icon, iconButton, setIcon, setLabel } from './icons.js';
-import { h, put } from './util.js';
+import { h, put, toast } from './util.js';
 
 export const kit = () => document.documentElement.dataset.kit || 'xo';
 
@@ -640,7 +640,11 @@ export function colourField({ value = '#000000', onchange, label, ...attrs } = {
   // Pickr writes the hex box: dragging fires input, Apply fires change.
   text.addEventListener('input', () => { const v = hexOf(text.value); if (v) { cur = v; paint(); } });
   text.addEventListener('xo:picked', () => { const v = hexOf(text.value); if (v) take(v, true); });
-  const el = h('div', { ...attrs, class: 'xo-colour-field' }, chip, text);
+  const keep = iconButton('tabler/bookmark-plus', t('common.colour_save'), {
+    class: 'xo-colour-keep',
+    onclick: () => import('./colourpicker.js').then((m) => m.saveColour(cur)).then(() => toast(t('common.colour_saved')), () => {}),
+  });
+  const el = h('div', { ...attrs, class: 'xo-colour-field' }, chip, text, keep);
   import('./colourpicker.js').then((m) => m.attachColourPicker(text, { trigger: chip, alpha: true }));
   return withValue(el, { get: () => cur, set: (v) => { const x = hexOf(v); if (x) take(x, false); } });
 }
