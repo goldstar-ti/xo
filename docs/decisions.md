@@ -404,3 +404,7 @@ My plan on the phone has a Card view: the owner's own answers, one per line, gro
 ## D-100 (2026-12-02): More is a card grid; the phone top bar is a look choice
 
 More is a card grid with a live status line per screen in every kit, grouped Every day, Recovery and This phone. The phone top bar is a look choice (`phoneTop`: auto, show, hide); Automatic hides it in the Ribbon kit only. Because hiding the top bar also hides its plan card, capture, messages and look buttons, the More page keeps a way to each of them.
+
+## D-101 (2026-12-02): Tasks C3 in the Ribbon kit only
+
+In the Ribbon kit, Tasks on the phone follows design C3 (a Right now filter sheet with a summary pill, a Do this now lead, three slots for today). The other kits keep design B (D-65). The lead is the first Doing task, else the first Ready one.
