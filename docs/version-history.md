@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.140.0 | 2026-12-01 | Appearance, Kit: Ribbon, a fourth component kit styled after the Bridge design boards. |
 | 2.139.2 | 2026-12-01 | Escape closes Categories and places after an icon pick again, and the phone Tasks screen no longer scrolls sideways in the daisy kit. |
 | 2.139.1 | 2026-12-01 | Escape closes the icon picker without closing the form behind it, and the Layouts popover opens on l again after an outside press. |
 | 2.139.0 | 2026-12-01 | In Appearance, most dials, the colour token fields and some switches now apply without rebuilding the screen, so the page and focus stay put. |

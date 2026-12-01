@@ -388,3 +388,7 @@ Contexts (+word in quick add) are a separate list from places (@word), seeded Ph
 ## D-96 (2026-12-01): Appearance updates in place for value controls, rebuilds for the rest
 
 Value controls in Appearance (most dials on release, the colour token fields, and the popover and menu-order switches) change the look without rebuilding the screen: only the changed marks, counts and Undo refresh. Controls with dependants (preset chips, segmented choices, most switches, theme and family swatches, My looks, scheduled looks, the wordmark editor) still rebuild. A probe build checks the changed marks and falls back to a full rebuild if the controls no longer match. Why: the owner asked for dials, colours and switches first, with the rest allowed to rebuild (2026-12-01); a small whitelist avoids missing a dependency.
+
+## D-97 (2026-12-01): Ribbon is a fourth kit
+
+Ribbon is a fourth kit, styled after the Bridge design boards. It builds the xo DOM and restyles it from `static/kit-ribbon.css`, scoped to `:root[data-kit="ribbon"]`. It is appended to `CHOICES.kit` so old XO1 codes still decode. Toned chips keep their tone (the kit's chip fill skips `[data-tone]`).
