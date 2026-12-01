@@ -30,6 +30,10 @@ app:
     bills_none: Nothing due
     plan_written: '{n} of {total} written'
     canvas_widgets: '{n} widgets'
+    plan_card: Plan card
+    plan_card_sub: Open it now
+    capture: Capture
+    capture_sub: Save a thought to the inbox
   rename:
     label: Name
     hint: Blank for the original name. Shows on every device.

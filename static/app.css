@@ -1842,8 +1842,14 @@ body[data-view="plan"] #view > :is(.ribbon, .plan-card-fold) { margin-top: calc(
 :root[data-concept-nav="on"] .more-card .more-tile { color: var(--concept, var(--leaf)); }
 .more-name { display: block; font-weight: var(--fw-bold, 700); }
 .more-sub { display: block; font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-light, 300); color: var(--muted); }
+.plan-float { display: none; }
 .more-card:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
 /* The phone top bar: Automatic hides it in the Ribbon kit only. */
 @media (max-width: 39.99rem) {
   :root[data-phone-top="hide"] .top, :root[data-kit="ribbon"][data-phone-top="auto"] .top { display: none; }
+  /* With the top bar hidden, the plan card stays one tap away. */
+  :root[data-phone-top="hide"] .plan-float, :root[data-kit="ribbon"][data-phone-top="auto"] .plan-float {
+    display: inline-flex; position: fixed; z-index: 30; top: calc(env(safe-area-inset-top, 0px) + 0.5rem); right: 0.75rem;
+    min-width: 2.5rem; min-height: 2.5rem; background: var(--surface); color: var(--ink); border: var(--rule) solid var(--line); border-radius: var(--pill);
+  }
 }

@@ -488,6 +488,30 @@ with sync_playwright() as p:
     expect(pg.locator('.more-card[data-module="messages"]')).to_be_visible()
     expect(pg.get_by_role("button", name=W("app.more_cards.search"), exact=True)).to_be_visible()
     expect(pg.locator("#view")).not_to_contain_text("app.")  # no missing wording keys
+    # The plan card and Capture are also cards here, for when the phone top bar is hidden.
+    expect(pg.locator('.more-group[data-group="recovery"] .more-card[data-module="plan-card"]')).to_contain_text(
+        W("app.more_cards.plan_card")
+    )
+    expect(pg.locator('.more-group[data-group="this_phone"] .more-card[data-module="capture"]')).to_contain_text(
+        W("app.more_cards.capture")
+    )
+    pg.locator('.more-card[data-module="plan-card"]').click()
+    expect(pg.locator("dialog[open]")).to_be_visible()
+    pg.locator("dialog[open]").get_by_role("button", name=W("common.close")).click()
+    expect(pg.locator("dialog[open]")).to_have_count(0)
+    # The floating plan card button shows only while the top bar is hidden (Ribbon kit, Automatic).
+    if pg.evaluate("document.documentElement.dataset.kit") == "ribbon":
+        expect(pg.locator(".top")).to_be_hidden()
+        expect(pg.locator(".plan-float")).to_be_visible()
+        fb = pg.locator(".plan-float").bounding_box()
+        assert fb["width"] >= 40 and fb["height"] >= 40 and fb["y"] >= 0 and fb["x"] + fb["width"] <= 390
+        pg.locator(".plan-float").click()
+        expect(pg.locator("dialog[open]")).to_be_visible()
+        pg.locator("dialog[open]").get_by_role("button", name=W("common.close")).click()
+        expect(pg.locator("dialog[open]")).to_have_count(0)
+    else:
+        expect(pg.locator(".top")).to_be_visible()
+        expect(pg.locator(".plan-float")).to_be_hidden()
     # In the Ribbon kit the current tab's icon is drawn inside its pill.
     if kit == "ribbon":
         pg.goto(BASE + "/#/diary")

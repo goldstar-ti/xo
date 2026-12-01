@@ -186,6 +186,12 @@ function moreCard(k, label, { sub, warn } = {}) {
     h('span', { class: 'more-text' }, h('span', { class: 'more-name' }, label), h('span', { class: 'more-sub' }, sub)));
 }
 
+function moreAction(key, iconName, label, sub, onclick) {
+  return h('button', { type: 'button', class: 'more-card', 'data-module': key, onclick },
+    h('span', { class: 'more-tile' }, icon(iconName)),
+    h('span', { class: 'more-text' }, h('span', { class: 'more-name' }, label), h('span', { class: 'more-sub' }, sub)));
+}
+
 const more = {
   live: false,
   render(root) {
@@ -197,7 +203,11 @@ const more = {
       h('header', { class: 'page-head' }, h('h1', {}, t('app.more')), h('div', { class: 'actions' }, iconButton('tabler/search', t('app.more_cards.search'), { onclick: () => openPalette() }))),
       MORE_GROUPS.map(([group, keys]) => {
         const cards = keys.filter((k) => shown.includes(k)).map((k) => moreCard(k, screenName(k), moreStatus(k)));
-        if (group === 'this_phone') cards.push(messages);
+        if (group === 'recovery' && isOn('plan')) cards.push(moreAction('plan-card', CHROME.plan_card, t('app.more_cards.plan_card'), t('app.more_cards.plan_card_sub'), planView.openPlanCard));
+        if (group === 'this_phone') {
+          if (isOn('tasks.inbox')) cards.push(moreAction('capture', 'tabler/pencil-plus', t('app.more_cards.capture'), t('app.more_cards.capture_sub'), (e) => openCapture(e.currentTarget)));
+          cards.push(messages);
+        }
         return cards.length ? h('section', { class: 'more-group', 'data-group': group }, h('h2', {}, t(`app.more_cards.${group}`)), h('div', { class: 'more-grid' }, cards)) : null;
       }));
   },
@@ -326,6 +336,7 @@ function shell() {
   const planBtn = () => iconButton(CHROME.plan_card, t('app.plan_card'), { class: 'plan-btn', tip: t('tips.plan_card'), onclick: planView.openPlanCard });
   const bellBtn = () => iconButton('tabler/bell', t('notices.open'), { class: 'notices-btn', tip: t('tips.notices'), onclick: (e) => openNotices(e.currentTarget) });
   const captureBtn = () => (isOn('tasks.inbox') ? iconButton('tabler/pencil-plus', t('inbox.capture_button'), { class: 'capture-btn', tip: t('inbox.capture_label'), onclick: (e) => openCapture(e.currentTarget) }) : null);
+  const planFloat = iconButton(CHROME.plan_card, t('app.plan_card'), { class: 'plan-float', tip: t('tips.plan_card'), onclick: planView.openPlanCard });
   const actions = () => h('div', { class: 'head-actions' }, captureBtn(), bellBtn(), lookBtn(), planBtn());
   const brand = () => h('p', { class: 'brand' }, h('span', { class: 'brand-mark' }, h('span', { class: 'brand-text' }, L.prefs.title)), markDate() && h('span', { class: 'brand-date' }, markDate()));
   if (!markTimer) markTimer = setInterval(syncMarkDate, 30000);
@@ -336,6 +347,7 @@ function shell() {
       h('header', { class: 'top' }, brand(), actions()),
       h('main', { id: 'view', tabindex: '-1' })),
     paneElement(),
+    planFloat,
     h('nav', { class: 'tabs', 'aria-label': t('app.sections_aria'), 'data-tabs': tabs().join(',') }, tabs().map(navLink), navLink('more')),
   );
   syncNav();
@@ -375,7 +387,7 @@ function syncNav() {
     bar.dataset.names = names;
     bar.replaceChildren(...tabs().map((k) => navLink(k)), navLink('more'));
   }
-  document.querySelectorAll('.plan-btn').forEach((b) => { b.style.display = isOn('plan') ? '' : 'none'; });
+  document.querySelectorAll('.plan-btn, .plan-float').forEach((b) => { b.style.display = isOn('plan') ? '' : 'none'; });
   const waiting = store.byKind('inbox').length;
   document.querySelectorAll('[data-inbox-count]').forEach((b) => { b.textContent = String(waiting); b.hidden = !waiting; b.setAttribute('aria-label', t('inbox.count', { n: waiting })); });
   refreshSide();
