@@ -5,14 +5,19 @@ Run after tests/e2e.py, against the same database (it signs in as that test's ac
 python tests/e2e_rail.py [base_url]
 """
 
+import json
 import os
 import sys
+import urllib.request
 
 from playwright.sync_api import expect, sync_playwright
 from wording import wording
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010"
 W = wording(BASE)
+# Every screen in app.nav is on by default, so the side bar draws one link for each (the Inbox included).
+with urllib.request.urlopen(f"{BASE}/api/text") as r:
+    NAV_N = len(json.load(r)["app"]["nav"])
 errs = []
 with sync_playwright() as p:
     b = p.chromium.launch(
@@ -34,14 +39,14 @@ with sync_playwright() as p:
     today = side.locator('nav a[data-nav="today"]')
 
     # every screen in the side bar has an icon, drawn at once from the core set
-    expect(side.locator("nav a .ico svg")).to_have_count(13)
+    expect(side.locator("nav a .ico svg")).to_have_count(NAV_N)
     assert today.locator(".ico").get_attribute("data-icon") == "tabler/sun"
 
-    # the rail foot holds four icon buttons with no visible text, each with an accessible name
+    # the rail foot holds five icon buttons (toggle, Inbox capture, notices, look, plan), no visible text, each named
     foot = side.locator(".side-foot")
     btns = foot.locator("button.xo-icon-btn")
-    expect(btns).to_have_count(4)
-    for i in range(4):
+    expect(btns).to_have_count(5)
+    for i in range(5):
         assert btns.nth(i).text_content().strip() == ""
         assert btns.nth(i).get_attribute("aria-label")
     # hovering a link colours it by its module

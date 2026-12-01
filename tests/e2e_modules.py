@@ -6,8 +6,10 @@ python tests/e2e_modules.py [base_url]
 """
 
 import asyncio
+import json
 import os
 import sys
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 import asyncpg
@@ -16,6 +18,10 @@ from wording import wording
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010"
 W = wording(BASE)
+# Every screen in app.nav is on by default, so the side bar draws one link for each (the Inbox included).
+with urllib.request.urlopen(f"{BASE}/api/text") as r:
+    NAV_KEYS = list(json.load(r)["app"]["nav"])
+NAV_N = len(NAV_KEYS)
 errs = []
 
 
@@ -48,7 +54,7 @@ with sync_playwright() as p:
     pg.get_by_role("button", name=W("common.sign_in")).click()
     pg.wait_for_selector(".dayline", timeout=20000)
     side = pg.locator("aside.side nav")
-    expect(side.locator("a")).to_have_count(13)
+    expect(side.locator("a")).to_have_count(NAV_N)
 
     # a bill due in ten days has reminders
     pg.evaluate(
@@ -63,7 +69,7 @@ with sync_playwright() as p:
     # switch Bills off: gone from the side bar and More, its route lands on Today, its reminders stop
     pg.evaluate("async () => (await import('/js/modules.js')).setSwitch('bills', false)")
     expect(side.locator('a[data-nav="bills"]')).to_have_count(0)
-    expect(side.locator("a")).to_have_count(12)
+    expect(side.locator("a")).to_have_count(NAV_N - 1)
     assert reminders("bill_%") == 0
     pg.goto(BASE + "/#/bills")
     pg.wait_for_selector(".dayline")
@@ -92,7 +98,8 @@ with sync_playwright() as p:
     expect(side.locator('a[data-nav="today"]')).to_have_count(0)
     pg.goto(BASE + "/#/today")
     pg.wait_for_selector("#view")
-    assert pg.evaluate("document.body.dataset.view") == "diary"
+    # The screen after Today in app.nav (the Inbox now sits second).
+    assert pg.evaluate("document.body.dataset.view") == NAV_KEYS[NAV_KEYS.index("today") + 1]
     pg.evaluate("async () => (await import('/js/modules.js')).setSwitch('today', true)")
     # the Modules tab: a switch per module, kept on the server, and the colour tint on the screen icons
     pg.goto(BASE + "/#/appearance")
