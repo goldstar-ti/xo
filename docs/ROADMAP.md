@@ -3,8 +3,13 @@
 What exists: Today, Diary, Tasks (as a list, board or table, with filters and a review of stale tasks), Routine, Bills, Duties, Check-ins, My plan and plan card,
 Settings, Canvas, Tracker, Notes (in Markdown), and the full Appearance system (quick Look panel plus the Appearance screen).
 
-What follows are the next features, in build order: Records (the first smaller items), sections 1 to 3, then the Reporting register (4), GTD core (5), and sections 6 to 12 in the order set by D-18. Each is specced from decisions already made.
-Build one at a time, with tests, and keep each first version small. Each section gets its own plan session before building.
+What follows are the next features, in the order set by the 2026-12-01 triage (D-88):
+
+1. **Batch 1:** polish (small items first), export and import, routine re-nudge, GTD core (section 5), KPI tiles and launcher, Appearance updates in place.
+2. **Next week, the owner picks from:** nightly backup, offline edits, the "Partner" flake, canvas undo after reload, manual board card order, tracker items and views in the tree, subtasks as full tasks, Maximal mode.
+3. **Then, one plan session each, in order:** 1 Workbook, 7 People and life admin, 3 Life story, 2 Outputs, 4 Register, 6 Health and mood, 9 Goals and reviews, 10 Money, 11 Google Calendar, 12a, 12b. Section 8 is parked.
+
+Each is specced from decisions already made. Build one at a time, with tests, and keep each first version small. Each section gets its own plan session before building.
 
 ## Built from the design port (2.29.0 to 2.54.1, D-39 to D-53)
 
@@ -82,35 +87,35 @@ Build one at a time, with tests, and keep each first version small. Each section
 
 ## Parked from batch 6
 
-- Dragging single points of a drawn wordmark shape (needs svg.select.js and svg.resize.js).
-- Converting Appearance to update in place without a full rebuild.
+- Dragging single points of a drawn wordmark shape (needs svg.select.js and svg.resize.js). Batch 1.
+- Converting Appearance to update in place without a full rebuild. Batch 1 (dials, colours and switches first; structural changes may still rebuild).
 
 ## Parked from batch 5
 
-- Per-icon line weight for Phosphor icons (today only Tabler outline icons take it).
-- Saving the Date calculator's inputs.
-- Converting labelled step scales (Effort) to the slider.
-- Using the strftime builder for other date displays.
+- Per-icon line weight for Phosphor icons (today only Tabler outline icons take it). Batch 1 (Thin, Light, Regular, Bold, Duotone).
+- Saving the Date calculator's inputs. Parked.
+- Converting labelled step scales (Effort) to the slider. Dropped (2026-12-01).
+- Using the strftime builder for other date displays. Batch 1 (Today heading, Diary headings, task due dates, a wordmark line).
 
 ## Parked from this batch
 
-- Category and place icons chosen by the owner (Tasks, Manage categories); today they are fixed maps in `static/js/taskicons.js`.
-- Drag a card between board columns on a phone.
-- The card style for the desktop list (design B's card grid).
+- Category and place icons chosen by the owner (Tasks, Manage categories); today they are fixed maps in `static/js/taskicons.js`. Batch 1.
+- Drag a card between board columns on a phone. Parked.
+- The card style for the desktop list (design B's card grid). Batch 1 (a Rows or Cards switch on the List view, per device).
 
 ## Parked from the design handoff
 
-- Maximal mode (handoff section 8 item 6): an 8-column phone grid with text that resizes to fit.
-- Workbook, Life story and Outputs widgets: sections 1 to 3 below are not built, so there is no data for them.
-- Swatch strips for colour overrides: the native hex inputs stay.
+- Maximal mode (handoff section 8 item 6): an 8-column phone grid with text that resizes to fit. Next week.
+- Workbook, Life story and Outputs widgets: sections 1 to 3 below are not built, so there is no data for them. Each is built with its section.
+- Swatch strips for colour overrides: the native hex inputs stay. Batch 1 (theme tokens, family palette, last 8 picked on the device, saved swatches synced).
 
 ## Parked from phase 2
 
-- Synced message history across devices: D-68 keeps it per device; syncing would need a new item kind and a retention rule.
-- A key to toggle Colourful mode (NOBBIE uses `C`), to be added once the owner picks a key.
-- Tracker items as tree children of their project: the tree covers projects only, and items stay in the list.
-- Category lists for task Categories through the picker: they keep chips, edited in Settings.
-- Tracker saved views as tree children: the tracker's views are not per project.
+- Synced message history across devices: D-68 keeps it per device; syncing would need a new item kind and a retention rule. Parked.
+- A key to toggle Colourful mode (NOBBIE uses `C`). Batch 1: Shift+C, global.
+- Tracker items as tree children of their project: the tree covers projects only, and items stay in the list. Next week.
+- Category lists for task Categories through the picker: they keep chips, edited in Settings. Parked.
+- Tracker saved views as tree children: the tracker's views are not per project. Next week.
 
 ## 1. Workbook in daily sittings
 
@@ -169,6 +174,8 @@ Build one at a time, with tests, and keep each first version small. Each section
 - Reminder: daily at a time set in Settings (suggest 4:30 pm). Reminder kind `workbook`, neutral wording "Today's sitting is ready". Completing a sitting sets `tick:workbook:<day>`.
 - The writing reminder (`settings().showGuard`) shows once at the top of a worksheet sitting when switched on.
 
+**Decisions (2026-12-01).** Defaults: Medium (4 prompts), 1 sitting a day, reminder 4:30 pm, reference chapters readable but not scheduled. A Workbook canvas widget shows the next sitting with Continue, progress bars by part, the skipped count with a link, and the first line and date of the last answer. Planned first of sections 1 to 12 after batch 1.
+
 **Tests.** A unit test for the sitting splitter (pure function). Browser test: open the first sitting, answer, finish, reload, confirm the answer and progress survived and the payload is stored as JSON.
 
 ---
@@ -211,6 +218,8 @@ Build one at a time, with tests, and keep each first version small. Each section
 - Every page footer: the date built and "Built by the owner from their own notes".
 - A built output is not stored. Building again reflects the current answers.
 
+**Decisions (2026-12-01).** Built after Life story so every source exists at first build. Added sources, chosen per reader: Notes (ticked folders), Tasks summary (date range, by project) and People list (alias and relation). No conditions source while section 8 is parked, so drop that row until then. An Outputs canvas widget comes with the section.
+
 **Tests.** Browser test: answer two prompts, build a "progress only" output and confirm no answer text appears in it; build a "full" output and confirm both answers appear.
 
 ---
@@ -238,6 +247,8 @@ Build one at a time, with tests, and keep each first version small. Each section
 **Outputs.** Life story feeds the Outputs screen (see above). With "aliases only", print `alias (relation)` and never `who`.
 
 **Reminders.** None. This section is never pushed at the user.
+
+**Decisions (2026-12-01).** Built after section 7, reading `person`. The editor is its own route, `#/life/<id>`, in Markdown through `mdEditor` with dictation, autosaving. The pause note is kept and is off by default. A Life story canvas widget comes with the section.
 
 **Tests.** Browser test: add two people, add three entries (one with a year, one with only an age, one undated), confirm order; build an aliases-only output and confirm the `who` text is absent.
 
@@ -268,6 +279,8 @@ Build one at a time, with tests, and keep each first version small. Each section
 
 **Outputs.** A reader "Reporting visit": the details currently held, and the changes since the last visit.
 
+**Decisions (2026-12-01).** Built after Outputs (D-12). A Register canvas widget shows Due now countdowns and the next visit. The 12 live `report` items are converted to `rchange`: an agent proposes each row's category, PJ approves, then a one-off script converts (database backup first; a "stop and ask" step).
+
 **Tests.** Unit test for the due-date maths from `ro.yaml`. Browser test: log a password change, mark it reported with a receipt, then confirm the history shows it and it has left "Due now".
 
 ---
@@ -276,10 +289,20 @@ Build one at a time, with tests, and keep each first version small. Each section
 
 **Goal.** Capture anything in a few seconds, then sort it later into the right place. Covers inbox and capture, contexts and energy, waiting for, someday, tickler, and areas > goals > projects.
 
+**Decisions (2026-12-01).** Built in batch 1, before the register, because capture feeds every later section. In short:
+
+- Contexts are a separate `context` field with its own chip set (places stay places). Quick-add marker `+` (for example `+phone`). Seeds: phone, home, computer, out, work, errands, anywhere.
+- An Inbox screen, `#/inbox`, in the nav with Process, plus Inbox, Waiting and Someday as Tasks views (keys 5, 6, 7), and an Inbox canvas widget (capture box, count, Process, chase today).
+- Capture through the palette (unmatched text offers "Capture to inbox" first), a capture button in the header and on the phone bar, and key `i`. Share target: GET `/share` saves an inbox row (no form parsing in the image), plus a manifest Capture shortcut. A share while signed out is held (`/#/inbox?share=<text>`) and saved after sign-in.
+- Process sends a line to a task, project, appointment, note (chosen folder), someday, waiting for (who, since, chase date), tickler (defer date) or the bin. Tickler tasks stay hidden until their date; a Deferred filter chip shows them.
+- A waiting-for chase date pushes at 09:00 (reminder kind `waiting`) and shows a "Chase today" line on Today.
+- The daily plan is a morning check-in step (inbox count, pick 3, drag onto a day line); shutdown extends Close the day (open loops, tomorrow's first step); the weekly check-in gains a review checklist (empty the inbox, projects without a next action, waiting for and someday, next 7 days).
+- Areas are an editable list in Tasks, Manage categories, seeded Work, Health, Home, People, Learning, with My plan's good-life text shown beside it. Projects link to areas; goals slot in with section 9.
+
 **Data**
 
 - `inbox`: a captured line of text, saved with its time.
-- Tasks gain `context` (@phone, @home, @computer, @out, @work), `energy` (low, medium, high), `waiting` (who, since, chase date), `someday`, and `deferUntil` (the tickler).
+- Tasks gain `context` (own chip set, seeds above), `energy` (low, medium, high; already present), `waiting` (who, since, chase date), `someday`, and `deferUntil` (the tickler).
 - Areas come from My plan's good-life goals plus Work. Work tasks live in XO as a Work area with its own projects, contexts and next actions. The chain is area > goal > project > task.
 
 **Screens**
@@ -313,6 +336,8 @@ Build one at a time, with tests, and keep each first version small. Each section
 
 **Reminders.** A daily mood prompt at a time set in Settings.
 
+**Decisions (2026-12-01).** Mood, sleep and urges become optional check-in steps, with one `mood` record per day. The risk log is its own screen. Charts use Chart.js vendored locally in `static/vendor/chartjs/`, themed from XO tokens.
+
 **Tests.** Browser test: log a mood entry and a risk entry, then confirm both appear and the warning sign list matches My plan.
 
 ---
@@ -334,11 +359,15 @@ Build one at a time, with tests, and keep each first version small. Each section
 
 **Reminders.** Each dated field reminds ahead of its date. Keep-in-touch reminds when the interval has passed.
 
+**Decisions (2026-12-01).** Built in full before Life story. All four asset kinds (ID and licences, vehicles, subscriptions, home). Two screens, `#/people` and `#/admin`, each with a canvas widget (upcoming birthdays and catch-ups; next expiries and renewals). Reminder lead times by field type, each entry able to change its own: birthdays 7 days and on the day; expiries and renewals 30 and 7 days; inspections 3 days.
+
 **Tests.** Browser test: add a person with a birthday and an ID with an expiry date, then confirm both reminders are scheduled.
 
 ---
 
 ## 8. Legal and sessions
+
+**Parked (2026-12-01).** Do not build or prompt again until the owner unparks it.
 
 **Goal.** Keep a legal matter, each psychologist's sessions and the owner's compliance evidence in one place.
 
@@ -376,6 +405,8 @@ Build one at a time, with tests, and keep each first version small. Each section
 
 **Reminders.** Monthly review on the first of the month. Year in review in December.
 
+**Decisions (2026-12-01).** Build as specced. Goals slot into the GTD chain (area > goal > project > task) built in section 5.
+
 **Tests.** Unit test for the SMART check. Browser test: add one goal in each style and complete a monthly review.
 
 ---
@@ -389,6 +420,8 @@ Build one at a time, with tests, and keep each first version small. Each section
 **Screens.** A log with weekly and monthly totals, and an entry form.
 
 **Reminders.** None by default.
+
+**Decisions (2026-12-01).** The `spend` log sits beside Expenses; subscriptions (section 7) and paid Expenses feed it.
 
 **Tests.** Browser test: add two spends and confirm the weekly total.
 
@@ -405,6 +438,8 @@ Build one at a time, with tests, and keep each first version small. Each section
 **Behaviour.** Push every timed entry. Pull edits and new events into the Diary. The last edit wins, and the change shows in the entry's history.
 
 **Reminders.** None of its own.
+
+**Decisions (2026-12-01).** Built and stub-tested, left off. The owner does the OAuth step and switches it on.
 
 **Tests.** Unit test for the last-edit-wins merge. Browser test with a stubbed Google API: push an appointment and pull an edit back.
 
@@ -496,30 +531,31 @@ Build one at a time, with tests, and keep each first version small. Each section
 
 ## Smaller items
 
-- **Change history** (build before section 4): a table `item_versions (user_id, item_id, kind, payload, saved_at)`, written by the server on every save of kinds `rdetail`, `rchange`, `visit`, `compliance`, `matter` and `report`. Shown as "History" on those entries. Created by `create_all`.
-- **Nightly backup** (build before section 4): a host cron job or systemd timer runs `make db-backup` at 02:30 and keeps 30 days.
-- **Export everything** (build before section 4): a Settings button that downloads all items as JSON plus a readable HTML file.
-- Password change (one request that replaces the password hash).
-- Offline edits with a queue.
-- A re-nudge when a routine item is still unticked 20 minutes after its reminder.
-- Alembic, before the first schema change.
+- **Change history**: Parked (2026-12-01). A table `item_versions (user_id, item_id, kind, payload, saved_at)`; decided scope was every kind except `tick`, every version kept, a History popover with Restore. Do not prompt again.
+- **Nightly backup**: Next week. The owner's user crontab at 02:30 runs `make db-backup`, pruning dumps over 30 days.
+- **Google Drive copy of backups**: Parked. When unparked: rclone, copy only, Drive keeps every dump.
+- **Export and import (batch 1)**: Settings, My data. Export is a JSON file of every item (deleted ones flagged) plus a readable HTML file laid out by kind, Markdown rendered, deleted items in a last section. Import reads that JSON; the dialog offers Merge (newer wins) or Replace everything (the word REPLACE must be typed). Before an import the browser downloads a full export and the server writes a JSON snapshot to `./backups/snapshots` (mode 0777, mounted at `/srv/xo/backups`).
+- **Routine re-nudge (batch 1)**: set per routine item (on or off, own delay), with a default in Settings (off, 20 minutes). The nudge is skipped when the item has been ticked.
+- Password change (one request that replaces the password hash): Parked (2026-12-01).
+- Offline edits with a queue: Next week. Decided scope: an IndexedDB copy of items so XO opens offline, every save and delete queued and sent on reconnect (last write wins), a header chip "Offline, N changes waiting" and a toast when sent.
+- Alembic, before the first schema change: Parked (2026-12-01). Decided scope: a baseline of today's tables, `alembic upgrade head` on start, `create_all` removed.
 - More themes, typefaces and layout variants as wanted. See "Styling" in `CLAUDE.md` for what a new dial needs.
 
 ## Future Appearance options
 
-NOBBIE's Appearance options that XO has no element for yet. Each needs the element built first; the last column says where XO would use it.
+NOBBIE's Appearance options that XO has no element for yet. Each needs the element built first; the last column says where XO would use it. Status is from the 2026-12-01 triage.
 
-| NOBBIE option | Element XO would need | Suggested use in XO |
-|---|---|---|
-| Help icons (show, style, size, click or hover) | `?` help popovers | Explain check-in, plan and tracker fields |
-| Tooltip delay, rich tooltips and popovers | A tooltip component | Hover detail on tracker items and dayline entries |
-| Right-click menu, item order by use | A context menu | Quick actions on entries, tasks and tracker rows |
-| KPI tile status tone | KPI tiles with a status | Bills due, check-in streaks, tracker counts on Today |
-| Task button colour | Launcher action cards | A Today launcher for frequent actions |
-| Open-in-tab, object type and label icons | Icons on those elements (the icon set exists: `static/js/icons.js`, D-31) | Side-tab links and icons beside list kinds |
-| Record tabs limit | A tab cap in `tabs.js` | Limit open side tabs |
-| Filter zoom, JSON size | Filter bars, JSON views | Tracker filters; a raw item view |
-| Month palette | Month colours | Diary and calendar months |
-| Discover page | A home page of widgets | A start screen |
-| Iconography | Icon overrides beyond the screen icons | Screen icons are built (D-31); next, icons on widgets and list kinds |
-| Identity colours for tiles and pages | Tiles; per-page colours | Nav items and Today blocks |
+| NOBBIE option | Element XO would need | Suggested use in XO | Status |
+|---|---|---|---|
+| Help icons (show, style, size, click or hover) | `?` help popovers | Explain check-in, plan and tracker fields | Parked |
+| Tooltip delay, rich tooltips and popovers | A tooltip component | Hover detail on tracker items and dayline entries | Batch 1 (delay dial) |
+| Right-click menu, item order by use | A context menu | Quick actions on entries, tasks and tracker rows | Batch 1 |
+| KPI tile status tone | KPI tiles with a status | Last check-in, tasks today and overdue, inbox count on Today | Batch 1 |
+| Task button colour | Launcher action cards | A Today launcher for frequent actions | Batch 1 |
+| Open-in-tab, object type and label icons | Icons on those elements (the icon set exists: `static/js/icons.js`, D-31) | Side-tab links and icons beside list kinds | Batch 1 |
+| Record tabs limit | A tab cap in `tabs.js` | Limit open side tabs | Parked |
+| Filter zoom, JSON size | Filter bars, JSON views | Tracker filters; a raw item view | Parked |
+| Month palette | Month colours | Diary and calendar months | Batch 1 |
+| Discover page | A home page of widgets | A start screen | Parked |
+| Iconography | Icon overrides beyond the screen icons | Screen icons are built (D-31); next, icons on widgets and list kinds | Batch 1 |
+| Identity colours for tiles and pages | Tiles; per-page colours | Nav items and Today blocks | Batch 1 |

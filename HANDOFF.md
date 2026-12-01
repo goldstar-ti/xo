@@ -163,57 +163,72 @@ Checked only by Playwright asserts and screenshots:
 
 ## Next steps
 
-1. Build from `docs/ROADMAP.md` in this order (D-12, D-17, D-18). Each section gets its own plan session first.
-   1. R Records: change history, nightly backup, export everything.
-   2. Section 1 Workbook sittings.
-   3. Section 2 Outputs.
-   4. Section 3 Life story.
-   5. Section 4 Reporting register.
-   6. Section 5 GTD core.
-   7. Sections 6 to 12 in the D-18 order: Health and mood (6), People and life admin (7), Legal and sessions (8), Goals and reviews (9), Money (10), Google Calendar (11), AI (12: 12a assisted writing under D-15, 12b the agent under D-23).
+Batch order and status: see `/home/pj/.claude/plans/let-s-plan-every-remaining-generic-adleman-of-5d1948b1-48b8-486d-8755-b4aa7b86a01e.md` (Status of every item, Batch order). Decision D-88 records the triage.
+
+1. **Batch 1** (in progress): HANDOFF tidy; polish small first; export and import; routine re-nudge; GTD core; KPI tiles and launcher; Appearance in place last. Deploy at the end.
+2. **Next week, PJ picks from:** nightly backup; offline edits; the "Partner" flake; canvas undo after reload; manual board card order; tracker items and views in the tree; subtasks as full tasks; Maximal mode.
+3. **Then, one plan session each, in order:** 1 Workbook (with widget); 7 People and life admin; 3 Life story (with widget); 2 Outputs (with widget; sources include Notes, Tasks summary, People list; no conditions source); 4 Register (with widget; report conversion agent-proposed, PJ approves; DB backup first); 6 Health and mood (check-in steps, risk log, Chart.js); 9 Goals and reviews; 10 Money; 11 Google Calendar (stub-tested, off); 12a; 12b.
+
+## Next week
+
+Not picked for batch 1 (token budget); PJ picks from these next week.
+
+- Nightly backup (R2): pj's crontab at 02:30, prune over 30 days.
+- Offline edits (S2): IndexedDB copy, queued saves, header chip.
+- The "Partner" custom field flake (see Tests, Known flakes 2).
+- Canvas: undo that survives a reload.
+- Tasks: manual card order on the board; subtasks as full tasks.
+- Tracker items and saved views as tree children.
+- Maximal mode (8-column phone grid).
+- Life story and Outputs canvas widgets (built with their sections).
 
 ## Parked
 
-- Canvas: undo that survives a reload; NOBBIE single-key canvas shortcuts (W Widgets, F Fit, R Reset); Appearance Iconography overrides and icons in the rest of XO; widget icons in the Widgets popover and title bars; glass effect on popovers.
-- Tasks: manual card order on the board; subtasks as full tasks; owner-chosen icons for categories and places; dragging a card between board columns on a phone; the card style for the desktop list. Out of scope by the owner's decision: local-first sync and webhooks. OS-wide hotkeys (D-29): a PWA cannot register them.
-- Phase 2: synced message history; a key for Colourful mode; tracker items and saved views as tree children; task Categories through the label picker.
-- Appearance and canvas batch: dragging single points of a drawn wordmark shape (needs svg.select.js and svg.resize.js); updating Appearance in place without a full rebuild; canvas styling on the Tabs switcher.
-- Batch 5: per-icon line weight for Phosphor icons; saving the date calculator's inputs; converting labelled step scales (Effort) to the slider; the strftime builder for other date displays; a test that a changed shortcut icon survives reload.
+Do not prompt again unless PJ raises them.
+
+- Change history (R1) and Alembic (S4); password change (S1); Google Drive copy of backups (R2b; when unparked: rclone, Drive keeps every dump).
+- Section 8 Legal and sessions.
+- Canvas: three more Canvas switcher sketches (deck plans, signal pennants, card fan).
+- Tasks: dragging a card between board columns on a phone; task Categories through the label picker; a side tab cap.
+- Messages: synced message history.
+- Appearance: help icons; filter zoom and raw JSON view; Discover start page; canvas styling on the Tabs switcher; saving the date calculator's inputs.
+- Out of scope by the owner's decision: local-first sync and webhooks. OS-wide hotkeys (D-29): a PWA cannot register them.
+- Dropped: Effort as a slider.
 
 ## Owner to-do
 
-1. Reload XO twice on each device so the service worker `xo-v78` takes over.
-2. Commit or drop your wording edits in `content/text/app.yaml` and `content/text/forms.yaml`.
-3. Appearance, desktop and phone: the Sections tree, a colour with Pickr (alpha), a slider, the Wordmark, Messages positions with Show sample messages, and body text against Notepad at 5K.
-4. Canvas: add the Date calculator; edit Shortcuts; edit the clock's lines; say whether the Clock card needs more height; change a look setting with two canvases open and say whether the screen jumps to another canvas.
-5. Side split on a desktop: press the backtick key, then a; open Settings from the strip.
-6. Messages: save a setting twice and watch the toast count go to x2; open Messages from the bell; try Snooze and "Mute messages like this" in the Messages widget.
-7. In a task, type a new Project name and answer "Add to the list?". In the Tracker, add a label and use the project tree.
-8. In Notes, set a note's Folder to Court/Questions, check the tree and rename the folder.
-9. In Tasks, press 4 for the Projects view; on a phone compare Tasks with design B; on a desktop check Board and Table fill the width; press Ctrl+K, move with the arrow keys, press Esc.
-10. Turn on the dark scheme and check the new screens and the priority colours (Appearance, Colours, Priority).
-11. On the phone and desktop, tap Dictate once and allow the microphone (the tests use a fake speech engine).
-12. Rename or replace the seed categories and places (Tasks, Categories and places), and decide whether to keep the evening Close the day step (Settings, Tasks).
-13. Find why the Docker restarts left XO stopped: `docker inspect -f '{{.State.FinishedAt}} {{.HostConfig.RestartPolicy.Name}}' xo-app xo-db` and `journalctl -u docker --since '2026-11-29 18:30' --until '2026-11-29 21:45'`.
-14. To see NOBBIE's tracker in XO: create a NOBBIE reader account (`docker compose exec app python -m app.auth.cli create xo.reader@goldstartransport.com.au --role executive` in the NOBBIE folder, then set its password at first sign-in), add `NOBBIE_URL=https://nobbie.lan.tifunction.com/nobbie`, `NOBBIE_USER` and `NOBBIE_PASSWORD` to XO's `.env`, then `make up`.
-15. Run `make db-backup` before every update. Nothing runs it on a schedule yet.
-16. `content/workbook.json` comes from glm branch `prose-revision-2026-11-20` (fe9f0dc6). After the next glm change: `python scripts/build_workbook.py --version "WORKBOOK / glm <sha> / <date>" <docx>`, then `make db-backup` and `docker compose up -d --build app`. Decide whether `plan.yaml`, `checkin.yaml` and `defaults.yaml` should follow the glm changes to `src/rp/03` to `06`.
-17. To undo the made-up data: `make seed-demo-remove`.
-18. Before production: reinstate CLAUDE.md rule 5 (no personal names or details) and remove every personal detail added while it was paused (D-8).
-19. Veto any default worth vetoing from earlier batches (`git show 75f0fe6:HANDOFF.md`); each is a small change.
-20. Chips (2.96.0, after deploy): open the morning check-in on the phone and desktop; check the green, yellow and amber groups, and that chosen chips read clearly.
-21. Canvas on desktop and phone: press the canvas name, then check the chooser and the arrows.
-22. If you prefer the old tab row on a device: Appearance, Layout, Canvas widgets, Canvas switcher: Tabs.
-23. Helm follow-ups and My layouts (2.113.0 to 2.115.0, live):
+1. Appearance, desktop and phone: the Sections tree, a colour with Pickr (alpha), a slider, the Wordmark, Messages positions with Show sample messages, and body text against Notepad at 5K.
+2. Canvas: add the Date calculator; edit Shortcuts; edit the clock's lines; say whether the Clock card needs more height; change a look setting with two canvases open and say whether the screen jumps to another canvas.
+3. Side split on a desktop: press the backtick key, then a; open Settings from the strip.
+4. Messages: save a setting twice and watch the toast count go to x2; open Messages from the bell; try Snooze and "Mute messages like this" in the Messages widget.
+5. In a task, type a new Project name and answer "Add to the list?". In the Tracker, add a label and use the project tree.
+6. In Notes, set a note's Folder to Court/Questions, check the tree and rename the folder.
+7. In Tasks, press 4 for the Projects view; on a phone compare Tasks with design B; on a desktop check Board and Table fill the width; press Ctrl+K, move with the arrow keys, press Esc.
+8. Turn on the dark scheme and check the new screens and the priority colours (Appearance, Colours, Priority).
+9. On the phone and desktop, tap Dictate once and allow the microphone (the tests use a fake speech engine).
+10. Rename or replace the seed categories and places (Tasks, Categories and places), and decide whether to keep the evening Close the day step (Settings, Tasks).
+11. To see NOBBIE's tracker in XO: create a NOBBIE reader account (`docker compose exec app python -m app.auth.cli create xo.reader@goldstartransport.com.au --role executive` in the NOBBIE folder, then set its password at first sign-in), add `NOBBIE_URL=https://nobbie.lan.tifunction.com/nobbie`, `NOBBIE_USER` and `NOBBIE_PASSWORD` to XO's `.env`, then `make up`.
+12. Run `make db-backup` before every update. Nothing runs it on a schedule yet.
+13. `content/workbook.json` comes from glm branch `prose-revision-2026-11-20` (fe9f0dc6). After the next glm change: `python scripts/build_workbook.py --version "WORKBOOK / glm <sha> / <date>" <docx>`, then `make db-backup` and `docker compose up -d --build app`. Decide whether `plan.yaml`, `checkin.yaml` and `defaults.yaml` should follow the glm changes to `src/rp/03` to `06`.
+14. To undo the made-up data: `make seed-demo-remove`.
+15. Before production: reinstate CLAUDE.md rule 5 (no personal names or details) and remove every personal detail added while it was paused (D-8).
+16. Veto any default worth vetoing from earlier batches (`git show 75f0fe6:HANDOFF.md`); each is a small change.
+17. Chips (2.96.0, after deploy): open the morning check-in on the phone and desktop; check the green, yellow and amber groups, and that chosen chips read clearly.
+18. Canvas on desktop and phone: press the canvas name, then check the chooser and the arrows.
+19. If you prefer the old tab row on a device: Appearance, Layout, Canvas widgets, Canvas switcher: Tabs.
+20. Helm follow-ups and My layouts (2.113.0 to 2.115.0, live):
     1. On desktop, drag a chooser card to reorder, use a card's menu, and press `[` and `]`.
     2. Save a layout on one device, then load it on the phone (Layouts, Load here or New canvas).
-    3. Say whether the Layouts popover should close on an outside press, and whether the Add from a layout code box needs a visible label.
-24. Reload XO twice on each device so the service worker `xo-v88` takes over.
-25. Old My themes and the old wordmark shape are gone (no migration). Draw a new wordmark: Appearance, Wordmark, Start from, then Save this shape. Save a look: Appearance, My looks, name it, pick the device, Save this look.
-26. On the phone and desktop, try: dragging a side bar row several places; a dial in Appearance (the page should not jump); hovering a button (tooltip above the pointer); Settings, Keyboard shortcuts (keycaps).
-27. Canvas: press the canvas name, then Canvas settings; a widget's Options, Look of this widget; the clock's title button, Clock colours; the Date calculator's Precision.
-28. Veto any default in "Defaults worth vetoing (this batch)" above.
-29. Find what stopped `xo-app` and `xo-db` at 20:44 on 2026-11-30: `journalctl --since '2026-11-30 20:40' --until '2026-11-30 20:50' --no-pager | grep -i docker`.
+21. Reload XO twice on each device so the service worker `xo-v88` takes over.
+22. Old My themes and the old wordmark shape are gone (no migration). Draw a new wordmark: Appearance, Wordmark, Start from, then Save this shape. Save a look: Appearance, My looks, name it, pick the device, Save this look.
+23. On the phone and desktop, try: dragging a side bar row several places; a dial in Appearance (the page should not jump); hovering a button (tooltip above the pointer); Settings, Keyboard shortcuts (keycaps).
+24. Canvas: press the canvas name, then Canvas settings; a widget's Options, Look of this widget; the clock's title button, Clock colours; the Date calculator's Precision.
+25. Veto any default in "Defaults worth vetoing (this batch)" above.
+26. Install the XO stack unit (needs root): `sudo cp /home/pj/projects/xo/deploy/xo-stack.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable xo-stack.service`
+27. Optional, keeps containers through a Docker restart: add `"live-restore": true` to `/etc/docker/daemon.json`, then `sudo systemctl reload docker`.
+28. Done 2026-12-01: the restart was a BuildKit crash inside dockerd during parallel builds (Known issues 2). Optional: build on a separate BuildKit container so a crash cannot take dockerd down: `docker buildx create --name xo-builder --driver docker-container --use`.
+29. On a clock placed before 2.95.2 that cuts off its facts: open its title bar tools and press Fit (or select it and press F).
+30. Known issues batch (2.115.8): on the phone, open New canvas and its Icon picker; open the clock's Time and date lines and Clock colours; set the Date calculator to microseconds. Veto any default in "Known issues and flakes batch".
 
 ## What worked
 
@@ -235,8 +250,3 @@ The `-agents.md` plan companion (section 0) prepended to every agent kept their 
 - `@container main` rules at phone width: `.main` declares `container: main` only inside a media query, so use `@media` there.
 
 More in `.claude/COMMON_MISTAKES.md`.
-30. Install the XO stack unit (needs root): `sudo cp /home/pj/projects/xo/deploy/xo-stack.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable xo-stack.service`
-31. Optional, keeps containers through a Docker restart: add `"live-restore": true` to `/etc/docker/daemon.json`, then `sudo systemctl reload docker`.
-32. Done 2026-12-01: the restart was a BuildKit crash inside dockerd during parallel builds (Known issues 2). Optional: build on a separate BuildKit container so a crash cannot take dockerd down: `docker buildx create --name xo-builder --driver docker-container --use`.
-33. On a clock placed before 2.95.2 that cuts off its facts: open its title bar tools and press Fit (or select it and press F).
-34. Known issues batch (2.115.8): on the phone, open New canvas and its Icon picker; open the clock's Time and date lines and Clock colours; set the Date calculator to microseconds. Veto any default in "Known issues and flakes batch".
