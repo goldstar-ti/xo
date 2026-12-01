@@ -4,7 +4,7 @@
 import { customMeta, defs, valueText } from '../customfields.js';
 import * as store from '../store.js';
 import { editTask } from '../forms.js';
-import { dropFab } from '../sheet.js';
+import { dropFab, fabSheet } from '../sheet.js';
 import { prioDot } from '../taskfields.js';
 import { matchKey } from '../keymap.js';
 import { isOn } from '../modules.js';
@@ -21,7 +21,7 @@ import { openIconPicker } from '../iconpicker.js';
 import { openPopover } from '../popover.js';
 import { tree } from '../tree.js';
 import { ALL_ICON, areaIcon, contextIcon, focusIcon, placeIcon, tagIcon, withIcon } from '../taskicons.js';
-import { badge, button, chip, focusControl, foldAllButton, input, menu, plainLink, segmented, select, tickBox, toggle as switchControl } from '../ui.js';
+import { badge, button, chip, disclosure, focusControl, foldAllButton, input, kit, leadCard, menu, plainLink, segmented, select, tickBox, toggle as switchControl } from '../ui.js';
 import { fmtWith } from '../strftime.js';
 import { addDays, fmtDay, fmtDuration, h, put, relDay, toast, today, toDate, uid } from '../util.js';
 
@@ -586,7 +586,7 @@ function phoneFilters(p, ctx, redraw) {
 }
 
 // One task as a card: tick box, title with its priority dot, a round Pick button and the meta line.
-function taskCard(task, { showPick = true, actions = [], ctx }) {
+function taskCard(task, { showPick = true, actions = [], ctx, tagChips = false }) {
   const d = ctx.byId.get(task.id) || task.data;
   const item = { ...task, data: d };
   const day = today();
@@ -599,6 +599,7 @@ function taskCard(task, { showPick = true, actions = [], ctx }) {
       h('span', {}, prioDot(d.priority), d.title),
       !d.done && d.step && h('small', {}, t('lists.shared.start_with', { step: d.step })),
       meta.length > 0 && h('small', {}, metaLine(meta)),
+      tagChips && d.tags.length > 0 && h('span', { class: 'task-tags' }, names(ctx.meta.tags, d.tags).map((n) => h('span', { class: 'task-tag' }, n))),
     ], { variant: 'row', class: 'row-main', onclick: () => editTask(item) }),
     showPick && isOn('tasks.three') && !d.done && iconButton('tabler/star', t('lists.tasks.pick_aria', { title: d.title }), {
       class: 'task-pick', 'aria-pressed': String(picked), onclick: () => pickTask(item, d.today === addDays(day, 1) ? d.today : day).catch(fail),
@@ -622,6 +623,141 @@ function phoneSections(parts, ctx, redraw, gridClass = 'task-card-list') {
     done && h('p', { class: 'task-done-link' }, plainLink(t('lists.tasks.done_link', { n: done.list.length }), { 'aria-expanded': String(showDone), onclick: () => { showDone = !showDone; redraw(); } })),
     showDone && [done, archived].filter(Boolean).map(section),
   ];
+}
+
+// ---- phone, Ribbon kit (design C3) ----
+
+// Below 40rem in the Ribbon kit the list is: category chips, a summary pill that opens the Right now sheet, the Do this now
+// lead, Today's three as three slots, then the sections as folds. Other kits keep design B above.
+const C3_ICONS = { doing: 'tabler/player-play', soon: 'tabler/calendar-due', ready: 'tabler/circle-check', waiting: 'tabler/hourglass', stale: 'tabler/clock-pause' };
+// Which C3 folds the owner has opened or closed, kept while the page is open.
+const c3Folds = {};
+// Tasks passed over with Not now, kept while the page is open.
+const skipped = new Set();
+
+// What the summary pill says: the place, the focus and Ready, for example "Home · Any focus · Ready".
+function summaryText(p, ctx) {
+  const where = names(ctx.meta.places, p.places);
+  return [
+    where.length ? where.join(', ') : t('lists.tasks.phone.summary_anywhere'),
+    t(`lists.tasks.phone.summary_focus_${p.focus || 'any'}`),
+    p.readyOnly && t('lists.tasks.phone.summary_ready'),
+  ].filter(Boolean).join(' · ');
+}
+
+// The Right now sheet: Focus I have now, Where I am, Ready only. It holds a draft until Show or Clear.
+function openRightNow(p, ctx, base, set) {
+  if (document.querySelector('dialog.fab-sheet')) return;
+  let draft = { focus: p.focus, places: p.places, readyOnly: p.readyOnly };
+  const dlg = h('dialog', { class: 'fab-sheet rn-sheet', 'aria-label': t('lists.tasks.phone.right_now') });
+  const close = () => { if (dlg.open) dlg.close(); };
+  const body = h('div', { class: 'fab-body rn-body' });
+  const paint = () => {
+    const now = { ...p, ...draft };
+    const n = base.filter((i) => matches(i.data, now, ctx.byId)).length;
+    const change = (patch) => { draft = { ...draft, ...patch }; paint(); };
+    const row = (label, control) => h('div', { class: 'tf-phone-row', role: 'group', 'aria-label': label }, h('small', { class: 'tf-label' }, label), control);
+    body.replaceChildren();
+    put(body,
+      row(t('lists.tasks.phone.focus_now'), focusSegment(now, change, { stack: true })),
+      ctx.meta.places.length > 0 && row(t('lists.tasks.phone.where_now'), whereControl(ctx, now, change, { stack: true })),
+      isOn('tasks.dependencies') && switchControl(t('lists.tasks.filter.ready_only'), { id: 'rn-ready', checked: draft.readyOnly, onchange: (on) => change({ readyOnly: !!on }) }),
+      h('div', { class: 'rn-actions' },
+        button(t('lists.tasks.phone.clear'), { onclick: () => { close(); set({ focus: '', places: [], readyOnly: false }); } }),
+        button(t('lists.tasks.phone.show_n', { n }), { variant: 'primary', class: 'rn-show', onclick: () => { close(); set(draft); } })));
+  };
+  put(dlg, h('div', { class: 'fab-sheet-in' },
+    h('div', { class: 'fab-head' }, h('h2', { class: 'rn-title' }, t('lists.tasks.phone.right_now')), iconButton('tabler/x', t('common.close'), { class: 'fab-close', onclick: close })),
+    body));
+  dlg.addEventListener('click', (ev) => { if (ev.target === dlg) close(); });
+  dlg.addEventListener('close', () => dlg.remove());
+  paint();
+  document.body.append(dlg);
+  dlg.showModal();
+}
+
+// The filters in C3: category chips, then the summary pill.
+function c3Filters(p, ctx, base, redraw) {
+  const set = (patch) => { savePrefs(patch); redraw(); };
+  return h('div', { class: 'tasks-filters tf-c3' },
+    ctx.meta.tags.length > 0 && h('div', { class: 'tf-scroll', role: 'group', 'aria-label': t('lists.tasks.filter.tags') }, categoryChips(ctx, p, set)),
+    button([icon('tabler/adjustments-horizontal'), h('span', { class: 'tf-summary-text' }, summaryText(p, ctx)), icon('tabler/chevron-down')],
+      { class: 'tf-summary', 'aria-label': t('lists.tasks.phone.summary_aria'), 'aria-haspopup': 'dialog', onclick: () => openRightNow(p, ctx, base, set) }),
+    customFilterRows(p, set));
+}
+
+// The Do this now lead: the first doing task, else the first ready one, skipping any set aside with Not now.
+function doNowLead(parts, ctx, redraw, day) {
+  const pool = [...(parts.find((s) => s.id === 'doing')?.list || []), ...(parts.find((s) => s.id === 'ready')?.ready || [])];
+  const task = pool.find((i) => !skipped.has(i.id)) || (pool.length ? (skipped.clear(), pool[0]) : null);
+  if (!task) return null;
+  const d = ctx.byId.get(task.id) || task.data;
+  const late = d.due && d.due < day;
+  const place = ctx.meta.places.find((x) => x.id === d.places[0]);
+  const meta = [
+    d.est > 0 && { icon: 'tabler/clock', text: fmtDuration(d.est * ctx.pace) },
+    place && { icon: placeIcon(place.id, ctx.meta.places), text: place.name },
+    d.created && { icon: 'tabler/calendar-plus', text: t('lists.tasks.phone.since', { when: relDay(d.created.slice(0, 10)) }) },
+  ].filter(Boolean);
+  const item = { ...task, data: d };
+  const card = leadCard({
+    icon: 'tabler/bolt', label: t('lists.tasks.phone.do_now'), pill: late ? t('lists.tasks.phone.overdue') : null,
+    title: d.title, meta, solid: true, module: 'tasks',
+    actions: [
+      button(d.est > 0 ? t('lists.tasks.phone.start', { n: d.est }) : t('lists.tasks.phone.start_plain'), { variant: 'primary', class: 'do-now-start', onclick: () => setStatus(item, 'doing').catch(fail) }),
+      h('div', { class: 'do-now-side' },
+        tickBox({ checked: false, label: t('lists.shared.done_aria', { title: d.title }), onchange: () => toggleTask(item).catch(fail) }),
+        iconButton('tabler/player-skip-forward', t('lists.tasks.phone.not_now'), { class: 'do-now-skip', onclick: () => { skipped.add(task.id); redraw(); } })),
+    ],
+  });
+  if (late) card.querySelector('.xo-lead-pill')?.classList.add('overdue');
+  card.classList.add('do-now');
+  return card;
+}
+
+// Today's three as three slots: a picked task or a dashed Pick a task.
+function threeSlots(parts, ctx) {
+  const picked = (parts.find((s) => s.id === 'three')?.list || []).slice(0, 3);
+  const slots = [0, 1, 2].map((n) => {
+    const i = picked[n];
+    if (!i) {
+      return h('li', { class: 'slot empty' }, button([icon('tabler/star'), t('lists.tasks.phone.pick')],
+        { class: 'slot-pick', onclick: () => { const f = document.getElementById('tasks-ready'); if (f) { f.open = true; f.scrollIntoView({ block: 'start' }); } } }));
+    }
+    const d = ctx.byId.get(i.id) || i.data;
+    return h('li', { class: `slot${d.done ? ' done' : ''}` }, button(d.title, { variant: 'row', class: 'row-main', onclick: () => editTask({ ...i, data: d }) }));
+  });
+  return h('div', { class: 'three-block' }, h('p', { class: 'tasks-lead-label' }, t('lists.tasks.todays_three')), h('ol', { class: 'three-slots' }, slots));
+}
+
+function c3List(parts, ctx, redraw, day) {
+  const folds = parts.filter((s) => s.id !== 'three' && s.id !== 'done' && s.id !== 'archived' && s.list.length);
+  const done = parts.find((s) => s.id === 'done');
+  const archived = parts.find((s) => s.id === 'archived');
+  const cards = (s) => h('div', { class: 'task-card-list' }, s.list.map((i) => taskCard(i, { ctx, tagChips: true, ...(typeof s.opts === 'function' ? s.opts(i) : s.opts) })));
+  const fold = (s, open) => disclosure(s.title, [s.note && h('p', { class: 'note' }, s.note), cards(s)], {
+    id: `tasks-${s.id}`, open: s.id in c3Folds ? c3Folds[s.id] : open, icon: C3_ICONS[s.id] || 'tabler/list', count: s.list.length,
+    onToggle: (o) => { c3Folds[s.id] = o; },
+  });
+  const empty = !folds.length && parts.find((s) => s.id === 'ready')?.empty;
+  return h('div', { class: 'tasks-cards tasks-c3' },
+    doNowLead(parts, ctx, redraw, day),
+    isOn('tasks.three') && threeSlots(parts, ctx),
+    folds.map((s) => fold(s, ['doing', 'soon', 'ready'].includes(s.id))),
+    empty && h('p', { class: 'empty' }, empty),
+    done && h('p', { class: 'task-done-link' }, plainLink(t('lists.tasks.done_link', { n: done.list.length }), { 'aria-expanded': String(showDone), onclick: () => { showDone = !showDone; redraw(); } })),
+    showDone && [done, archived].filter(Boolean).map((s) => fold(s, true)));
+}
+
+// The New task sheet from the button at the foot: the quick add line and the full form.
+function c3Fab() {
+  fabSheet({
+    label: t('lists.tasks.phone.fab'),
+    icon: 'tabler/plus',
+    tabs: [{ key: 'new', label: t('lists.tasks.phone.new_tab'), body: ({ close }) => h('div', { class: 'fab-choices' },
+      quickAdd(t('lists.tasks.add_placeholder'), {}, 'task', { preview: true }),
+      button([icon('tabler/forms'), t('lists.tasks.phone.details')], { variant: 'ghost', class: 'fab-choice', onclick: () => { close(); editTask(null); } })) }],
+  });
 }
 
 // ---- categories and places ----
@@ -812,11 +948,13 @@ export function render(root, param) {
     dropFab();
     watchPhone(root, param, window.matchMedia(PHONE));
   }
+  const c3 = phone && kit() === 'ribbon';
   const cards = mode === 'list' && (phone || p.listStyle === 'cards');
   const parts = cards ? listParts(visible, ctx, day) : null;
   const projectTree = mode === 'projects' ? projectsView(visible, ctx) : null;
   const body = projectTree ? projectTree.el : mode === 'inbox' ? inboxView() : mode === 'waiting' ? waitingView(visible, ctx, day) : mode === 'someday' ? somedayView(visible, ctx)
     : mode === 'board' ? boardView(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw)
+    : cards && c3 ? c3List(parts, ctx, redraw, day)
     : cards ? h('div', { class: 'tasks-cards' }, phoneSections(parts, ctx, redraw, phone ? 'task-card-list' : 'task-card-grid')) : h('div', { class: 'flow tasks-list' }, listView(visible, ctx, day));
   const wrapped = mode === 'list' ? body : h('div', { class: `tasks-${mode}` }, body);
   put(root,
@@ -831,11 +969,13 @@ export function render(root, param) {
             { label: t('lists.tasks.manage'), run: manage },
           ].filter(Boolean),
         }),
+        c3 && iconButton('tabler/search', t('palette.open'), { class: 'tasks-palette', onclick: openPalette }),
         !phone && foldAllButton(projectTree || root))),
-    quickAdd(t('lists.tasks.add_placeholder'), {}, 'task', { preview: true }),
-    mode !== 'inbox' && (phone ? phoneFilters(p, ctx, redraw) : filterBar(p, ctx, redraw)),
+    !c3 && quickAdd(t('lists.tasks.add_placeholder'), {}, 'task', { preview: true }),
+    mode !== 'inbox' && (c3 ? c3Filters(p, ctx, base, redraw) : phone ? phoneFilters(p, ctx, redraw) : filterBar(p, ctx, redraw)),
     hidden > 0 && h('p', { class: 'note' }, t('lists.tasks.filter.hidden', { count: hidden })),
     wrapped);
+  if (page && c3) c3Fab();
   if (page) {
     setScreenKeys((e) => taskKeys(root, e), 'tasks');
     if (focused && focused.hash !== location.hash) focused = null;

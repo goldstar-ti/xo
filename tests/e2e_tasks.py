@@ -753,6 +753,35 @@ with sync_playwright() as p:
     expect(pg.locator("dialog[open]")).to_be_visible()
     pg.keyboard.press("Escape")
 
+    # Tasks on the phone: design C3 in the Ribbon kit, design B in the others.
+    pg.evaluate("k => window.XOLook.change((s, look) => { look.kit = k; look.phoneTop = 'show'; })", KIT)
+    assert pg.evaluate("document.documentElement.dataset.kit") == KIT
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.goto(f"{BASE}/#/tasks")
+    if KIT == "ribbon":
+        pg.wait_for_selector(".tf-summary", timeout=20000)
+        expect(pg.locator(".tf-phone")).to_have_count(0)
+        expect(pg.locator(".do-now")).to_contain_text(W("lists.tasks.phone.do_now"))
+        expect(pg.locator(".three-slots li")).to_have_count(3)
+        expect(pg.locator(".tasks-c3 details.xo-disc").first).to_be_visible()
+        expect(pg.locator(".fab")).to_be_visible()
+        pg.locator(".tf-summary").click()
+        sheet = pg.locator("dialog.rn-sheet")
+        expect(sheet).to_be_visible()
+        expect(sheet).to_contain_text(W("lists.tasks.phone.focus_now"))
+        sheet.get_by_role("radio", name=PLACE, exact=True).click()
+        sheet.locator(".rn-show").click()
+        expect(pg.locator("dialog.rn-sheet")).to_have_count(0)
+        expect(pg.locator(".tf-summary")).to_contain_text(PLACE)
+        pg.locator(".tf-summary").click()
+        pg.locator("dialog.rn-sheet").get_by_role("button", name=W("lists.tasks.phone.clear"), exact=True).click()
+        expect(pg.locator(".tf-summary")).not_to_contain_text(PLACE)
+        assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "Tasks scrolls sideways"
+    else:
+        pg.wait_for_selector(".tf-phone", timeout=20000)
+        expect(pg.locator(".tf-summary")).to_have_count(0)
+    pg.set_viewport_size({"width": 1280, "height": 900})
+
     b.close()
 
 assert not errors, errors

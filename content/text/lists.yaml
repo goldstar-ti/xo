@@ -60,6 +60,29 @@ lists:
     style: List style
     style_rows: Rows
     style_cards: Cards
+    phone:
+      do_now: Do this now
+      overdue: Overdue
+      start: 'Start {n} min'
+      start_plain: Start
+      not_now: Not now
+      pick: Pick a task
+      right_now: Right now
+      show_n: 'Show {n} tasks'
+      clear: Clear
+      summary_aria: Change what is shown
+      summary_anywhere: Anywhere
+      summary_focus_any: Any focus
+      summary_focus_low: Low focus
+      summary_focus_medium: Some focus
+      summary_focus_high: Full focus
+      summary_ready: Ready
+      focus_now: Focus I have now
+      where_now: Where I am
+      since: 'Added {when}'
+      fab: Add a task
+      new_tab: New task
+      details: Add with all the details
     views:
       list: List
       board: Board
