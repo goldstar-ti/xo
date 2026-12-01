@@ -9,6 +9,7 @@ import { plainText } from '../markdown.js';
 import { isOn } from '../modules.js';
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
+import { kindIcon, kindIconValue } from '../icons.js';
 import { customEditor } from '../customfields.js';
 import { checkinId, dayEntries } from './today.js';
 import { openPlanCard } from './plan.js';
@@ -241,14 +242,14 @@ function weekly(root, day, state) {
 // A start row: the play ring and the check-in's name.
 const startRow = (type, extra) => h('div', { class: 'checkin-start' },
   playRing({ label: t(`today.tick.start_${type}`), onclick: () => { location.hash = `#/checkin/${type}`; } }),
-  h('span', {}, t(`checkin.landing.${type}`)), extra);
+  kindIcon(`checkin_${type}`), h('span', {}, t(`checkin.landing.${type}`)), extra);
 
 // The last ten days: a saved check-in says "done", an earlier day with none says "missed", and every row opens that check-in.
 function historyBody(day) {
   const days = [...Array(10)].map((_, i) => addDays(day, -i));
   const past = (type, d) => {
     const saved = !!store.get(checkinId(type, d));
-    return linkRow({ title: t(`checkin.landing.${type}`), sub: saved ? t('checkin.landing.done') : d < day ? t('checkin.landing.missed') : '', href: `#/checkin/${type}/${d}` });
+    return linkRow({ icon: kindIconValue(`checkin_${type}`) || null, title: t(`checkin.landing.${type}`), sub: saved ? t('checkin.landing.done') : d < day ? t('checkin.landing.missed') : '', href: `#/checkin/${type}/${d}` });
   };
   return h('div', { class: 'checkin-past' }, days.map((d) => h('div', { class: 'checkin-day' },
     h('h3', {}, fmtDay(d)), past('morning', d), past('evening', d))));

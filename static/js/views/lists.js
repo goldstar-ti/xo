@@ -4,7 +4,7 @@ import * as store from '../store.js';
 import { calendarLink, editAppointment, editBill, editObligation, editReport, editRoutine, payBill } from '../forms.js';
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
-import { icon } from '../icons.js';
+import { icon, kindIconValue } from '../icons.js';
 import { renderMarkdown } from '../markdown.js';
 import { button, callout, chip, disclosure, foldAllButton, linkRow, menu, segmented, tickBox } from '../ui.js';
 import { dropFab, fabSheet } from '../sheet.js';
@@ -31,6 +31,7 @@ function apptRow(a) {
   const sub = [d.where, cap(bits.join(', ')), ...customMeta('appointment', d.custom)].filter(Boolean).join('. ');
   // The row opens the edit form; the href keeps it a real link. Copy to calendar sits in the row's menu.
   const row = linkRow({
+    icon: kindIconValue('appointment') || null,
     title: [d.title, d.court && h('span', { class: 'tag' }, t('lists.shared.court'))],
     sub: [sub, d.notes && h('small', { class: 'md compact' }, renderMarkdown(d.notes))],
     href: '#/diary',
@@ -98,6 +99,7 @@ function leadCard(a) {
   if (tm.ready < tm.leave) bits.push(t('lists.shared.get_ready', { time: fmtTime(tm.ready) }));
   if (tm.leave < tm.start) bits.push(t('lists.shared.leave', { time: fmtTime(tm.leave) }));
   const row = linkRow({
+    icon: kindIconValue('appointment') || null,
     title: [d.title, d.court && h('span', { class: 'tag' }, t('lists.shared.court'))],
     sub: [d.where, cap(bits.join(', '))].filter(Boolean).join('. '),
     href: '#/diary',

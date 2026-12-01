@@ -4,7 +4,7 @@ import { editAppointment, editBill, editRoutine, editTask, payBill } from '../fo
 import { allTasks, currentPace, toggleTask } from '../taskdata.js';
 import { prioDot } from '../taskfields.js';
 import { t } from '../text.js';
-import { icon } from '../icons.js';
+import { icon, kindIcon, kindIconValue } from '../icons.js';
 import { plainText } from '../markdown.js';
 import { isOn } from '../modules.js';
 import { button, callout, chip, disclosure, foldAllButton, linkRow, playRing, plainLink, tag, tickBox } from '../ui.js';
@@ -174,16 +174,16 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
   const coming = [];
   for (const a of isOn('diary') ? store.byKind('appointment') : [])
     if (a.data.date > day && a.data.date <= addDays(day, a.data.court ? horizon * 2 : horizon))
-      coming.push({ day: a.data.date, text: `${a.data.title}, ${fmtTime(a.data.time)}`, tag: t(a.data.court ? 'today.coming.court' : 'today.coming.appointment'), href: '#/diary', open: () => editAppointment(a) });
+      coming.push({ day: a.data.date, text: `${a.data.title}, ${fmtTime(a.data.time)}`, kind: 'appointment', tag: t(a.data.court ? 'today.coming.court' : 'today.coming.appointment'), href: '#/diary', open: () => editAppointment(a) });
   for (const task of isOn('tasks') ? store.byKind('task') : [])
     if (!task.data.done && task.data.due && task.data.due <= limit)
-      coming.push({ day: task.data.due, text: task.data.title, prio: task.data.priority, tag: t('today.coming.task_due'), href: '#/tasks', open: () => editTask(task) });
+      coming.push({ day: task.data.due, text: task.data.title, prio: task.data.priority, kind: 'task', tag: t('today.coming.task_due'), href: '#/tasks', open: () => editTask(task) });
   for (const b of isOn('bills') ? store.byKind('bill') : [])
     if (!b.data.finished && b.data.due <= limit)
-      coming.push({ day: b.data.due, text: `${b.data.name}${b.data.amount ? `, ${fmtMoney(b.data.amount)}` : ''}`, tag: t(b.data.autopay ? 'today.coming.bill_auto' : 'today.coming.bill'), name: b.data.name, href: '#/bills', open: () => editBill(b), pay: b.data.autopay ? null : () => payBill(b) });
+      coming.push({ day: b.data.due, text: `${b.data.name}${b.data.amount ? `, ${fmtMoney(b.data.amount)}` : ''}`, kind: 'bill', tag: t(b.data.autopay ? 'today.coming.bill_auto' : 'today.coming.bill'), name: b.data.name, href: '#/bills', open: () => editBill(b), pay: b.data.autopay ? null : () => payBill(b) });
   for (const it of isOn('tracker') ? store.byKind('pm_item') : [])
     if (it.data.due && !it.data.closed_at && it.data.due <= limit)
-      coming.push({ day: it.data.due, text: it.data.title, tag: t('today.coming.tracker', { ref: trackerRef(it) }), href: `#/tracker/${trackerRef(it)}` });
+      coming.push({ day: it.data.due, text: it.data.title, kind: 'pm_item', tag: t('today.coming.tracker', { ref: trackerRef(it) }), href: `#/tracker/${trackerRef(it)}` });
   coming.sort((a, b) => a.day.localeCompare(b.day));
 
   const nudge = planNudge();
@@ -193,20 +193,20 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
   const greeting = prefs.callMe && t(`today.greeting.${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}`, { name: prefs.callMe });
   // Blocks can be hidden and reordered in Appearance.
   const blocks = {
-    line: isOn('today.line') && window.XOLook.active().look.line !== 'hidden' && h('p', { class: 'line' }, !missed && line.label && h('span', { class: 'line-label' }, `${line.label}: `), missed ? t('today.missed_line') : line.text),
+    line: isOn('today.line') && window.XOLook.active().look.line !== 'hidden' && h('p', { class: 'line' }, kindIcon('block_line'), !missed && line.label && h('span', { class: 'line-label' }, `${line.label}: `), missed ? t('today.missed_line') : line.text),
     next: isOn('today.next') && h('section', { class: `next${up.urgent ? ' urgent' : ''}`, 'aria-label': t('today.next_up') },
-      h('p', { class: 'next-head' }, up.head),
+      h('p', { class: 'next-head' }, kindIcon('block_next'), up.head),
       up.title && h('p', { class: 'next-title' }, up.title),
       up.sub && h('p', { class: 'next-sub' }, up.pin && [icon('tabler/map-pin'), ' '], up.sub)),
-    three: isOn('today.three') && isOn('tasks.three') && h('section', { class: 'col-side' }, h('div', { class: 'sec-head' }, h('h2', {}, t('today.three.heading')), plainLink(t('today.three.all_tasks'), { href: '#/tasks' })), three),
-    day: isOn('today.day') && h('section', { class: 'col-day' }, h('div', { class: 'sec-head' }, h('h2', {}, t('today.day.heading')), isOn('routine') && plainLink(t('today.day.edit_routine'), { href: '#/routine' })),
+    three: isOn('today.three') && isOn('tasks.three') && h('section', { class: 'col-side' }, h('div', { class: 'sec-head' }, h('h2', {}, kindIcon('block_three'), t('today.three.heading')), plainLink(t('today.three.all_tasks'), { href: '#/tasks' })), three),
+    day: isOn('today.day') && h('section', { class: 'col-day' }, h('div', { class: 'sec-head' }, h('h2', {}, kindIcon('block_day'), t('today.day.heading')), isOn('routine') && plainLink(t('today.day.edit_routine'), { href: '#/routine' })),
       h('ol', { class: 'dayline' }, rows)),
-    coming: isOn('today.coming') && h('section', { class: 'col-side' }, h('div', { class: 'sec-head' }, h('h2', {}, t('today.coming.heading'))),
+    coming: isOn('today.coming') && h('section', { class: 'col-side' }, h('div', { class: 'sec-head' }, h('h2', {}, kindIcon('block_coming'), t('today.coming.heading'))),
       coming.length
         ? h('ul', { class: 'list coming' }, coming.map((c) => {
             const late = daysBetween(day, c.day) < 0;
             // The row opens its item in a form (or the tracker); the href keeps it a real link.
-            const row = linkRow({ title: c.prio ? h('span', {}, prioDot(c.prio), c.text) : c.text, sub: `${c.tag}, ${late ? t('lists.shared.overdue_since', { day: fmtDay(c.day) }) : relDay(c.day)}`, href: c.href });
+            const row = linkRow({ icon: kindIconValue(c.kind) || null, title: c.prio ? h('span', {}, prioDot(c.prio), c.text) : c.text, sub: `${c.tag}, ${late ? t('lists.shared.overdue_since', { day: fmtDay(c.day) }) : relDay(c.day)}`, href: c.href });
             if (c.open) row.addEventListener('click', (ev) => { ev.preventDefault(); c.open(); });
             // Paying is the row's done state, so it is a tick box beside the row, not a worded button.
             return h('li', { class: late ? 'late' : '' },
@@ -214,7 +214,7 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
               c.pay && payBox(c));
           }))
         : h('p', { class: 'empty' }, t('today.coming.empty'))),
-    plan: nudge && h('section', { class: 'col-side' }, h('p', { class: 'nudge' }, nudge.text, ' ', plainLink(t('today.nudge.open'), { href: '#/plan' }))),
+    plan: nudge && h('section', { class: 'col-side' }, h('p', { class: 'nudge' }, kindIcon('block_plan'), nudge.text, ' ', plainLink(t('today.nudge.open'), { href: '#/plan' }))),
   };
   return { blocks, greeting, day };
 }

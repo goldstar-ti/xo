@@ -8,7 +8,7 @@ import { isOn } from './modules.js';
 import { screenName } from './names.js';
 import { fuzzyScore } from './tasks.js';
 import { t, text } from './text.js';
-import { DEFAULT_ICONS, icon } from './icons.js';
+import { DEFAULT_ICONS, icon, kindIconValue } from './icons.js';
 import { closeActiveTab, cycleTab, paneOn, toggleMax, togglePane } from './pane.js';
 import { openPopover } from './popover.js';
 import { focusControl, input, keyCaps, nativeField, plainLink } from './ui.js';
@@ -48,7 +48,7 @@ const item = (group, label, iconName, run) => ({ group, label, icon: iconName, r
 // Built each time the palette opens, so new screens and new tasks appear without a second list to keep.
 function COMMANDS() {
   const go = Object.keys(text('app.nav')).filter((key) => isOn(key)).map((key) => item('go', screenName(key), screenIcon(key), () => { location.hash = `#/${key}`; }));
-  const checkins = ['morning', 'evening', 'weekly'].filter(() => isOn('checkin')).map((type) => item('checkins', t(`palette.checkin_names.${type}`), 'tabler/heart', () => { location.hash = `#/checkin/${type}`; }));
+  const checkins = ['morning', 'evening', 'weekly'].filter(() => isOn('checkin')).map((type) => item('checkins', t(`palette.checkin_names.${type}`), kindIconValue(`checkin_${type}`) || 'tabler/heart', () => { location.hash = `#/checkin/${type}`; }));
   const viewIcons = { list: 'tabler/list', board: 'tabler/layout-kanban', table: 'tabler/table' };
   const views = ['list', 'board', 'table'].filter((v) => v === 'list' ? isOn('tasks') : isOn(`tasks.${v}`)).map((v) => item('views', t(`lists.tasks.views.${v}`), viewIcons[v], () => setTasksView(v)));
   const open = allTasks()

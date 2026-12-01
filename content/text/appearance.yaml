@@ -213,6 +213,7 @@ appearance:
   icons:
     show: Show icons in the side bar and tabs
     hint: Choose any Phosphor or Tabler icon for each screen. You can also right-click a screen in the side bar. Hold Shift when you right-click to get the browser's own menu.
+    kinds_show: Icons beside entries, Today blocks and check-ins
     change: 'Change the icon for {name}'
     stroke: Line weight
   behaviour:

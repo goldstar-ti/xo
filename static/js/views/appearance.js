@@ -1136,9 +1136,10 @@ function build(lk, d) {
           onchange: (on) => L.change((s) => { s.prefs.nav.hidden = on ? s.prefs.nav.hidden.filter((x) => x !== k) : [...s.prefs.nav.hidden, k]; }) })),
       onmove: (from, to, list) => L.change((s) => { s.prefs.nav.order = list.concat(s.prefs.nav.order.filter((k) => !list.includes(k))); }) })),
   { changed: p.nav.order.length > 0 || p.nav.hidden.length > 0 });
-  defAcc('icons', 'screens', A('icons'), { reset: () => L.change((s, l) => { s.prefs.icons = {}; s.prefs.navIcons = true; l.icoStroke = d.icoStroke; }) });
+  defAcc('icons', 'screens', A('icons'), { reset: () => L.change((s, l) => { s.prefs.icons = {}; s.prefs.navIcons = true; s.prefs.kindIcons = true; l.icoStroke = d.icoStroke; }) });
   reg('screens', 'icons', t('appearance.icons.show'), h('div', { class: 'opt' }, toggle(t('appearance.icons.show'), { checked: p.navIcons, 'data-fk': 'p-navicons', onchange: (on) => setPrefs({ navIcons: on }) }),
     h('p', { class: 'hint' }, t('appearance.icons.hint'))), { changed: !p.navIcons });
+  reg('screens', 'icons', t('appearance.icons.kinds_show'), h('div', { class: 'opt' }, toggle(t('appearance.icons.kinds_show'), { checked: p.kindIcons, 'data-fk': 'p-kindicons', onchange: (on) => setPrefs({ kindIcons: on }) })), { changed: !p.kindIcons });
   reg('screens', 'icons', t('appearance.icons.stroke'), dl(t('appearance.icons.stroke'), 'd-icostroke', 'icoStroke', { min: 1, max: 10, step: 0.25 }), { changed: chg('icoStroke') });
   reg('screens', 'icons', A('icons'), h('ul', { class: 'icon-list' }, [...L.SECTIONS, 'more'].map((k) => {
     const ico = icon(p.icons[k] || DEFAULT_ICONS[k]);

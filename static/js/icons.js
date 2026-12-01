@@ -19,6 +19,20 @@ export const DEFAULT_ICONS = {
 /** The icon in use for a key: the owner's override in prefs.icons, else the default. */
 export const iconFor = (key, def) => (window.XOLook?.prefs.icons || {})[key] || def;
 
+// The icon for each kind of entry, Today block and check-in. The owner can override any of them as `k:<key>` in prefs.icons.
+export const KIND_ICONS = {
+  appointment: 'tabler/calendar-event', task: 'tabler/checkbox', bill: 'tabler/receipt', obligation: 'tabler/clipboard-check',
+  routine: 'tabler/repeat', pm_item: 'tabler/layout-kanban', checkin_morning: 'tabler/sunrise', checkin_evening: 'tabler/moon',
+  checkin_weekly: 'tabler/calendar-week', block_line: 'tabler/quote', block_next: 'tabler/player-play', block_three: 'tabler/star',
+  block_day: 'tabler/clock-hour-4', block_coming: 'tabler/calendar-due', block_plan: 'tabler/shield-check',
+};
+
+/** The icon value for a kind key, or '' when Appearance has kind icons off. */
+export const kindIconValue = (key) => (window.XOLook?.prefs.kindIcons === false ? '' : iconFor(`k:${key}`, KIND_ICONS[key]));
+
+/** A decorative kind icon element, or null when kind icons are off. */
+export const kindIcon = (key, cls = '') => { const v = kindIconValue(key); return v ? icon(v, cls) : null; };
+
 // Icons on the side bar's own buttons.
 export const CHROME = { collapse: 'caret-double-left', expand: 'caret-double-right', look: 'tabler/palette', plan_card: 'tabler/lifebuoy' };
 

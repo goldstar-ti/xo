@@ -202,6 +202,12 @@ with sync_playwright() as p:
     fill_form(page, {"what": "New phone number", "who": "Reporting officer"})
     page.screenshot(path=SHOTS / "05-obligations.png", full_page=True)
 
+    # --- kind icons: Diary rows and Coming up rows carry an icon
+    page.goto(f"{BASE}/#/diary")
+    expect(page.locator(".list li", has_text="GP appointment").locator(".ico svg").first).to_be_visible()
+    page.goto(f"{BASE}/#/today")
+    expect(page.locator(".list.coming .link-row-ico svg").first).to_be_visible()
+
     # --- tasks (the desktop layout: the phone one is covered by tests/e2e_phone.py)
     page.set_viewport_size({"width": 1280, "height": 1400})
     # Forms open as dialogs, as on a phone.
