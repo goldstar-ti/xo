@@ -71,6 +71,8 @@
   color: var(--m);
 }
 :root[data-kit="ribbon"] .tabs a.on .ico {
+  box-sizing: content-box; /* The icon keeps its 1.25rem; the padding makes the pill around it */
+  color: var(--m);
   padding: 3px 14px;
   border-radius: 999px;
   background: var(--m-soft);
@@ -101,3 +103,6 @@
 :root[data-kit="ribbon"] .bill-stat { border-radius: var(--rb-r-sm); }
 :root[data-kit="ribbon"] .bill-stat.late { background: var(--ochre-soft); }
 :root[data-kit="ribbon"] .lead-progress { border-radius: var(--rb-r-sm); }
+/* More: rounder cards, the icon tile in the screen's colour. */
+:root[data-kit="ribbon"] .more-card { border-radius: var(--rb-r-lg); }
+:root[data-kit="ribbon"] .more-tile { border-radius: var(--rb-r-sm); background: var(--m-soft, var(--leaf-soft)); }

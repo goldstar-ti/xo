@@ -785,6 +785,7 @@ function build(lk, d) {
   }
 
   // 3. Layout
+  reg('layout', null, t('appearance.phone_top.label'), h('div', { class: 'opt' }, cards(t('appearance.phone_top.label'), 'phoneTop', null, { auto: t('appearance.phone_top.auto'), show: t('appearance.phone_top.show'), hide: t('appearance.phone_top.hide') }), h('p', { class: 'hint' }, t('appearance.phone_top.hint'))), { changed: chg('phoneTop') });
   reg('layout', null, t('appearance.shape.corners'), cards(t('appearance.shape.corners'), 'corners', cornerSample), { changed: chg('corners') });
   defAcc('spacing_size', 'layout', A('spacing_size'), { reset: () => L.change((s, l) => { ['space', 'chrome', 'zoom', 'base'].forEach((k) => { l[k] = d[k]; }); }) });
   reg('layout', 'spacing_size', t('appearance.display.spacing'), pct(t('appearance.display.spacing'), 'd-space', 'space', 0.5, 6.4, 0.05), { adv: true, changed: chg('space') });

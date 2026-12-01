@@ -1826,3 +1826,24 @@ body[data-view="plan"] #view > :is(.ribbon, .plan-card-fold) { margin-top: calc(
 .plan-row-sub { font-size: var(--fs-small, 0.75rem); color: var(--muted); }
 .plan-call { flex: none; min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius); background: var(--m-soft, var(--leaf-soft)); color: var(--m, var(--leaf)); }
 .plan-card-fold .empty { margin: 0; padding: 0 calc(0.5rem * var(--d, 0.8)); color: var(--muted); }
+
+/* More: a card per screen in groups of two columns. The status line is the live part. */
+.more-group > h2 { margin: calc(0.25rem * var(--d, 0.8)) 0 calc(0.5rem * var(--d, 0.8)); font-size: var(--fs-section, 1rem); font-family: var(--font-head); }
+.more-group + .more-group { margin-top: calc(1rem * var(--d, 0.8)); }
+.more-grid { display: grid; grid-template-columns: 1fr 1fr; gap: calc(0.5rem * var(--d, 0.8)); }
+.more-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: calc(0.625rem * var(--d, 0.8)); min-height: 2.5rem; box-sizing: border-box;
+  padding: calc(0.875rem * var(--d, 0.8)); border: 0; border-radius: var(--radius); background: var(--surface); color: var(--ink);
+  font: inherit; text-align: start; text-decoration: none; cursor: pointer;
+}
+.more-card.warn { background: var(--ochre-soft); }
+.more-tile { display: flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: calc(var(--radius) * 0.75); background: var(--leaf-soft); color: var(--leaf); }
+.more-card.warn .more-tile { background: var(--surface); color: var(--ochre); }
+:root[data-concept-nav="on"] .more-card .more-tile { color: var(--concept, var(--leaf)); }
+.more-name { display: block; font-weight: var(--fw-bold, 700); }
+.more-sub { display: block; font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-light, 300); color: var(--muted); }
+.more-card:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
+/* The phone top bar: Automatic hides it in the Ribbon kit only. */
+@media (max-width: 39.99rem) {
+  :root[data-phone-top="hide"] .top, :root[data-kit="ribbon"][data-phone-top="auto"] .top { display: none; }
+}

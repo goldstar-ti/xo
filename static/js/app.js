@@ -1,12 +1,12 @@
 // Shell: sign-in, navigation, routing.
 import * as store from './store.js';
-import { DEFAULT_ROUTINES, DEFAULT_SETTINGS } from './content.js';
+import { DEFAULT_ROUTINES, DEFAULT_SETTINGS, PLAN } from './content.js';
 import { attachContextMenu } from './ctxmenu.js';
 import { loadWebAwesome } from './kit.js';
 import { installTips } from './tip.js';
 import { loadText, t, text } from './text.js';
 import { button, callout, field, focusControl, input, linkRow } from './ui.js';
-import { dialogOpen, h, hashQuery, kvClear, kvSet, put, toast, uid } from './util.js';
+import { dialogOpen, fmtMoney, fmtTime, h, hashQuery, hm, kvClear, kvSet, put, relDay, toast, today, uid } from './util.js';
 import * as todayView from './views/today.js';
 import * as checkinView from './views/checkin.js';
 import * as planView from './views/plan.js';
@@ -19,7 +19,7 @@ import * as tasksView from './views/tasks.js';
 import * as notesView from './views/notes.js';
 import * as inboxView from './views/inbox.js';
 import { startPattern } from './pattern.js';
-import { installPalette, setScreenKeys } from './palette.js';
+import { installPalette, openPalette, setScreenKeys } from './palette.js';
 import { CHROME, DEFAULT_ICONS, icon, iconButton, paintIcon, screenIcon } from './icons.js';
 import { pickScreenIcon } from './iconpicker.js';
 import { namesSignature, screenName } from './names.js';
@@ -133,13 +133,73 @@ function sideGrip() {
   return grip;
 }
 
+// The More screen: a card per screen that is not on the bottom bar, in three groups, each with a live status line.
+const MORE_GROUPS = [
+  ['every_day', ['today', 'inbox', 'diary', 'tasks', 'obligations', 'routine', 'checkin', 'bills', 'canvas', 'notes', 'tracker']],
+  ['recovery', ['plan']],
+  ['this_phone', ['appearance', 'settings']],
+];
+
+// A card's status line, from data the store already holds. Returns { sub, warn }; a screen with nothing to say keeps its plain line.
+function moreStatus(k) {
+  const plain = { sub: text('app.more_sub')[k] };
+  const day = today();
+  if (k === 'routine') {
+    const list = store.byKind('routine').filter((r) => r.data.active !== false);
+    if (!list.length) return plain;
+    const left = list.filter((r) => !store.isTicked(r.id)).length;
+    return { sub: left ? t('app.more_cards.routine_left', { n: left }) : t('app.more_cards.all_done') };
+  }
+  if (k === 'checkin') {
+    const s = store.settings();
+    const sittings = [['morning', s.morningAt], ['evening', s.eveningAt]].filter(([type]) => !store.get(`checkin:${type}:${day}`)).sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+    if (!sittings.length) return { sub: t('app.more_cards.all_done') };
+    const now = hm(new Date());
+    const [type, at] = sittings.find(([, time]) => time >= now) || sittings[0];
+    return { sub: t('app.more_cards.checkin_next', { name: t(`today.entries.${type}_checkin`), time: fmtTime(at) }) };
+  }
+  if (k === 'bills') {
+    const open = store.byKind('bill').filter((b) => !b.data.finished).sort((a, b) => a.data.due.localeCompare(b.data.due));
+    const late = open.filter((b) => b.data.due < day);
+    if (late.length) return { sub: t('app.more_cards.bills_overdue', { amount: fmtMoney(late.reduce((n, b) => n + (Number(b.data.amount) || 0), 0)) }), warn: true };
+    return { sub: open.length ? t('app.more_cards.bills_next', { day: relDay(open[0].data.due) }) : t('app.more_cards.bills_none') };
+  }
+  if (k === 'plan') {
+    const p = store.plan();
+    const boxes = p.variant && PLAN[p.variant] ? PLAN[p.variant].flatMap((sec) => sec.boxes) : [];
+    if (!boxes.length) return plain;
+    return { sub: t('app.more_cards.plan_written', { n: boxes.filter((b) => (p.answers[b.k] || '').trim()).length, total: boxes.length }) };
+  }
+  if (k === 'canvas') {
+    let active = null;
+    try { active = localStorage.getItem('xo-canvas'); } catch { /* storage can be blocked */ }
+    const cv = store.byKind('canvas').find((c) => c.id === active) || store.byKind('canvas')[0];
+    const n = cv ? Object.keys(cv.data.items || {}).length : 0;
+    return n ? { sub: t('app.more_cards.canvas_widgets', { n }) } : plain;
+  }
+  return plain;
+}
+
+function moreCard(k, label, { sub, warn } = {}) {
+  return h('a', { class: warn ? 'more-card warn' : 'more-card', href: `#/${k}`, 'data-module': k, style: `--concept: var(--concept-${k})` },
+    h('span', { class: 'more-tile' }, icon(iconOf(k))),
+    h('span', { class: 'more-text' }, h('span', { class: 'more-name' }, label), h('span', { class: 'more-sub' }, sub)));
+}
+
 const more = {
   live: false,
   render(root) {
-    // Each row carries its module colour for the icon (phone CSS), so the list reads as the module list.
-    put(root, h('header', { class: 'page-head' }, h('h1', {}, t('app.more'))),
-      h('ul', { class: 'list links more-list' }, visibleNav().filter((k) => !tabs().includes(k)).map((k) => [k, screenName(k)]).map(([k, label]) => h('li', { style: `--concept: var(--concept-${k})` },
-      linkRow({ icon: iconOf(k), title: label, sub: text('app.more_sub')[k], href: `#/${k}` })))));
+    const shown = visibleNav().filter((k) => !tabs().includes(k));
+    const messages = h('button', { type: 'button', class: 'more-card', 'data-module': 'messages', onclick: (e) => openNotices(e.currentTarget) },
+      h('span', { class: 'more-tile' }, icon('tabler/bell')),
+      h('span', { class: 'more-text' }, h('span', { class: 'more-name' }, t('app.more_cards.messages')), h('span', { class: 'more-sub' }, t('app.more_cards.messages_sub'))));
+    put(root,
+      h('header', { class: 'page-head' }, h('h1', {}, t('app.more')), h('div', { class: 'actions' }, iconButton('tabler/search', t('app.more_cards.search'), { onclick: () => openPalette() }))),
+      MORE_GROUPS.map(([group, keys]) => {
+        const cards = keys.filter((k) => shown.includes(k)).map((k) => moreCard(k, screenName(k), moreStatus(k)));
+        if (group === 'this_phone') cards.push(messages);
+        return cards.length ? h('section', { class: 'more-group', 'data-group': group }, h('h2', {}, t(`app.more_cards.${group}`)), h('div', { class: 'more-grid' }, cards)) : null;
+      }));
   },
 };
 const VIEWS = { today: todayView, inbox: inboxView, diary, tasks: tasksView, notes: notesView, obligations, routine, bills, checkin: checkinView, plan: planView, settings: settingsView, appearance: appearanceView, canvas: canvasView, tracker: trackerView, more };

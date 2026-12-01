@@ -316,6 +316,7 @@ with sync_playwright() as p:
     pg.evaluate("XOLook.change((s, lk) => { lk.pop = { bg: '', ink: '', op: 100 }; })")
     # figure options: square corners and right-aligned text reach a Bills figure
     pg.evaluate("XOLook.change((s, lk) => { lk.fig.radius = 0; lk.fig.align = 'end'; lk.figure = 'tint'; })")
+    pg.set_viewport_size({"width": 1280, "height": 800})  # the phone Bills screen has a lead card, not a plain figure
     pg.goto(BASE + "/#/bills")
     pg.wait_for_selector(".figure")
     figs = pg.evaluate(
@@ -529,6 +530,22 @@ with sync_playwright() as p:
     pg.evaluate(
         "document.getElementById('l2-probe').remove(); XOLook.change((s, lk) => { lk.kit = 'xo'; lk.layout2 = 'on'; })"
     )
+    # The phone top bar choice: hide hides header.top at 390; auto hides it only in the Ribbon kit; show never.
+    assert pg.evaluate("XOLook.defaultLook().phoneTop") == "auto"
+    assert pg.evaluate(roundtrip % ("phoneTop: 'hide'", "phoneTop")) == "hide"
+    assert pg.evaluate(roundtrip % ("phoneTop: 'junk'", "phoneTop")) == "auto"
+    pg.set_viewport_size({"width": 390, "height": 844})
+    top_probe = """(set) => {
+      window.XOLook.change((s, lk) => { lk.kit = set.kit; lk.phoneTop = set.top; }, { quiet: true });
+      const el = document.querySelector('header.top');
+      return getComputedStyle(el).display === 'none';
+    }"""
+    assert pg.evaluate(top_probe, {"kit": "xo", "top": "hide"}) is True
+    assert pg.evaluate(top_probe, {"kit": "xo", "top": "auto"}) is False
+    assert pg.evaluate(top_probe, {"kit": "ribbon", "top": "auto"}) is True
+    assert pg.evaluate(top_probe, {"kit": "ribbon", "top": "show"}) is False
+    pg.evaluate("XOLook.change((s, lk) => { lk.kit = 'xo'; lk.phoneTop = 'auto'; })")
+    pg.set_viewport_size({"width": 1280, "height": 900})
     v1 = "XO1-foliage.150.6.165.75.75.42.80.965.100.0.0.0.100.400.150.20.2.0.0.0.0.0.0.1.0.0"
     assert pg.evaluate("(c) => XOLook.decode(c)", v1)["space"] == 0.7
     assert pg.evaluate("XOLook.decode('XO2-@@@')") is None

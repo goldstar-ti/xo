@@ -14,6 +14,22 @@ app:
   name: XO
   sections_aria: Sections
   more: More
+  # The cards on the More screen.
+  more_cards:
+    every_day: Every day
+    recovery: Recovery
+    this_phone: This phone
+    search: Search
+    messages: Messages
+    messages_sub: Notices kept on this device
+    routine_left: '{n} left today'
+    all_done: All done today
+    checkin_next: '{name} at {time}'
+    bills_overdue: '{amount} overdue'
+    bills_next: 'Next due {day}'
+    bills_none: Nothing due
+    plan_written: '{n} of {total} written'
+    canvas_widgets: '{n} widgets'
   rename:
     label: Name
     hint: Blank for the original name. Shows on every device.

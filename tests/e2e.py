@@ -117,7 +117,8 @@ with sync_playwright() as p:
     # --- pick the kit before anything is drawn, then reload so it applies from the start
     page.goto(BASE)
     expect(page.locator("#a-name")).to_be_visible()  # the app has booted, so the reload below cuts nothing short
-    page.evaluate("k => window.XOLook.change((s, look) => { look.kit = k; })", KIT)
+    # The flow uses the phone top bar buttons, so the Ribbon kit keeps the bar.
+    page.evaluate("k => window.XOLook.change((s, look) => { look.kit = k; look.phoneTop = 'show'; })", KIT)
     page.reload()
     assert page.evaluate("document.documentElement.dataset.kit") == KIT
 

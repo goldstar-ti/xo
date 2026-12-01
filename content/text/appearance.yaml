@@ -19,6 +19,12 @@ appearance:
     daisy: daisyUI
     wa: Web Awesome
     ribbon: Ribbon
+  phone_top:
+    label: Top bar on the phone
+    auto: Automatic
+    show: Show
+    hide: Hide
+    hint: Automatic hides it in the Ribbon kit. Messages and Look are on More.
   layout2:
     label: Ribbon layout in other kits
     'on': 'On'
@@ -924,6 +930,10 @@ appearance:
       daisy: daisyUI buttons and fields.
       wa: Web Awesome buttons and fields.
       ribbon: Tinted cards, icon tiles and one solid card per screen.
+    phoneTop:
+      auto: The top bar is hidden on the phone in the Ribbon kit only.
+      show: The top bar always shows on the phone.
+      hide: The top bar never shows on the phone.
     layout2:
       'on': Icons, counts and lead cards on every screen.
       'off': Screens drawn as they were before the Ribbon layout.

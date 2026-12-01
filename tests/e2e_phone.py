@@ -474,15 +474,25 @@ with sync_playwright() as p:
     expect(pg.locator(".page-head .add-btn")).to_be_visible()
     pg.set_viewport_size({"width": 390, "height": 844})
 
-    # --- More: a list of the other screens with icons, no FAB, no chips
+    # --- More: cards in three groups with a status line each, a search button, no FAB, no chips
     pg.goto(BASE + "/#/more")
-    pg.wait_for_selector(".more-list")
+    pg.wait_for_selector(".more-grid")
     expect(pg.locator(".fab")).to_have_count(0)
     expect(pg.locator(".ribbon")).to_have_count(0)
+    assert pg.locator(".more-group").count() == 3
+    for key in ("routine", "checkin", "bills", "plan", "appearance", "settings"):
+        expect(pg.locator(f'.more-card[data-module="{key}"]')).to_be_visible()
     for name in (W("app.nav.routine"), W("app.nav.plan"), W("app.nav.checkin"), W("app.nav.bills")):
-        expect(pg.locator(".more-list").get_by_text(name, exact=True).first).to_be_visible()
-    assert pg.locator(".more-list .link-row-ico").count() >= 5
+        expect(pg.locator(".more-grid").get_by_text(name, exact=True).first).to_be_visible()
+    assert pg.locator(".more-card .more-tile .ico").count() >= 6
+    expect(pg.locator('.more-card[data-module="messages"]')).to_be_visible()
+    expect(pg.get_by_role("button", name=W("app.more_cards.search"), exact=True)).to_be_visible()
     expect(pg.locator("#view")).not_to_contain_text("app.")  # no missing wording keys
+    # In the Ribbon kit the current tab's icon is drawn inside its pill.
+    if kit == "ribbon":
+        pg.goto(BASE + "/#/diary")
+        pg.wait_for_selector(".tabs a.on .ico svg")
+        assert pg.evaluate("document.querySelector('.tabs a.on .ico svg').getBoundingClientRect().width") >= 16
 
     # The canvas bar's Layouts button shows on a phone; the starters there can only make a new canvas.
     pg.goto(BASE + "/#/canvas")
