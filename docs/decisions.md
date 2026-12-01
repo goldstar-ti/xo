@@ -392,3 +392,7 @@ Value controls in Appearance (most dials on release, the colour token fields, an
 ## D-97 (2026-12-01): Ribbon is a fourth kit
 
 Ribbon is a fourth kit, styled after the Bridge design boards. It builds the xo DOM and restyles it from `static/kit-ribbon.css`, scoped to `:root[data-kit="ribbon"]`. It is appended to `CHOICES.kit` so old XO1 codes still decode. Toned chips keep their tone (the kit's chip fill skips `[data-tone]`).
+
+## D-98 (2026-12-01): Bridge structure in every kit, with a switch
+
+Structure from the Bridge design is in every kit: chips and folds carry an icon and a count, fold rows an icon tile, and each phone screen a `leadCard()`. The kit decides how it looks. A per-device choice, Ribbon layout in other kits (`layout2`, on by default), turns the structure off for xo, daisy and wa; the Ribbon kit always has it.
