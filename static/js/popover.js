@@ -156,7 +156,7 @@ export function openPopover({ title, body, anchor, form = true, pinKey = null, w
   const onOutside = (e) => {
     if (form || pinned || phone) return;
     if (dlg.contains(e.target) || (anchor && anchor.contains(e.target))) return;
-    if (e.target.closest && e.target.closest('dialog[open]:modal, .icon-pop')) return;
+    if (e.target.closest && e.target.closest('dialog[open], .xo-menu, .icon-pop, .pcr-app')) return;
     close();
   };
   document.addEventListener('pointerdown', onOutside, true);

@@ -702,7 +702,19 @@ with sync_playwright() as p:
     close_layouts()
     # The l key opens the list from the board; Escape closes it.
     pg.evaluate("document.activeElement && document.activeElement.blur()")
-    pg.wait_for_timeout(500)
+    expect(pg.locator("dialog[open]")).to_have_count(0)
+    pg.keyboard.press("l")
+    expect(pop(pg).locator(".xo-layouts")).to_be_visible()
+    expect(pop(pg).get_by_label(W("canvas.layout_code_label"))).to_be_visible()
+    # A second l closes it.
+    pg.evaluate("document.activeElement && document.activeElement.blur()")
+    pg.keyboard.press("l")
+    expect(pop(pg)).to_have_count(0)
+    # A press on the board's top-left corner closes it.
+    pg.keyboard.press("l")
+    expect(pop(pg).locator(".xo-layouts")).to_be_visible()
+    pg.locator(".xo-board").click(position={"x": 2, "y": 2}, force=True)
+    expect(pop(pg)).to_have_count(0)
     pg.keyboard.press("l")
     expect(pop(pg).locator(".xo-layouts")).to_be_visible()
     close_layouts()

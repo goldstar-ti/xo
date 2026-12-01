@@ -47,7 +47,7 @@ import { tabSet, tabStrip } from './tabs.js';
 import { helm, planSvg } from './helm.js';
 import { tree } from './tree.js';
 import { t, text } from './text.js';
-import { button, colourField, foldAllButton, menu as dropMenu, rangeDial, searchBox, segmented, select, textarea } from './ui.js';
+import { button, colourField, field, foldAllButton, menu as dropMenu, rangeDial, searchBox, segmented, select, textarea } from './ui.js';
 import { dialogOpen, h, motionStill, openDialog, openForm, put, toast, uid } from './util.js';
 import { moduleOfWidget, widgetOn } from './modules.js';
 import { WIDGETS, WLOOK_CHOICES, cleanOpts, cleanWidgetLook, optsFor, typeOf } from './widgets.js';
@@ -1544,7 +1544,7 @@ export async function mountCanvas(root) {
         },
       });
     }
-    const codeIn = textarea({ rows: 2, 'aria-label': t('canvas.layout_code_label'), 'data-fk': 'layout-code-in', spellcheck: 'false' });
+    const codeIn = textarea({ rows: 2, id: 'layout-code-in', 'data-fk': 'layout-code-in', spellcheck: 'false' });
     layoutsCodeBox = codeIn;
     const codeAdd = button(t('canvas.layout_code_add'), {
       class: 'small', 'data-fk': 'layout-code-add',
@@ -1560,11 +1560,11 @@ export async function mountCanvas(root) {
       listHost,
       h('h3', {}, t('canvas.layouts_starters')),
       h('ul', { class: 'xo-layout-rows' }, ['default', 'bridge'].map((n) => starterRow(n, run))),
-      h('div', { class: 'xo-code' }, codeIn, h('div', { class: 'xo-code-btns' }, codeAdd)));
+      h('div', { class: 'xo-code' }, field(t('canvas.layout_code_label'), codeIn), h('div', { class: 'xo-code-btns' }, codeAdd)));
     redraw();
     anchor.setAttribute('aria-expanded', 'true');
     layoutsPop = openPopover({
-      title: t('canvas.layouts_title'), body, anchor, form: true, wide: true,
+      title: t('canvas.layouts_title'), body, anchor, form: false, wide: true,
       onClose: () => {
         layoutsPop = null;
         layoutsCodeBox = null;
