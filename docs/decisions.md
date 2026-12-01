@@ -384,3 +384,7 @@ The scheduler does not send a `routine` or `routine_nudge` reminder when the rou
 ## D-95 (2026-12-01): GTD contexts are their own field; areas are an editable list
 
 Contexts (+word in quick add) are a separate list from places (@word), seeded Phone, Home, Computer, Out, Work, Errands, Anywhere. Areas are an editable list seeded Work, Health, Home, People, Learning, and each project can belong to one (`taskmeta.projectAreas`); goals slot in between with section 9. Tasks marked Someday or hidden until a later date drop out of every open-task list. A Waiting for task with a chase date reminds at 09:00 that day. Why: the owner chose a separate field and an editable seeded list (2026-12-01); places are where you are, contexts are what you need.
+
+## D-96 (2026-12-01): Appearance updates in place for value controls, rebuilds for the rest
+
+Value controls in Appearance (most dials on release, the colour token fields, and the popover and menu-order switches) change the look without rebuilding the screen: only the changed marks, counts and Undo refresh. Controls with dependants (preset chips, segmented choices, most switches, theme and family swatches, My looks, scheduled looks, the wordmark editor) still rebuild. A probe build checks the changed marks and falls back to a full rebuild if the controls no longer match. Why: the owner asked for dials, colours and switches first, with the rest allowed to rebuild (2026-12-01); a small whitelist avoids missing a dependency.
