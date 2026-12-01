@@ -136,6 +136,8 @@ export function openIconPicker(anchor, { value, def, title, onpick, onclose, top
   // so the form or popover that holds the button does not take it.
   const onEsc = (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
+    // The toggle event arrives a task late, so release the listener now: a second Escape must reach the form or popover beneath.
+    document.removeEventListener('keydown', onEsc, true);
     e.preventDefault();
     e.stopPropagation();
     pop.hidePopover();

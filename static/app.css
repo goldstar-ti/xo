@@ -368,7 +368,7 @@ body[data-view="tasks"] #view:has(.tasks-board, .tasks-table) { max-width: none;
 
 /* ---- page parts ---- */
 .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(0.75rem * var(--d, 0.8)); }
-.page-head .actions { display: flex; align-items: center; gap: calc(0.75rem * var(--d, 0.8)); }
+.page-head .actions { display: flex; flex-wrap: wrap; max-width: 100%; min-width: 0; align-items: center; gap: calc(0.75rem * var(--d, 0.8)); }
 .page-head .meta { flex-basis: 100%; }
 .sec-head { display: flex; align-items: center; justify-content: space-between; gap: calc(0.75rem * var(--d, 0.8)); margin-bottom: calc(0.5rem * var(--d, 0.8)); }
 .sec-head a { font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-small, 400); line-height: var(--lh-small, 1.4); letter-spacing: var(--ls-small, 0em); }

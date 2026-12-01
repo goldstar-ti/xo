@@ -427,8 +427,15 @@ with sync_playwright() as p:
         pp.reload()
         pp.wait_for_selector("article.task-card", timeout=20000)
         pp.wait_for_timeout(500)
+        over = pp.evaluate(
+            "(() => { const out = []; const walk = (r) => r.querySelectorAll('*').forEach((e) => {"
+            " const b = e.getBoundingClientRect();"
+            " if (b.right > innerWidth + 1 && b.width)"
+            " out.push([e.tagName, e.className, e.id, Math.round(b.right)]);"
+            " if (e.shadowRoot) walk(e.shadowRoot); }); walk(document); return out; })()"
+        )
         assert pp.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), (
-            f"{kit}: Tasks scrolls sideways"
+            f"{kit}: Tasks scrolls sideways: {over}"
         )
         scroller = pp.locator(".tf-scroll").element_handle()
         assert pp.evaluate("(el) => el.scrollWidth > el.clientWidth", scroller), f"{kit}: categories do not scroll"
