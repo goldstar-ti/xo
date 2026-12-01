@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.135.0 | 2026-12-01 | Share text from another app to XO (Android share sheet) and it lands in the Inbox; the app shortcut Capture opens the capture box. |
 | 2.134.0 | 2026-12-01 | The Inbox: capture a thought from the header button, the i key or the palette, then process each entry into a task, project, appointment, note, Someday, Waiting for or a later date, or bin it. |
 | 2.133.0 | 2026-12-01 | Tasks gain contexts (+phone in quick add), areas for projects, Someday, Waiting for with a chase date reminder, and Hide until a date. |
 | 2.132.0 | 2026-12-01 | A routine can remind again if it is still unticked (Settings default, off and 20 minutes, with an override on each routine), and routine reminders are not sent once the routine is ticked for the day. |
