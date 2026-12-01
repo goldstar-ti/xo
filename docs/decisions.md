@@ -396,3 +396,7 @@ Ribbon is a fourth kit, styled after the Bridge design boards. It builds the xo 
 ## D-98 (2026-12-01): Bridge structure in every kit, with a switch
 
 Structure from the Bridge design is in every kit: chips and folds carry an icon and a count, fold rows an icon tile, and each phone screen a `leadCard()`. The kit decides how it looks. A per-device choice, Ribbon layout in other kits (`layout2`, on by default), turns the structure off for xo, daisy and wa; the Ribbon kit always has it.
+
+## D-99 (2026-12-02): My plan has a phone Card view
+
+My plan on the phone has a Card view: the owner's own answers, one per line, grouped as on the plan card, with call buttons for numbers. It shows the words as written (list markers and blank lines dropped, nothing reworded). It applies with the Ribbon layout below 40rem; the choice between Card and Edit is kept on the device.

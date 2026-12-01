@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.146.0 | 2026-12-02 | My plan on the phone has a Card view: your own answers line by line, grouped as on the plan card, with call buttons for phone numbers; Edit stays one tap away. |
 | 2.145.0 | 2026-12-02 | Check-ins on the phone: chips per check-in with their status, a Start now lead, a This week grid, today's saved answers in folds, and step bar with Back and Next in the one-question stepper. |
 | 2.144.0 | 2026-12-02 | Expenses and Duties on the phone: chips with counts, Expenses stat tiles and a lead with a paid tick, a Duties lead with the next court date and getting-ready progress, and tiled rows. |
 | 2.143.0 | 2026-12-02 | Diary and Routine on the phone: a day strip, chips and folds with icons and counts, tiled rows and a lead card; adding an appointment is on the floating button. |
