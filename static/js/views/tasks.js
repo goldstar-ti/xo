@@ -8,6 +8,7 @@ import { dropFab } from '../sheet.js';
 import { prioDot } from '../taskfields.js';
 import { matchKey } from '../keymap.js';
 import { isOn } from '../modules.js';
+import { inboxList } from './inbox.js';
 import { openPalette, setScreenKeys } from '../palette.js';
 import { attachContextMenu, rowMenu } from '../ctxmenu.js';
 import { allTasks, pickTask, quickTask, saveMeta, saveTask, setStatus, taskMeta, toggleTask } from '../taskdata.js';
@@ -27,11 +28,12 @@ import { addDays, fmtDay, fmtDuration, h, put, relDay, toast, today, toDate, uid
 export const live = true;
 
 const KEY = 'xo-tasks';
-const VIEWS = ['list', 'board', 'table', 'projects'];
-const views = () => VIEWS.filter((v) => v === 'list' || v === 'projects' || isOn(`tasks.${v}`)); // the views whose function is on
-const DEFAULT_PREFS = { view: 'list', tags: [], focus: '', places: [], readyOnly: false, custom: {}, listStyle: 'rows' };
+const VIEWS = ['list', 'board', 'table', 'projects', 'inbox', 'waiting', 'someday'];
+const ALWAYS = ['list', 'projects', 'inbox', 'waiting', 'someday'];
+const views = () => VIEWS.filter((v) => ALWAYS.includes(v) || isOn(`tasks.${v}`)); // the views whose function is on
+const DEFAULT_PREFS = { view: 'list', tags: [], focus: '', places: [], readyOnly: false, deferred: false, custom: {}, listStyle: 'rows' };
 const FOCUS_OK = { low: ['', 'low'], medium: ['', 'low', 'medium'] };
-const VIEW_ICONS = { list: 'tabler/list', board: 'tabler/layout-kanban', table: 'tabler/table', projects: 'tabler/folders' };
+const VIEW_ICONS = { list: 'tabler/list', board: 'tabler/layout-kanban', table: 'tabler/table', projects: 'tabler/folders', inbox: 'tabler/inbox', waiting: 'tabler/hourglass', someday: 'tabler/moon' };
 const COLUMNS = ['done', 'title', 'priority', 'status', 'due', 'tags', 'energy', 'est', 'subtasks'];
 const BOARD_DAYS = 14;
 const BOARD_DONE_MAX = 30;
@@ -53,6 +55,7 @@ function prefs() {
     focus: ['low', 'medium', 'high'].includes(saved.focus) ? saved.focus : '',
     places: list(saved.places),
     readyOnly: !!saved.readyOnly,
+    deferred: !!saved.deferred,
     listStyle: saved.listStyle === 'cards' ? 'cards' : 'rows',
     custom: Object.fromEntries(Object.entries(saved.custom && typeof saved.custom === 'object' ? saved.custom : {}).map(([id, v]) => [id, list(v)]).filter(([, v]) => v.length)),
   };
@@ -62,7 +65,7 @@ function savePrefs(patch) {
   try { localStorage.setItem(KEY, JSON.stringify({ ...prefs(), ...patch })); } catch { /* storage blocked */ }
 }
 
-const anyFilter = (p) => p.tags.length > 0 || p.focus !== '' || p.places.length > 0 || p.readyOnly || Object.keys(p.custom).length > 0;
+const anyFilter = (p) => p.tags.length > 0 || p.focus !== '' || p.places.length > 0 || p.readyOnly || p.deferred || Object.keys(p.custom).length > 0;
 
 function matches(d, p, byId) {
   if (p.tags.length && !d.tags.some((x) => p.tags.includes(x))) return false;
@@ -262,6 +265,44 @@ export function taskSections() {
   return listView(base, ctx, day);
 }
 
+// ---- Inbox, Waiting for and Someday ----
+
+/** The Inbox view: each captured thought with a link to process it. */
+function inboxView() {
+  const list = inboxList();
+  if (!list.length) return h('p', { class: 'empty' }, t('inbox.empty'));
+  return h('ul', { class: 'list', 'aria-label': t('inbox.list_aria') }, list.map((e) => h('li', { 'data-inbox-id': e.id },
+    h('span', {}, e.text), plainLink(t('inbox.process'), { href: '#/inbox' }))));
+}
+
+/** Waiting for: open tasks that name who they wait on, grouped by who. Groups with an overdue chase come first. */
+function waitingView(visible, ctx, day) {
+  const groups = new Map();
+  for (const i of visible) {
+    const who = i.data.waiting.who;
+    if (!groups.has(who)) groups.set(who, []);
+    groups.get(who).push(i);
+  }
+  const chaseOf = (i) => i.data.waiting.chase || '9999-12-31';
+  const first = (list) => list.map(chaseOf).sort()[0];
+  const rows = rowsFor(ctx);
+  const sections = [...groups.entries()].map(([who, list]) => [who, list.sort((a, b) => chaseOf(a).localeCompare(chaseOf(b)) || bySort(a, b))])
+    .sort((a, b) => first(a[1]).localeCompare(first(b[1])) || a[0].localeCompare(b[0]));
+  if (!sections.length) return h('p', { class: 'empty' }, t('lists.tasks.waiting_none'));
+  return h('div', { class: 'flow tasks-list' }, sections.map(([who, list]) => h('section', { 'data-who': who }, h('h2', {}, who),
+    rows(list, (i) => {
+      const chase = i.data.waiting.chase;
+      return { showPick: false, actions: [chase && h('span', { class: `note${chase < day ? ' late' : ''}` }, t(chase < day ? 'lists.tasks.chase_late' : 'lists.tasks.chase_on', { when: relDay(chase) }))].filter(Boolean) };
+    }))));
+}
+
+/** Someday: parked tasks, each with Make active. */
+function somedayView(visible, ctx) {
+  if (!visible.length) return h('p', { class: 'empty' }, t('lists.tasks.someday_none'));
+  const rows = rowsFor(ctx);
+  return h('div', { class: 'flow tasks-list' }, rows(visible.sort(bySort), (i) => ({ showPick: false, actions: [button(t('lists.tasks.make_active'), { variant: 'ghost', class: 'small', onclick: () => saveTask(i.id, { ...i.data, someday: false }).catch(fail) })] })));
+}
+
 // ---- projects ----
 
 // The Area select on a project heading: the saved areas, then No area. Saves into taskmeta.projectAreas.
@@ -456,6 +497,9 @@ export function categoryChips(ctx, p, set) {
       { kind: 'tag', pressed: p.tags.includes(x.id), onclick: () => set({ tags: flip(p.tags, x.id) }) })));
 }
 
+// The Deferred chip: shows only the tasks hidden until a later day.
+const deferredChip = (p, set) => chip(t('lists.tasks.filter.deferred'), { kind: 'other', pressed: p.deferred, 'data-filter': 'deferred', onclick: () => set({ deferred: !p.deferred }) });
+
 // Puts the stacked look (icon above a small word, equal columns) on a segmented control.
 const stacked = (el) => { (el.matches?.('.xo-seg, wa-radio-group') ? el : el.querySelector?.('.xo-seg, wa-radio-group'))?.classList.add('stack'); return el; };
 
@@ -493,12 +537,13 @@ function filterBar(p, ctx, redraw) {
   const set = (patch) => { savePrefs(patch); redraw(); };
   const group = (label, control, cls = '') => h('div', { class: `tf-group ${cls}`.trim(), role: 'group', 'aria-label': label }, h('small', { class: 'tf-label' }, label), control);
   const ready = isOn('tasks.dependencies') && switchControl(t('lists.tasks.filter.ready_only'), { id: 'tf-ready', checked: p.readyOnly, onchange: (on) => set({ readyOnly: !!on }) });
+  const deferred = deferredChip(p, set);
   return h('div', { class: 'tasks-filters' },
     h('div', { class: 'task-filters' },
       ctx.meta.tags.length > 0 && group(t('lists.tasks.filter.tags'), categoryChips(ctx, p, set), 'tf-cats'),
       group(t('lists.tasks.filter.focus'), focusSegment(p, set)),
       ctx.meta.places.length > 0 && group(t('lists.tasks.filter.places'), whereControl(ctx, p, set)),
-      h('div', { class: 'tf-end' }, ready, anyFilter(p) && iconButton('tabler/filter-off', t('lists.tasks.filter.clear'), { onclick: () => set({ tags: [], focus: '', places: [], readyOnly: false, custom: {} }) }))),
+      h('div', { class: 'tf-end' }, deferred, ready, anyFilter(p) && iconButton('tabler/filter-off', t('lists.tasks.filter.clear'), { onclick: () => set({ tags: [], focus: '', places: [], readyOnly: false, deferred: false, custom: {} }) }))),
     customFilterRows(p, set));
 }
 
@@ -531,11 +576,12 @@ function phoneFilters(p, ctx, redraw) {
   const set = (patch) => { savePrefs(patch); redraw(); };
   const row = (label, control) => h('div', { class: 'tf-phone-row', role: 'group', 'aria-label': label }, h('small', { class: 'tf-label' }, label), control);
   const ready = isOn('tasks.dependencies') && switchControl(t('lists.tasks.filter.ready_only'), { id: 'tf-ready', checked: p.readyOnly, onchange: (on) => set({ readyOnly: !!on }) });
+  const deferred = deferredChip(p, set);
   return h('div', { class: 'tasks-filters tf-phone' },
     ctx.meta.tags.length > 0 && h('div', { class: 'tf-scroll', role: 'group', 'aria-label': t('lists.tasks.filter.tags') }, categoryChips(ctx, p, set)),
     row(t('lists.tasks.filter.focus'), focusSegment(p, set, { stack: true })),
     ctx.meta.places.length > 0 && row(t('lists.tasks.filter.places'), whereControl(ctx, p, set, { stack: true })),
-    (ready || anyFilter(p)) && h('div', { class: 'tf-phone-ready' }, ready, anyFilter(p) && iconButton('tabler/filter-off', t('lists.tasks.filter.clear'), { onclick: () => set({ tags: [], focus: '', places: [], readyOnly: false, custom: {} }) })),
+    h('div', { class: 'tf-phone-ready' }, deferred, ready, anyFilter(p) && iconButton('tabler/filter-off', t('lists.tasks.filter.clear'), { onclick: () => set({ tags: [], focus: '', places: [], readyOnly: false, deferred: false, custom: {} }) })),
     customFilterRows(p, set));
 }
 
@@ -700,7 +746,7 @@ function taskKeys(root, e) {
   }
   if (action === 'tasks.next' || action === 'tasks.next_alt') { stepFocus(root, 1); return true; }
   if (action === 'tasks.prev' || action === 'tasks.prev_alt') { stepFocus(root, -1); return true; }
-  const view = { 'tasks.view_list': 'list', 'tasks.view_board': 'board', 'tasks.view_table': 'table', 'tasks.view_projects': 'projects' }[action];
+  const view = { 'tasks.view_list': 'list', 'tasks.view_board': 'board', 'tasks.view_table': 'table', 'tasks.view_projects': 'projects', 'tasks.view_inbox': 'inbox', 'tasks.view_waiting': 'waiting', 'tasks.view_someday': 'someday' }[action];
   if (view && !views().includes(view)) return false;
   if (view) { savePrefs({ view }); location.hash = `#/tasks/${view}`; return true; }
   if (action === 'tasks.edit_alt' && e.target.closest?.('button, a, summary, [role="button"]')) return false;
@@ -750,7 +796,11 @@ export function render(root, param) {
   // What the view would show with no filters, then what the filters leave.
   const base = ctx.items.filter((i) => {
     if (i.data.archived) return false;
+    if (mode === 'inbox') return false;
+    if (mode === 'someday') return i.data.status !== 'done' && i.data.someday;
+    if (p.deferred) return i.data.status !== 'done' && !i.data.someday && i.data.deferUntil > day;
     if (i.data.status !== 'done' && !isActionable(i.data, day)) return false;
+    if (mode === 'waiting') return i.data.status !== 'done' && !!i.data.waiting?.who;
     if (mode === 'list') return i.data.status !== 'done' || i.data.today === day;
     if (mode === 'projects') return i.data.status !== 'done';
     return i.data.status !== 'done' || recentlyDone(i.data, day);
@@ -763,9 +813,10 @@ export function render(root, param) {
     watchPhone(root, param, window.matchMedia(PHONE));
   }
   const cards = mode === 'list' && (phone || p.listStyle === 'cards');
-  const parts = cards ? listParts(ctx.items.filter((i) => !i.data.archived && (i.data.status !== 'done' || i.data.today === day)).filter((i) => matches(i.data, p, ctx.byId)), ctx, day) : null;
+  const parts = cards ? listParts(visible, ctx, day) : null;
   const projectTree = mode === 'projects' ? projectsView(visible, ctx) : null;
-  const body = projectTree ? projectTree.el : mode === 'board' ? boardView(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw)
+  const body = projectTree ? projectTree.el : mode === 'inbox' ? inboxView() : mode === 'waiting' ? waitingView(visible, ctx, day) : mode === 'someday' ? somedayView(visible, ctx)
+    : mode === 'board' ? boardView(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw)
     : cards ? h('div', { class: 'tasks-cards' }, phoneSections(parts, ctx, redraw, phone ? 'task-card-list' : 'task-card-grid')) : h('div', { class: 'flow tasks-list' }, listView(visible, ctx, day));
   const wrapped = mode === 'list' ? body : h('div', { class: `tasks-${mode}` }, body);
   put(root,
@@ -782,7 +833,7 @@ export function render(root, param) {
         }),
         !phone && foldAllButton(projectTree || root))),
     quickAdd(t('lists.tasks.add_placeholder'), {}, 'task', { preview: true }),
-    phone ? phoneFilters(p, ctx, redraw) : filterBar(p, ctx, redraw),
+    mode !== 'inbox' && (phone ? phoneFilters(p, ctx, redraw) : filterBar(p, ctx, redraw)),
     hidden > 0 && h('p', { class: 'note' }, t('lists.tasks.filter.hidden', { count: hidden })),
     wrapped);
   if (page) {

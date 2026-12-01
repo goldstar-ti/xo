@@ -13,11 +13,13 @@ import { editAppointment, editBill, editRoutine, editTask } from './forms.js';
 import { renderMarkdown } from './markdown.js';
 import { clearAll, noticeList, openFilter, openMuted } from './notices.js';
 import { t, text } from './text.js';
-import { button, linkRow, playRing, textarea } from './ui.js';
+import { button, input, linkRow, playRing, textarea } from './ui.js';
 import { addDays, fmtDay, fmtLong, fmtMoney, fmtTime, h, put, relDay, toDate, today, withPhoneLinks } from './util.js';
 import { answerLabel, dayItems } from './bridgewidgets.js';
 import { obligationParts } from './views/lists.js';
 import { checkinId } from './views/today.js';
+import { captureText, inboxList } from './views/inbox.js';
+import { allTasks } from './taskdata.js';
 
 const cw = (key, vars) => t(`canvas.cw.${key}`, vars);
 const pad = (n) => String(n).padStart(2, '0');
@@ -334,6 +336,29 @@ export const MORE_WIDGETS = [
         h('p', { class: 'figure' }, h('strong', {}, String(empty.length)), ' ', cw(empty.length === 1 ? 'boxes-to-write.one' : 'boxes-to-write.many', { total: plan.boxes.length })),
         h('ul', { class: 'list' }, shown.map((b) => h('li', {}, linkRow({ title: b.q, sub: t('plan.section_heading', { n: b.section.n, title: b.section.title }), href: '#/plan' })))),
         shown.length < empty.length && h('p', { class: 'cw-quiet' }, cw('boxes-to-write.more', { n: empty.length - shown.length })));
+    },
+  }],
+
+  ['inbox', {
+    icon: 'tabler/inbox',
+    group: 'lists', w: 8, h: 12, tick: 'minute', opts: [],
+    // A capture box, how many entries wait, a Process link and the waiting tasks whose chase day is today or earlier.
+    draw(el) {
+      const day = today();
+      const box = input({ type: 'text', class: 'cw-inbox-box', 'aria-label': cw('inbox.label'), placeholder: cw('inbox.placeholder'), autocomplete: 'off' });
+      const save = async () => {
+        const v = (box.value || '').trim();
+        if (!v) return;
+        box.value = '';
+        await captureText(v, 'capture');
+      };
+      box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+      const chase = allTasks().filter((i) => i.data.status !== 'done' && !i.data.archived && i.data.waiting?.who && i.data.waiting.chase && i.data.waiting.chase <= day);
+      put(el, h('div', { class: 'cw-inbox' },
+        h('div', { class: 'cw-inbox-add' }, box, button(cw('inbox.add'), { variant: 'primary', onclick: save })),
+        h('p', { class: 'cw-quiet' }, cw('inbox.count', { n: inboxList().length }), ' ', h('a', { href: '#/inbox' }, cw('inbox.process'))),
+        chase.length > 0 && h('section', {}, h('h3', {}, t('lists.tasks.chase_today')),
+          h('ul', { class: 'list' }, chase.map((i) => h('li', {}, button([h('span', {}, i.data.title), ' ', h('small', {}, i.data.waiting.who)], { variant: 'row', class: 'row-main', onclick: () => editTask(i) })))))));
     },
   }],
 

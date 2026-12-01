@@ -50,8 +50,8 @@ const item = (group, label, iconName, run) => ({ group, label, icon: iconName, r
 function COMMANDS() {
   const go = Object.keys(text('app.nav')).filter((key) => isOn(key)).map((key) => item('go', screenName(key), screenIcon(key), () => { location.hash = `#/${key}`; }));
   const checkins = ['morning', 'evening', 'weekly'].filter(() => isOn('checkin')).map((type) => item('checkins', t(`palette.checkin_names.${type}`), kindIconValue(`checkin_${type}`) || 'tabler/heart', () => { location.hash = `#/checkin/${type}`; }));
-  const viewIcons = { list: 'tabler/list', board: 'tabler/layout-kanban', table: 'tabler/table' };
-  const views = ['list', 'board', 'table'].filter((v) => v === 'list' ? isOn('tasks') : isOn(`tasks.${v}`)).map((v) => item('views', t(`lists.tasks.views.${v}`), viewIcons[v], () => setTasksView(v)));
+  const viewIcons = { list: 'tabler/list', board: 'tabler/layout-kanban', table: 'tabler/table', projects: 'tabler/folders', inbox: 'tabler/inbox', waiting: 'tabler/hourglass', someday: 'tabler/moon' };
+  const views = ['list', 'board', 'table', 'projects', 'inbox', 'waiting', 'someday'].filter((v) => ['board', 'table'].includes(v) ? isOn(`tasks.${v}`) : isOn('tasks')).map((v) => item('views', t(`lists.tasks.views.${v}`), viewIcons[v], () => setTasksView(v)));
   const open = allTasks()
     .filter((i) => isOn('tasks') && i.data.status !== 'done' && !i.data.archived)
     .map((i) => item('tasks', i.data.title, 'tabler/checkbox', () => editTask(i)));

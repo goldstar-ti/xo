@@ -1337,6 +1337,33 @@ with sync_playwright() as p:
     with pg.expect_response(lambda r: r.request.method == "PUT" and "scratch" in r.url):
         area.fill("Remember the milk")
 
+    # Inbox widget: capture through it, the count follows, and a task due for chasing is listed.
+    pg.evaluate(
+        "async () => { const d = await import('/js/taskdata.js'); const u = await import('/js/util.js');"
+        " await d.quickTask('zzchase task', { waiting: { who: 'Lee', since: u.today(), chase: u.today() } }); }"
+    )
+    pg.get_by_role("button", name=W("canvas.widgets_btn"), exact=True).click()
+    pop(pg).get_by_role("button", name=W("common.expand_all")).click()
+    pop(pg).locator("li[data-widget='inbox'] > .tree-row").click()
+    pop(pg).get_by_role("button", name=W("common.close"), exact=True).click()
+    expect(pop(pg)).to_have_count(0)
+    ib = widget(pg, "inbox")
+    ib.get_by_label(W("canvas.cw.inbox.label")).fill("zzwidget capture")
+    ib.get_by_role("button", name=W("canvas.cw.inbox.add"), exact=True).click()
+    expect(ib.get_by_text(W("canvas.cw.inbox.count").replace("{n}", "1"))).to_be_visible()
+    expect(ib.get_by_text("zzchase task")).to_be_visible()
+    pg.evaluate(
+        "async () => { const s = await import('/js/store.js');"
+        " await s.removeMany(s.byKind('inbox').map((i) => i.id)); }"
+    )
+    # Take the Inbox widget off again so the Bridge layout is as it was.
+    pg.get_by_role("button", name=W("canvas.widgets_btn"), exact=True).click()
+    pop(pg).get_by_role("button", name=W("common.expand_all")).click()
+    pop(pg).locator("li[data-widget='inbox'] > .tree-row").click()
+    pop(pg).get_by_role("button", name=W("common.close"), exact=True).click()
+    expect(pop(pg)).to_have_count(0)
+    expect(widget(pg, "inbox")).to_have_count(0)
+
     # Board and Focus: Focus shows the widget last clicked alone; Board brings the grid back.
     # The choice is kept per device.
     def shown():

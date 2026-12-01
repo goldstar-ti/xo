@@ -72,6 +72,7 @@ today:
     heading: The day
     edit_routine: Edit routine
     now: Now
+  chase: 'Chase {who}'
   coming:
     heading: Upcoming
     empty: Nothing due in the next week.

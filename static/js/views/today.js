@@ -183,6 +183,11 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
   for (const task of isOn('tasks') ? store.byKind('task') : [])
     if (isActionable(normaliseTask(task.data), day) && task.data.due && task.data.due <= limit)
       coming.push({ day: task.data.due, text: task.data.title, prio: task.data.priority, kind: 'task', entry: { ...task, kind: 'task' }, tag: t('today.coming.task_due'), href: '#/tasks', open: () => editTask(task) });
+  for (const task of isOn('tasks') ? store.byKind('task') : []) {
+    const d = normaliseTask(task.data);
+    if (isActionable(d, day) && d.waiting?.who && d.waiting.chase && d.waiting.chase <= day)
+      coming.push({ day: d.waiting.chase, text: d.title, kind: 'task', entry: { ...task, kind: 'task' }, tag: t('today.chase', { who: d.waiting.who }), href: '#/tasks/waiting', open: () => editTask(task) });
+  }
   for (const b of isOn('bills') ? store.byKind('bill') : [])
     if (!b.data.finished && b.data.due <= limit)
       coming.push({ day: b.data.due, text: `${b.data.name}${b.data.amount ? `, ${fmtMoney(b.data.amount)}` : ''}`, kind: 'bill', entry: { ...b, kind: 'bill' }, tag: t(b.data.autopay ? 'today.coming.bill_auto' : 'today.coming.bill'), name: b.data.name, href: '#/bills', open: () => editBill(b), pay: b.data.autopay ? null : () => payBill(b) });

@@ -64,6 +64,9 @@ lists:
       board: Board
       table: Table
       projects: Projects
+      inbox: Inbox
+      waiting: Waiting for
+      someday: Someday
     no_project: No project
     columns:
       todo: To do
@@ -86,6 +89,12 @@ lists:
     doing_heading: Doing
     ready: Ready
     waiting_heading: Waiting on another task
+    waiting_none: Nothing is waiting on anyone.
+    someday_none: Nothing is parked for someday.
+    make_active: Make active
+    chase_today: Chase today
+    chase_on: 'Chase {when}'
+    chase_late: 'Chase overdue, {when}'
     review: 'Time to review ({count})'
     review_note: 'These have sat untouched for {days} days or more. Keep the ones that still matter and archive the rest.'
     keep: Keep
@@ -105,6 +114,7 @@ lists:
       places: Where
       ready_only: Ready only
       clear: Clear filters
+      deferred: Hidden until later
       hidden: '{count} hidden by the filters'
     table:
       done: Done

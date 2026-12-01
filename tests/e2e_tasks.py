@@ -710,6 +710,36 @@ with sync_playwright() as p:
     )
     assert ctxs == [["phone"]], ctxs
 
+    # GTD views: key 6 shows Waiting for (by who), key 7 Someday with Make active, the Deferred chip a hidden task.
+    pg.evaluate(
+        "async () => { const d = await import('/js/taskdata.js'); const u = await import('/js/util.js');"
+        " const day = u.today(); const later = u.addDays(day, 5);"
+        " await d.quickTask('zzgtd waiting task', { waiting: { who: 'Pat', since: day, chase: day } });"
+        " await d.quickTask('zzgtd parked task', { someday: true });"
+        " await d.quickTask('zzgtd deferred task', { deferUntil: later }); }"
+    )
+    pg.goto(f"{BASE}/#/tasks")
+    pg.wait_for_selector("[data-tasks]")
+    expect(pg.get_by_text("zzgtd waiting task")).to_have_count(1)
+    expect(pg.get_by_text("zzgtd parked task")).to_have_count(0)
+    expect(pg.get_by_text("zzgtd deferred task")).to_have_count(0)
+    pg.keyboard.press("6")
+    expect(pg.locator("section[data-who='Pat']")).to_be_visible()
+    expect(pg.locator("section[data-who='Pat']").get_by_text("zzgtd waiting task")).to_be_visible()
+    pg.keyboard.press("7")
+    expect(pg.get_by_text("zzgtd parked task")).to_be_visible()
+    pg.get_by_role("button", name=W("lists.tasks.make_active"), exact=True).first.click()
+    expect(pg.get_by_text("zzgtd parked task")).to_have_count(0)
+    pg.keyboard.press("5")
+    expect(pg.get_by_text(W("inbox.empty"))).to_be_visible()
+    pg.keyboard.press("1")
+    expect(pg.get_by_text("zzgtd parked task")).to_be_visible()
+    pg.locator("[data-filter='deferred']").first.click()
+    expect(pg.get_by_text("zzgtd deferred task")).to_be_visible()
+    expect(pg.get_by_text("zzgtd parked task")).to_have_count(0)
+    pg.locator("[data-filter='deferred']").first.click()
+    expect(pg.get_by_text("zzgtd deferred task")).to_have_count(0)
+
     b.close()
 
 assert not errors, errors

@@ -61,6 +61,9 @@ keys:
     tasks_view_board: Show as a board
     tasks_view_table: Show as a table
     tasks_view_projects: Show the projects view
+    tasks_view_inbox: Show the inbox
+    tasks_view_waiting: Show Waiting for
+    tasks_view_someday: Show Someday
     tracker_new: New item
     tracker_next: Next item
     tracker_prev: Previous item
