@@ -25,8 +25,13 @@ const L = window.XOLook;
 
 const look = () => L.active().look;
 const setLook = (patch, opts) => L.change((s, lk) => Object.assign(lk, patch), opts);
-const setPrefs = (patch) => L.change((s) => Object.assign(s.prefs, patch));
+const setPrefs = (patch, opts) => L.change((s) => Object.assign(s.prefs, patch), opts);
 const redraw = () => window.dispatchEvent(new CustomEvent('xo:look', { detail: { quiet: false } }));
+const inPlaceLook = () => window.dispatchEvent(new CustomEvent('xo:look-inplace'));
+// Dials whose value no other control shows (no preset chips, no switch or label that depends on it): letting go updates the
+// changed marks and counts in place. Every other dial still rebuilds the screen on release.
+const IN_PLACE_DIALS = new Set(['d-strength', 'd-wgap', 'd-icostroke', 'd-tipgap', 'd-tipdelay', 'd-toastlift', 'd-popop', 'd-popblur', 'd-dlgop', 'd-dlgblur',
+  'd-figradius', 'd-marksize', 'd-markpad', 'd-glassblur', 'd-patpct']);
 const HUES = [25, 50, 80, 110, 140, 165, 195, 225, 255, 285, 315, 345];
 
 // The segmented and option-card components carry no data-fk of their own; this puts one on each choice.
@@ -51,7 +56,7 @@ function cards(label, key, sample = null, labels = text(`appearance.choices.${ke
 function dial(label, { id, min, max, step, value, def, scale = 1, unit = '', maxLabel = '', presets = null, apply }) {
   const snap = (v) => Number(Math.min(max, Math.max(min, v)).toFixed(6));
   let dragging = false;
-  const settle = () => redraw(); // draw() in app.js restores scroll and refocuses by data-fk
+  const settle = () => (IN_PLACE_DIALS.has(id) || String(id).startsWith('ax-') ? inPlaceLook() : redraw()); // draw() in app.js restores scroll and refocuses by data-fk
   const range = rangeDial({
     id, label, min, max, step, value, def, factor: scale, unit,
     format: (v) => (maxLabel && v >= max ? maxLabel : `${Number((v * scale).toFixed(3))}${unit}`),
@@ -390,6 +395,7 @@ let query = '';
 const accOpen = new Map(); // accordion key -> open, kept across redraws
 let items = [];
 let ACCS = {};
+let probing = false; // build() run only to read the changed marks, with no side effects
 
 const download = (name, obj) => {
   const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' })), download: name });
@@ -544,9 +550,10 @@ function colourRow(token, lk, now, names) {
   const cell = (m) => {
     const set = lk.colours[m][token];
     const label = `${names[token]}, ${t(`appearance.colours.${m}`)}`;
-    const pick = colourField({ value: set || now[m][token], label, onchange: (v) => L.change((s, l) => { l.colours[m][token] = v; }) });
+    let reset = null;
+    const pick = colourField({ value: set || now[m][token], label, onchange: (v) => { L.change((s, l) => { l.colours[m][token] = v; }, { inPlace: true }); reset.hidden = false; } });
     pick.dataset.fk = `col-${token}-${m}`;
-    const reset = iconButton('arrow-counter-clockwise', `${t('appearance.colours.reset_one')}: ${label}`, { class: 'dial-btn', 'data-fk': `col-${token}-${m}-reset`,
+    reset = iconButton('arrow-counter-clockwise', `${t('appearance.colours.reset_one')}: ${label}`, { class: 'dial-btn', 'data-fk': `col-${token}-${m}-reset`,
       onclick: () => L.change((s, l) => { delete l.colours[m][token]; }) });
     reset.hidden = !set;
     return h('span', { class: 'colour-cell' }, h('small', { class: 'colour-mode' }, t(`appearance.colours.${m}`)), pick, reset);
@@ -737,7 +744,7 @@ function build(lk, d) {
   [['paper_hue', 'nh', 1, '°'], ['paper_amount', 'nc', 1 / 0.05 * 100, '%'], ['accent_hue', 'ah', 1, '°'], ['accent_vivid', 'ac', 100 / 0.22, '%'], ['attention_hue', 'wh', 1, '°']].forEach(([k, key, scale, unit]) => {
     reg('theme', 'fine_tune', t(`appearance.colour.${k}`), colourDial(t(`appearance.colour.${k}`), key, scale, unit), { adv: true, changed: lk.theme === 'custom' || lk.c[key] !== theme[key] });
   });
-  if (store.all().length > 0 && syncLooks()) queueMicrotask(redraw);
+  if (store.all().length > 0 && !probing && syncLooks()) queueMicrotask(redraw);
   defAcc('my_themes', 'theme', A('my_themes'));
   reg('theme', 'my_themes', t('appearance.swatches.heading'), h('div', { class: 'opt', 'data-fk': 'my-swatches' }, h('span', {}, t('appearance.swatches.heading')),
     savedColours().length ? h('div', { class: 'swatches' }, savedColours().map((c) => h('span', { class: 'my-swatch' },
@@ -876,7 +883,7 @@ function build(lk, d) {
   }
 
   // 4. Effects
-  reg('effects', null, t('appearance.behaviour.pop'), toggle(t('appearance.behaviour.pop'), { checked: p.pop, 'data-fk': 'p-pop', onchange: (on) => setPrefs({ pop: on }) }), { changed: !p.pop });
+  reg('effects', null, t('appearance.behaviour.pop'), toggle(t('appearance.behaviour.pop'), { checked: p.pop, 'data-fk': 'p-pop', onchange: (on) => setPrefs({ pop: on }, { inPlace: true }) }), { changed: !p.pop });
   reg('effects', null, t('appearance.motion.label'), h('div', { class: 'opt' }, seg(t('appearance.motion.label'), 'motion'), h('p', { class: 'hint' }, t('appearance.motion.hint'))), { changed: chg('motion') });
   // Messages: nine places, size, colours, opacity and an icon for each kind of message.
   const tk = lk.toast;
@@ -950,7 +957,7 @@ function build(lk, d) {
   reg('effects', null, t('appearance.tips.delay'), h('div', { class: 'opt' },
     dial(t('appearance.tips.delay'), { id: 'd-tipdelay', min: 0, max: 3000, step: 50, unit: 'ms', value: p.tipDelay, def: 450, apply: (v) => setPrefs({ tipDelay: v }) })), { adv: true, changed: p.tipDelay !== 450 });
   reg('effects', null, t('appearance.menu_by_use'), h('div', { class: 'opt' },
-    toggle(t('appearance.menu_by_use'), { checked: p.menuByUse, 'data-fk': 'p-menubyuse', onchange: (on) => setPrefs({ menuByUse: on }) })), { adv: true, changed: !p.menuByUse });
+    toggle(t('appearance.menu_by_use'), { checked: p.menuByUse, 'data-fk': 'p-menubyuse', onchange: (on) => setPrefs({ menuByUse: on }, { inPlace: true }) })), { adv: true, changed: !p.menuByUse });
   defAcc('glass', 'effects', A('glass'), { reset: () => L.change((s, l) => { l.glassAlpha = d.glassAlpha; l.glassBlur = d.glassBlur; }) });
   const glassOn = lk.glassAlpha > 0;
   reg('effects', 'glass', t('appearance.glass_toggle'), h('div', { class: 'opt' }, toggle(t('appearance.glass_toggle'), { checked: glassOn, 'data-fk': 'glass-on', onchange: (on) => setLook({ glassAlpha: on ? 18 : 0 }) }), h('p', { class: 'hint' }, t('appearance.glass.hint'))), { adv: true, changed: glassOn || lk.glassBlur !== d.glassBlur });
@@ -1605,11 +1612,12 @@ export function render(root) {
   if (!catalogue) waitingRoots.add(root);
   loadCatalogue();
   build(lk, d);
+  const myItems = items;
   root.dataset.view = view;
   const names = text('appearance.groups');
-  const changedIn = (g) => items.filter((i) => i.group === g && i.changed).length;
+  const changedIn = (g) => myItems.filter((i) => i.group === g && i.changed).length;
   let panel = null;
-  const accChanged = (k) => items.filter((i) => i.acc === k && i.changed).length;
+  const accChanged = (k) => myItems.filter((i) => i.acc === k && i.changed).length;
   const readOpen = () => { try { const v = JSON.parse(localStorage.getItem('xo-look-tree')); return Array.isArray(v) ? v : null; } catch { return null; } };
   const saveOpen = (keys) => { try { localStorage.setItem('xo-look-tree', JSON.stringify(keys)); } catch { /* storage unavailable */ } };
   const openAtStart = readOpen() || [L.prefs.lookTab];
@@ -1649,15 +1657,18 @@ export function render(root) {
     slot.replaceChildren(...(n ? [badge(String(n), 'accent')] : []));
     slot.title = n ? t('appearance.acc.changed', { n }) : '';
   };
-  function paint() {
-    const q = query.trim().toLowerCase();
-    const cur = L.prefs.lookTab;
+  function badges() {
     for (const g of GROUPS) {
       const li = sections.el.querySelector(`li[data-key="${g}"]`);
-      li?.setAttribute('aria-selected', String(!q && g === cur));
       setN(li, changedIn(g));
       for (const k of accKeys(g, view)) setN(sections.el.querySelector(`li[data-key="${g}/${k}"]`), accChanged(k));
     }
+  }
+  function paint() {
+    const q = query.trim().toLowerCase();
+    const cur = L.prefs.lookTab;
+    for (const g of GROUPS) sections.el.querySelector(`li[data-key="${g}"]`)?.setAttribute('aria-selected', String(!q && g === cur));
+    badges();
     if (q) {
       sections.filter((node) => {
         const [g, k] = node.key.split('/');
@@ -1671,6 +1682,33 @@ export function render(root) {
   const viewSeg = fkAll(segmented(t('appearance.view.label'), views, { value: view, onchange: (v) => setPrefs({ view: v }) }), 'view');
   const undo = iconButton('tabler/arrow-back-up', t('appearance.quick.undo'), { disabled: !L.canUndo, 'data-fk': 'undo', onclick: () => L.undo() });
   paint();
+  // A value changed in one of its own controls: refresh the changed marks, counts and Undo without rebuilding the screen.
+  // The marks are read from a build whose nodes are thrown away; if the controls no longer match, rebuild instead.
+  function syncInPlace() {
+    if (!root.isConnected || root.xoSync !== syncInPlace) { window.removeEventListener('xo:look-inplace', syncInPlace); return; }
+    const kept = [items, ACCS, advChanged];
+    let fresh = null;
+    let freshAdv = 0;
+    probing = true;
+    try { build(L.active().look, L.defaultLook()); fresh = items; freshAdv = advChanged; } finally { probing = false; [items, ACCS, advChanged] = kept; }
+    if (fresh.length !== myItems.length || fresh.some((f, i) => f.label !== myItems[i].label)) { redraw(); return; }
+    myItems.forEach((it, i) => {
+      it.changed = fresh[i].changed;
+      if (!it.adv) return;
+      if (it.changed) { it.node.dataset.changed = ''; it.node.title = t('appearance.view.changed_tip'); } else {
+        delete it.node.dataset.changed;
+        if (it.node.title === t('appearance.view.changed_tip')) it.node.removeAttribute('title');
+      }
+    });
+    panel.querySelectorAll('section.look-sec[data-level="advanced"]').forEach((sec) => { if (sec.querySelector('[data-changed]')) sec.dataset.changed = ''; else delete sec.dataset.changed; });
+    const advBtn = root.querySelector('[data-fk="view:advanced"]');
+    if (advBtn) advBtn.textContent = freshAdv > 0 ? t('appearance.view.advanced_changed', { n: freshAdv }) : t('appearance.view.advanced');
+    undo.disabled = !L.canUndo;
+    badges();
+  }
+  if (root.xoSync) window.removeEventListener('xo:look-inplace', root.xoSync);
+  root.xoSync = syncInPlace;
+  window.addEventListener('xo:look-inplace', syncInPlace);
   const previewKey = 'preview';
   const previewDisc = wide ? null : pvDialog ? h('p', { class: 'hint' }, t('appearance.preview.popped')) : disclosure(t('appearance.preview_label'), previewBody(), { id: 'acc-preview', open: accOpen.get(previewKey) === true, onToggle: (o) => accOpen.set(previewKey, o) });
   put(root, h('div', { class: 'look-screen', 'data-fonts': catalogue ? 'ready' : 'loading' },

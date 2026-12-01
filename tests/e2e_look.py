@@ -216,6 +216,22 @@ with sync_playwright() as p:
     before = pg.evaluate(keep_js)
     pg.keyboard.press("ArrowRight")
     kept(before, "range arrow", "d-marksize")
+    # a value dial updates in place: the panel node stays the same, the control is marked changed, no rebuild
+    pg.locator('[data-fk="view:advanced"]').click()
+    pg.locator("#d-markpad").scroll_into_view_if_needed()
+    panel_js = "document.querySelector('[data-keep-scroll=\"look-panel\"]')"
+    pad_js = "document.querySelector('#d-markpad').closest('.dial')"
+    pg.evaluate(f"window.__lookPanel = {panel_js}; window.__padDial = {pad_js}")
+    pg.locator("#d-markpad").focus()
+    pg.keyboard.press("ArrowRight")
+    pg.wait_for_function("document.querySelector('#d-markpad').closest('.dial').hasAttribute('data-changed')")
+    assert pg.evaluate(f"window.__lookPanel === {panel_js} && window.__padDial === {pad_js}"), "in-place dial rebuilt"
+    assert pg.evaluate("document.activeElement.id") == "d-markpad", "in-place dial lost focus"
+    print("in-place dial ok")
+    # a structural change (the view switch) still rebuilds: the panel node is new
+    pg.locator('[data-fk="view:standard"]').click()
+    assert pg.evaluate(f"window.__lookPanel !== {panel_js}"), "structural change should rebuild"
+    pg.locator('[data-fk="view:advanced"]').click()
     pg.locator('[data-fk^="nav-sort-down-"]').first.scroll_into_view_if_needed()
     before = pg.evaluate(keep_js)
     pg.locator('[data-fk^="nav-sort-down-"]').first.click()

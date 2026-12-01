@@ -330,7 +330,10 @@ window.addEventListener('xo:look', async (e) => {
   if (e.detail.quiet) return;
   await ensureKit();
   // Check-ins in the pane keep what is typed until saved.
-  redrawPages((tab) => !tab.key.startsWith('page:checkin'));
+  const inPlace = !!e.detail.inPlace;
+  // An Appearance change that its own controls already show does not rebuild that screen.
+  redrawPages((tab) => !tab.key.startsWith('page:checkin') && !(inPlace && tab.key === 'page:appearance'));
+  if (inPlace && document.body.dataset.view === 'appearance') return;
   if (dialogOpen()) pending = true; else draw({ keepScroll: true, keepFocus: true });
 });
 

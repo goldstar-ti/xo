@@ -699,7 +699,11 @@
   }
 
   function save() { try { localStorage.setItem('xo-look', JSON.stringify(state)); } catch (e) { /* storage full or blocked: the look still applies for this visit */ } }
-  function announce(quiet) { window.dispatchEvent(new CustomEvent('xo:look', { detail: { quiet: !!quiet } })); }
+  // `inPlace` marks a change the Appearance screen has already shown in its own controls: it only refreshes marks and counts.
+  function announce(quiet, inPlace) {
+    window.dispatchEvent(new CustomEvent('xo:look', { detail: { quiet: !!quiet, inPlace: !!inPlace } }));
+    if (inPlace) window.dispatchEvent(new CustomEvent('xo:look-inplace'));
+  }
 
   // Every change goes through here. `quiet` is for slider drags: apply, but do not rebuild screens.
   function change(mutate, opts) {
@@ -710,7 +714,7 @@
     const after = JSON.stringify(state);
     if (after === before) return;
     if (!opts.sameStep) { undoStack.push(before); if (undoStack.length > 40) undoStack.shift(); }
-    save(); apply(); announce(opts.quiet);
+    save(); apply(); announce(opts.quiet, opts.inPlace);
   }
   function undo() {
     const prev = undoStack.pop();
