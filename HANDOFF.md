@@ -4,6 +4,49 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 ## Current state
 
+### Ribbon kit (2026-12-02, 2.140.0 to 2.149.0)
+
+- Plan: `/home/pj/.claude/plans/home-pj-claude-uploads-20e70e-bubbly-lecun-of-20e70ed1-d43e-4466-87d6-a51b2b8264de.md` (and its `-agents.md`). Decisions D-97 to D-101.
+- Branch `ink-bridge-build`. Not merged to `main`, not deployed. Deploy is a Stop and ask item for PJ.
+- Commits per step (feature commit, then its version bump):
+  - B1 efc12a0, bump 2fae14e (2.140.0): Ribbon kit shell.
+  - B2 6f763c9, bump 448ddd5 (2.141.0): structure in every kit and the Ribbon layout switch.
+  - B3 7cedecc, bump df4cbc6 (2.142.0): Today phone.
+  - B4 c2eae72, bump 53d7b37 (2.143.0): Diary and Routine phone.
+  - B5 517f6f3, bump 9bb6e9a (2.144.0): Bills and Duties phone.
+  - B6 c79c162, test fix 08efc5c, bump b84766f (2.145.0): Check-ins phone and stepper.
+  - B7 72f942a, bump 5c37485 (2.146.0): My plan Card view.
+  - B8 6414d35, fix 304d551, bumps 0f345f8 (2.147.0) and 928a6e1 (2.147.1): More grid and phone top bar.
+  - B9 4d77afc, bump 2bdbadf (2.148.0): Tasks C3 in the Ribbon kit.
+  - B10 38852ce, bump 88956d7 (2.149.0): side bar rail and widget headers.
+  - B11 docs: this commit, no version bump.
+- Full run at B11: PENDING
+- Defaults worth vetoing:
+  1. Structure (icons, counts, leads, More grid, My plan Card view, stepper buttons) reaches xo, daisy and wa too, on by default. Ribbon layout in other kits Off restores the old screens. The phone top bar choice is separate.
+  2. Jump-chip ribbons get no selected state; only filter ribbons (Bills) show a solid chip.
+  3. Diary chips stay Today, Tomorrow, This week, Later.
+  4. One solid lead per phone screen in the Ribbon kit; the other kits keep soft leads.
+  5. The phone top bar hides only in the Ribbon kit (auto), and a floating plan card button plus More's Plan card and Capture cards replace it.
+  6. The Ribbon kit does not change Text size or Spacing.
+  7. Tasks C3 only in the Ribbon kit; design B stays elsewhere.
+  8. Board items with no backing feature are left out: Today's Remind me switch, Check-ins Not tonight, Workbook, Life story and Outputs cards.
+  9. Widget tool buttons hide until hover or focus in the Ribbon kit.
+  10. The rail starts at about 1300 px (100rem), not 60rem.
+  11. The rail width is fixed in the Ribbon kit and ignores the side bar width dial.
+  12. The Paid filter on Expenses is this calendar month.
+  13. Duties has no To do for court chip in the Ribbon layout.
+  14. My plan Card view shows only below 40rem with the Ribbon layout.
+  15. The Tasks C3 lead is the first Doing task, else the first Ready one.
+- Not verified in a browser:
+  - daisy and wa with the new structure; dark mode.
+  - Board comparison by screenshot only (not asserted by a test) for Today, Diary, Expenses, Tasks and More at 360 px, and Today at 1920 px.
+- Known issues:
+  1. The Capture card in Today's quick actions is a little taller than the others at 1920 px.
+  2. The e2e_extras "Who" options flake still occurs.
+- Owner to-do:
+  1. Try Appearance, Kit: Ribbon on the phone and on the desktop.
+  2. Say whether to merge `ink-bridge-build` to `main` and deploy.
+
 ### Batch 1 (2026-12-01, 2.116.1 to 2.139.1)
 
 - Plan: `/home/pj/.claude/plans/let-s-plan-every-remaining-generic-adleman-of-5d1948b1-48b8-486d-8755-b4aa7b86a01e.md` (and its `-agents.md`). Decisions D-88 to D-96.

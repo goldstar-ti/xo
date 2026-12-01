@@ -111,6 +111,19 @@ Each is specced from decisions already made. Build one at a time, with tests, an
 - **2.139.0** (D-96): Appearance updates in place for dials, colour token fields and two switches.
 - **2.139.1**: icon picker Escape and Layouts `l` fixes.
 
+## Built: Ribbon kit (2.140.0 to 2.149.0, D-97 to D-101)
+
+- **B1, 2.140.0** (D-97): Ribbon, a fourth kit styled after the Bridge design boards.
+- **B2, 2.141.0** (D-98): chips, folds, rows and lead cards carry icons and counts in every kit; Ribbon layout in other kits turns this off.
+- **B3, 2.142.0**: Today on the phone opens with a Next up lead card.
+- **B4, 2.143.0**: Diary and Routine on the phone, with a day strip, tiled rows and a lead card.
+- **B5, 2.144.0**: Bills and Duties on the phone, with lead cards and tiled rows.
+- **B6, 2.145.0**: Check-ins on the phone, with a week grid, a Start now lead and step buttons in the one-question stepper.
+- **B7, 2.146.0** (D-99): My plan has a Card view on the phone.
+- **B8, 2.147.0 and 2.147.1** (D-100): More is a card grid; the phone top bar is a look choice, and a plan card button stays when it is hidden.
+- **B9, 2.148.0** (D-101): Tasks on the phone follows design C3 in the Ribbon kit.
+- **B10, 2.149.0**: the side bar is a rail and widget title bars carry an icon tile in the Ribbon kit on wide screens.
+
 ## Parked from batch 6
 
 - Dragging single points of a drawn wordmark shape. Built (2.130.0).
