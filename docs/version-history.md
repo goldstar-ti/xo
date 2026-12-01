@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.134.0 | 2026-12-01 | The Inbox: capture a thought from the header button, the i key or the palette, then process each entry into a task, project, appointment, note, Someday, Waiting for or a later date, or bin it. |
 | 2.133.0 | 2026-12-01 | Tasks gain contexts (+phone in quick add), areas for projects, Someday, Waiting for with a chase date reminder, and Hide until a date. |
 | 2.132.0 | 2026-12-01 | A routine can remind again if it is still unticked (Settings default, off and 20 minutes, with an override on each routine), and routine reminders are not sent once the routine is ticked for the day. |
 | 2.131.0 | 2026-12-01 | Settings, My data: Download everything gives the data (JSON, deleted items included) and a page to read or print (HTML); Import from a file merges (newer wins) or replaces everything, after a copy is downloaded and the server saves a snapshot. |
