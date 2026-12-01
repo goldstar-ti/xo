@@ -55,6 +55,8 @@ settings:
     evening: Evening check-in
     weekly_day: Weekly review day
     weekly_time: Weekly review time
+    renudge: Remind again if a routine is still unticked
+    renudge_after: Minutes later
   tasks:
     heading: Tasks
     stale_days: Days before task review

@@ -5,10 +5,12 @@ Fails on any console error or off-site request.
 python tests/e2e_extras.py [base_url]
 """
 
+import json
 import os
 import re
 import sys
-from datetime import date
+import time
+from datetime import date, datetime
 from urllib.parse import urlparse
 
 from playwright.sync_api import expect, sync_playwright
@@ -445,6 +447,21 @@ with sync_playwright() as p:
     set_control(vp.locator("#s-voice"), True)
     expect(vp.locator("#toasts .xo-toast").last).to_contain_text(W("forms.saved"))
     vp.close()
+
+    # 3. A routine item with Remind again On sends a routine_nudge 20 minutes after its time.
+    pg.goto(f"{BASE}/#/routine")
+    pg.get_by_role("button", name=W("lists.routine.add")).first.click()
+    puts = []
+    pg.on("request", lambda r: puts.append(r.post_data) if r.method == "PUT" and "/api/items/" in r.url else None)
+    fill_form(pg, {"label": "Nudge test", "time": "12:00", "nudge": "on", "nudgeAfter": "20"})
+    deadline = time.time() + 15
+    body = None
+    while time.time() < deadline and body is None:
+        body = next((json.loads(x) for x in puts if x and '"routine_nudge"' in x), None)
+        pg.wait_for_timeout(200)
+    assert body, puts
+    fires = {r["kind"]: datetime.fromisoformat(r["fire_at"].replace("Z", "+00:00")) for r in body["reminders"]}
+    assert (fires["routine_nudge"] - fires["routine"]).total_seconds() == 20 * 60, fires
 
     b.close()
 

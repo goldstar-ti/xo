@@ -154,7 +154,14 @@ const REMINDERS = {
     return out;
   },
   routine(d) {
-    return d.active === false || !d.time ? [] : [at(nextDaily(d.time), 'routine', 'daily')];
+    if (d.active === false || !d.time) return [];
+    const out = [at(nextDaily(d.time), 'routine', 'daily')];
+    const re = { on: false, after: 20, ...(settings().renudge || {}) };
+    if (d.nudge === 'on' || (d.nudge !== 'off' && re.on)) {
+      const mins = Math.min(180, Math.max(5, Number(d.nudgeAfter) || Number(re.after) || 20));
+      out.push(at(addMinutes(nextDaily(d.time), mins), 'routine_nudge', 'daily'));
+    }
+    return out;
   },
   // Tracker items: the day before at 17:00 and on the day at 09:00, until the item is closed.
   pm_item(d) {

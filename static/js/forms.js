@@ -108,12 +108,14 @@ export { pickTask, quickTask, toggleTask } from './taskdata.js';
 export function editRoutine(item) {
   openForm({
     title: t(item ? 'forms.routine.heading_edit' : 'forms.routine.heading_add'),
-    values: withCustom('routine', item ? item.data : { time: '12:00', type: 'other', active: true }),
+    values: withCustom('routine', item ? item.data : { time: '12:00', type: 'other', active: true, nudge: 'default', nudgeAfter: 0 }),
     fields: [
       fld('routine', 'label', { required: true, hint: true }),
       fld('routine', 'time', { type: 'time', required: true, half: true }),
       fld('routine', 'type', { type: 'select', half: true, options: choices('forms.routine.types') }),
       fld('routine', 'active', { type: 'checkbox' }),
+      fld('routine', 'nudge', { type: 'select', half: true, options: choices('forms.routine.nudge_options') }),
+      fld('routine', 'nudgeAfter', { type: 'number', half: true, hint: true }),
       ...formFields('routine', item?.data?.custom),
     ],
     async onSave(v) {

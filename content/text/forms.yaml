@@ -121,8 +121,15 @@ forms:
       time: Time
       type: Type
       active: Remind me every day
+      nudge: Remind again if not ticked
+      nudgeAfter: Minutes later
     hints:
       label: This wording appears in the reminder on your lock screen.
+      nudgeAfter: 0 uses the Settings default.
+    nudge_options:
+      default: Use the Settings default
+      'on': 'On'
+      'off': 'Off'
     types:
       meal: Meal
       water: Water

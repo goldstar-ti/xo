@@ -45,5 +45,8 @@ defaults:
     staleDays: 30
     shutdown: true
     keys: {}
+    renudge:
+      on: false
+      after: 20
     voice: true
     voiceLang: en-AU

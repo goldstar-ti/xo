@@ -1,6 +1,6 @@
 // Service worker: keeps the app shell available and shows reminders.
 // Classic script (no imports) so it works in every browser that supports push.
-const CACHE = 'xo-v91';
+const CACHE = 'xo-v92';
 const SHELL = [
   '/', '/app.css', '/tw.css', '/manifest.webmanifest', '/fonts/ahn-latin.woff2', '/fonts/inter-tight.woff2', '/fonts/google-sans-flex.woff2', '/icons/icon-192.png',
   '/js/boot.js', '/js/app.js', '/js/store.js', '/js/util.js', '/js/content.js', '/js/lookups.js', '/js/text.js', '/js/ui.js', '/js/sheet.js', '/js/kit.js', '/kit-wa.css', '/js/forms.js', '/js/tasks.js', '/js/taskdata.js', '/js/taskfields.js', '/js/taskicons.js', '/js/palette.js', '/js/modules.js', '/js/keymap.js', '/js/customfields.js', '/js/cleanup.js', '/js/exporthtml.js', '/js/family-themes.js',
@@ -84,6 +84,7 @@ const NEUTRAL = {
   bill_due: ['A bill is due today', '', '#/bills'],
   bill_auto: ['An automatic payment comes out tomorrow', 'Check the money is there.', '#/bills'],
   routine: ['Routine reminder', '', '#/today'],
+  routine_nudge: ['Routine reminder', 'Still to do today.', '#/today'],
   obligation: ['Reminder', 'Open XO for the details.', '#/today'],
   checkin_morning: ['Morning check-in', 'Two minutes. Tap to start.', '#/checkin/morning'],
   checkin_evening: ['Evening check-in', 'Two minutes. Tap to start.', '#/checkin/evening'],
@@ -146,7 +147,7 @@ self.addEventListener('push', (event) => {
     let [title, body, url] = NEUTRAL[kind];
     try {
       clock24 = (await kvGet('clock24')) === true;
-      if (kind === 'routine') {
+      if (kind === 'routine' || kind === 'routine_nudge') {
         const d = await readItem(msg.item); // routine labels are always shown
         if (d?.label) title = d.label;
       } else if (!kind.startsWith('checkin') && kind !== 'test' && (await kvGet('details'))) {
@@ -155,7 +156,7 @@ self.addEventListener('push', (event) => {
         if (text) [title, body] = text;
       }
     } catch { /* keep the neutral wording */ }
-    const canTick = kind === 'routine' || kind === 'obligation';
+    const canTick = kind === 'routine' || kind === 'routine_nudge' || kind === 'obligation';
     await self.registration.showNotification(title, {
       body,
       tag: `${kind}:${msg.item || ''}`,

@@ -4,6 +4,7 @@ import json
 import logging
 import os
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 os.environ.setdefault("COOKIE_SECURE", "false")
 os.environ["SCHEDULER_ENABLED"] = "false"
@@ -241,6 +242,44 @@ async def test_scheduler_sends_and_repeats(client):
     async with SessionLocal() as db:
         daily = (await db.execute(select(Reminder).where(Reminder.repeat == "daily"))).scalar_one()
     assert daily.fire_at > now + timedelta(days=3)
+
+
+@pytest.mark.asyncio
+async def test_routine_reminders_skip_when_ticked(client):
+    await register(client)
+    now = datetime.now(timezone.utc)
+    fire = now + timedelta(seconds=1)
+    body = {
+        "kind": "routine",
+        "payload": {"label": "r"},
+        "reminders": [
+            {"fire_at": fire.isoformat(), "kind": "routine", "repeat": "daily"},
+            {"fire_at": fire.isoformat(), "kind": "routine_nudge", "repeat": "daily"},
+        ],
+    }
+    await client.put("/api/items/r7", json=body, headers=H)
+    local_day = fire.astimezone(ZoneInfo("Australia/Perth")).date().isoformat()
+    tick_id = f"tick:r7:{local_day}"
+    await client.put(f"/api/items/{tick_id}", json={"kind": "tick", "day": local_day}, headers=H)
+    sent = []
+
+    async def fake(user_id, payload):
+        sent.append(payload)
+
+    later = now + timedelta(minutes=1)
+    assert await push.process_due(later, sender=fake) == 0  # ticked: nothing sent
+    async with SessionLocal() as db:
+        rems = (await db.execute(select(Reminder).where(Reminder.item_id == "r7"))).scalars().all()
+    assert len(rems) == 2 and all(r.fire_at > later for r in rems)  # both still advanced
+
+    # An unticked day (the tick is a tombstone) sends again.
+    await client.delete(f"/api/items/{tick_id}", headers=H)
+    async with SessionLocal() as db:
+        for r in (await db.execute(select(Reminder).where(Reminder.item_id == "r7"))).scalars().all():
+            r.fire_at = fire
+        await db.commit()
+    assert await push.process_due(later, sender=fake) == 2
+    assert {p["kind"] for p in sent} == {"routine", "routine_nudge"}
 
 
 @pytest.mark.asyncio

@@ -11,7 +11,7 @@ from sqlalchemy import delete, select
 
 from . import config
 from .db import SessionLocal
-from .models import PushSub, Reminder, User
+from .models import Item, PushSub, Reminder, User
 
 log = logging.getLogger("xo.push")
 
@@ -79,6 +79,32 @@ def next_fire(fire_at: datetime, repeat: str, tz_name: str, now: datetime) -> da
             return candidate.astimezone(timezone.utc)
 
 
+async def _ticked_today(db, rem: Reminder, tz_name: str) -> bool:
+    """True when a routine reminder's item already has today's tick (in the user's local day).
+
+    Args:
+        db: The open database session.
+        rem: The due reminder.
+        tz_name: The user's time zone name.
+
+    Returns:
+        Whether the reminder should be skipped because the routine item is ticked.
+    """
+    if rem.kind not in ("routine", "routine_nudge") or not rem.item_id:
+        return False
+    try:
+        tz = ZoneInfo(tz_name)
+    except Exception:
+        tz = ZoneInfo("Australia/Perth")
+    day = rem.fire_at.astimezone(tz).date()
+    tick = await db.execute(
+        select(Item.id).where(
+            Item.user_id == rem.user_id, Item.id == f"tick:{rem.item_id}:{day.isoformat()}", Item.deleted.is_(False)
+        )
+    )
+    return tick.first() is not None
+
+
 async def process_due(now: datetime | None = None, sender=send_push) -> int:
     """Send every reminder that is due. Returns how many were handed to `sender`."""
     now = now or datetime.now(timezone.utc)
@@ -95,7 +121,7 @@ async def process_due(now: datetime | None = None, sender=send_push) -> int:
             )
         ).all()
         for rem, tz_name in rows:
-            if now - rem.fire_at <= STALE_AFTER:
+            if now - rem.fire_at <= STALE_AFTER and not await _ticked_today(db, rem, tz_name):
                 outbox.append((rem.user_id, {"rid": rem.id, "item": rem.item_id, "kind": rem.kind}))
             if rem.repeat in ("daily", "weekly"):
                 rem.fire_at = next_fire(rem.fire_at, rem.repeat, tz_name, now)

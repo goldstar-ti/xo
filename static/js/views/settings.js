@@ -411,6 +411,11 @@ export function render(root) {
   const time = (name, label) => field(label, input({ id: `s-${name}`, type: 'time', value: s[name], onchange: (e) => e.target.value && saveSettings({ [name]: e.target.value }) }), null, { half: true });
   const toggle = (name, label, hint) => switchRow(label, name, !!s[name], (on) => saveSettings({ [name]: on }), hint);
   const weekdays = Object.entries(text('forms.weekdays'));
+  // The routine re-nudge lives in one object; saving it rebuilds every routine item's reminders.
+  const saveRenudge = async (patch) => {
+    await saveSettings({ renudge: { on: false, after: 20, ...(s.renudge || {}), ...patch } });
+    await store.resyncReminders(['routine']);
+  };
 
   const sections = {
     notifications: h('section', {}, h('h2', {}, t('settings.notifications.heading')), pushLine, h('div', { class: 'row' }, pushBtn, testBtn),
@@ -419,7 +424,10 @@ export function render(root) {
     times: h('section', {}, h('h2', {}, t('settings.times.heading')),
       h('div', { class: 'fields' }, time('morningAt', t('settings.times.morning')), time('eveningAt', t('settings.times.evening')),
         field(t('settings.times.weekly_day'), select(weekdays, { id: 's-weeklyDay', value: String(s.weeklyDay), onchange: (e) => saveSettings({ weeklyDay: Number(e.target.value) }) }), null, { half: true }),
-        time('weeklyAt', t('settings.times.weekly_time')))),
+        time('weeklyAt', t('settings.times.weekly_time'))),
+      h('div', { class: 'fields' },
+        h('div', { class: 'field half' }, switchRow(t('settings.times.renudge'), 'renudge', !!s.renudge?.on, (on) => saveRenudge({ on }))),
+        field(t('settings.times.renudge_after'), input({ id: 's-renudgeAfter', type: 'number', min: '5', max: '180', value: String(s.renudge?.after ?? 20), onchange: (e) => saveRenudge({ after: Math.min(180, Math.max(5, Math.floor(Number(e.target.value) || 20))) }) }), null, { half: true }))),
     tasks: h('section', {}, h('h2', {}, t('settings.tasks.heading')),
       field(t('settings.tasks.stale_days'), input({ id: 's-staleDays', type: 'number', min: '0', value: String(s.staleDays ?? 30), onchange: (e) => saveSettings({ staleDays: Math.max(0, Math.floor(Number(e.target.value) || 0)) }) }), t('settings.tasks.stale_hint'), { half: true }),
       toggle('shutdown', t('settings.tasks.shutdown'), t('settings.tasks.shutdown_hint')),
