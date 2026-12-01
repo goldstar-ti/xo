@@ -36,7 +36,8 @@ The handoff as it stood before this tidy, with the full detail of every batch an
   - A1 439c7d3, f0bc165 (2.139.0, D-96): Appearance in place.
   - CF 250e528, ff3509c (2.139.1): icon picker Escape and Layouts `l` fixes.
 - Tests: full run: see below.
-  - Full run at Z: PENDING
+  - Full run at Z (2.139.2, eef7203): `make test-api` 22 passed; `make test-e2e` 16 passed, 1 flaky, 0 failed; `make lint` clean. The first full run at 2.139.1 found two regressions, fixed in b017642 (Escape after an icon pick in Categories and places; daisy phone Tasks header overflow).
+- Flaky: `tests/e2e_tasks.py` line 690 reads `inboxList()` from the local store right after waiting for the server count; the store can lag one save behind. Passed on retry. Fix: wait on `inboxList().length` instead.
 - Defaults worth vetoing (the plan's 17, then those the agents took):
   1. Identity colours start on for headings, Today blocks and widget title bars.
   2. Kind icons start on; switch in Appearance, Screens, Icons.
