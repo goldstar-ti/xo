@@ -5,7 +5,7 @@ Settings, Canvas, Tracker, Notes (in Markdown), and the full Appearance system (
 
 What follows are the next features, in the order set by the 2026-12-01 triage (D-88):
 
-1. **Batch 1:** polish (small items first), export and import, routine re-nudge, GTD core (section 5), KPI tiles and launcher, Appearance updates in place.
+1. **Batch 1 (built, 2.116.1 to 2.139.1):** polish (small items first), export and import, routine re-nudge, GTD core (section 5), KPI tiles and launcher, Appearance updates in place.
 2. **Next week, the owner picks from:** nightly backup, offline edits, the "Partner" flake, canvas undo after reload, manual board card order, tracker items and views in the tree, subtasks as full tasks, Maximal mode.
 3. **Then, one plan session each, in order:** 1 Workbook, 7 People and life admin, 3 Life story, 2 Outputs, 4 Register, 6 Health and mood, 9 Goals and reviews, 10 Money, 11 Google Calendar, 12a, 12b. Section 8 is parked.
 
@@ -85,34 +85,60 @@ Each is specced from decisions already made. Build one at a time, with tests, an
 - **2.107.0 and 2.112.0** (D-82): My shapes and My looks saved to the account.
 - **2.108.0 to 2.111.0** (D-81): longer sliders, message and popover styling, tooltips above the pointer, keycaps.
 
+## Built in batch 1 (2.116.1 to 2.139.1, D-88 to D-96)
+
+- **2.116.1**: Layouts popover closes on an outside press or a second `l`.
+- **2.117.0**: Shift+C toggles Colourful mode.
+- **2.118.0**: tooltip delay dial.
+- **2.119.0 to 2.121.0** (D-89): widget icons, kind icons, and icon overrides for widgets, kinds, check-ins and Today blocks.
+- **2.122.0**: Phosphor weights (Thin, Light, Regular, Bold, Fill, Duotone).
+- **2.123.0** (D-90): saved, recent and theme family swatches in the colour picker.
+- **2.124.0**: icons for task categories and places.
+- **2.125.0**: Rows or Cards on the desktop task list.
+- **2.126.0** (D-91): month colours (seasons, a theme or hand-picked).
+- **2.127.0**: identity colours on headings, Today blocks and widget title bars.
+- **2.128.0**: strftime date lines for the Today and Diary headings, due dates and the wordmark.
+- **2.129.0** (D-92): row context menus and the nav right-click menu.
+- **2.130.0**: drag single points of a drawn wordmark shape.
+- **2.131.0** (D-93): export (JSON and a readable page) and import (merge or replace) with a snapshot first.
+- **2.132.0** (D-94): routine re-nudge and no reminder once ticked.
+- **2.133.0** (D-95): GTD fields on tasks: contexts, areas, Someday, Waiting for, Hide until.
+- **2.134.0**: the Inbox screen, capture and Process.
+- **2.135.0**: share target and the Capture app shortcut.
+- **2.136.0**: Inbox, Waiting for and Someday views, a Deferred filter and an Inbox widget.
+- **2.137.0**: Plan the day, open loops and the weekly review in the check-ins.
+- **2.138.0**: Today status tiles and quick action cards.
+- **2.139.0** (D-96): Appearance updates in place for dials, colour token fields and two switches.
+- **2.139.1**: icon picker Escape and Layouts `l` fixes.
+
 ## Parked from batch 6
 
-- Dragging single points of a drawn wordmark shape (needs svg.select.js and svg.resize.js). Batch 1.
-- Converting Appearance to update in place without a full rebuild. Batch 1 (dials, colours and switches first; structural changes may still rebuild).
+- Dragging single points of a drawn wordmark shape. Built (2.130.0).
+- Converting Appearance to update in place without a full rebuild. Built (2.139.0, D-96): dials, colours and two switches; structural changes still rebuild.
 
 ## Parked from batch 5
 
-- Per-icon line weight for Phosphor icons (today only Tabler outline icons take it). Batch 1 (Thin, Light, Regular, Bold, Duotone).
+- Per-icon line weight for Phosphor icons (today only Tabler outline icons take it). Built (2.122.0).
 - Saving the Date calculator's inputs. Parked.
 - Converting labelled step scales (Effort) to the slider. Dropped (2026-12-01).
-- Using the strftime builder for other date displays. Batch 1 (Today heading, Diary headings, task due dates, a wordmark line).
+- Using the strftime builder for other date displays. Built (2.128.0).
 
 ## Parked from this batch
 
-- Category and place icons chosen by the owner (Tasks, Manage categories); today they are fixed maps in `static/js/taskicons.js`. Batch 1.
+- Category and place icons chosen by the owner (Tasks, Manage categories); built (2.124.0); `static/js/taskicons.js` holds the defaults.
 - Drag a card between board columns on a phone. Parked.
-- The card style for the desktop list (design B's card grid). Batch 1 (a Rows or Cards switch on the List view, per device).
+- The card style for the desktop list (design B's card grid). Built (2.125.0).
 
 ## Parked from the design handoff
 
 - Maximal mode (handoff section 8 item 6): an 8-column phone grid with text that resizes to fit. Next week.
 - Workbook, Life story and Outputs widgets: sections 1 to 3 below are not built, so there is no data for them. Each is built with its section.
-- Swatch strips for colour overrides: the native hex inputs stay. Batch 1 (theme tokens, family palette, last 8 picked on the device, saved swatches synced).
+- Swatch strips for colour overrides: the native hex inputs stay. Built (2.123.0).
 
 ## Parked from phase 2
 
 - Synced message history across devices: D-68 keeps it per device; syncing would need a new item kind and a retention rule. Parked.
-- A key to toggle Colourful mode (NOBBIE uses `C`). Batch 1: Shift+C, global.
+- A key to toggle Colourful mode (NOBBIE uses `C`). Built (2.117.0): Shift+C, global.
 - Tracker items as tree children of their project: the tree covers projects only, and items stay in the list. Next week.
 - Category lists for task Categories through the picker: they keep chips, edited in Settings. Parked.
 - Tracker saved views as tree children: the tracker's views are not per project. Next week.
@@ -288,6 +314,8 @@ Each is specced from decisions already made. Build one at a time, with tests, an
 ## 5. GTD core
 
 **Goal.** Capture anything in a few seconds, then sort it later into the right place. Covers inbox and capture, contexts and energy, waiting for, someday, tickler, and areas > goals > projects.
+
+**Built in batch 1 (2.133.0 to 2.138.0, D-95).** The spec below is kept as written; the register change target in Process waits for section 4.
 
 **Decisions (2026-12-01).** Built in batch 1, before the register, because capture feeds every later section. In short:
 
@@ -534,8 +562,8 @@ Each is specced from decisions already made. Build one at a time, with tests, an
 - **Change history**: Parked (2026-12-01). A table `item_versions (user_id, item_id, kind, payload, saved_at)`; decided scope was every kind except `tick`, every version kept, a History popover with Restore. Do not prompt again.
 - **Nightly backup**: Next week. The owner's user crontab at 02:30 runs `make db-backup`, pruning dumps over 30 days.
 - **Google Drive copy of backups**: Parked. When unparked: rclone, copy only, Drive keeps every dump.
-- **Export and import (batch 1)**: Settings, My data. Export is a JSON file of every item (deleted ones flagged) plus a readable HTML file laid out by kind, Markdown rendered, deleted items in a last section. Import reads that JSON; the dialog offers Merge (newer wins) or Replace everything (the word REPLACE must be typed). Before an import the browser downloads a full export and the server writes a JSON snapshot to `./backups/snapshots` (mode 0777, mounted at `/srv/xo/backups`).
-- **Routine re-nudge (batch 1)**: set per routine item (on or off, own delay), with a default in Settings (off, 20 minutes). The nudge is skipped when the item has been ticked.
+- **Export and import (built in batch 1, 2.131.0)**: Settings, My data. Export is a JSON file of every item (deleted ones flagged) plus a readable HTML file laid out by kind, Markdown rendered, deleted items in a last section. Import reads that JSON; the dialog offers Merge (newer wins) or Replace everything (the word REPLACE must be typed). Before an import the browser downloads a full export and the server writes a JSON snapshot to `./backups/snapshots` (mode 0777, mounted at `/srv/xo/backups`).
+- **Routine re-nudge (built in batch 1, 2.132.0)**: set per routine item (on or off, own delay), with a default in Settings (off, 20 minutes). The nudge is skipped when the item has been ticked.
 - Password change (one request that replaces the password hash): Parked (2026-12-01).
 - Offline edits with a queue: Next week. Decided scope: an IndexedDB copy of items so XO opens offline, every save and delete queued and sent on reconnect (last write wins), a header chip "Offline, N changes waiting" and a toast when sent.
 - Alembic, before the first schema change: Parked (2026-12-01). Decided scope: a baseline of today's tables, `alembic upgrade head` on start, `create_all` removed.
@@ -548,14 +576,14 @@ NOBBIE's Appearance options that XO has no element for yet. Each needs the eleme
 | NOBBIE option | Element XO would need | Suggested use in XO | Status |
 |---|---|---|---|
 | Help icons (show, style, size, click or hover) | `?` help popovers | Explain check-in, plan and tracker fields | Parked |
-| Tooltip delay, rich tooltips and popovers | A tooltip component | Hover detail on tracker items and dayline entries | Batch 1 (delay dial) |
-| Right-click menu, item order by use | A context menu | Quick actions on entries, tasks and tracker rows | Batch 1 |
-| KPI tile status tone | KPI tiles with a status | Last check-in, tasks today and overdue, inbox count on Today | Batch 1 |
-| Task button colour | Launcher action cards | A Today launcher for frequent actions | Batch 1 |
-| Open-in-tab, object type and label icons | Icons on those elements (the icon set exists: `static/js/icons.js`, D-31) | Side-tab links and icons beside list kinds | Batch 1 |
+| Tooltip delay, rich tooltips and popovers | A tooltip component | Hover detail on tracker items and dayline entries | Built (2.118.0) |
+| Right-click menu, item order by use | A context menu | Quick actions on entries, tasks and tracker rows | Built |
+| KPI tile status tone | KPI tiles with a status | Last check-in, tasks today and overdue, inbox count on Today | Built |
+| Task button colour | Launcher action cards | A Today launcher for frequent actions | Built |
+| Open-in-tab, object type and label icons | Icons on those elements (the icon set exists: `static/js/icons.js`, D-31) | Side-tab links and icons beside list kinds | Built |
 | Record tabs limit | A tab cap in `tabs.js` | Limit open side tabs | Parked |
 | Filter zoom, JSON size | Filter bars, JSON views | Tracker filters; a raw item view | Parked |
-| Month palette | Month colours | Diary and calendar months | Batch 1 |
+| Month palette | Month colours | Diary and calendar months | Built |
 | Discover page | A home page of widgets | A start screen | Parked |
-| Iconography | Icon overrides beyond the screen icons | Screen icons are built (D-31); next, icons on widgets and list kinds | Batch 1 |
-| Identity colours for tiles and pages | Tiles; per-page colours | Nav items and Today blocks | Batch 1 |
+| Iconography | Icon overrides beyond the screen icons | Screen icons are built (D-31); next, icons on widgets and list kinds | Built |
+| Identity colours for tiles and pages | Tiles; per-page colours | Nav items and Today blocks | Built |

@@ -4,6 +4,72 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 ## Current state
 
+### Batch 1 (2026-12-01, 2.116.1 to 2.139.1)
+
+- Plan: `/home/pj/.claude/plans/let-s-plan-every-remaining-generic-adleman-of-5d1948b1-48b8-486d-8755-b4aa7b86a01e.md` (and its `-agents.md`). Decisions D-88 to D-96.
+- Worktree: batch 1 ran in `/home/pj/projects/xo-b1` on `main`, because another session switched `/home/pj/projects/xo` to branch `ink-bridge-build`.
+- Commits per step (work commit, then version bump):
+  - P1 a434e9e, c990d0b (2.116.1): Layouts popover quirks.
+  - P2 b8fb677, c9af213 (2.117.0): Shift+C Colourful key.
+  - P3 977baf5, 5323a65 (2.118.0): tooltip delay.
+  - P4 f54fd7d: shortcut icon test (no bump).
+  - P5 5a9e98b, 8d081c1 (2.119.0, D-89): widget icons.
+  - P6 983e983, edcda88 (2.120.0): kind icons.
+  - P7 4ff973b, 6653dd9 (2.121.0): icon overrides.
+  - P8 512119f, b77c45e (2.122.0): Phosphor weights.
+  - P9 3bc625b, d89db3b (2.123.0, D-90): swatch strips.
+  - P10 2ae327e, 0894ceb (2.124.0): category and place icons.
+  - P11 ad3ca55, 5a7f099 (2.125.0): desktop card list.
+  - P12 30bfe2a, 6d38a02 (2.126.0, D-91): month colours.
+  - P13 f15ba06, 9f503c7 (2.127.0): identity colours.
+  - P14 8801f1f, 05d1d31 (2.128.0): date lines.
+  - P15 96ec922, 19226b6 (2.129.0, D-92): context menus. 16eaa18 matches Save buttons exactly in the browser tests.
+  - P16 c725e6c, d4101b5 (2.130.0): wordmark points.
+  - X1 7b6cb1e, X2 87620bc, 82e9b50 (2.131.0, D-93): export and import.
+  - N1 36afd4e, b088d36 (2.132.0, D-94): routine re-nudge.
+  - G1 425453a, 3bd4f83 (2.133.0, D-95): task GTD fields.
+  - G2 52d0d06, 300634a (2.134.0): Inbox and capture.
+  - G3 191607e, d35b835 (2.135.0): share target.
+  - G4 84459eb, f3b5cf3, 7b9daa4 (2.136.0): GTD views and widget.
+  - G5 a8ded9f, b0b269d (2.137.0): check-in plan and review.
+  - K1 d0d730d, bffcb04 (2.138.0): status tiles and launcher.
+  - A1 439c7d3, f0bc165 (2.139.0, D-96): Appearance in place.
+  - CF 250e528, ff3509c (2.139.1): icon picker Escape and Layouts `l` fixes.
+- Tests: full run: see below.
+  - Full run at Z: PENDING
+- Defaults worth vetoing (the plan's 17, then those the agents took):
+  1. Identity colours start on for headings, Today blocks and widget title bars.
+  2. Kind icons start on; switch in Appearance, Screens, Icons.
+  3. Widget, kind and block icon overrides are per device; category, place, context and area icons sync.
+  4. Month colours start on, Seasons, southern hemisphere hues.
+  5. Today heading shows the month colour as an underline, not as text colour.
+  6. Row menus sort by use by default; long-press is 550 ms.
+  7. Nav right-click opens the new menu (Change icon is one entry), not the icon picker straight away.
+  8. Capture key is `i`; header capture icon `tabler/pencil-plus`.
+  9. Share target uses GET `/share`, so it saves nothing on the server until the app opens.
+  10. Waiting-for chase reminders fire at 09:00 local.
+  11. Inbox is a function of the Tasks module (turning Tasks off hides it).
+  12. Import Replace tombstones items missing from the file (recoverable from the snapshot), it does not hard-delete.
+  13. The snapshot folder is mode 0777 on the host.
+  14. Launcher default: Capture, Add a task, Add an appointment, Check in, Plan card.
+  15. "Check in" opens morning before 12:00, evening from 17:00, weekly on the weekly day.
+  16. Day line slots are 30 minutes from the morning to the evening check-in time.
+  17. Tooltip delay default stays 450 ms.
+  18. The palette puts Capture after the matching commands.
+  19. Categories and places opens as a popover.
+  20. Switching a Phosphor weight to Tabler keeps only Fill.
+  21. My swatches sits in the My looks accordion.
+  22. From a theme lists built-in themes only.
+  23. Today blocks kpis and launch are on by default.
+  24. Appearance in place covers a whitelist of dials, colour token fields and two switches.
+  25. The `waiting` reminder is not gated by the Tasks module.
+- Not verified in a browser: phone width, the daisy and wa kits and dark mode for every new control; dragging a task onto the day line; the `capture=1` shortcut; the Edit points button; the Android share sheet.
+- Known issues added:
+  - The test image tags `xo-app:test` and `xo-app:test-run` are shared, so parallel test projects can overwrite each other's image mid-run.
+  - `test_nobbie_tracker_off_by_default` failed once with 401, then passed.
+  - The `waiting` reminder ignores the Tasks module switch.
+- Owner to-do added (also in the Owner to-do list below): items 31 to 33.
+
 ### Check-in layout (2026-12-01, 2.116.0, D-86)
 
 - Deployed live 2026-12-01: version 2.116.0. Commits:
@@ -141,6 +207,7 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 - Known flakes (each passed on rerun, cause not found):
   1. Fixed in a96fc54: the tracker checklist flake was two saves to one item racing in `updateItem` (`static/js/tracker/model.js`); saves now queue per item. The tracker file passed 12 of 12 runs; the old failure was never caught live.
   2. Fixed in 8d23312: `tests/e2e_extras.py` custom field select "Partner" (saves to one item raced; D-84). Came back once on 2026-12-01 (the "Who" field saved with no options), passed on rerun: the D-84 queue does not fully cover it. Seen again 2026-12-01 in the first `tests/run_e2e.sh` run (reported FLAKY, passed on retry). What is known: `wait_for_function` sees the store hold `Me,Partner`, then the next read shows `[]`, so a later save or reload writes stale definitions. Not yet found: which call does it (`fieldsEditor()` in `static/js/views/settings.js`, `store.load()` in `app.js`).
+  6. Fixed in 250e528: the canvas icon picker Escape flake (Escape closed the form behind the picker) and the Layouts `l` flake (a stale popover close event).
   5. Since 2026-12-01, `make test-e2e` runs every file through `tests/run_e2e.sh`, retries a failure once and lists FLAKY files in its summary. Record each FLAKY line here.
   3. Fixed in e1e25c0: `tests/e2e_look.py` "Night" (the font list's global redraw wiped the form).
   4. `make shots` once showed "missing text" for every key. Since 377ee0a, `loadText()` retries once after 500 ms.
@@ -165,7 +232,7 @@ Checked only by Playwright asserts and screenshots:
 
 Batch order and status: see `/home/pj/.claude/plans/let-s-plan-every-remaining-generic-adleman-of-5d1948b1-48b8-486d-8755-b4aa7b86a01e.md` (Status of every item, Batch order). Decision D-88 records the triage.
 
-1. **Batch 1** (in progress): HANDOFF tidy; polish small first; export and import; routine re-nudge; GTD core; KPI tiles and launcher; Appearance in place last. Deploy at the end.
+1. **Batch 1** (built, 2.116.1 to 2.139.1; see Current state). Deploy at the end of the batch.
 2. **Next week, PJ picks from:** nightly backup; offline edits; the "Partner" flake; canvas undo after reload; manual board card order; tracker items and views in the tree; subtasks as full tasks; Maximal mode.
 3. **Then, one plan session each, in order:** 1 Workbook (with widget); 7 People and life admin; 3 Life story (with widget); 2 Outputs (with widget; sources include Notes, Tasks summary, People list; no conditions source); 4 Register (with widget; report conversion agent-proposed, PJ approves; DB backup first); 6 Health and mood (check-in steps, risk log, Chart.js); 9 Goals and reviews; 10 Money; 11 Google Calendar (stub-tested, off); 12a; 12b.
 
@@ -229,6 +296,9 @@ Do not prompt again unless PJ raises them.
 28. Done 2026-12-01: the restart was a BuildKit crash inside dockerd during parallel builds (Known issues 2). Optional: build on a separate BuildKit container so a crash cannot take dockerd down: `docker buildx create --name xo-builder --driver docker-container --use`.
 29. On a clock placed before 2.95.2 that cuts off its facts: open its title bar tools and press Fit (or select it and press F).
 30. Known issues batch (2.115.8): on the phone, open New canvas and its Icon picker; open the clock's Time and date lines and Clock colours; set the Date calculator to microseconds. Veto any default in "Known issues and flakes batch".
+31. Batch 1: refresh the PWA on Android (open XO twice, or remove and add it again) so the share target and the Capture shortcut appear in the share sheet.
+32. Install `deploy/xo-stack.service` if you have not (item 26).
+33. Try batch 1: press `i` for the Inbox and Process an entry; right-click a task, a Diary entry and a nav link; read Today's status tiles and set their limits in Settings; Settings, My data, Download everything; Import from a file with Merge on a copy first.
 
 ## What worked
 
