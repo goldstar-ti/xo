@@ -147,7 +147,7 @@ with sync_playwright() as p:
     expect(rows).to_have_count(1)
     pg.get_by_role("button", name=W("tracker.list.save_view")).click()
     dialog(pg).locator("#f-name").fill("Late ones")
-    dialog(pg).get_by_role("button", name=W("common.save")).click()
+    dialog(pg).get_by_role("button", name=W("common.save"), exact=True).click()
     expect(pg.get_by_label(W("tracker.list.view")).locator("option", has_text="Late ones")).to_have_count(1)
     pg.get_by_role("button", name=W("tracker.list.clear")).click()
     expect(rows).to_have_count(2)
@@ -214,7 +214,7 @@ with sync_playwright() as p:
     dialog(pg).locator("summary", has_text=W("tracker.lists.names.status")).click()
     dialog(pg).get_by_label(W("tracker.lists.value", list=W("tracker.lists.names.status"), n=1)).fill("to do")
     dialog(pg).get_by_label(W("tracker.lists.value", list=W("tracker.lists.names.status"), n=1)).press("Tab")
-    dialog(pg).get_by_role("button", name=W("common.save")).click()
+    dialog(pg).get_by_role("button", name=W("common.save"), exact=True).click()
     expect(dialog(pg)).to_have_count(0)
     expect(rows.filter(has_text="Fix the printer")).to_contain_text("to do")
 

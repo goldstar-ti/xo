@@ -65,7 +65,7 @@ def fill_form(page, values, button=W("common.save")):
         if panel.count() and panel.get_attribute("hidden") is not None:
             dlg.locator(f"#{panel.get_attribute('aria-labelledby')}").click()
         set_control(box, value)
-    dlg.get_by_role("button", name=button).click()
+    dlg.get_by_role("button", name=button, exact=True).click()
     expect(dlg).to_have_count(0)
 
 
@@ -213,7 +213,7 @@ with sync_playwright() as p:
     title_was = title_box.input_value()
     title_box.fill("")
     dlg.get_by_role("tab", name=W("forms.task.tabs.notes")).click()
-    dlg.get_by_role("button", name=W("common.save")).click()
+    dlg.get_by_role("button", name=W("common.save"), exact=True).click()
     expect(dlg.get_by_role("tab", name=W("forms.task.tabs.task"))).to_have_attribute("aria-selected", "true")
     expect(title_box).to_be_visible()
     title_box.fill(title_was)
@@ -224,7 +224,7 @@ with sync_playwright() as p:
     texts.nth(0).fill("Make a list")
     texts.nth(1).fill("Check the diary")
     set_control(dlg.locator('.subtasks input[type="checkbox"]').first, True)
-    dlg.get_by_role("button", name=W("common.save")).click()
+    dlg.get_by_role("button", name=W("common.save"), exact=True).click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
 
     dlg = open_row("Plan the week")
@@ -240,7 +240,7 @@ with sync_playwright() as p:
     dlg.get_by_role("tab", name=W("forms.task.tabs.when")).click()
     set_control(dlg.locator("#f-repeat-every"), "after")
     set_control(dlg.locator("#f-repeat-n"), 3)
-    dlg.get_by_role("button", name=W("common.save")).click()
+    dlg.get_by_role("button", name=W("common.save"), exact=True).click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
     set_control(
         pg.locator(".list li", has_text="Plan the week").locator("wa-checkbox, input[type=checkbox]").first, True
@@ -260,7 +260,7 @@ with sync_playwright() as p:
     dlg.locator(".blocked select").select_option(label="First thing")
     dlg.locator(".blocked").get_by_role("button", name=W("forms.task.blocked_add"), exact=True).click()
     expect(dlg.locator(".blocked li", has_text="First thing")).to_have_count(1)
-    dlg.get_by_role("button", name=W("common.save")).click()
+    dlg.get_by_role("button", name=W("common.save"), exact=True).click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
     set_control(pg.locator(".list li", has_text="First thing").locator("wa-checkbox, input[type=checkbox]").first, True)
     expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W("forms.task.now_ready", title="Second thing"))
@@ -276,7 +276,7 @@ with sync_playwright() as p:
     )
     pg.get_by_role("button", name=W("common.labels.add"), exact=True).click()
     expect(dlg.locator("#f-project")).to_have_value("Court")
-    dlg.get_by_role("button", name=W("common.save")).click()
+    dlg.get_by_role("button", name=W("common.save"), exact=True).click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
     quick_add("File the motion")
     dlg = open_row("File the motion")
@@ -285,7 +285,7 @@ with sync_playwright() as p:
     expect(dlg.get_by_role("option", name="Court")).to_have_count(1)
     dlg.get_by_role("option", name="Court").click()
     expect(dlg.locator("#f-project")).to_have_value("Court")
-    dlg.get_by_role("button", name=W("common.save")).click()
+    dlg.get_by_role("button", name=W("common.save"), exact=True).click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
 
     # Projects view: key 4, a Court parent holds the Court tasks, Enter opens one.
@@ -518,7 +518,7 @@ with sync_playwright() as p:
     dlg = open_row("Plan the week")
     dlg.get_by_role("tab", name=W("forms.task.tabs.when")).click()
     set_control(dlg.locator("#f-at"), "23:58")
-    dlg.get_by_role("button", name=W("common.save")).click()
+    dlg.get_by_role("button", name=W("common.save"), exact=True).click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
     dlg = open_row("Plan the week")
     expect(dlg.locator("#f-at")).to_have_value("23:58")
@@ -548,7 +548,7 @@ with sync_playwright() as p:
     pg.locator("summary", has_text=stem("lists.tasks.done")).first.click()
     dlg = open_row("First thing")
     assert dlg.locator("#f-actual").evaluate("e => String(e.value || e.querySelector('input')?.value)") != "0"
-    dlg.get_by_role("button", name=W("common.save")).click()
+    dlg.get_by_role("button", name=W("common.save"), exact=True).click()
     expect(pg.locator("dialog[open]")).to_have_count(0)
 
     pg.goto(f"{BASE}/#/settings")

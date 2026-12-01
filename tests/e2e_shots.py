@@ -55,7 +55,7 @@ def fill_form(page, values, button=W("common.save")):
     dlg = page.locator("dialog[open]")
     for name, value in values.items():
         set_control(dlg.locator(f"#f-{name}"), value)
-    dlg.get_by_role("button", name=button).click()
+    dlg.get_by_role("button", name=button, exact=True).click()
     expect(dlg).to_have_count(0)
 
 

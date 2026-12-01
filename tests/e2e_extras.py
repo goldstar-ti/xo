@@ -82,7 +82,7 @@ def fill_form(page, values, button=W("common.save")):
         if panel.count() and panel.get_attribute("hidden") is not None:
             dlg.locator(f"#{panel.get_attribute('aria-labelledby')}").click()
         set_control(box, value)
-    dlg.get_by_role("button", name=button).click()
+    dlg.get_by_role("button", name=button, exact=True).click()
     expect(dlg).to_have_count(0)
 
 
@@ -218,7 +218,7 @@ with sync_playwright() as p:
     set_control(dlg.locator(f"#f-cf_{ids['Cost']}"), 12)
     expect(dlg.locator(f"#f-cf_{ids['Who']} option", has_text="Partner")).to_have_count(1)
     set_control(dlg.locator(f"#f-cf_{ids['Who']}"), "Partner")
-    dlg.get_by_role("button", name=W("common.save")).click()
+    dlg.get_by_role("button", name=W("common.save"), exact=True).click()
     expect(dlg).to_have_count(0)
     row = pg.locator(".list li", has_text="Field test")
     expect(row).to_contain_text("Cost: 12")
@@ -241,7 +241,7 @@ with sync_playwright() as p:
     dlg = pg.locator("dialog[open]")
     set_control(dlg.locator("#f-name"), "Rent test")
     set_control(dlg.locator(f"#f-cf_{shared}"), True)
-    dlg.get_by_role("button", name=W("common.save")).click()
+    dlg.get_by_role("button", name=W("common.save"), exact=True).click()
     expect(dlg).to_have_count(0)
     expect(pg.locator(".list li", has_text="Rent test")).to_contain_text("Shared")
 
@@ -291,7 +291,7 @@ with sync_playwright() as p:
     set_control(dlg.locator("#f-time"), "15:00")
     set_control(dlg.locator("#f-notes"), "- a")
     expect(dlg.locator("textarea.md-text").first).to_have_value("- a")
-    dlg.get_by_role("button", name=W("common.save")).click()
+    dlg.get_by_role("button", name=W("common.save"), exact=True).click()
     expect(dlg).to_have_count(0)
     expect(pg.locator(".list li", has_text="Markdown visit").locator(".md li")).to_have_text("a")
 
@@ -381,7 +381,7 @@ with sync_playwright() as p:
     dlg = pg.locator("dialog[open]")
     dlg.get_by_role("tab", name=W("forms.task.tabs.notes")).click()
     set_md(dlg, "**bold**")
-    dlg.get_by_role("button", name=W("common.save")).click()
+    dlg.get_by_role("button", name=W("common.save"), exact=True).click()
     expect(dlg).to_have_count(0)
     expect(pg.locator(".list li", has_text="Field test")).to_contain_text(W("lists.tasks.has_notes"))
 

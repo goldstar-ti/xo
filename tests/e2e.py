@@ -94,7 +94,7 @@ def fill_form(page, values, button=None):
         if panel.count() and panel.get_attribute("hidden") is not None:
             dlg.locator(f"#{panel.get_attribute('aria-labelledby')}").click()
         set_control(box, value)
-    dlg.get_by_role("button", name=button or W("common.save")).click()
+    dlg.get_by_role("button", name=button or W("common.save"), exact=True).click()
     expect(dlg).to_have_count(0)
 
 
@@ -494,7 +494,7 @@ with sync_playwright() as p:
     page.goto(f"{BASE}/#/diary")
     page.get_by_role("button", name=W("lists.diary.add")).click()
     form = page.locator("dialog[open]")
-    expect(form.get_by_role("button", name=W("common.save"))).to_be_visible()
+    expect(form.get_by_role("button", name=W("common.save"), exact=True)).to_be_visible()
     page.evaluate("Promise.all(document.getAnimations().map((a) => a.finished))")  # the sheet fades in first
     sheet = page.evaluate(
         """() => {

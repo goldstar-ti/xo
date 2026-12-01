@@ -461,7 +461,7 @@ with sync_playwright() as p:
         box.fill(hexv)
         box.dispatch_event("change")
     pop(pg).locator("#f-pattern").select_option("dots")
-    pop(pg).get_by_role("button", name=W("common.save")).click()
+    pop(pg).get_by_role("button", name=W("common.save"), exact=True).click()
     expect(pop(pg)).to_have_count(0)
     expect(helm_name).to_have_attribute("data-show", "icon")
     expect(helm_name).to_have_accessible_name(re.compile("Second"))
@@ -474,7 +474,7 @@ with sync_playwright() as p:
     # Back to Icon and name for the screenshots, so the styled helm shows its text.
     pg.get_by_role("button", name=W("canvas.rename")).click()
     pop(pg).locator("#f-show").select_option("both")  # wording-ok: an option value
-    pop(pg).get_by_role("button", name=W("common.save")).click()
+    pop(pg).get_by_role("button", name=W("common.save"), exact=True).click()
     expect(pop(pg)).to_have_count(0)
     pg.screenshot(path=SHOTS / "helm-1280.png")
     vp = pg.viewport_size
@@ -781,7 +781,7 @@ with sync_playwright() as p:
         )
     ).to_be_visible()
     pop(pg).get_by_role("button", name=W("canvas.icon_none"), exact=True).click()
-    pop(pg).get_by_role("button", name=W("common.save")).click()
+    pop(pg).get_by_role("button", name=W("common.save"), exact=True).click()
     expect(tabs.get_by_role("tab", name="Second").locator("svg")).to_have_count(0)
     tabs.get_by_role("tab", name=W("canvas.first_title")).click()
 
@@ -793,7 +793,7 @@ with sync_playwright() as p:
     # Rename Main, reload: both canvases and the layout come back from the server.
     pg.get_by_role("button", name=W("canvas.rename")).click()
     pop(pg).locator("#f-title").fill("Home base")
-    pop(pg).get_by_role("button", name=W("common.save")).click()
+    pop(pg).get_by_role("button", name=W("common.save"), exact=True).click()
     expect(tabs.get_by_role("tab", name="Home base")).to_be_visible()
     widget(pg, "bills").get_by_role("button", name=W("canvas.w_roll")).click()
     # Leaving the screen saves straight away; wait for that save before reloading.
