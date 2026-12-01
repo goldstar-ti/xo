@@ -508,6 +508,27 @@ with sync_playwright() as p:
     assert pg.evaluate("document.documentElement.dataset.todayColour") == "ink"
     pg.evaluate("XOLook.change((s, lk) => { lk.todayColour = 'module'; })")
     assert pg.evaluate("document.documentElement.dataset.todayColour") == "module"
+    # The Ribbon layout switch: off hides the structure in xo, daisy and wa; the Ribbon kit always has it.
+    assert pg.evaluate("XOLook.defaultLook().layout2") == "on"
+    assert pg.evaluate(roundtrip % ("layout2: 'off'", "layout2")) == "off"
+    assert pg.evaluate(roundtrip % ("layout2: 'junk'", "layout2")) == "on"
+    l2_probe = """async (set) => {
+      window.XOLook.change((s, lk) => { lk.kit = set.kit; lk.layout2 = set.layout2; }, { quiet: true });
+      const ui = await import('/js/ui.js');
+      document.getElementById('l2-probe')?.remove();
+      const host = document.createElement('div');
+      host.id = 'l2-probe';
+      host.append(ui.chip('Probe', { icon: 'tabler/star', count: 2 }));
+      document.body.append(host);
+      const ico = host.querySelector('.chip-ico');
+      return [document.documentElement.dataset.layout2, ui.ribbonLayout(), getComputedStyle(ico).display];
+    }"""
+    assert pg.evaluate(l2_probe, {"kit": "xo", "layout2": "off"}) == ["off", False, "none"]
+    assert pg.evaluate(l2_probe, {"kit": "xo", "layout2": "on"})[1:] == [True, "flex"]
+    assert pg.evaluate(l2_probe, {"kit": "ribbon", "layout2": "off"})[1:] == [True, "flex"]
+    pg.evaluate(
+        "document.getElementById('l2-probe').remove(); XOLook.change((s, lk) => { lk.kit = 'xo'; lk.layout2 = 'on'; })"
+    )
     v1 = "XO1-foliage.150.6.165.75.75.42.80.965.100.0.0.0.100.400.150.20.2.0.0.0.0.0.0.1.0.0"
     assert pg.evaluate("(c) => XOLook.decode(c)", v1)["space"] == 0.7
     assert pg.evaluate("XOLook.decode('XO2-@@@')") is None

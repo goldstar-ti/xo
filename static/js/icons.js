@@ -17,6 +17,19 @@ export const DEFAULT_ICONS = {
   settings: 'gear-six', canvas: 'squares-four', tracker: 'kanban', more: 'tabler/dots',
 };
 
+/** The icon for a screen: the owner's override in prefs.icons, else the default. */
+export const screenIcon = (k) => (window.XOLook?.prefs.icons || {})[k] || DEFAULT_ICONS[k];
+
+// The icon for each section (chip, fold or lead card) on the phone screens.
+export const SECTION_ICONS = {
+  day: 'tabler/timeline-event', three: 'tabler/star', coming: 'tabler/calendar-due', earlier: 'tabler/history', checkins: 'tabler/heart-rate-monitor',
+  today: 'tabler/calendar-event', tomorrow: 'tabler/calendar-event', week: 'tabler/calendar-week', later: 'tabler/calendar', past: 'tabler/history',
+  court: 'tabler/gavel', conditions: 'tabler/shield-check', court_tasks: 'tabler/checklist', reports: 'tabler/file-time',
+  soon: 'tabler/calendar-due', paid: 'tabler/checks', overdue: 'tabler/alert-triangle', autopay: 'tabler/repeat', open: 'tabler/receipt',
+  morning: 'tabler/sunrise', afternoon: 'tabler/sun', evening: 'tabler/moon', weekly: 'tabler/calendar-week', history: 'tabler/history',
+  signs: 'tabler/alert-triangle', instead: 'tabler/arrows-exchange', people: 'tabler/users', services: 'tabler/phone', ready: 'tabler/progress-check',
+};
+
 /** The icon in use for a key: the owner's override in prefs.icons, else the default. */
 export const iconFor = (key, def) => (window.XOLook?.prefs.icons || {})[key] || def;
 

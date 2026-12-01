@@ -11,6 +11,9 @@ import { h, put, toast } from './util.js';
 
 export const kit = () => document.documentElement.dataset.kit || 'xo';
 
+// True when screens draw the Ribbon layout: always in the Ribbon kit, and in the other kits unless Appearance, Ribbon layout in other kits is Off.
+export const ribbonLayout = () => kit() === 'ribbon' || document.documentElement.dataset.layout2 !== 'off';
+
 const join = (...parts) => parts.filter(Boolean).join(' ');
 
 // variant: 'primary' | 'ghost' (default) | 'danger' | 'row'. attrs: type (default 'button'), onclick, class, anything else.
@@ -86,9 +89,11 @@ export function checkbox(attrs = {}) {
 // kind names what the chip chooses (prio, tag, place, focus, status, label, filter, other): with Appearance, Chips, Colourful chips on, each kind has its own hue.
 // tone: 'good', 'mid' or 'bad' tints it green, yellow or amber (check-in groups); omit for the plain chip.
 // A pressed chip starts with a tick unless tick is false (a chip that removes itself when pressed).
-export function chip(label, { pressed = false, onclick, tone, kind = 'other', tick = true, ...attrs } = {}) {
+// icon: an icon value drawn before the label. count: a number or short text drawn after it. Same DOM in every kit.
+export function chip(label, { pressed = false, onclick, tone, kind = 'other', tick = true, icon: ic = null, count = null, ...attrs } = {}) {
   return h('button', { ...attrs, 'aria-pressed': String(!!pressed), onclick, 'data-tone': tone || null, 'data-chip-kind': kind, type: 'button', class: join('chip', pressed && 'on', attrs.class) },
-    pressed && tick ? icon('tabler/check', 'chip-tick') : null, label);
+    pressed && tick ? icon('tabler/check', 'chip-tick') : null, ic ? icon(ic, 'chip-ico') : null, label,
+    count != null ? h('span', { class: 'chip-count' }, String(count)) : null);
 }
 
 // A text box with a list of matching options under it. Not a native datalist, so every kit looks the same.
@@ -289,9 +294,10 @@ export function progress(value, label) {
 }
 
 // A list row that is a link: leaf icon, title, one muted line, and a chevron at the end.
-export function linkRow({ icon: ic, title, sub, href } = {}) {
+// tile: true draws the icon in a tinted square tile (the Ribbon layout).
+export function linkRow({ icon: ic, title, sub, href, tile = false } = {}) {
   return h('a', { class: 'link-row', href },
-    ic ? icon(ic, 'link-row-ico') : null,
+    ic ? icon(ic, tile ? 'link-row-tile' : 'link-row-ico') : null,
     h('span', { class: 'link-row-text' }, h('span', { class: 'link-row-title' }, title), sub ? h('span', { class: 'link-row-sub' }, sub) : null),
     icon('tabler/chevron-right', 'link-row-go'));
 }
@@ -414,21 +420,34 @@ export function badge(text, kind = '') {
 }
 
 // A section that opens and closes. body: a node or a list. badge: a node shown beside the title.
-export function disclosure(title, body, { open = false, badge: tag = null, id, onToggle } = {}) {
+// icon: an icon value drawn before the title. count: a number or short text in a pill after it.
+export function disclosure(title, body, { open = false, badge: tag = null, id, onToggle, icon: ic = null, count = null } = {}) {
   const k = kit();
+  const ico = ic ? icon(ic, 'xo-disc-ico') : null;
+  const cnt = count != null ? h('span', { class: 'xo-disc-count' }, String(count)) : null;
   if (k === 'wa') {
     const el = h('wa-details', { id, open: open || null, class: 'xo-disc' },
-      h('span', { slot: 'summary', class: 'xo-disc-title' }, title, tag), body);
+      h('span', { slot: 'summary', class: 'xo-disc-head' }, ico, h('span', { class: 'xo-disc-title' }, title, tag), cnt), body);
     el.addEventListener('wa-show', (e) => { if (e.target === el) onToggle?.(true); });
     el.addEventListener('wa-hide', (e) => { if (e.target === el) onToggle?.(false); });
     return el;
   }
   const daisy = k === 'daisy';
   const el = h('details', { id, open: open || null, class: daisy ? 'xo-disc tw:collapse tw:border tw:border-base-300' : 'xo-disc' },
-    h('summary', { class: daisy ? 'tw:collapse-title' : null }, h('span', { class: 'xo-disc-title' }, title, tag)),
+    h('summary', { class: daisy ? 'tw:collapse-title' : null }, ico, h('span', { class: 'xo-disc-title' }, title, tag), cnt),
     h('div', { class: daisy ? 'tw:collapse-content xo-disc-body' : 'xo-disc-body' }, body));
   el.addEventListener('toggle', () => onToggle?.(el.open));
   return el;
+}
+
+// The lead card at the top of a phone screen: a label line, a title, meta lines with icons and actions.
+// meta: [{ icon, text }]. actions: nodes. solid: a solid module-colour card. module: the module id that sets --m. No wording lives here.
+export function leadCard({ icon: ic = null, label, pill = null, title, meta = [], actions = [], solid = false, module = null } = {}) {
+  return h('section', { class: 'xo-lead', 'data-solid': String(!!solid), 'data-module': module || null },
+    h('p', { class: 'xo-lead-head' }, h('span', { class: 'xo-lead-label' }, ic ? icon(ic) : null, label), pill ? h('span', { class: 'xo-lead-pill' }, pill) : null),
+    h('h2', { class: 'xo-lead-title' }, title),
+    meta.length ? h('p', { class: 'xo-lead-meta' }, meta.map((m) => h('span', {}, m.icon ? icon(m.icon) : null, m.text))) : null,
+    actions.length ? h('div', { class: 'xo-lead-actions' }, actions) : null);
 }
 
 // A row of big choices, each with a title, one line of help and a small drawn sample.

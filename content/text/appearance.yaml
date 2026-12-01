@@ -19,6 +19,11 @@ appearance:
     daisy: daisyUI
     wa: Web Awesome
     ribbon: Ribbon
+  layout2:
+    label: Ribbon layout in other kits
+    'on': 'On'
+    'off': 'Off'
+    hint: Icons, counts, lead cards and the More cards in the XO, daisyUI and Web Awesome kits. Off keeps those kits as they were. The Ribbon kit always uses them.
   quick:
     surprise: Surprise me
     undo: Undo
@@ -919,6 +924,9 @@ appearance:
       daisy: daisyUI buttons and fields.
       wa: Web Awesome buttons and fields.
       ribbon: Tinted cards, icon tiles and one solid card per screen.
+    layout2:
+      'on': Icons, counts and lead cards on every screen.
+      'off': Screens drawn as they were before the Ribbon layout.
   share:
     surprise_hint: Surprise me changes theme, typefaces, shape and layout. It leaves text size, weight, spacing and mode alone.
     reset_all: Reset everything

@@ -20,7 +20,7 @@ import * as notesView from './views/notes.js';
 import * as inboxView from './views/inbox.js';
 import { startPattern } from './pattern.js';
 import { installPalette, setScreenKeys } from './palette.js';
-import { CHROME, DEFAULT_ICONS, icon, iconButton, paintIcon } from './icons.js';
+import { CHROME, DEFAULT_ICONS, icon, iconButton, paintIcon, screenIcon } from './icons.js';
 import { pickScreenIcon } from './iconpicker.js';
 import { namesSignature, screenName } from './names.js';
 import { isOn } from './modules.js';
@@ -42,7 +42,7 @@ const navOrder = () => {
 // The side bar and the phone menu that mirrors it: ordered, less the screens the owner hid. Hidden screens still open by route, the palette and the bottom bar.
 const visibleNav = () => navOrder().filter((k) => !L.prefs.nav.hidden.includes(k));
 
-const iconOf = (k) => L.prefs.icons[k] || DEFAULT_ICONS[k];
+const iconOf = screenIcon;
 const labelOf = (k) => screenName(k);
 
 const PANE_NAV = ['appearance', 'settings'];

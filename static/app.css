@@ -888,6 +888,25 @@ input.xo-switch:checked::after { transform: translateX(1.25rem); }
 .xo-disc-title { font-family: var(--font-sub, var(--font-body)); font-variation-settings: var(--fvs-sub, normal); font-size: var(--fs-subhead, 1.0625rem); font-weight: var(--fw-subhead, 600); line-height: var(--lh-subhead, 1.35); letter-spacing: var(--ls-subhead, 0em); display: inline-flex; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); }
 .xo-disc-body { padding: calc(0.25rem * var(--d, 0.8)) calc(0.9rem * var(--d, 0.8)) calc(0.9rem * var(--d)); }
 :root[data-xo-motion="still"] .xo-disc > summary::after { transition: none; }
+/* The Ribbon layout: icon and count on chips and folds, icon tiles on rows, lead cards. Every kit draws them; the Ribbon kit adds its shapes (kit-ribbon.css). */
+.chip:has(.chip-ico, .chip-count) { display: inline-flex; align-items: center; gap: calc(0.4rem * var(--d, 0.8)); }
+.chip-ico { flex: none; display: inline-flex; font-size: 1.125rem; }
+.chip-count { opacity: 0.7; font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-light, 300); }
+.xo-disc > summary > .xo-disc-title, .xo-disc-head > .xo-disc-title { flex: 1; min-width: 0; }
+.xo-disc-ico { flex: none; display: inline-flex; font-size: 1.25rem; color: var(--m, var(--leaf)); }
+.xo-disc-count { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 1.5rem; height: 1.5rem; padding: 0 0.5rem; border-radius: var(--pill); background: var(--m-soft, var(--leaf-soft)); color: var(--m, var(--leaf)); font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-semibold); }
+.xo-disc-head { display: flex; align-items: center; gap: calc(0.6rem * var(--d, 0.8)); width: 100%; }
+.link-row-tile { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.125rem; height: 2.125rem; border-radius: 0.625rem; background: var(--m-soft, var(--leaf-soft)); color: var(--m, var(--leaf)); font-size: 1.25rem; }
+.xo-lead { display: grid; gap: calc(0.5rem * var(--d, 0.8)); padding: 1.25rem; border-radius: var(--radius); background: var(--m-soft, var(--leaf-soft)); color: var(--ink); }
+.xo-lead[data-solid="true"] { background: var(--m, var(--leaf)); color: var(--leaf-ink); }
+.xo-lead-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-semibold); }
+.xo-lead-label { display: inline-flex; align-items: center; gap: 0.375rem; }
+.xo-lead-pill { padding: 0.125rem 0.625rem; border-radius: var(--pill); background: color-mix(in oklab, currentColor 18%, transparent); }
+.xo-lead-title { margin: 0; }
+.xo-lead-meta { display: flex; flex-wrap: wrap; gap: 0.375rem 0.875rem; margin: 0; font-size: var(--fs-small, 0.75rem); }
+.xo-lead-meta > span { display: inline-flex; align-items: center; gap: 0.25rem; }
+.xo-lead-actions { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: center; }
+:root[data-layout2="off"]:not([data-kit="ribbon"]) :is(.chip-ico, .chip-count, .xo-disc-ico, .xo-disc-count, .link-row-tile, .entry-tile) { display: none; }
 
 .fig-opts .xo-opts { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
 .xo-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: calc(0.6rem * var(--d, 0.8)); }

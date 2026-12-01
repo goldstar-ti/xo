@@ -84,6 +84,7 @@ with sync_playwright() as p:
       await loadText();
       const { mdEditor } = await import('/js/mdeditor.js');
       window.__clicks = 0;
+      const { h } = await import('/js/util.js');
       const host = document.createElement('div');
       host.id = 'kit-host';
       const count = () => { window.__clicks += 1; };
@@ -96,6 +97,13 @@ with sync_playwright() as p:
         ui.field('Tick it', ui.checkbox({ id: 'k-cb', checked: true }), 'Another hint'),
         ui.chip('Chosen', { pressed: true, onclick: count }),
         ui.chip('Spare', { pressed: false }),
+        ui.chip('Iconic', { icon: 'tabler/star', count: 3, onclick: count }),
+        ui.disclosure('Folded', h('p', {}, 'Inside'), { icon: 'tabler/calendar-due', count: 4 }),
+        ui.leadCard({
+          icon: 'tabler/clock-play', label: 'Lead label', pill: 'Soon', title: 'Lead title',
+          meta: [{ icon: 'tabler/map-pin', text: 'Lead meta' }],
+          actions: [ui.button('Lead go', { variant: 'primary' })], solid: true, module: 'today',
+        }),
         ui.tag('Due soon', 'warning'),
         ui.progress(0.4, 'Boxes written'),
         ui.callout('Read this first', { kind: 'warning', icon: 'tabler/info-circle' }),
@@ -223,6 +231,22 @@ with sync_playwright() as p:
             >= 2.5 * page.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)") - 1
         ), f"{kit} chip tap target"
         expect(host.get_by_text("A hint")).to_have_count(1)
+        # The Ribbon layout structure: icon and count on a chip and a fold, a lead card, in every kit.
+        iconic = host.get_by_role("button", name=re.compile("^Iconic"))
+        expect(iconic.locator(".chip-ico")).to_have_count(1)
+        expect(iconic.locator(".chip-count")).to_have_text("3")
+        assert iconic.evaluate("(e) => e.getBoundingClientRect().height") >= (
+            2.5 * page.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)") - 1
+        ), f"{kit} icon chip tap target"
+        folded = host.locator(".xo-disc", has=page.locator(".xo-disc-title", has_text="Folded"))
+        expect(folded.locator(".xo-disc-ico")).to_have_count(1)
+        expect(folded.locator(".xo-disc-count")).to_have_text("4")
+        lead = host.locator(".xo-lead")
+        expect(lead).to_have_attribute("data-solid", "true")
+        expect(lead.locator(".xo-lead-title")).to_have_text("Lead title")
+        expect(lead.locator(".xo-lead-pill")).to_have_text("Soon")
+        expect(lead.locator(".xo-lead-meta .ico")).to_have_count(1)
+        expect(lead.get_by_role("button", name="Lead go")).to_have_count(1)
         # New controls render in every kit.
         expect(host.get_by_text("Due soon")).to_be_visible()
         expect(host.get_by_text("Read this first")).to_be_visible()

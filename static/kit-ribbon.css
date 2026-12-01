@@ -81,3 +81,15 @@
   height: 3.75rem;
   border-radius: var(--rb-r-lg);
 }
+
+/* Structure from the Bridge design: solid count pills, rows as cards, rounder lead cards. */
+:root[data-kit="ribbon"] .xo-disc-count { background: var(--m, var(--leaf)); color: var(--leaf-ink); }
+:root[data-kit="ribbon"] .xo-disc-body > :is(ul, ol) { display: grid; gap: 4px; padding: 0; }
+:root[data-kit="ribbon"] .xo-disc-body :is(.link-row, li, .task-card) {
+  background: var(--surface);
+  border-radius: var(--rb-r-sm);
+  min-height: 3.5rem;
+  padding: 0.5rem 0.75rem;
+}
+:root[data-kit="ribbon"] .link-row-sub { font-weight: var(--fw-light); font-size: var(--fs-small, 0.75rem); color: var(--muted); }
+:root[data-kit="ribbon"] .xo-lead { border-radius: var(--rb-r-lg); }

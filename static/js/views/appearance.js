@@ -1042,6 +1042,7 @@ function build(lk, d) {
   // 6. Screens
   const kitLabels = { xo: t('appearance.kit.xo'), daisy: t('appearance.kit.daisy'), wa: t('appearance.kit.wa'), ribbon: t('appearance.kit.ribbon') };
   reg('screens', null, t('appearance.kit.label'), h('div', { class: 'opt' }, cards(t('appearance.kit.label'), 'kit', null, kitLabels), h('p', { class: 'hint' }, t('appearance.kit.hint'))), { changed: chg('kit') });
+  reg('screens', null, t('appearance.layout2.label'), h('div', { class: 'opt' }, cards(t('appearance.layout2.label'), 'layout2', null, { on: t('appearance.layout2.on'), off: t('appearance.layout2.off') }), h('p', { class: 'hint' }, t('appearance.layout2.hint'))), { changed: chg('layout2') });
   reg('screens', null, t('appearance.behaviour.clock'), fkAll(segmented(t('appearance.behaviour.clock'), [['12', t('appearance.behaviour.clock_12')], ['24', t('appearance.behaviour.clock_24')]],
     { value: p.clock24 ? '24' : '12', onchange: (v) => { setPrefs({ clock24: v === '24' }); kvSet('clock24', v === '24').catch(() => {}); } }), 'clock'), { changed: p.clock24 });
   reg('screens', null, t('appearance.behaviour.start'), h('div', { class: 'opt' }, fkAll(segmented(t('appearance.behaviour.start'), L.START_CHOICES.map((o) => [o, text('appearance.behaviour.start_choices')[o]]),

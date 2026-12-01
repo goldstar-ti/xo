@@ -155,3 +155,5 @@ wa-tag { display: inline-flex; align-items: center; gap: 0.3rem; }
 
 /* Before Web Awesome has upgraded a select (the kit loads on demand), its options print as inline text: keep them inside the box. */
 wa-select:not(:defined) { display: block; max-width: 100%; height: 2.5rem; overflow: hidden; }
+/* The fold's summary slot holds the icon, the title and the count in one row (the Ribbon layout). */
+wa-details.xo-disc .xo-disc-head { display: flex; align-items: center; gap: 0.6rem; width: 100%; }
