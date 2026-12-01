@@ -1,5 +1,7 @@
 # XO design handoff: Bridge at 5K, module colours, type, controls, phone screens
 
+Local copy of the boards: `docs/design/canvas/` (see its README). Read the boards from there, not from a claude.ai link.
+
 Source of truth: the Design canvas "too many buttons!" (claude.ai artifact `b5e7690a-4c09-4ba7-8d9a-31dc9bb4ebb1`). Generators are in `/home/claude/tasksalt` (`wide.py` for the 5K board, `phone.py` and `tasks_phone.py` for the phone screens). The canvas is a drawing, not code to copy. Build with the repo's own conventions (`h()`, `put()`, `ui.js`, `t()`, YAML wording, `REMINDERS`). Nothing here has been built in the repo yet.
 
 Scope of this handoff: the Bridge at 5120 x 2160, the ten phone screens, the Tasks phone designs, and the shared system behind them. The Note Air6 C boards (e-ink) are not part of it and are still open for review.
