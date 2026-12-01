@@ -168,22 +168,30 @@ function place(pop, anchor) {
 
 // Opens the picker for one screen's icon (a key of DEFAULT_ICONS). Each pick shows at once
 // (a quiet look change); the screen redraws when the picker closes. after(value) runs per pick.
-export function pickScreenIcon(anchor, k, after) {
+// Also takes a widget key (`w:<id>`) or a kind key (`k:<kind>`): pass { title, def } for those,
+// which have no screen name to change.
+export function pickScreenIcon(anchor, k, after, o = {}) {
   const L = window.XOLook;
-  const title = screenName(k);
-  const def = k === 'more' ? t('app.more') : text('app.nav')[k];
-  const name = input({ type: 'text', id: 'ip-name', value: ownName(k), placeholder: def, autocomplete: 'off' });
-  // Save as the owner types, and on change.
-  let nameTimer = 0;
-  name.addEventListener('input', () => { clearTimeout(nameTimer); nameTimer = setTimeout(() => setScreenName(k, name.value), 300); });
-  name.addEventListener('change', () => { clearTimeout(nameTimer); setScreenName(k, name.value); });
+  const own = /^[wk]:/.test(k);
+  const title = own ? o.title : screenName(k);
+  const defIcon = own ? o.def : DEFAULT_ICONS[k];
+  let top = null;
+  if (!own) {
+    const def = k === 'more' ? t('app.more') : text('app.nav')[k];
+    const name = input({ type: 'text', id: 'ip-name', value: ownName(k), placeholder: def, autocomplete: 'off' });
+    // Save as the owner types, and on change.
+    let nameTimer = 0;
+    name.addEventListener('input', () => { clearTimeout(nameTimer); nameTimer = setTimeout(() => setScreenName(k, name.value), 300); });
+    name.addEventListener('change', () => { clearTimeout(nameTimer); setScreenName(k, name.value); });
+    top = field(t('app.rename.label'), name, t('app.rename.hint'));
+  }
   let changed = false;
   openIconPicker(anchor, {
-    value: L.prefs.icons[k], def: DEFAULT_ICONS[k], title, top: field(t('app.rename.label'), name, t('app.rename.hint')),
+    value: L.prefs.icons[k], def: defIcon, title, top,
     onpick: (v) => {
       changed = true;
       L.change((s) => { const next = { ...s.prefs.icons }; if (v) next[k] = v; else delete next[k]; s.prefs.icons = next; }, { quiet: true });
-      after?.(L.prefs.icons[k] || DEFAULT_ICONS[k]);
+      after?.(L.prefs.icons[k] || defIcon);
     },
     onclose: () => { if (changed) window.dispatchEvent(new CustomEvent('xo:look', { detail: { quiet: false } })); },
   });

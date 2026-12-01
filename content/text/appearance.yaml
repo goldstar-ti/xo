@@ -215,6 +215,19 @@ appearance:
     hint: Choose any Phosphor or Tabler icon for each screen. You can also right-click a screen in the side bar. Hold Shift when you right-click to get the browser's own menu.
     kinds_show: Icons beside entries, Today blocks and check-ins
     change: 'Change the icon for {name}'
+    widgets: Widget icons
+    kinds: Entry and check-in icons
+    blocks: Today block icons
+    kind_names:
+      appointment: Appointments
+      task: Tasks
+      bill: Expenses
+      obligation: Duties
+      routine: Routine
+      pm_item: Tracker items
+      checkin_morning: Morning check-in
+      checkin_evening: Evening check-in
+      checkin_weekly: Weekly check-in
     stroke: Line weight
   behaviour:
     heading: Behaviour

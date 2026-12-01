@@ -9,7 +9,7 @@ import { tree } from '../tree.js';
 import * as store from '../store.js';
 import { MODULES, functionsOf, isOn, setSwitch } from '../modules.js';
 import { WIDGETS } from '../widgets.js';
-import { DEFAULT_ICONS, icon, iconButton, paintIcon } from '../icons.js';
+import { DEFAULT_ICONS, KIND_ICONS, icon, iconButton, paintIcon } from '../icons.js';
 import { openPopover } from '../popover.js';
 import { openIconPicker } from '../iconpicker.js';
 import { CAT_ICON, notify } from '../notices.js';
@@ -1147,8 +1147,25 @@ function build(lk, d) {
     const btn = button([ico, h('span', {}, name)], { class: 'icon-pick', 'data-fk': `icon-${k}`, 'aria-label': t('appearance.icons.change', { name }),
       onclick: (e) => pickScreenIcon(e.currentTarget, k, (v) => paintIcon(ico, v)) });
     return h('li', {}, btn);
-  })), { changed: Object.keys(p.icons).length > 0 });
+  })), { changed: Object.keys(p.icons).some((k) => !k.includes(':')) });
+  // Widgets, entries and check-ins, and Today blocks: the same picker, stored as w: and k: keys.
   const blockNames = text('appearance.blocks');
+  const kindNames = text('appearance.icons.kind_names');
+  const ownList = (label, rows) => h('div', { class: 'opt' }, h('h4', {}, label), h('ul', { class: 'icon-list' }, rows.map(({ key, name, def }) => {
+    const ico = icon(p.icons[key] || def);
+    const btn = button([ico, h('span', {}, name)], { class: 'icon-pick', 'data-fk': `icon-${key.replace(':', '-')}`, 'aria-label': t('appearance.icons.change', { name }),
+      onclick: (e) => pickScreenIcon(e.currentTarget, key, (v) => paintIcon(ico, v), { title: name, def }) });
+    return h('li', {}, btn);
+  })));
+  const kindKeys = Object.keys(KIND_ICONS);
+  [['widgets', Object.keys(WIDGETS).map((id) => ({ key: `w:${id}`, name: t(WIDGETS[id].title), def: WIDGETS[id].icon })), 'w:'],
+    ['kinds', kindKeys.filter((k) => !k.startsWith('block_')).map((k) => ({ key: `k:${k}`, name: kindNames[k], def: KIND_ICONS[k] })), 'k:'],
+    ['blocks', kindKeys.filter((k) => k.startsWith('block_')).map((k) => ({ key: `k:${k}`, name: blockNames[k.slice(6)], def: KIND_ICONS[k] })), 'k:block_'],
+  ].forEach(([acc, rows, pre]) => {
+    const isBlock = acc === 'blocks';
+    reg('screens', 'icons', t(`appearance.icons.${acc}`), ownList(t(`appearance.icons.${acc}`), rows),
+      { changed: Object.keys(p.icons).some((k) => (isBlock ? k.startsWith('k:block_') : acc === 'kinds' ? k.startsWith('k:') && !k.startsWith('k:block_') : k.startsWith(pre))) });
+  });
   defAcc('blocks', 'screens', A('blocks'), { reset: () => L.change((s) => { s.prefs.blocks = L.BLOCKS.slice(); s.prefs.hidden = []; }) });
   reg('screens', 'blocks', A('blocks'), h('div', { class: 'look-tools' }, h('p', { class: 'hint' }, t('appearance.behaviour.blocks_hint')),
     sortList(p.blocks, { label: A('blocks'),

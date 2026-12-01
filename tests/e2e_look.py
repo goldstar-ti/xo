@@ -1586,6 +1586,24 @@ with sync_playwright() as p:
     pg.wait_for_selector(".dayline", state="attached")
     assert pg.evaluate("XOLook.prefs.tipDelay") == 0
     pg.evaluate("XOLook.change((s) => { s.prefs.tipDelay = 450; })")
+    # the Tasks entry icon is changed through the picker and survives a reload
+    fresh()
+    tab("screens")
+    acc("icons")
+    task_btn = pg.locator('[data-fk="icon-k-task"]')
+    task_btn.scroll_into_view_if_needed()
+    task_btn.click()
+    pg.locator(".icon-pop #ip-search").fill("star")
+    pg.locator(".icon-pop .ip-grid [data-name='star']").first.click()
+    pg.keyboard.press("Escape")
+    assert pg.evaluate("XOLook.prefs.icons['k:task']").endswith("star")
+    pg.reload()
+    pg.wait_for_selector('.look-screen[data-fonts="ready"]')
+    tab("screens")
+    acc("icons")
+    assert pg.evaluate("XOLook.prefs.icons['k:task']").endswith("star")
+    assert pg.locator('[data-fk="icon-k-task"] .ico').first.get_attribute("data-icon").endswith("star")
+    pg.evaluate("XOLook.change((s) => { const n = { ...s.prefs.icons }; delete n['k:task']; s.prefs.icons = n; })")
     # shortcuts are drawn as keycaps (rounded rectangles, one per key), not circles, in every kit
     for width, name in ((1280, "keys-1280"), (390, "keys-390")):
         pg.set_viewport_size({"width": width, "height": 900})
