@@ -1,4 +1,5 @@
 // The plain list screens: diary, routine, bills, obligations. Tasks has its own screen (views/tasks.js).
+import { attachContextMenu, rowMenu } from '../ctxmenu.js';
 import { customMeta } from '../customfields.js';
 import * as store from '../store.js';
 import { calendarLink, editAppointment, editBill, editObligation, editReport, editRoutine, payBill } from '../forms.js';
@@ -38,10 +39,11 @@ function apptRow(a) {
     href: '#/diary',
   });
   row.addEventListener('click', (ev) => { ev.preventDefault(); editAppointment(a); });
-  return h('li', {},
+  const li = h('li', {},
     h('span', { class: 't' }, fmtTime(d.time)),
     row,
     menu({ label: t('lists.diary.actions'), items: [{ label: t('lists.diary.to_calendar'), icon: 'tabler/calendar-plus', run: () => window.open(calendarLink(d), '_blank', 'noopener,noreferrer') }] }));
+  return attachContextMenu(li, () => rowMenu({ ...a, kind: 'appointment' }, { anchor: li }), 'appointment');
 }
 
 // Month colours: the style that gives a day's heading its month colour, and a heading where the month changes.
@@ -202,11 +204,12 @@ function routineRow(r, days) {
   // The row opens its editor; the href keeps it a real link.
   const row = linkRow({ title: r.data.label, sub, href: '#/routine' });
   row.addEventListener('click', (ev) => { ev.preventDefault(); editRoutine(r); });
-  return h('li', { class: r.data.active === false ? 'off' : '' },
+  const li = h('li', { class: r.data.active === false ? 'off' : '' },
     h('span', { class: 't' }, fmtTime(r.data.time)),
     row,
     h('span', { class: 'dots', 'aria-label': t('lists.routine.ticked', { count: days.filter((d) => store.isTicked(r.id, d)).length }) },
       days.map((d) => h('i', { class: store.isTicked(r.id, d) ? 'on' : '' }))));
+  return attachContextMenu(li, () => rowMenu({ ...r, kind: 'routine' }, { anchor: li }), 'routine');
 }
 
 const routineDays = () => [...Array(7)].map((_, i) => addDays(today(), i - 6));
@@ -295,10 +298,11 @@ function billRow(b, day) {
   const sub = [late ? t('lists.bills.overdue_since', { day: fmtDay(d.due) }) : due,
     d.autopay && t('lists.bills.paid_automatically'), d.repeat !== 'none' && d.repeat, ...customMeta('bill', d.custom)].filter(Boolean).join(', ');
   const box = tickBox({ checked: false, label: t('lists.bills.mark_paid', { name: d.name }), onchange: () => payBill(b).catch((err) => { box.checked = false; fail(err); }) });
-  return h('li', { class: late ? 'late' : '' },
+  const li = h('li', { class: late ? 'late' : '' },
     box,
     openRow({ title: d.name, sub, href: '#/bills' }, () => editBill(b)),
     h('span', { class: 'amount' }, d.amount > 0 ? fmtMoney(d.amount) : ''));
+  return attachContextMenu(li, () => rowMenu({ ...b, kind: 'bill' }, { anchor: li }), 'bill');
 }
 
 /** The open bills: a due-in-30-days figure, then the list. ahead is a number of days; 0 shows every open bill. Returns an array of nodes. */
@@ -410,13 +414,16 @@ export function obligationParts() {
       quickAdd(t('lists.obligations.tasks_placeholder'), { project: 'Court' }, 'court'),
       courtTasks.length ? h('ul', { class: 'list' }, courtTasks.map((task) => taskRow(task))) : h('p', { class: 'empty' }, t('lists.obligations.tasks_empty'))),
     conditions: h('section', {}, h('div', { class: 'sec-head' }, h('h2', {}, t('lists.obligations.conditions_heading')), addBtn(t('lists.obligations.conditions_add'), () => editObligation())),
-      conditions.length ? h('ul', { class: 'list' }, conditions.map((o) => h('li', {},
-        openRow({
-          title: o.data.title,
-          sub: [o.data.detail && h('small', { class: 'md compact' }, renderMarkdown(o.data.detail)),
-            meta(o) && h('small', {}, meta(o))],
-          href: '#/obligations',
-        }, () => editObligation(o)))))
+      conditions.length ? h('ul', { class: 'list' }, conditions.map((o) => {
+        const li = h('li', {},
+          openRow({
+            title: o.data.title,
+            sub: [o.data.detail && h('small', { class: 'md compact' }, renderMarkdown(o.data.detail)),
+              meta(o) && h('small', {}, meta(o))],
+            href: '#/obligations',
+          }, () => editObligation(o)));
+        return attachContextMenu(li, () => rowMenu({ ...o, kind: 'obligation' }, { anchor: li }), 'obligation');
+      }))
         : h('p', { class: 'empty' }, t('lists.obligations.conditions_empty'))),
     reports: h('section', {}, h('div', { class: 'sec-head' }, h('h2', {}, t('lists.obligations.reports_heading')), addBtn(t('lists.obligations.reports_add'), () => editReport())),
       reports.length ? h('ul', { class: 'list timed' }, reports.map((r) => h('li', {},

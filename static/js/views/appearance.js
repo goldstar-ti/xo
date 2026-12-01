@@ -949,6 +949,8 @@ function build(lk, d) {
     h('p', { class: 'hint' }, t('appearance.tips.gap_hint'))), { changed: p.tipGap !== 16 });
   reg('effects', null, t('appearance.tips.delay'), h('div', { class: 'opt' },
     dial(t('appearance.tips.delay'), { id: 'd-tipdelay', min: 0, max: 3000, step: 50, unit: 'ms', value: p.tipDelay, def: 450, apply: (v) => setPrefs({ tipDelay: v }) })), { adv: true, changed: p.tipDelay !== 450 });
+  reg('effects', null, t('appearance.menu_by_use'), h('div', { class: 'opt' },
+    toggle(t('appearance.menu_by_use'), { checked: p.menuByUse, 'data-fk': 'p-menubyuse', onchange: (on) => setPrefs({ menuByUse: on }) })), { adv: true, changed: !p.menuByUse });
   defAcc('glass', 'effects', A('glass'), { reset: () => L.change((s, l) => { l.glassAlpha = d.glassAlpha; l.glassBlur = d.glassBlur; }) });
   const glassOn = lk.glassAlpha > 0;
   reg('effects', 'glass', t('appearance.glass_toggle'), h('div', { class: 'opt' }, toggle(t('appearance.glass_toggle'), { checked: glassOn, 'data-fk': 'glass-on', onchange: (on) => setLook({ glassAlpha: on ? 18 : 0 }) }), h('p', { class: 'hint' }, t('appearance.glass.hint'))), { adv: true, changed: glassOn || lk.glassBlur !== d.glassBlur });

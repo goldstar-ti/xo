@@ -12,6 +12,7 @@
 //
 // NOBBIE's tracker shows as one more project, read-only, when the server is set up for it
 // (tracker/nobbie.js, app/nobbie.py).
+import { attachContextMenu, rowMenu } from '../ctxmenu.js';
 import * as store from '../store.js';
 import * as M from '../tracker/model.js';
 import { renderBoard } from '../tracker/board.js';
@@ -87,6 +88,12 @@ export function mount(root, refParam, { embedded = false } = {}) {
       button(t('tracker.new_project'), { onclick: () => newProject((id) => { ui.project = id; save(); draw(); }) }),
       settingsBtn));
   const viewEl = h('div', { class: 'tw:min-w-0' });
+  // A right-click or long press on an item's row (list or board) offers Open and Copy text.
+  attachContextMenu(viewEl, (target) => {
+    const id = target.closest('[data-id]')?.dataset.id;
+    const it = id && M.item(id);
+    return it ? rowMenu({ id, kind: 'pm_item', data: it }, { open: () => ctx.select(id) }) : null;
+  }, 'tracker');
   const detailEl = h('aside', { class: 'tw:min-w-0', 'aria-label': t('tracker.detail_aria') });
   const split = h('div', {}, viewEl, detailEl);
   // On a wide screen the projects sit in a tree beside the view; on a phone (or embedded) the tab strip stays.

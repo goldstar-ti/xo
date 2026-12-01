@@ -547,6 +547,7 @@ appearance:
     gap: Space above the pointer
     gap_hint: Raise this if your pointer covers the tooltip.
     delay: Wait before a tooltip shows
+  menu_by_use: Order menu items by how often I use them
   toast_at:
     label: Where messages appear
     top-left: Top left

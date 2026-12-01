@@ -408,6 +408,30 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape")
     expect(pg.locator("dialog.xo-pop[open]")).to_have_count(0)
 
+    # A long press on a task card opens its menu; a short press does not.
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.goto(BASE + "/#/tasks")
+    pg.wait_for_selector("article.task-card")
+    card = pg.locator("article.task-card .row-main").first
+    box = card.bounding_box()
+    touch = {
+        "pointerType": "touch",
+        "isPrimary": True,
+        "bubbles": True,
+        "clientX": box["x"] + 20,
+        "clientY": box["y"] + box["height"] / 2,
+    }
+    card.dispatch_event("pointerdown", touch)
+    card.dispatch_event("pointerup", touch)
+    pg.wait_for_timeout(750)
+    expect(pg.locator("[role=menu]")).to_have_count(0)
+    card.dispatch_event("pointerdown", touch)
+    pg.wait_for_timeout(750)
+    expect(pg.locator("[role=menu]")).to_be_visible()
+    expect(pg.locator("[role=menu]").get_by_role("menuitem", name=W("common.menu.duplicate"))).to_be_visible()
+    pg.keyboard.press("Escape")
+    expect(pg.locator("[role=menu]")).to_have_count(0)
+
     # Leaving a screen takes the FAB with it.
     pg.goto(BASE + "/#/settings")
     expect(pg.locator(".fab")).to_have_count(0)

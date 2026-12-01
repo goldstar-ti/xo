@@ -9,6 +9,7 @@ import { prioDot } from '../taskfields.js';
 import { matchKey } from '../keymap.js';
 import { isOn } from '../modules.js';
 import { openPalette, setScreenKeys } from '../palette.js';
+import { attachContextMenu, rowMenu } from '../ctxmenu.js';
 import { allTasks, pickTask, quickTask, saveMeta, saveTask, setStatus, taskMeta, toggleTask } from '../taskdata.js';
 import { ENERGIES, PRIORITIES, STATUSES, compareTasks, isBlocked, isStale, pace, parseQuick } from '../tasks.js';
 import { screenName } from '../names.js';
@@ -135,7 +136,7 @@ export function taskRow(task, { showPick = true, actions = [], ctx = null } = {}
   const item = { ...task, data: d };
   const late = d.status !== 'done' && d.due && d.due < today();
   const meta = metaParts(d, c);
-  return h('li', { class: `${d.done ? 'done' : ''}${late ? ' late' : ''}`, 'data-task-id': task.id, tabindex: '-1' },
+  const li = h('li', { class: `${d.done ? 'done' : ''}${late ? ' late' : ''}`, 'data-task-id': task.id, tabindex: '-1' },
     tickBox({ checked: d.done, label: t('lists.shared.done_aria', { title: d.title }), onchange: () => toggleTask(item).catch(fail) }),
     button([
       h('span', {}, prioDot(d.priority), d.title),
@@ -145,6 +146,7 @@ export function taskRow(task, { showPick = true, actions = [], ctx = null } = {}
     showPick && isOn('tasks.three') && !d.done && pickChip(item, d),
     actions,
     h('span', { class: 'row-go', 'aria-hidden': 'true', onclick: () => editTask(item) }, icon('tabler/chevron-right', 'link-row-go')));
+  return attachContextMenu(li, () => rowMenu({ ...item, kind: 'task' }, { anchor: li }), 'task');
 }
 
 function previewText(raw, meta) {
@@ -306,7 +308,7 @@ function card(item, ctx) {
     done: [['reopen', 'todo']],
   }[d.status];
   const meta = metaParts(d, ctx);
-  return h('article', { class: 'tw:border tw:border-line tw:rounded-xo tw:bg-surface tw:p-2', draggable: 'true', 'data-task-id': item.id, tabindex: '-1' },
+  const el = h('article', { class: 'tw:border tw:border-line tw:rounded-xo tw:bg-surface tw:p-2', draggable: 'true', 'data-task-id': item.id, tabindex: '-1' },
     button([prioDot(d.priority), d.title], { variant: 'row', class: 'row-main', onclick: () => editTask(item) }),
     meta.length > 0 && h('small', {}, metaLine(meta)),
     h('div', { class: 'tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:mt-2' },
@@ -316,6 +318,7 @@ function card(item, ctx) {
         class: 'tw:ml-auto',
         items: moves.map(([key, to]) => ({ label: t(`lists.tasks.move.${key}`), run: () => setStatus(item, to).catch(fail) })),
       })));
+  return attachContextMenu(el, () => rowMenu({ ...item, kind: 'task' }, { anchor: el }), 'task');
 }
 
 function boardView(visible, ctx) {
@@ -530,7 +533,7 @@ function taskCard(task, { showPick = true, actions = [], ctx }) {
   const late = d.status !== 'done' && d.due && d.due < day;
   const meta = metaParts(d, ctx);
   const picked = d.today === day || d.today === addDays(day, 1);
-  return h('article', { class: `task-card${d.done ? ' done' : ''}${late ? ' late' : ''}`, 'data-task-id': task.id, tabindex: '-1' },
+  const el = h('article', { class: `task-card${d.done ? ' done' : ''}${late ? ' late' : ''}`, 'data-task-id': task.id, tabindex: '-1' },
     tickBox({ checked: d.done, label: t('lists.shared.done_aria', { title: d.title }), onchange: () => toggleTask(item).catch(fail) }),
     button([
       h('span', {}, prioDot(d.priority), d.title),
@@ -541,6 +544,7 @@ function taskCard(task, { showPick = true, actions = [], ctx }) {
       class: 'task-pick', 'aria-pressed': String(picked), onclick: () => pickTask(item, d.today === addDays(day, 1) ? d.today : day).catch(fail),
     }),
     actions);
+  return attachContextMenu(el, () => rowMenu({ ...item, kind: 'task' }, { anchor: el }), 'task');
 }
 
 // The list sections as cards. Done and archived hide behind one link at the end.

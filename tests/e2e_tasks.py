@@ -606,6 +606,16 @@ with sync_playwright() as p:
     style.get_by_role("radio", name=W("lists.tasks.style_rows"), exact=True).click()
     expect(pg.locator(".task-card-grid")).to_have_count(0)
 
+    # Right-click a task row: the menu shows, and Duplicate adds a task.
+    rows = pg.locator("li[data-task-id]")
+    before = rows.count()
+    rows.first.click(button="right")
+    menu = pg.locator("[role=menu]")
+    expect(menu).to_be_visible()
+    menu.get_by_role("menuitem", name=W("common.menu.duplicate")).click()
+    expect(rows).to_have_count(before + 1)
+    expect(pg.locator("li[data-task-id]", has_text=W("common.menu.copy_suffix").strip()).first).to_be_visible()
+
     pg.locator("h1").first.click()
     pg.keyboard.press("?")
     expect(pg.get_by_role("heading", name=W("palette.shortcuts_heading"))).to_be_visible()

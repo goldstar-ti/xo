@@ -1,6 +1,7 @@
 // Shell: sign-in, navigation, routing.
 import * as store from './store.js';
 import { DEFAULT_ROUTINES, DEFAULT_SETTINGS } from './content.js';
+import { attachContextMenu } from './ctxmenu.js';
 import { loadWebAwesome } from './kit.js';
 import { installTips } from './tip.js';
 import { loadText, t, text } from './text.js';
@@ -44,7 +45,7 @@ const labelOf = (k) => screenName(k);
 
 const PANE_NAV = ['appearance', 'settings'];
 
-// A screen's link: its icon and its name. Right-click changes the icon (Shift+right-click
+// A screen's link: its icon and its name. Right-click opens its menu (Shift+right-click
 // keeps the browser's own menu).
 function navLink(k) {
   const a = h('a', { href: `#/${k}`, 'data-nav': k, style: k === 'more' ? null : `--concept: var(--concept-${k})` }, icon(iconOf(k)), h('span', { class: 'nav-label' }, labelOf(k)));
@@ -53,14 +54,13 @@ function navLink(k) {
     a.style.position = 'relative';
     a.append(h('span', { class: 'nav-dot', 'aria-hidden': 'true', style: 'display: none; position: absolute; top: 0.4rem; right: 0.5rem; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--leaf);' }));
   }
-  a.addEventListener('contextmenu', (e) => {
-    if (e.shiftKey) return;
-    e.preventDefault();
-    // Where the menu opens while the button is still down (Linux, macOS), wait for its release,
-    // or that release would dismiss the popover at once.
-    const open = () => pickScreenIcon(a, k);
-    if (e.buttons & 2) window.addEventListener('pointerup', () => setTimeout(open), { once: true }); else open();
-  });
+  // Right-click or long-press: Open, Open in the side pane, Change icon, Hide from the bar (Shift+right-click keeps the browser's menu).
+  attachContextMenu(a, () => [
+    { id: 'open', label: t('common.menu.open'), icon: 'tabler/external-link', run: () => { location.hash = `#/${k}`; } },
+    PANE_NAV.includes(k) && paneOn() && { id: 'pane', label: t('common.menu.pane'), icon: 'tabler/layout-sidebar-right', run: () => openInPane(k) },
+    { id: 'icon', label: t('common.menu.icon'), icon: 'tabler/icons', run: () => pickScreenIcon(a, k) },
+    k !== 'appearance' && k !== 'more' && { id: 'hide', label: t('common.menu.hide'), icon: 'tabler/eye-off', run: () => L.change((st) => { if (!st.prefs.nav.hidden.includes(k)) st.prefs.nav.hidden = [...st.prefs.nav.hidden, k]; }) },
+  ].filter(Boolean), 'nav');
   return a;
 }
 

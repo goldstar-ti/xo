@@ -182,6 +182,7 @@ with sync_playwright() as p:
     expect(today.locator(".ico svg")).to_have_count(1)
     assert today.locator(".ico").get_attribute("data-icon") == "tabler/rocket"
     today.click(button="right")
+    pg.get_by_role("menuitem", name=W("common.menu.icon")).click()
     expect(pop).to_be_visible()
     pop.get_by_role("button", name=W("icons.default")).click()
     expect(today.locator(".ico")).to_have_attribute("data-icon", "tabler/sun")
@@ -191,6 +192,7 @@ with sync_playwright() as p:
 
     # a screen can be renamed: the rail link and the page heading follow, it survives a reload, blank restores it
     tasks.click(button="right")
+    pg.get_by_role("menuitem", name=W("common.menu.icon")).click()
     expect(pop).to_be_visible()
     pop.locator("#ip-name").fill("Jobs")
     expect(tasks.locator(".nav-label")).to_have_text("Jobs")
@@ -203,6 +205,7 @@ with sync_playwright() as p:
     expect(tasks.locator(".nav-label")).to_have_text("Jobs")
     expect(pg.locator("h1")).to_have_text("Jobs")
     tasks.click(button="right")
+    pg.get_by_role("menuitem", name=W("common.menu.icon")).click()
     expect(pop.locator("#ip-name")).to_have_value("Jobs")
     pop.locator("#ip-name").fill("")
     expect(tasks.locator(".nav-label")).to_have_text(W("app.nav.tasks"))

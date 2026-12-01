@@ -38,6 +38,24 @@ common:
   down: Move down
   drag: Drag to reorder
   more_actions: More actions
+  menu:
+    edit: Edit
+    done: Mark done
+    undone: Mark not done
+    tick: Tick for today
+    untick: Untick for today
+    move: Move to a date
+    move_save: Move
+    duplicate: Duplicate
+    delete: Delete
+    copy: Copy text
+    copied: Copied
+    open: Open
+    pane: Open in the side pane
+    icon: Change icon
+    hide: Hide from the bar
+    paid: Mark paid
+    copy_suffix: ' (copy)'
   decrease: 'Decrease {label}'
   increase: 'Increase {label}'
   no_match: Nothing matches.

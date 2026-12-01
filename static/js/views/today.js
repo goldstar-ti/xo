@@ -1,5 +1,6 @@
 import * as store from '../store.js';
 import { LINES, PLAN, PLAN_FIRST } from '../content.js';
+import { attachContextMenu, rowMenu } from '../ctxmenu.js';
 import { editAppointment, editBill, editRoutine, editTask, payBill } from '../forms.js';
 import { allTasks, currentPace, toggleTask } from '../taskdata.js';
 import { prioDot } from '../taskfields.js';
@@ -177,16 +178,16 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
   const coming = [];
   for (const a of isOn('diary') ? store.byKind('appointment') : [])
     if (a.data.date > day && a.data.date <= addDays(day, a.data.court ? horizon * 2 : horizon))
-      coming.push({ day: a.data.date, text: `${a.data.title}, ${fmtTime(a.data.time)}`, kind: 'appointment', tag: t(a.data.court ? 'today.coming.court' : 'today.coming.appointment'), href: '#/diary', open: () => editAppointment(a) });
+      coming.push({ day: a.data.date, text: `${a.data.title}, ${fmtTime(a.data.time)}`, kind: 'appointment', entry: { ...a, kind: 'appointment' }, tag: t(a.data.court ? 'today.coming.court' : 'today.coming.appointment'), href: '#/diary', open: () => editAppointment(a) });
   for (const task of isOn('tasks') ? store.byKind('task') : [])
     if (!task.data.done && task.data.due && task.data.due <= limit)
-      coming.push({ day: task.data.due, text: task.data.title, prio: task.data.priority, kind: 'task', tag: t('today.coming.task_due'), href: '#/tasks', open: () => editTask(task) });
+      coming.push({ day: task.data.due, text: task.data.title, prio: task.data.priority, kind: 'task', entry: { ...task, kind: 'task' }, tag: t('today.coming.task_due'), href: '#/tasks', open: () => editTask(task) });
   for (const b of isOn('bills') ? store.byKind('bill') : [])
     if (!b.data.finished && b.data.due <= limit)
-      coming.push({ day: b.data.due, text: `${b.data.name}${b.data.amount ? `, ${fmtMoney(b.data.amount)}` : ''}`, kind: 'bill', tag: t(b.data.autopay ? 'today.coming.bill_auto' : 'today.coming.bill'), name: b.data.name, href: '#/bills', open: () => editBill(b), pay: b.data.autopay ? null : () => payBill(b) });
+      coming.push({ day: b.data.due, text: `${b.data.name}${b.data.amount ? `, ${fmtMoney(b.data.amount)}` : ''}`, kind: 'bill', entry: { ...b, kind: 'bill' }, tag: t(b.data.autopay ? 'today.coming.bill_auto' : 'today.coming.bill'), name: b.data.name, href: '#/bills', open: () => editBill(b), pay: b.data.autopay ? null : () => payBill(b) });
   for (const it of isOn('tracker') ? store.byKind('pm_item') : [])
     if (it.data.due && !it.data.closed_at && it.data.due <= limit)
-      coming.push({ day: it.data.due, text: it.data.title, kind: 'pm_item', tag: t('today.coming.tracker', { ref: trackerRef(it) }), href: `#/tracker/${trackerRef(it)}` });
+      coming.push({ day: it.data.due, text: it.data.title, kind: 'pm_item', entry: { ...it, kind: 'pm_item' }, openRef: () => { location.hash = `#/tracker/${trackerRef(it)}`; }, tag: t('today.coming.tracker', { ref: trackerRef(it) }), href: `#/tracker/${trackerRef(it)}` });
   coming.sort((a, b) => a.day.localeCompare(b.day));
 
   const nudge = planNudge();
@@ -212,9 +213,10 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
             const row = linkRow({ icon: kindIconValue(c.kind) || null, title: c.prio ? h('span', {}, prioDot(c.prio), c.text) : c.text, sub: `${c.tag}, ${late ? t('lists.shared.overdue_since', { day: fmtDay(c.day) }) : relDay(c.day)}`, href: c.href });
             if (c.open) row.addEventListener('click', (ev) => { ev.preventDefault(); c.open(); });
             // Paying is the row's done state, so it is a tick box beside the row, not a worded button.
-            return h('li', { class: late ? 'late' : '' },
+            const li = h('li', { class: late ? 'late' : '' },
               row,
               c.pay && payBox(c));
+            return c.entry ? attachContextMenu(li, () => rowMenu(c.entry, { anchor: li, open: c.openRef }), 'coming') : li;
           }))
         : h('p', { class: 'empty' }, t('today.coming.empty'))),
     plan: nudge && h('section', { class: 'col-side', 'data-ident-mod': 'plan', style: '--ib: var(--concept-plan)' }, h('p', { class: 'nudge' }, kindIcon('block_plan'), nudge.text, ' ', plainLink(t('today.nudge.open'), { href: '#/plan' }))),

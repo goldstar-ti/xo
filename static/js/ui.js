@@ -854,14 +854,12 @@ export function rangeDial({ id, label, min, max, step = 1, value, def, unit = ''
   return { node, range, set: (v) => { cur = snap(v); paint(); } };
 }
 
-// A three-dot button that opens a small list of secondary actions. items: [{ label, icon, run }].
-// Up and Down (and Home, End) move through the items, Enter or Space runs one, Escape closes and
-// returns focus to the button, a press outside closes. Returns the button, with .close().
-export function menu({ label = t('common.more_actions'), items = [], icon: ic = 'dots-three', ...attrs } = {}) {
+// Opens a list of actions at a point (x, y) or beside a rect ({ left, right, top, bottom }, as a button's), kept on
+// screen. items: [{ label, icon, run, id, disabled }]. Keys, outside press, resize and scroll close it as menu() does.
+// returnFocus: the element to focus when it closes by Escape or a choice. ignore: an element whose press does not
+// count as outside (the button that toggles it). Returns { close, el }.
+export function openMenuAt({ x = 0, y = 0, rect = null, items = [], returnFocus = null, ignore = null, label = t('common.more_actions'), host = null, onClose = null } = {}) {
   const k = kit();
-  const btn = iconButton(ic, label, {
-    ...attrs, class: join(k === 'daisy' && 'tw:btn tw:btn-ghost tw:btn-circle', attrs.class), 'aria-haspopup': 'menu', 'aria-expanded': 'false',
-  });
   let list = null;
   const rows = () => (list ? [...list.querySelectorAll('[role=menuitem]')] : []);
   function close(refocus = false) {
@@ -871,48 +869,69 @@ export function menu({ label = t('common.more_actions'), items = [], icon: ic = 
     window.removeEventListener('scroll', shut, true);
     list.remove();
     list = null;
-    btn.setAttribute('aria-expanded', 'false');
-    if (refocus) btn.focus();
+    if (refocus) returnFocus?.focus?.({ preventScroll: true });
+    onClose?.();
   }
   const shut = () => close(false);
-  function outside(e) { if (list && !list.contains(e.target) && !btn.contains(e.target)) close(false); }
+  function outside(e) { if (list && !list.contains(e.target) && !(ignore && ignore.contains(e.target))) close(false); }
   function place() {
-    const a = btn.getBoundingClientRect();
     const vw = document.documentElement.clientWidth;
     const vh = window.innerHeight;
     const w = list.offsetWidth;
     const hgt = list.offsetHeight;
-    const flip = a.bottom + 6 + hgt > vh - 8 && a.top - 6 - hgt > 8;
-    list.style.left = `${Math.min(Math.max(a.right - w, 8), Math.max(vw - w - 8, 8))}px`;
-    list.style.top = `${flip ? a.top - 6 - hgt : a.bottom + 6}px`;
+    if (rect) {
+      const flip = rect.bottom + 6 + hgt > vh - 8 && rect.top - 6 - hgt > 8;
+      list.style.left = `${Math.min(Math.max(rect.right - w, 8), Math.max(vw - w - 8, 8))}px`;
+      list.style.top = `${flip ? rect.top - 6 - hgt : rect.bottom + 6}px`;
+      return;
+    }
+    list.style.left = `${Math.min(Math.max(x, 8), Math.max(vw - w - 8, 8))}px`;
+    list.style.top = `${Math.min(Math.max(y, 8), Math.max(vh - hgt - 8, 8))}px`;
   }
+  list = h('ul', {
+    class: join('xo-menu', k === 'daisy' && 'tw:menu tw:bg-base-100 tw:rounded-box tw:shadow-lg tw:border tw:border-base-300', k === 'wa' && 'xo-menu-wa'),
+    role: 'menu', 'aria-label': label,
+  }, items.map((it) => h('li', { role: 'none' },
+    h('button', { type: 'button', role: 'menuitem', tabindex: '-1', 'data-menu-id': it.id || null, disabled: it.disabled || null, onclick: () => { close(true); it.run?.(); } },
+      it.icon ? icon(it.icon) : null, h('span', {}, it.label)))));
+  list.addEventListener('keydown', (e) => {
+    const all = rows().filter((r) => !r.disabled);
+    const at = all.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+    if (e.key === 'Tab') { close(false); return; }
+    const to = { ArrowDown: (at + 1) % all.length, ArrowUp: (at - 1 + all.length) % all.length, Home: 0, End: all.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    all[to]?.focus();
+  });
+  (host || document.body).append(list);
+  place();
+  rows().find((r) => !r.disabled)?.focus({ preventScroll: true }); // a scroll would close the menu
+  document.addEventListener('pointerdown', outside, true);
+  window.addEventListener('resize', shut);
+  window.addEventListener('scroll', shut, true);
+  return { close, el: list };
+}
+
+// A three-dot button that opens a small list of secondary actions. items: [{ label, icon, run }].
+// Up and Down (and Home, End) move through the items, Enter or Space runs one, Escape closes and
+// returns focus to the button, a press outside closes. Returns the button, with .close().
+export function menu({ label = t('common.more_actions'), items = [], icon: ic = 'dots-three', ...attrs } = {}) {
+  const k = kit();
+  const btn = iconButton(ic, label, {
+    ...attrs, class: join(k === 'daisy' && 'tw:btn tw:btn-ghost tw:btn-circle', attrs.class), 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+  });
+  let opened = null;
+  const close = (refocus = false) => opened?.close(refocus);
   function open() {
-    if (list) return;
-    list = h('ul', {
-      class: join('xo-menu', k === 'daisy' && 'tw:menu tw:bg-base-100 tw:rounded-box tw:shadow-lg tw:border tw:border-base-300', k === 'wa' && 'xo-menu-wa'),
-      role: 'menu', 'aria-label': label,
-    }, items.map((it) => h('li', { role: 'none' },
-      h('button', { type: 'button', role: 'menuitem', tabindex: '-1', disabled: it.disabled || null, onclick: () => { close(true); it.run?.(); } },
-        it.icon ? icon(it.icon) : null, h('span', {}, it.label)))));
-    list.addEventListener('keydown', (e) => {
-      const all = rows().filter((r) => !r.disabled);
-      const at = all.indexOf(document.activeElement);
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
-      if (e.key === 'Tab') { close(false); return; }
-      const to = { ArrowDown: (at + 1) % all.length, ArrowUp: (at - 1 + all.length) % all.length, Home: 0, End: all.length - 1 }[e.key];
-      if (to === undefined) return;
-      e.preventDefault();
-      all[to]?.focus();
-    });
-    (btn.closest('dialog[open]') || document.body).append(list);
+    if (opened) return;
     btn.setAttribute('aria-expanded', 'true');
-    place();
-    rows().find((r) => !r.disabled)?.focus({ preventScroll: true }); // a scroll would close the menu
-    document.addEventListener('pointerdown', outside, true);
-    window.addEventListener('resize', shut);
-    window.addEventListener('scroll', shut, true);
+    opened = openMenuAt({
+      rect: btn.getBoundingClientRect(), items, returnFocus: btn, ignore: btn, label, host: btn.closest('dialog[open]'),
+      onClose: () => { opened = null; btn.setAttribute('aria-expanded', 'false'); },
+    });
   }
-  btn.addEventListener('click', () => (list ? close(true) : open()));
+  btn.addEventListener('click', () => (opened ? close(true) : open()));
   btn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); open(); } });
   btn.close = close;
   return btn;
