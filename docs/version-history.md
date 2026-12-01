@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.118.0 | 2026-12-01 | Appearance, Effects: a dial sets how long the pointer rests before a tooltip shows (450 ms by default). |
 | 2.117.0 | 2026-12-01 | Shift+C, or the palette, turns Colourful mode on or off. |
 | 2.116.1 | 2026-12-01 | The canvas Layouts popover closes on a press outside it or a second press of l, and its layout code box has a visible label. |
 | 2.116.0 | 2026-12-01 | Check-ins use a wide tab: tick lists and Positive, Neutral, Negative groups sit in columns, questions flow in two columns, Tomorrow's three pages six tasks at a time with a filter, and Settings, Evening check-in, One question at a time (When narrow, Always, Never) offers the stepper at any width, with a tab strip when wide. Saved check-ins keep the same shape. |
