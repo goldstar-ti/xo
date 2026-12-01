@@ -467,3 +467,12 @@ async def test_import_snapshot_failure(client, monkeypatch, tmp_path):
     assert r.status_code == 503
     got = (await client.get("/api/items/note:a")).json()
     assert got["payload"] == 1
+
+
+@pytest.mark.asyncio
+async def test_share_target_redirects_to_inbox(client):
+    r = await client.get("/share", params={"title": "a", "text": "b"})
+    assert r.status_code == 303
+    assert r.headers["location"] == "/#/inbox?share=a%20b"
+    r = await client.get("/share", params={"text": "x&y", "url": "https://example.com/?q=1"})
+    assert r.headers["location"] == "/#/inbox?share=x%26y%20https%3A%2F%2Fexample.com%2F%3Fq%3D1"

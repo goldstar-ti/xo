@@ -10,13 +10,14 @@ from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated, Any, Literal
+from urllib.parse import quote
 from zoneinfo import ZoneInfo, available_timezones
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Request, Response
 from fastapi import Path as PathParam
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, or_, select, update
@@ -633,6 +634,24 @@ async def nobbie_tracker_item(item_id: int, user: User = Depends(current_user)):
         return await nobbie.reader().item(item_id)
     except nobbie.NobbieError as err:
         raise HTTPException(502, str(err)) from err
+
+
+@app.get("/share")
+async def share_target(title: str = "", text: str = "", url: str = ""):
+    """Receive text shared from another app and pass it to the Inbox screen in the address hash.
+
+    Nothing is saved here: the browser files it once signed in.
+
+    Args:
+        title: The shared title.
+        text: The shared text.
+        url: The shared link.
+
+    Returns:
+        A 303 redirect to the Inbox screen carrying the shared text.
+    """
+    joined = " ".join(part.strip() for part in (title, text, url) if part.strip())
+    return RedirectResponse(f"/#/inbox?share={quote(joined, safe='')}", status_code=303)
 
 
 # Static files last, so /api routes win.

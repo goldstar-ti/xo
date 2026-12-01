@@ -9,6 +9,8 @@ import { openTab, paneOn } from './pane.js';
 import { notify } from './notices.js';
 
 /** True when animation is off: the Motion setting says Reduce, or Follow device on a device that asks for less motion. */
+/** The query part of the address hash, such as `#/inbox?share=hi`. */
+export const hashQuery = () => new URLSearchParams(location.hash.split('?')[1] || '');
 export const motionStill = () => document.documentElement.dataset.xoMotion === 'still';
 
 export function h(tag, attrs, ...kids) {

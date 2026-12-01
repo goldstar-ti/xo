@@ -6,7 +6,7 @@ import { loadWebAwesome } from './kit.js';
 import { installTips } from './tip.js';
 import { loadText, t, text } from './text.js';
 import { button, callout, field, focusControl, input, linkRow } from './ui.js';
-import { dialogOpen, h, kvClear, kvSet, put, toast, uid } from './util.js';
+import { dialogOpen, h, hashQuery, kvClear, kvSet, put, toast, uid } from './util.js';
 import * as todayView from './views/today.js';
 import * as checkinView from './views/checkin.js';
 import * as planView from './views/plan.js';
@@ -26,7 +26,7 @@ import { namesSignature, screenName } from './names.js';
 import { isOn } from './modules.js';
 import { markAllRead, noticeList, subscribe as onNotices, unreadCount } from './notices.js';
 import { openPopover } from './popover.js';
-import { openCapture } from './views/inbox.js';
+import { captureText, openCapture } from './views/inbox.js';
 import { strftime } from './strftime.js';
 import { openTab, paneElement, paneOn, redrawPages, setLauncher } from './pane.js';
 
@@ -163,7 +163,7 @@ function startName() {
 }
 
 function route() {
-  const [first, ...params] = location.hash.replace(/^#\/?/, '').split('/');
+  const [first, ...params] = location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
   const name = first || startName();
   // A screen whose module is off, or that does not exist, lands on Today, or on the first screen left when Today is off.
   return { name: VIEWS[name] && isOn(name) ? name : navOrder()[0], params };
@@ -370,7 +370,7 @@ function authScreen(hasUser, message = '') {
       }
       await kvSet('details', false);
       if (isNew) await seed();
-      history.replaceState(null, '', '#/today');
+      if (!location.hash.startsWith('#/inbox?')) history.replaceState(null, '', '#/today');
       await start();
     } catch (err) {
       error.textContent = err.message;
@@ -394,6 +394,18 @@ async function start() {
   await kvSet('clock24', L.prefs.clock24);
   shell();
   installTips();
+  await handleInboxLink();
+}
+
+// A share (`#/inbox?share=...`) files the text in the Inbox; `capture=1` opens the capture box. Either way the
+// query is dropped from the address, so a reload does not save it twice.
+async function handleInboxLink() {
+  if (!location.hash.startsWith('#/inbox?')) return;
+  const q = hashQuery();
+  const shared = q.get('share');
+  history.replaceState(null, '', '#/inbox');
+  if (shared) await captureText(shared, 'share');
+  else if (q.get('capture')) openCapture(document.querySelector('.capture-btn') || document.body);
 }
 
 async function boot() {
@@ -451,7 +463,7 @@ document.addEventListener('visibilitychange', async () => {
   try { await store.load(); loadedAt = Date.now(); draw({ keepScroll: true }); } catch { /* offline: keep what is on screen */ }
 });
 navigator.serviceWorker?.addEventListener('message', async (e) => {
-  if (e.data?.type === 'go' && /^#\/[a-z/0-9-]*$/.test(e.data.hash || '')) { location.hash = e.data.hash; return; }
+  if (e.data?.type === 'go' && /^#\/[a-z/0-9-]*(\?[A-Za-z0-9=&%._~+-]*)?$/.test(e.data.hash || '')) { location.hash = e.data.hash; return; }
   if (e.data?.type === 'changed' && document.getElementById('view')) {
     try { await store.load(); if (view?.live && !dialogOpen()) draw({ keepScroll: true }); } catch { /* ignore */ }
   }
