@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.120.0 | 2026-12-01 | Diary and Coming up entries, Today block headings and check-ins show an icon for their kind (Appearance, Screens, Icons turns them off). |
 | 2.119.0 | 2026-12-01 | Every canvas widget has its own icon in its title bar and in the Widgets list. |
 | 2.118.0 | 2026-12-01 | Appearance, Effects: a dial sets how long the pointer rests before a tooltip shows (450 ms by default). |
 | 2.117.0 | 2026-12-01 | Shift+C, or the palette, turns Colourful mode on or off. |
