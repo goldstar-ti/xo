@@ -400,3 +400,7 @@ Structure from the Bridge design is in every kit: chips and folds carry an icon 
 ## D-99 (2026-12-02): My plan has a phone Card view
 
 My plan on the phone has a Card view: the owner's own answers, one per line, grouped as on the plan card, with call buttons for numbers. It shows the words as written (list markers and blank lines dropped, nothing reworded). It applies with the Ribbon layout below 40rem; the choice between Card and Edit is kept on the device.
+
+## D-100 (2026-12-02): More is a card grid; the phone top bar is a look choice
+
+More is a card grid with a live status line per screen in every kit, grouped Every day, Recovery and This phone. The phone top bar is a look choice (`phoneTop`: auto, show, hide); Automatic hides it in the Ribbon kit only. Because hiding the top bar also hides its plan card, capture, messages and look buttons, the More page keeps a way to each of them.

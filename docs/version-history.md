@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.147.0 | 2026-12-02 | More is a card grid with a live status line per screen; Appearance, Layout, Phone top bar (Automatic hides it in the Ribbon kit); the current tab's icon shows in the Ribbon kit's bottom bar. |
 | 2.146.0 | 2026-12-02 | My plan on the phone has a Card view: your own answers line by line, grouped as on the plan card, with call buttons for phone numbers; Edit stays one tap away. |
 | 2.145.0 | 2026-12-02 | Check-ins on the phone: chips per check-in with their status, a Start now lead, a This week grid, today's saved answers in folds, and step bar with Back and Next in the one-question stepper. |
 | 2.144.0 | 2026-12-02 | Expenses and Duties on the phone: chips with counts, Expenses stat tiles and a lead with a paid tick, a Duties lead with the next court date and getting-ready progress, and tiled rows. |
