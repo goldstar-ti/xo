@@ -9,6 +9,7 @@ import { renderMarkdown } from '../markdown.js';
 import { button, callout, chip, disclosure, foldAllButton, linkRow, menu, segmented, tickBox } from '../ui.js';
 import { dropFab, fabSheet } from '../sheet.js';
 import { quickAdd, taskRow } from './tasks.js';
+import { fmtWith } from '../strftime.js';
 import { addDays, daysBetween, fmtDay, fmtLong, fmtMoney, fmtTime, h, hm, relDay, toast, today, toDate, put } from '../util.js';
 
 const fail = (err) => toast(err.message, 'bad');
@@ -48,12 +49,14 @@ const MONTH_YEAR = new Intl.DateTimeFormat('en-AU', { month: 'long', year: 'nume
 const monthStyle = (day) => `--mc: var(--month-${Number(day.slice(5, 7))})`;
 const monthDivider = (day, prev) => (prev && prev.slice(0, 7) !== day.slice(0, 7) ? h('h2', { class: 'month-divider' }, MONTH_YEAR.format(toDate(day))) : null);
 
+const diaryHead = (day) => fmtWith(window.XOLook.prefs.dateLines.diary, toDate(day), () => fmtLong(day));
+
 function apptGroups(list) {
   const days = [...new Set(list.map((a) => a.data.date))];
   return days.map((day, n) => [
     monthDivider(day, days[n - 1]),
     h('div', { class: 'group', style: monthStyle(day) },
-      h('h2', {}, fmtLong(day), h('span', { class: 'meta' }, relDay(day))),
+      h('h2', {}, diaryHead(day), h('span', { class: 'meta' }, relDay(day))),
       h('ul', { class: 'list timed' }, list.filter((a) => a.data.date === day).map(apptRow))),
   ]);
 }
@@ -151,7 +154,7 @@ function renderPhone(root) {
     lead ? leadCard(lead) : h('p', { class: 'empty' }, t('lists.diary.empty')),
     days.map((d, n) => {
       const prevDay = n > 0 ? days[n - 1] : null;
-      const fold = disclosure(fmtLong(d), h('ul', { class: 'list timed' }, rest.filter((a) => a.data.date === d).map(apptRow)), {
+      const fold = disclosure(diaryHead(d), h('ul', { class: 'list timed' }, rest.filter((a) => a.data.date === d).map(apptRow)), {
         id: `diary-day-${d}`, badge: h('span', { class: 'meta' }, relDay(d)),
         open: d in folds ? folds[d] : n === 0, onToggle: (o) => { folds[d] = o; },
       });

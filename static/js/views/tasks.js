@@ -20,7 +20,8 @@ import { openPopover } from '../popover.js';
 import { tree } from '../tree.js';
 import { ALL_ICON, focusIcon, placeIcon, tagIcon, withIcon } from '../taskicons.js';
 import { badge, button, chip, focusControl, foldAllButton, input, menu, plainLink, segmented, tickBox, toggle as switchControl } from '../ui.js';
-import { addDays, fmtDay, fmtDuration, h, put, relDay, toast, today, uid } from '../util.js';
+import { fmtWith } from '../strftime.js';
+import { addDays, fmtDay, fmtDuration, h, put, relDay, toast, today, toDate, uid } from '../util.js';
 
 export const live = true;
 
@@ -92,6 +93,8 @@ const bySort = (a, b) => compareTasks(a.data, b.data);
 // The meta parts (text or nodes) as one line, separated by commas.
 const metaLine = (parts) => parts.flatMap((x, i) => (i ? [', ', x] : [x]));
 
+const dueWith = (day, fallback) => fmtWith(window.XOLook.prefs.dateLines.due, toDate(day), () => fallback(day));
+
 // The small facts under a task title, shared by list rows and board cards.
 function metaParts(d, ctx) {
   const day = today();
@@ -99,7 +102,7 @@ function metaParts(d, ctx) {
   const late = open && d.due && d.due < day;
   const parts = [];
   if (d.project) parts.push(d.project);
-  if (d.due && open) parts.push(late ? t('lists.shared.overdue_since', { day: fmtDay(d.due) }) : t('lists.tasks.due', { when: relDay(d.due) }));
+  if (d.due && open) parts.push(late ? t('lists.shared.overdue_since', { day: dueWith(d.due, fmtDay) }) : t('lists.tasks.due', { when: dueWith(d.due, relDay) }));
   if (d.est > 0 && open) parts.push(t('lists.shared.allow', { duration: fmtDuration(d.est * ctx.pace) }));
   const tag = ctx.meta.tags.find((x) => x.id === d.tags[0]);
   if (tag) parts.push(h('span', { class: 'meta-ico' }, icon(tagIcon(tag.id, ctx.meta.tags)), tag.name));
@@ -397,7 +400,7 @@ function tableView(visible, ctx, redraw) {
       h('td', { title: d.title }, button([prioDot(d.priority), d.title], { variant: 'row', class: 'row-main', onclick: () => editTask(item) })),
       h('td', {}, priorities[d.priority]),
       h('td', {}, t(`lists.tasks.columns.${d.status}`)),
-      h('td', {}, d.due ? relDay(d.due) : ''),
+      h('td', {}, d.due ? dueWith(d.due, relDay) : ''),
       h('td', { title: tags }, tags),
       h('td', {}, energies[d.energy] && d.energy ? energies[d.energy] : ''),
       h('td', { class: 'num' }, d.est > 0 ? fmtDuration(d.est) : ''),

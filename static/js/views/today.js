@@ -10,7 +10,10 @@ import { isOn } from '../modules.js';
 import { button, callout, chip, disclosure, foldAllButton, linkRow, playRing, plainLink, tag, tickBox } from '../ui.js';
 import { dropFab, fabSheet } from '../sheet.js';
 import { enablePush } from './settings.js';
+import { fmtWith } from '../strftime.js';
 import { addDays, daysBetween, fmtDay, fmtDuration, fmtLong, fmtMoney, fmtTime, h, hm, relDay, toast, today, toDate, put } from '../util.js';
+
+const dayHead = (day) => fmtWith(window.XOLook.prefs.dateLines.today, toDate(day), () => fmtLong(day));
 
 export const live = true;
 
@@ -275,7 +278,7 @@ function renderPhone(root, { blocks, greeting, day }, extras) {
   if (showDay) blocks.day.id = 'today-day';
   put(root,
     greeting && h('p', { class: 'greet' }, greeting),
-    h('header', { class: 'page-head', 'data-today': '' }, h('h1', { style: `--mc: var(--month-${Number(day.slice(5, 7))})` }, fmtLong(day)), h('div', { class: 'actions' }, foldAllButton(root))),
+    h('header', { class: 'page-head', 'data-today': '' }, h('h1', { style: `--mc: var(--month-${Number(day.slice(5, 7))})` }, dayHead(day)), h('div', { class: 'actions' }, foldAllButton(root))),
     ...extras,
     !hidden('line') && blocks.line,
     lead,
@@ -310,7 +313,7 @@ export function render(root) {
   if (mq.matches) return renderPhone(root, { blocks, greeting, day }, [offlineNote, notify]);
   put(root,
     greeting && h('p', { class: 'greet' }, greeting),
-    h('header', { class: 'page-head', 'data-today': '' }, h('h1', { style: `--mc: var(--month-${Number(day.slice(5, 7))})` }, fmtLong(day))),
+    h('header', { class: 'page-head', 'data-today': '' }, h('h1', { style: `--mc: var(--month-${Number(day.slice(5, 7))})` }, dayHead(day))),
     offlineNote,
     notify,
     prefs.blocks.filter((k) => !prefs.hidden.includes(k)).map((k) => blocks[k]),

@@ -801,6 +801,7 @@ appearance:
     scheduled: Scheduled looks
     colourful: Colourful mode
     months: Month colours
+    dates: Date lines
     fonts: Fonts
     type: Text styles
     spacing_size: Spacing and size
@@ -831,6 +832,14 @@ appearance:
     blocks: Colour edge on Today blocks
     widgets: Colour line under widget title bars
     hint: The colours are the module colours in Theme, Colours.
+  dates:
+    heading: Date lines
+    today: Today heading
+    diary: Diary day headings
+    due: Task due dates
+    mark: Line under the wordmark
+    empty_hint: 'Leave it empty for the built-in wording (today, tomorrow, in 3 days).'
+    reset: Use the built-in format
   months:
     heading: Month colours
     show: Show month colours

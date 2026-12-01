@@ -40,11 +40,11 @@ export function formatHelp(anchor) {
 }
 
 /**
- * @param {{ rows: string[], onChange: (rows: string[]) => void }} options rows is copied; onChange gets the whole
+ * @param {{ rows: string[], max?: number, onChange: (rows: string[]) => void }} options rows is copied; onChange gets the whole
  *   list after each edit (a typed pattern counts when the box loses focus or Enter is pressed).
  * @returns {HTMLElement} The builder. Its one-second sample timer stops once it has been on the page and leaves it.
  */
-export function formatBuilder({ rows, onChange }) {
+export function formatBuilder({ rows, onChange, max = MAX_ROWS }) {
   const list = rows.map(String);
   let focused = 0;
   const caret = new Map(); // row index -> [start, end]
@@ -91,7 +91,7 @@ export function formatBuilder({ rows, onChange }) {
       const el = rowsHost.querySelectorAll('.cw-fmt-pat')[focusIndex];
       if (el) { el.focus(); const end = el.value.length; el.setSelectionRange(end, end); caret.set(focusIndex, [end, end]); }
     }
-    addBtn.disabled = list.length >= MAX_ROWS;
+    addBtn.disabled = list.length >= max;
   }
 
   function insert(pattern) {

@@ -1723,6 +1723,15 @@ with sync_playwright() as p:
         radius = pg.evaluate("e => parseFloat(getComputedStyle(e).borderTopLeftRadius)", slash.element_handle())
         assert radius < 8, radius
         pg.locator(".keys-table").screenshot(path=SHOTS / f"{name}.png")
+    # a Today heading pattern replaces the long date; an empty one brings the built-in wording back
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    pg.goto(BASE + "/#/today")
+    pg.wait_for_selector("h1")
+    pg.evaluate("XOLook.change((s) => { s.prefs.dateLines = { ...s.prefs.dateLines, today: '%Y-%m-%d' }; })")
+    expect(pg.locator(".page-head h1").first).to_have_text(re.compile(r"^\d{4}-\d{2}-\d{2}$"))
+    pg.evaluate("XOLook.change((s) => { s.prefs.dateLines = { today: '', diary: '', due: '', mark: '' }; })")
+    expect(pg.locator(".page-head h1").first).not_to_have_text(re.compile(r"^\d{4}-\d{2}-\d{2}$"))
+    print("date lines ok")
     b.close()
 print("errors:", errs or "none")
 assert not errs

@@ -11,6 +11,7 @@ import { MODULES, functionsOf, isOn, setSwitch } from '../modules.js';
 import { WIDGETS } from '../widgets.js';
 import { DEFAULT_ICONS, KIND_ICONS, icon, iconButton, paintIcon } from '../icons.js';
 import { openPopover } from '../popover.js';
+import { formatBuilder } from '../formatbuilder.js';
 import { openIconPicker } from '../iconpicker.js';
 import { removeSavedColour, savedColours } from '../colourpicker.js';
 import { CAT_ICON, notify } from '../notices.js';
@@ -765,6 +766,16 @@ function build(lk, d) {
   const typeChanged = Object.keys(lk.fs).length > 0 || lk.wShift !== d.wShift || lk.lhMul !== d.lhMul || lk.lsShift !== d.lsShift;
   defAcc('type', 'text', A('type'), { reset: () => L.change((s, l) => { l.fs = {}; l.wShift = d.wShift; l.lhMul = d.lhMul; l.lsShift = d.lsShift; }) });
   reg('text', 'type', t('appearance.text_styles.heading'), typeStyles(lk, d), { adv: true, changed: typeChanged });
+
+  // Date lines: a strftime pattern for the Today heading, Diary day headings, task due dates and the line under the wordmark.
+  defAcc('dates', 'text', t('appearance.dates.heading'), { reset: () => L.change((s) => { s.prefs.dateLines = { today: '', diary: '', due: '', mark: '' }; }) });
+  for (const [k, start] of [['today', '%A %-d %B'], ['diary', '%A %-d %B'], ['due', ''], ['mark', '']]) {
+    const saved = p.dateLines[k];
+    const builder = formatBuilder({ rows: [saved || start], max: 1, onChange: (rows) => setPrefs({ dateLines: { ...L.prefs.dateLines, [k]: rows[0] || '' } }) });
+    builder.dataset.fk = `dates-${k}`;
+    const resetBtn = button(t('appearance.dates.reset'), { variant: 'row', class: 'link', 'data-fk': `dates-${k}-reset`, onclick: () => setPrefs({ dateLines: { ...L.prefs.dateLines, [k]: '' } }) });
+    reg('text', 'dates', t(`appearance.dates.${k}`), h('div', { class: 'opt' }, h('p', { class: 'label' }, t(`appearance.dates.${k}`)), builder, k === 'due' || k === 'mark' ? h('p', { class: 'hint' }, t('appearance.dates.empty_hint')) : null, saved ? resetBtn : null), { changed: !!saved });
+  }
 
   // 3. Layout
   reg('layout', null, t('appearance.shape.corners'), cards(t('appearance.shape.corners'), 'corners', cornerSample), { changed: chg('corners') });

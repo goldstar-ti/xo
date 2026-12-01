@@ -24,6 +24,7 @@ import { namesSignature, screenName } from './names.js';
 import { isOn } from './modules.js';
 import { markAllRead, noticeList, subscribe as onNotices, unreadCount } from './notices.js';
 import { openPopover } from './popover.js';
+import { strftime } from './strftime.js';
 import { openTab, paneElement, paneOn, redrawPages, setLauncher } from './pane.js';
 
 const NAV = Object.entries(text('app.nav')); // [key, label] in the order the sidebar lists them
@@ -243,13 +244,26 @@ function draw({ keepScroll = false, keepFocus = false } = {}) {
   pending = false;
 }
 
+let markTimer = 0;
+const markDate = () => { const p = L.prefs.dateLines.mark; return p ? strftime(p, new Date()) : ''; };
+// Keeps the line under each wordmark in step with the saved pattern, adding or removing it as needed.
+function syncMarkDate() {
+  const v = markDate();
+  document.querySelectorAll('.brand').forEach((b) => {
+    let n = b.querySelector('.brand-date');
+    if (!v) { n?.remove(); return; }
+    if (!n) { n = h('span', { class: 'brand-date' }); b.append(n); }
+    if (n.textContent !== v) n.textContent = v;
+  });
+}
 function shell() {
   installPalette();
   const lookBtn = () => iconButton(CHROME.look, t('app.look'), { class: 'look-btn', tip: t('tips.look'), onclick: appearanceView.openLookPanel });
   const planBtn = () => iconButton(CHROME.plan_card, t('app.plan_card'), { class: 'plan-btn', tip: t('tips.plan_card'), onclick: planView.openPlanCard });
   const bellBtn = () => iconButton('tabler/bell', t('notices.open'), { class: 'notices-btn', tip: t('tips.notices'), onclick: (e) => openNotices(e.currentTarget) });
   const actions = () => h('div', { class: 'head-actions' }, bellBtn(), lookBtn(), planBtn());
-  const brand = () => h('p', { class: 'brand' }, h('span', { class: 'brand-mark' }, h('span', { class: 'brand-text' }, L.prefs.title)));
+  const brand = () => h('p', { class: 'brand' }, h('span', { class: 'brand-mark' }, h('span', { class: 'brand-text' }, L.prefs.title)), markDate() && h('span', { class: 'brand-date' }, markDate()));
+  if (!markTimer) markTimer = setInterval(syncMarkDate, 30000);
   const toggleSide = iconButton(CHROME.collapse, t('app.side.collapse'), { class: 'side-toggle', onclick: () => L.change((s) => { s.prefs.side = s.prefs.side === 'icons' ? 'open' : 'icons'; }, { quiet: true }) });
   app.replaceChildren(
     h('aside', { class: 'side' }, h('div', { class: 'side-head' }, brand()), h('nav', { 'aria-label': t('app.sections_aria'), 'data-mods': visibleNav().join(',') }, visibleNav().map((k) => navLink(k))), h('div', { class: 'side-foot' }, toggleSide, bellBtn(), lookBtn(), planBtn()), sideGrip()),
@@ -304,6 +318,7 @@ function syncNav() {
 window.addEventListener('xo:look', async (e) => {
   if (!document.getElementById('view')) return;
   document.querySelectorAll('.brand-text').forEach((el) => { el.textContent = L.prefs.title; });
+  syncMarkDate();
   syncNav();
   if (e.detail.quiet) return;
   await ensureKit();

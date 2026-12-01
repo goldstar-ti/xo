@@ -96,6 +96,17 @@ function textual(c, d) {
 }
 
 /**
+ * Formats a date by a pattern, or by the built-in wording when the pattern is empty.
+ * @param {string} pattern
+ * @param {Date} date
+ * @param {() => string} fallback
+ * @returns {string}
+ */
+export function fmtWith(pattern, date, fallback) {
+  return pattern ? strftime(pattern, date) : fallback();
+}
+
+/**
  * Formats a date by a strftime(3) pattern.
  * @param {string} pattern
  * @param {Date} date

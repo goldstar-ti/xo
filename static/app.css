@@ -169,6 +169,7 @@ button:disabled { opacity: 0.55; cursor: default; }
 .brand { font-size: calc(var(--fs-brand, 0.9375rem) * var(--chrome)); font-weight: var(--fw-brand, 700); line-height: var(--lh-brand, 1.5); letter-spacing: var(--ls-brand, -0.01em); }
 /* Wordmark designer: with shape None nothing below applies. Font, weight and size of the name stay on .brand. */
 .brand-mark { display: inline; }
+.brand-date { display: block; font-size: 0.75em; font-weight: 400; letter-spacing: 0; opacity: 0.75; }
 :root[data-mark-shape] .brand { filter: var(--mark-filter, none); }
 :root[data-mark-shape] .side-head .brand { overflow: visible; }
 :root[data-mark-shape] .brand-mark { display: inline-grid; place-items: center; box-sizing: border-box; position: relative; isolation: isolate; font-size: calc(1em * var(--mark-size, 1)); line-height: 1.2; padding: calc(0.3em * var(--mark-pad, 1) + var(--mark-sw, 0px) / 2) calc(0.7em * var(--mark-pad, 1) + var(--mark-sw, 0px) / 2); background: none; box-shadow: none; color: var(--mark-ink, var(--leaf-ink)); white-space: nowrap; }
