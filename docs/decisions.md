@@ -368,3 +368,7 @@ Swatches saved from a colour field are kept as the item `swatches` (kind `swatch
 ## D-91 (2026-12-01): Month colours, per device, seasons by default
 
 Each month has a colour (`--month-1` to `--month-12`) from one of three sources: Seasons (southern hemisphere hues, the default), a theme's accent hue stepped 30 degrees a month, or twelve colours chosen by hand. It lives in the look (`look.months`), so it stays on the device. Lightness is fixed per scheme so text stays readable. Why: the owner asked for all three sources with Seasons first (2026-12-01).
+
+## D-92 (2026-12-01): Row menus order by use, nav right-click opens a menu
+
+Right-click, a 550 ms long-press, Shift+F10 or the menu key opens a row menu on tasks, Diary, Routine, Expenses, Duties, Coming up and tracker rows, and on nav links. Items are ordered by how often they were used on this device (`xo-menu-use`), switchable in Appearance, Effects. On a nav link the menu replaces the old right-click icon picker (Change icon is one entry). Why: the owner asked for order by use by default (2026-12-01); one menu on every row is easier to learn than a second gesture.
