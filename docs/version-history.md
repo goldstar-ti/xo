@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.137.0 | 2026-12-01 | The morning check-in gains Plan the day (inbox count, pick today's three, set or drag each onto a start time); Close the day opens with open loops; the weekly check-in starts with a four-step review. |
 | 2.136.0 | 2026-12-01 | Tasks gains Inbox, Waiting for and Someday views (keys 5, 6, 7) and a Hidden until later filter; Coming up lists chases due; a new Inbox widget captures and shows what to chase. |
 | 2.135.0 | 2026-12-01 | Share text from another app to XO (Android share sheet) and it lands in the Inbox; the app shortcut Capture opens the capture box. |
 | 2.134.0 | 2026-12-01 | The Inbox: capture a thought from the header button, the i key or the palette, then process each entry into a task, project, appointment, note, Someday, Waiting for or a later date, or bin it. |
