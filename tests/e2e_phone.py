@@ -77,7 +77,10 @@ with sync_playwright() as p:
     pg.wait_for_selector(".dayline", timeout=20000)
 
     # --- Today: lead card, ribbon, fold-ups, FAB and sheet
-    expect(pg.locator("#view > .next")).to_be_visible()
+    expect(pg.locator("#view > .xo-lead[data-solid='true']")).to_be_visible()
+    assert pg.locator(".ribbon .chip .chip-ico").count() >= 3
+    assert pg.locator("details.today-fold").count() == pg.locator("details.today-fold summary .xo-disc-count").count()
+    assert pg.locator(".dayline .entry-tile").count() >= 1
     expect(pg.locator(".dayline")).to_be_visible()
     check_ribbon(pg)
     expect(pg.locator(".ribbon")).to_contain_text(W("today.phone.ribbon_day"))

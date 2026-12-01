@@ -299,7 +299,7 @@ with sync_playwright() as p:
     # --- today: tick a routine item
     page.locator(".dayline .entry", has_text=BREAKFAST).get_by_role("checkbox").evaluate("el => el.click()")
     expect(page.locator(".dayline .entry.done", has_text=BREAKFAST)).to_have_count(1)
-    expect(page.locator(".next-head")).not_to_be_empty()
+    expect(page.locator(".next-head, .xo-lead-title")).not_to_be_empty()
     page.screenshot(path=SHOTS / "01-today-phone.png", full_page=True)
 
     # --- reload: still signed in, session still valid

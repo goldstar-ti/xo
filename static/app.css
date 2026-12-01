@@ -1751,3 +1751,9 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
 /* Identity colours (Appearance, Screens): each screen's colour on its heading rule, Today blocks and widget title bars. */
 :root[data-ident-head="on"] .page-head { border-bottom: calc(var(--rule) * 2) solid var(--m, var(--line)); }
 :root[data-ident-blocks="on"] [data-ident-mod] { border-left: calc(var(--rule) * 4) solid var(--ib, var(--line)); padding-inline-start: calc(0.6rem * var(--d, 0.8)); }
+
+/* Today on the phone: icon tiles on the day's rows and the daily line under the lead card. */
+.entry-tile { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.125rem; height: 2.125rem; border-radius: 0.625rem; background: var(--m-soft, var(--leaf-soft)); color: var(--m, var(--leaf)); font-size: 1.25rem; }
+.dayline .what:has(> .entry-tile) { flex-direction: row; align-items: center; gap: calc(0.6rem * var(--d, 0.8)); }
+.entry-text { display: flex; flex-direction: column; min-width: 0; }
+.today-line { display: flex; align-items: center; gap: 0.5rem; font-style: italic; color: var(--muted); }

@@ -5,10 +5,10 @@ import { editAppointment, editBill, editRoutine, editTask, payBill } from '../fo
 import { allTasks, currentPace, toggleTask } from '../taskdata.js';
 import { prioDot } from '../taskfields.js';
 import { t } from '../text.js';
-import { icon, kindIcon, kindIconValue } from '../icons.js';
+import { icon, kindIcon, kindIconValue, screenIcon, SECTION_ICONS } from '../icons.js';
 import { plainText } from '../markdown.js';
 import { isOn } from '../modules.js';
-import { button, callout, chip, disclosure, foldAllButton, linkRow, playRing, plainLink, tag, tickBox } from '../ui.js';
+import { button, callout, chip, disclosure, foldAllButton, leadCard, linkRow, playRing, plainLink, ribbonLayout, tag, tickBox } from '../ui.js';
 import { dropFab, fabSheet } from '../sheet.js';
 import { enablePush } from './settings.js';
 import { LAUNCH_ACTIONS } from '../bridgewidgets.js';
@@ -90,7 +90,7 @@ function nextUp(entries) {
   for (const e of entries.filter((x) => x.kind === 'appt')) {
     const tm = e.times;
     if (now >= tm.start) continue;
-    const base = { title: e.label, pin: !!e.item.data.where, sub: `${fmtTime(tm.start)}${e.item.data.where ? `, ${e.item.data.where}` : ''}` };
+    const base = { module: 'diary', start: tm.start, place: e.item.data.where || '', leave: tm.leave < tm.start ? tm.leave : null, title: e.label, pin: !!e.item.data.where, sub: `${fmtTime(tm.start)}${e.item.data.where ? `, ${e.item.data.where}` : ''}` };
     const dur = (to) => ({ duration: fmtDuration((to - now) / 60000) });
     if (now >= tm.leave && tm.leave < tm.start) return { ...base, head: t('today.next.leave_now'), urgent: true };
     if (now >= tm.ready) return { ...base, head: tm.leave < tm.start ? t('today.next.leave_in', dur(tm.leave)) : t('today.next.starts_in', dur(tm.start)), urgent: (tm.leave - now) < 20 * 60000 };
@@ -98,7 +98,7 @@ function nextUp(entries) {
   }
   const nowHm = hm(now);
   const next = entries.find((e) => e.time > nowHm && !e.done);
-  if (next) return { head: next.label, title: t('today.next.at', { time: fmtTime(next.time) }), sub: next.sub || '' };
+  if (next) return { module: next.mod, head: next.label, title: t('today.next.at', { time: fmtTime(next.time) }), sub: next.sub || '' };
   const later = (isOn('diary') ? store.byKind('appointment') : [])
     .filter((a) => a.data.date > today())
     .sort((a, b) => (a.data.date + a.data.time).localeCompare(b.data.date + b.data.time))[0];
@@ -109,13 +109,13 @@ function nextUp(entries) {
 function planNudge() {
   if (!isOn('plan') || !isOn('today.plan')) return null;
   const p = store.plan();
-  if (!p.variant) return { text: t('today.nudge.not_started'), done: false };
+  if (!p.variant) return { text: t('today.nudge.not_started'), done: false, count: '0' };
   const boxes = PLAN[p.variant].flatMap((s) => s.boxes);
   const filled = boxes.filter((b) => (p.answers[b.k] || '').trim());
   if (filled.length === boxes.length) return null;
   const order = [...PLAN_FIRST.map((k) => boxes.find((b) => b.k === k)).filter(Boolean), ...boxes];
   const next = order.find((b) => !(p.answers[b.k] || '').trim());
-  return { text: t('today.nudge.progress', { filled: filled.length, total: boxes.length, question: next.q }) };
+  return { text: t('today.nudge.progress', { filled: filled.length, total: boxes.length, question: next.q }), count: t('today.phone.n_of', { n: filled.length, total: boxes.length }) };
 }
 
 const LAUNCH_ICONS = { capture: 'tabler/inbox', task: 'tabler/checkbox', appointment: 'tabler/calendar-plus', checkin: 'tabler/sun', plan: 'tabler/map', court: 'tabler/gavel', routine: 'tabler/repeat', bill: 'tabler/receipt', duty: 'tabler/scale', report: 'tabler/file-text' };
@@ -184,6 +184,7 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
   const popped = sessionStorage.getItem('pop');
   sessionStorage.removeItem('pop');
   const rows = [];
+  const tiled = ribbonLayout();
   let nowPlaced = false;
   const nowRow = () => h('li', { class: 'now' }, h('span', { class: 't' }, fmtTime(nowHm)), h('span', { class: 'now-rule' }, t('today.day.now')));
   for (const e of entries) {
@@ -197,9 +198,11 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
       ? h('a', { class: 'tick on', href: `#/checkin/${e.type}` }, tag(t('today.done'), 'accent'))
       : playRing({ label: t(`today.tick.start_${e.type}`), ...lock, onclick: () => { location.hash = `#/checkin/${e.type}`; } });
     else action = plainLink(t('today.tick.edit'), { 'aria-label': t('today.tick.edit_aria', { label: e.label }), onclick: () => editAppointment(e.item) });
-    rows.push(h('li', { 'data-module': e.mod, class: `entry k-${e.kind}${e.done ? ' done' : ''}${past ? ' past' : ''}${missed ? ' missed' : ''}${e.ref && e.ref === popped ? ' pop' : ''}` },
+    rows.push(h('li', { 'data-module': e.mod, class: `entry k-${e.kind}${tiled ? ' has-tile' : ''}${e.done ? ' done' : ''}${past ? ' past' : ''}${missed ? ' missed' : ''}${e.ref && e.ref === popped ? ' pop' : ''}` },
       h('span', { class: 't' }, fmtTime(e.time)),
-      h('span', { class: 'what' }, e.href ? h('a', { href: e.href }, e.label) : e.label, e.sub && h('small', {}, e.sub)),
+      tiled
+        ? h('span', { class: 'what' }, h('span', { class: 'ico entry-tile' }, icon(screenIcon(e.mod) || kindIconValue('routine'))), h('span', { class: 'entry-text' }, e.href ? h('a', { href: e.href }, e.label) : e.label, e.sub && h('small', {}, e.sub)))
+        : h('span', { class: 'what' }, e.href ? h('a', { href: e.href }, e.label) : e.label, e.sub && h('small', {}, e.sub)),
       action));
   }
   if (!nowPlaced) rows.push(nowRow());
@@ -280,7 +283,16 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
         : h('p', { class: 'empty' }, t('today.coming.empty'))),
     plan: nudge && h('section', { class: 'col-side', 'data-ident-mod': 'plan', style: '--ib: var(--concept-plan)' }, h('p', { class: 'nudge' }, kindIcon('block_plan'), nudge.text, ' ', plainLink(t('today.nudge.open'), { href: '#/plan' }))),
   };
-  return { blocks, greeting, day };
+  const sittings = entries.filter((e) => e.kind === 'checkin' && e.type !== 'weekly');
+  const counts = {
+    day: entries.filter((e) => !e.done && e.time > nowHm).length,
+    checkins: t('today.phone.n_of', { n: sittings.filter((e) => e.done).length, total: sittings.length }),
+    checkinsOn: sittings.length > 0,
+    three: t('today.phone.n_of', { n: picked.filter((i) => i.data.done).length, total: picked.length }),
+    coming: coming.length,
+    plan: nudge ? nudge.count : null,
+  };
+  return { blocks, greeting, day, up, counts };
 }
 
 // Below 40rem Today follows pattern C: Next up as the lead card, a ribbon of jump chips, The day open,
@@ -326,30 +338,52 @@ function checkinTab({ close }) {
       h('span', {}, t(`today.entries.${type === 'weekly' ? 'weekly_review' : `${type}_checkin`}`)))));
 }
 
-function renderPhone(root, { blocks, greeting, day }, extras) {
+/** The Next up lead card: the appointment (or entry) with its time, place and leave time. */
+function phoneLead(up) {
+  const meta = [];
+  if (up.start) meta.push({ icon: 'tabler/clock', text: fmtTime(up.start) });
+  if (up.place) meta.push({ icon: 'tabler/map-pin', text: up.place });
+  if (up.leave) meta.push({ icon: 'tabler/car', text: t('today.phone.leave_at', { time: fmtTime(up.leave) }) });
+  if (!up.start && up.sub) meta.push({ icon: 'tabler/clock', text: up.sub });
+  const card = leadCard({
+    icon: 'tabler/clock-play', label: t('today.phone.next_label'), pill: up.start ? up.head : up.title || null,
+    title: up.start ? up.title : up.head, meta, solid: true, module: up.module || 'today',
+  });
+  card.classList.toggle('urgent', !!up.urgent);
+  return card;
+}
+
+function renderPhone(root, { blocks, greeting, day, up, counts }, extras) {
   const prefs = window.XOLook.prefs;
   const hidden = (k) => prefs.hidden.includes(k) || !blocks[k];
-  const lead = !hidden('next') && blocks.next;
+  const ribbonStyle = ribbonLayout();
+  const lead = !hidden('next') && (ribbonStyle ? phoneLead(up) : blocks.next);
+  const planIcon = screenIcon('plan');
+  const secIcon = { day: SECTION_ICONS.day, checkins: SECTION_ICONS.checkins, three: SECTION_ICONS.three, coming: SECTION_ICONS.coming, plan: planIcon };
   const folded = [['three', 'today.three.heading'], ['coming', 'today.coming.heading'], ['plan', 'today.phone.plan_heading']].filter(([k]) => !hidden(k));
   const showDay = !hidden('day');
   const targets = [
-    showDay && ['today-day', t('today.phone.ribbon_day')],
-    ...folded.map(([k]) => [`today-${k}`, t(`today.phone.ribbon_${k}`)]),
+    showDay && ['today-day', t('today.phone.ribbon_day'), 'day'],
+    showDay && counts.checkinsOn && isOn('checkin') && ['today-day', t('today.phone.ribbon_checkins'), 'checkins'],
+    ...folded.map(([k]) => [`today-${k}`, t(`today.phone.ribbon_${k}`), k]),
   ].filter(Boolean);
   if (showDay) blocks.day.id = 'today-day';
   put(root,
     greeting && h('p', { class: 'greet' }, greeting),
     h('header', { class: 'page-head', 'data-today': '' }, h('h1', { style: `--mc: var(--month-${Number(day.slice(5, 7))})` }, dayHead(day)), h('div', { class: 'actions' }, foldAllButton(root))),
     ...extras,
-    !hidden('line') && blocks.line,
+    !ribbonStyle && !hidden('line') && blocks.line,
     !hidden('kpis') && blocks.kpis,
-    lead,
-    !hidden('launch') && blocks.launch,
+    !ribbonStyle && lead,
+    !ribbonStyle && !hidden('launch') && blocks.launch,
     targets.length > 1 && h('nav', { class: 'ribbon', 'aria-label': t('today.phone.ribbon') },
-      targets.map(([id, label]) => { const c = chip(label, { onclick: () => jump(id) }); c.removeAttribute('aria-pressed'); return c; })),
+      targets.map(([id, label, k]) => { const c = chip(label, { onclick: () => jump(id), icon: secIcon[k], count: counts[k] }); c.removeAttribute('aria-pressed'); return c; })),
+    ribbonStyle && lead,
+    ribbonStyle && !hidden('line') && blocks.line && (blocks.line.classList.add('today-line'), blocks.line),
+    ribbonStyle && !hidden('launch') && blocks.launch,
     showDay && blocks.day,
     folded.map(([k, title], n) => {
-      const d = disclosure(t(title), blocks[k], { id: `today-${k}`, open: k in folds ? folds[k] : n === 0, onToggle: (o) => { folds[k] = o; } });
+      const d = disclosure(t(title), blocks[k], { id: `today-${k}`, icon: secIcon[k], count: counts[k], open: k in folds ? folds[k] : n === 0, onToggle: (o) => { folds[k] = o; } });
       d.classList.add('today-fold');
       return d;
     }));
@@ -362,7 +396,7 @@ function renderPhone(root, { blocks, greeting, day }, extras) {
 
 export function render(root) {
   dropFab();
-  const { blocks, greeting, day } = todayBlocks();
+  const { blocks, greeting, day, up, counts } = todayBlocks();
   const off = offline();
   const prefs = window.XOLook.prefs;
   const firstRun = store.byKind('tick').length === 0 && canAskNotify();
@@ -373,7 +407,7 @@ export function render(root) {
   const offlineNote = off && h('section', { class: 'callout-slot' }, callout(t('today.offline'), { kind: 'warning', icon: 'tabler/wifi-off' }));
   const mq = window.matchMedia(PHONE);
   watchPhone(root, mq);
-  if (mq.matches) return renderPhone(root, { blocks, greeting, day }, [offlineNote, notify]);
+  if (mq.matches) return renderPhone(root, { blocks, greeting, day, up, counts }, [offlineNote, notify]);
   put(root,
     greeting && h('p', { class: 'greet' }, greeting),
     h('header', { class: 'page-head', 'data-today': '' }, h('h1', { style: `--mc: var(--month-${Number(day.slice(5, 7))})` }, dayHead(day))),

@@ -68,6 +68,10 @@ today:
     ribbon_day: The day
     ribbon_three: Today’s three
     ribbon_coming: Upcoming
+    ribbon_checkins: Check-ins
+    next_label: Next up
+    leave_at: 'Leave {time}'
+    n_of: '{n} of {total}'
     ribbon_plan: My plan
   sheet:
     fab: Add or check in
