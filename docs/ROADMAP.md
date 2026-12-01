@@ -489,6 +489,10 @@ Build one at a time, with tests, and keep each first version small. Each section
 - Alembic, before the first schema change.
 - More themes, typefaces and layout variants as wanted. See "Styling" in `CLAUDE.md` for what a new dial needs.
 
+## Appearance conversion (waiting for approval)
+
+The Appearance screen laid out for wide displays: tabs in place of the tree, panels in columns, one row for every setting, and quieter dials, number cells and tiles. The plan, its steps and the five answers it needs are in `docs/appearance-conversion.md`. Nothing is built until the owner approves it.
+
 ## Future Appearance options
 
 NOBBIE's Appearance options that XO has no element for yet. Each needs the element built first; the last column says where XO would use it.
