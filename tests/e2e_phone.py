@@ -111,15 +111,23 @@ with sync_playwright() as p:
 
     # --- Diary: view switch, ribbon, lead card, fold-ups, FAB and sheet
     pg.goto(BASE + "/#/diary")
-    pg.wait_for_selector(".diary-lead")
-    expect(pg.locator(".diary-lead")).to_be_visible()
+    pg.wait_for_selector("#view > .xo-lead")
+    expect(pg.locator("#view > .xo-lead")).to_be_visible()
+    assert pg.locator(".diary-strip button").count() == 7
+    assert pg.locator(".ribbon .chip .chip-ico").count() >= 2
+    folds = pg.locator("details.diary-fold:not(#diary-past)")
+    assert folds.count() == folds.locator("summary .xo-disc-count").count()
+    chips = sum(int(x or 0) for x in pg.locator(".ribbon .chip-count").all_inner_texts())
+    counts = folds.locator("summary .xo-disc-count").all_inner_texts()
+    assert chips == sum(int(x or 0) for x in counts), (chips, counts)
+    assert pg.locator(".link-row-tile").count() >= 1
     expect(pg.get_by_role("radio", name=W("lists.diary.phone.week"))).to_be_visible()
     check_ribbon(pg)
     expect(pg.locator(".ribbon")).to_contain_text(W("lists.diary.phone.chip_week"))
     expect(pg.locator("#view")).not_to_contain_text("lists.")  # no missing wording keys
     assert pg.locator("details.diary-fold[open]").count() <= 1
     pg.get_by_role("radio", name=W("lists.diary.phone.week")).click()
-    expect(pg.locator(".diary-lead")).to_be_visible()
+    expect(pg.locator("#view > .xo-lead")).to_be_visible()
     pg.get_by_role("radio", name=W("lists.diary.phone.agenda")).click()
     check_sheet(
         pg,
@@ -140,11 +148,19 @@ with sync_playwright() as p:
     expect(pg.locator(".page-head .add-btn")).to_be_visible()
     pg.set_viewport_size({"width": 390, "height": 844})
     expect(pg.locator(".fab")).to_be_visible()
-    # The Add appointment button is on its own row, so the Agenda or Week switch keeps its full width.
+    # The view switch is icons only, beside the title; the FAB holds Add appointment.
     seg = pg.get_by_role("radio", name=W("lists.diary.phone.week")).bounding_box()
     assert seg and seg["x"] + seg["width"] <= 390, seg
-    add = pg.locator(".page-head .add-btn").bounding_box()
-    assert add["y"] > seg["y"] + seg["height"] - 1, (add, seg)
+    expect(pg.locator(".page-head .add-btn")).to_have_count(0)
+
+    # Ribbon layout Off: the xo kit keeps the old Diary lead and its Add button.
+    if pg.evaluate("document.documentElement.dataset.kit") == "xo":
+        pg.evaluate("XOLook.change((s, lk) => { lk.layout2 = 'off'; })")
+        pg.goto(BASE + "/#/diary")
+        pg.wait_for_selector(".diary-lead")
+        expect(pg.locator(".page-head .add-btn")).to_be_visible()
+        assert pg.locator(".diary-strip").count() == 0
+        pg.evaluate("XOLook.change((s, lk) => { lk.layout2 = 'on'; })")
 
     # --- Tasks (design B): heading and view switch, add box, filters, task cards
     pg.goto(BASE + "/#/tasks")
@@ -368,8 +384,11 @@ with sync_playwright() as p:
         form.locator("#f-time").fill(at)
         form.get_by_role("button", name=W("common.save"), exact=True).click()
         expect(form).to_have_count(0)
-    expect(pg.locator(".routine-lead")).to_be_visible()
-    expect(pg.locator(".routine-lead .xo-tick, .routine-lead input[type=checkbox]").first).to_be_visible()
+    expect(pg.locator("#view > .xo-lead")).to_be_visible()
+    expect(pg.locator(".xo-lead .xo-tick, .xo-lead input[type=checkbox]").first).to_be_visible()
+    rfolds = pg.locator("details.routine-fold")
+    assert rfolds.count() == rfolds.locator("summary .xo-disc-count").count()
+    assert pg.locator(".ribbon .chip .chip-count").count() >= 2
     check_ribbon(pg)
     expect(pg.locator(".ribbon")).to_contain_text(W("lists.routine.phone.chip_afternoon"))
     expect(pg.locator("#view")).not_to_contain_text("lists.")  # no missing wording keys

@@ -146,7 +146,8 @@ with sync_playwright() as p:
 
     # --- appointments
     page.goto(f"{BASE}/#/diary")
-    page.get_by_role("button", name=W("lists.diary.add")).click()
+    page.locator(".fab").click()
+    page.locator("dialog.fab-sheet").get_by_role("button", name=W("lists.diary.add")).click()
     late_today = now.hour >= 21
     fill_form(
         page,
@@ -492,7 +493,12 @@ with sync_playwright() as p:
     assert rhythm["over"] <= 0, rhythm
     # a form is a full-screen sheet on a phone: its Save button sits at the bottom edge, above the footer padding
     page.goto(f"{BASE}/#/diary")
-    page.get_by_role("button", name=W("lists.diary.add")).click()
+    page.wait_for_selector(".fab, .page-head .add-btn")
+    if page.locator(".fab").count():
+        page.locator(".fab").click()
+        page.locator("dialog.fab-sheet").get_by_role("button", name=W("lists.diary.add")).click()
+    else:
+        page.get_by_role("button", name=W("lists.diary.add")).first.click()
     form = page.locator("dialog[open]")
     expect(form.get_by_role("button", name=W("common.save"), exact=True)).to_be_visible()
     page.evaluate("Promise.all(document.getAnimations().map((a) => a.finished))")  # the sheet fades in first

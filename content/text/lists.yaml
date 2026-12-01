@@ -34,6 +34,7 @@ lists:
       agenda: Agenda
       week: Week
       ribbon: Jump to a day
+      strip_aria: The next seven days
       chip_today: Today
       chip_tomorrow: Tomorrow
       chip_week: This week

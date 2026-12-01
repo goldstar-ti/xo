@@ -96,7 +96,12 @@ with sync_playwright() as p:
     page.get_by_role("button", name=W("common.create_and_open")).click()
     page.locator(".dayline").wait_for(timeout=20000)
     page.goto(f"{BASE}/#/diary")
-    page.get_by_role("button", name=W("lists.diary.add")).click()
+    page.wait_for_selector(".fab, .page-head .add-btn")
+    if page.locator(".fab").count():
+        page.locator(".fab").click()
+        page.locator("dialog.fab-sheet").get_by_role("button", name=W("lists.diary.add")).click()
+    else:
+        page.get_by_role("button", name=W("lists.diary.add")).first.click()
     fill_form(
         page,
         {"title": "Dentist check-up", "date": tomorrow, "time": "10:15", "where": "Clinic", "travel": 20, "prep": 15},

@@ -95,3 +95,5 @@
 :root[data-kit="ribbon"] .xo-lead { border-radius: var(--rb-r-lg); }
 :root[data-kit="ribbon"] .entry-tile { width: 2.125rem; height: 2.125rem; }
 :root[data-kit="ribbon"] .dayline .t { font-weight: var(--fw-semibold); color: var(--muted); }
+:root[data-kit="ribbon"] .diary-strip-day { border-radius: var(--rb-r-sm); border-width: 0; }
+:root[data-kit="ribbon"] .diary-strip-day.now { background: var(--m-soft, var(--leaf-soft)); }

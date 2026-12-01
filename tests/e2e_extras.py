@@ -286,7 +286,12 @@ with sync_playwright() as p:
 
     # 3b. Long text boxes are the Markdown editor: appointment notes show in the Diary, plan answers survive a reload.
     pg.goto(f"{BASE}/#/diary")
-    pg.get_by_role("button", name=W("lists.diary.add")).first.click()
+    pg.wait_for_selector(".fab, .page-head .add-btn")
+    if pg.locator(".fab").count():
+        pg.locator(".fab").click()
+        pg.locator("dialog.fab-sheet").get_by_role("button", name=W("lists.diary.add")).click()
+    else:
+        pg.get_by_role("button", name=W("lists.diary.add")).first.click()
     dlg = pg.locator("dialog[open]")
     set_control(dlg.locator("#f-title"), "Markdown visit")
     set_control(dlg.locator("#f-date"), date.today().isoformat())

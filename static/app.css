@@ -1757,3 +1757,13 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
 .dayline .what:has(> .entry-tile) { flex-direction: row; align-items: center; gap: calc(0.6rem * var(--d, 0.8)); }
 .entry-text { display: flex; flex-direction: column; min-width: 0; }
 .today-line { display: flex; align-items: center; gap: 0.5rem; font-style: italic; color: var(--muted); }
+
+/* Diary and Routine on the phone: the seven-day strip, court tiles, a lone lead action on the right. */
+.diary-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.25rem; }
+.diary-strip-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem; min-height: 3.5rem; padding: 0.25rem 0; border: var(--rule) solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.diary-strip-day .dow { font-size: var(--fs-small, 0.75rem); color: var(--muted); }
+.diary-strip-day .dot { width: 0.375rem; height: 0.375rem; border-radius: 50%; background: transparent; }
+.diary-strip-day.busy .dot { background: var(--m, var(--leaf)); }
+.diary-strip-day.now { border-color: var(--m, var(--leaf)); }
+li.tile-court .link-row-tile { background: var(--ochre-soft); color: var(--ochre); }
+.xo-lead-actions > :only-child { grid-column: 1 / -1; justify-self: end; }

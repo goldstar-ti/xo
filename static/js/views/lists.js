@@ -5,9 +5,9 @@ import * as store from '../store.js';
 import { calendarLink, editAppointment, editBill, editObligation, editReport, editRoutine, payBill } from '../forms.js';
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
-import { icon, kindIconValue } from '../icons.js';
+import { icon, kindIconValue, screenIcon, SECTION_ICONS } from '../icons.js';
 import { renderMarkdown } from '../markdown.js';
-import { button, callout, chip, disclosure, foldAllButton, linkRow, menu, segmented, tickBox } from '../ui.js';
+import { button, callout, chip, disclosure, foldAllButton, leadCard as xoLead, linkRow, menu, ribbonLayout, segmented, tickBox } from '../ui.js';
 import { dropFab, fabSheet } from '../sheet.js';
 import { quickAdd, taskRow } from './tasks.js';
 import { fmtWith } from '../strftime.js';
@@ -24,7 +24,7 @@ const openRow = (props, open) => {
 };
 const sortAppts = (a, b) => (a.data.date + a.data.time).localeCompare(b.data.date + b.data.time);
 
-function apptRow(a) {
+function apptRow(a, tiled = false) {
   const d = a.data;
   const tm = store.apptTimes(d);
   const bits = [];
@@ -33,13 +33,14 @@ function apptRow(a) {
   const sub = [d.where, cap(bits.join(', ')), ...customMeta('appointment', d.custom)].filter(Boolean).join('. ');
   // The row opens the edit form; the href keeps it a real link. Copy to calendar sits in the row's menu.
   const row = linkRow({
-    icon: kindIconValue('appointment') || null,
+    icon: tiled ? (d.court ? 'tabler/gavel' : screenIcon('diary')) : kindIconValue('appointment') || null,
+    ...(tiled ? { tile: true } : {}),
     title: [d.title, d.court && h('span', { class: 'tag' }, t('lists.shared.court'))],
     sub: [sub, d.notes && h('small', { class: 'md compact' }, renderMarkdown(d.notes))],
     href: '#/diary',
   });
   row.addEventListener('click', (ev) => { ev.preventDefault(); editAppointment(a); });
-  const li = h('li', {},
+  const li = h('li', { class: d.court && tiled ? 'tile-court' : '' },
     h('span', { class: 't' }, fmtTime(d.time)),
     row,
     menu({ label: t('lists.diary.actions'), items: [{ label: t('lists.diary.to_calendar'), icon: 'tabler/calendar-plus', run: () => window.open(calendarLink(d), '_blank', 'noopener,noreferrer') }] }));
@@ -53,13 +54,13 @@ const monthDivider = (day, prev) => (prev && prev.slice(0, 7) !== day.slice(0, 7
 
 const diaryHead = (day) => fmtWith(window.XOLook.prefs.dateLines.diary, toDate(day), () => fmtLong(day));
 
-function apptGroups(list) {
+function apptGroups(list, tiled = false) {
   const days = [...new Set(list.map((a) => a.data.date))];
   return days.map((day, n) => [
     monthDivider(day, days[n - 1]),
     h('div', { class: 'group', style: monthStyle(day) },
       h('h2', {}, diaryHead(day), h('span', { class: 'meta' }, relDay(day))),
-      h('ul', { class: 'list timed' }, list.filter((a) => a.data.date === day).map(apptRow))),
+      h('ul', { class: 'list timed' }, list.filter((a) => a.data.date === day).map((a) => apptRow(a, tiled)))),
   ]);
 }
 
@@ -124,7 +125,40 @@ function leadCard(a) {
       menu({ label: t('lists.diary.actions'), items: [{ label: t('lists.diary.to_calendar'), icon: 'tabler/calendar-plus', run: () => window.open(calendarLink(d), '_blank', 'noopener,noreferrer') }] })));
 }
 
+// The Ribbon-layout lead: the shared lead card with the time, place and leave time, and the row menu.
+function leadCardRibbon(a, day) {
+  const d = a.data;
+  const tm = store.apptTimes(d);
+  const meta = [{ icon: 'tabler/clock', text: fmtTime(d.time) }];
+  if (d.where) meta.push({ icon: 'tabler/map-pin', text: d.where });
+  if (tm.leave < tm.start) meta.push({ icon: 'tabler/car', text: t('lists.shared.leave', { time: fmtTime(tm.leave) }) });
+  const title = h('a', { href: '#/diary', onclick: (ev) => { ev.preventDefault(); editAppointment(a); } }, d.title);
+  const card = xoLead({
+    icon: d.court ? 'tabler/gavel' : screenIcon('diary'), label: t('lists.diary.phone.lead'), pill: d.date === day ? fmtLong(d.date) : `${fmtLong(d.date)}, ${relDay(d.date)}`,
+    title: [title, d.court && h('span', { class: 'tag' }, t('lists.shared.court'))], meta, solid: document.documentElement.dataset.kit === 'ribbon', module: 'diary',
+    actions: [menu({ label: t('lists.diary.actions'), items: [{ label: t('lists.diary.to_calendar'), icon: 'tabler/calendar-plus', run: () => window.open(calendarLink(d), '_blank', 'noopener,noreferrer') }] })],
+  });
+  card.id = 'diary-lead';
+  return card;
+}
+
+const DOW = new Intl.DateTimeFormat('en-AU', { weekday: 'short' });
+
+// Seven buttons from today: weekday, day number and a dot when the day has an appointment.
+function dateStrip(appts, day) {
+  const busy = new Set(appts.map((a) => a.data.date));
+  return h('div', { class: 'diary-strip', role: 'group', 'aria-label': t('lists.diary.phone.strip_aria') },
+    [...Array(7)].map((_, i) => {
+      const d = addDays(day, i);
+      const b = h('button', { type: 'button', class: `diary-strip-day${i === 0 ? ' now' : ''}${busy.has(d) ? ' busy' : ''}`, 'aria-label': fmtLong(d) },
+        h('span', { class: 'dow' }, DOW.format(toDate(d))), h('strong', {}, String(Number(d.slice(8, 10)))), h('i', { class: 'dot', 'aria-hidden': 'true' }));
+      b.addEventListener('click', () => jump(document.getElementById(`diary-day-${d}`) ? `diary-day-${d}` : 'diary-lead'));
+      return b;
+    }));
+}
+
 function renderPhone(root) {
+  const tiled = ribbonLayout();
   const day = today();
   const appts = store.byKind('appointment').sort(sortAppts);
   const upcoming = appts.filter((a) => a.data.date >= day);
@@ -138,38 +172,47 @@ function renderPhone(root) {
     ['tomorrow', (d) => d === addDays(day, 1)],
     ['week', (d) => d > addDays(day, 1) && d <= weekEnd],
     ['later', (d) => d > weekEnd],
-  ].map(([k, test]) => [k, days.find(test)]);
+  ].map(([k, test]) => [k, days.find(test), test]);
+  const onDay = (d) => rest.filter((a) => a.data.date === d).length;
+  const modeSwitch = segmented(t('lists.diary.phone.view_aria'),
+    tiled
+      ? [['agenda', [icon('tabler/list-details'), h('span', { class: 'xo-sr' }, t('lists.diary.phone.agenda'))]], ['week', [icon('tabler/calendar-week'), h('span', { class: 'xo-sr' }, t('lists.diary.phone.week'))]]]
+      : [['agenda', t('lists.diary.phone.agenda')], ['week', t('lists.diary.phone.week')]],
+    { value: mode, bare: tiled, onchange: (v) => { mode = v; root.replaceChildren(); diary.render(root); } });
   put(root,
     h('header', { class: 'page-head', 'data-diary': '' }, h('h1', {}, screenName('diary')),
-      h('div', { class: 'actions' },
-        segmented(t('lists.diary.phone.view_aria'), [['agenda', t('lists.diary.phone.agenda')], ['week', t('lists.diary.phone.week')]], {
-          value: mode, onchange: (v) => { mode = v; root.replaceChildren(); diary.render(root); },
-        }), foldAllButton(root)),
+      h('div', { class: 'actions' }, [modeSwitch, foldAllButton(root)]),
       // On its own row so the switch keeps its full width.
-      addBtn(t('lists.diary.add'), () => editAppointment(), 'diary-add')),
+      !tiled && addBtn(t('lists.diary.add'), () => editAppointment(), 'diary-add')),
     h('nav', { class: 'ribbon', 'aria-label': t('lists.diary.phone.ribbon') },
-      buckets.map(([k, target]) => {
-        const c = chip(t(`lists.diary.phone.chip_${k}`), { onclick: () => jump(`diary-day-${target}`), ...(target ? {} : { disabled: true }) });
+      buckets.map(([k, target, test]) => {
+        const c = chip(t(`lists.diary.phone.chip_${k}`), {
+          onclick: () => jump(`diary-day-${target}`), ...(target ? {} : { disabled: true }),
+          ...(tiled ? { icon: SECTION_ICONS[k], count: days.filter(test).reduce((sum, d) => sum + onDay(d), 0) } : {}),
+        });
         c.removeAttribute('aria-pressed');
         return c;
       })),
-    lead ? leadCard(lead) : h('p', { class: 'empty' }, t('lists.diary.empty')),
+    tiled && dateStrip(upcoming, day),
+    lead ? (tiled ? leadCardRibbon(lead, day) : leadCard(lead)) : h('p', { class: 'empty' }, t('lists.diary.empty')),
     days.map((d, n) => {
       const prevDay = n > 0 ? days[n - 1] : null;
-      const fold = disclosure(diaryHead(d), h('ul', { class: 'list timed' }, rest.filter((a) => a.data.date === d).map(apptRow)), {
+      const bucket = buckets.find(([, , test]) => test(d))?.[0];
+      const fold = disclosure(diaryHead(d), h('ul', { class: 'list timed' }, rest.filter((a) => a.data.date === d).map((a) => apptRow(a, tiled))), {
         id: `diary-day-${d}`, badge: h('span', { class: 'meta' }, relDay(d)),
+        ...(tiled ? { icon: SECTION_ICONS[bucket], count: onDay(d) } : {}),
         open: d in folds ? folds[d] : n === 0, onToggle: (o) => { folds[d] = o; },
       });
       fold.classList.add('diary-fold');
       fold.style.setProperty('--mc', `var(--month-${Number(d.slice(5, 7))})`);
       return [monthDivider(d, prevDay), fold];
     }),
-    past.length > 0 && Object.assign(disclosure(t('lists.diary.past', { count: past.length }), apptGroups(past), {
+    past.length > 0 && Object.assign(disclosure(t('lists.diary.past', { count: past.length }), apptGroups(past, tiled), {
       id: 'diary-past', open: !!folds.past, onToggle: (o) => { folds.past = o; },
     }), { className: 'xo-disc diary-fold' }));
   fabSheet({
     label: t('lists.diary.phone.fab'),
-    icon: 'tabler/plus',
+    icon: tiled ? 'tabler/calendar-plus' : 'tabler/plus',
     tabs: [
       { key: 'new', label: t('lists.diary.phone.new_tab'), body: ({ close }) => h('ul', { class: 'fab-choices' },
         h('li', {}, button([icon('tabler/calendar-event'), t('lists.diary.add')], { variant: 'ghost', class: 'fab-choice', onclick: () => { close(); editAppointment(); } }))) },
@@ -198,11 +241,11 @@ export const diary = {
 const byTime = (a, b) => a.data.time.localeCompare(b.data.time);
 
 // One routine row: its time, a whole-row link that opens its editor, and the seven-day dots.
-function routineRow(r, days) {
+function routineRow(r, days, tiled = false) {
   const meta = customMeta('routine', r.data.custom);
   const sub = [r.data.active === false && t('lists.routine.reminder_off'), ...meta].filter(Boolean).join(', ');
   // The row opens its editor; the href keeps it a real link.
-  const row = linkRow({ title: r.data.label, sub, href: '#/routine' });
+  const row = linkRow({ title: r.data.label, sub, href: '#/routine', ...(tiled ? { icon: screenIcon('routine'), tile: true } : {}) });
   row.addEventListener('click', (ev) => { ev.preventDefault(); editRoutine(r); });
   const li = h('li', { class: r.data.active === false ? 'off' : '' },
     h('span', { class: 't' }, fmtTime(r.data.time)),
@@ -213,7 +256,7 @@ function routineRow(r, days) {
 }
 
 const routineDays = () => [...Array(7)].map((_, i) => addDays(today(), i - 6));
-const routineList = (list) => h('ul', { class: 'list timed' }, list.map((r) => routineRow(r, routineDays())));
+const routineList = (list, tiled = false) => h('ul', { class: 'list timed' }, list.map((r) => routineRow(r, routineDays(), tiled)));
 
 /** The routine list with its seven-day dots, or an empty note. Returns one node. */
 export function routinePart() {
@@ -229,32 +272,46 @@ const routineFolds = {};
 const PARTS = [['morning', (time) => time < '12:00'], ['afternoon', (time) => time >= '12:00' && time < '17:00'], ['evening', (time) => time >= '17:00']];
 
 function renderRoutinePhone(root) {
+  const tiled = ribbonLayout();
   const list = store.byKind('routine').sort(byTime);
   const now = hm(new Date());
   const todo = list.filter((r) => r.data.active !== false && !store.isTicked(r.id));
   const lead = todo.find((r) => r.data.time >= now) || todo[0] || null;
   const parts = PARTS.map(([k, test]) => [k, list.filter((r) => test(r.data.time))]).filter(([, items]) => items.length);
+  const left = (k) => (parts.find(([p]) => p === k)?.[1] || []).filter((r) => r.data.active !== false && !store.isTicked(r.id)).length;
   let leadNode = h('p', { class: 'empty' }, t('lists.routine.empty'));
   if (lead) {
     const box = tickBox({ checked: false, label: t('lists.routine.phone.mark_done', { name: lead.data.label }), onchange: () => store.setTick(lead.id, true).catch((err) => { box.checked = false; fail(err); }) });
     const row = linkRow({ title: lead.data.label, sub: fmtTime(lead.data.time), href: '#/routine' });
     row.addEventListener('click', (ev) => { ev.preventDefault(); editRoutine(lead); });
-    leadNode = h('section', { class: 'routine-lead', 'aria-label': t('lists.routine.phone.lead') },
-      h('p', { class: 'tasks-lead-label' }, t('lists.routine.phone.next')),
-      h('div', { class: 'tasks-lead-row' }, box, row));
+    leadNode = tiled
+      ? xoLead({
+        icon: 'tabler/clock-play', label: t('lists.routine.phone.next'), module: 'routine',
+        title: h('a', { href: '#/routine', onclick: (ev) => { ev.preventDefault(); editRoutine(lead); } }, lead.data.label),
+        meta: [{ icon: 'tabler/clock', text: fmtTime(lead.data.time) }], actions: [box],
+      })
+      : h('section', { class: 'routine-lead', 'aria-label': t('lists.routine.phone.lead') },
+        h('p', { class: 'tasks-lead-label' }, t('lists.routine.phone.next')),
+        h('div', { class: 'tasks-lead-row' }, box, row));
   } else if (list.length) leadNode = h('section', { class: 'routine-lead', 'aria-label': t('lists.routine.phone.lead') }, h('p', { class: 'note' }, t('lists.routine.phone.all_done')));
   put(root,
     h('header', { class: 'page-head', 'data-routine': '' }, h('h1', {}, screenName('routine')), h('div', { class: 'actions' }, foldAllButton(root))),
     h('nav', { class: 'ribbon', 'aria-label': t('lists.routine.phone.ribbon') },
       PARTS.map(([k]) => {
-        const c = chip(t(`lists.routine.phone.chip_${k}`), { onclick: () => jump(`routine-${k}`), ...(parts.some(([p]) => p === k) ? {} : { disabled: true }) });
+        const c = chip(t(`lists.routine.phone.chip_${k}`), {
+          onclick: () => jump(`routine-${k}`), ...(parts.some(([p]) => p === k) ? {} : { disabled: true }),
+          ...(tiled ? { icon: SECTION_ICONS[k], count: left(k) } : {}),
+        });
         c.removeAttribute('aria-pressed');
         return c;
       })),
     leadNode,
     parts.map(([k, items], n) => {
-      const fold = disclosure(t(`lists.routine.phone.fold_${k}`), routineList(items), {
-        id: `routine-${k}`, badge: h('span', { class: 'meta' }, String(items.length)),
+      const fold = disclosure(t(`lists.routine.phone.fold_${k}`), routineList(items, tiled), {
+        id: `routine-${k}`,
+        ...(tiled
+          ? { icon: SECTION_ICONS[k], count: t('today.phone.n_of', { n: items.filter((r) => store.isTicked(r.id)).length, total: items.length }) }
+          : { badge: h('span', { class: 'meta' }, String(items.length)) }),
         open: k in routineFolds ? routineFolds[k] : n === 0, onToggle: (o) => { if (o === (n === 0)) delete routineFolds[k]; else routineFolds[k] = o; },
       });
       fold.classList.add('routine-fold');
@@ -458,7 +515,7 @@ function courtLead(court, day) {
     row,
     d.notes && h('div', { class: 'md compact' }, renderMarkdown(d.notes)),
     later.length > 0 && h('p', { class: 'tasks-lead-label' }, t('lists.obligations.phone.later')),
-    later.length > 0 && h('ul', { class: 'list timed' }, later.map(apptRow)));
+    later.length > 0 && h('ul', { class: 'list timed' }, later.map((a) => apptRow(a))));
 }
 
 function renderDutiesPhone(root) {
