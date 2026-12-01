@@ -1523,6 +1523,33 @@ with sync_playwright() as p:
     )
     pg.evaluate("XOLook.change((s, lk) => { lk.wGap = 8; })")
 
+    # Bridge at 5K: title spaces survive in every kit; in the Ribbon kit the rail is narrow and tools show on focus.
+    kit = pg.evaluate("document.documentElement.dataset.kit")
+    spaced = pg.evaluate(
+        """() => {
+          const t = [...document.querySelectorAll('.xo-board .xo-w-title')].find((e) => /\\S \\S/.test(e.textContent));
+          if (!t) return null;
+          const cs = getComputedStyle(t), c = document.createElement('canvas').getContext('2d');
+          c.font = cs.font; c.letterSpacing = cs.letterSpacing; c.wordSpacing = cs.wordSpacing;
+          const text = t.textContent;
+          return { text, with: c.measureText(text).width, without: c.measureText(text.replace(/ /g, '')).width };
+        }"""
+    )
+    assert spaced and spaced["with"] > spaced["without"], spaced
+    if kit == "ribbon":
+        pg.set_viewport_size({"width": 5120, "height": 1400})
+        pg.wait_for_timeout(300)
+        rail = pg.evaluate("document.querySelector('.side').getBoundingClientRect().width")
+        assert rail <= 90, rail
+        w0 = pg.locator(".xo-board [data-widget]").first
+        w0.scroll_into_view_if_needed()
+        pg.mouse.move(2, 2)
+        tools = w0.locator(".xo-w-head .xo-w-btn:not(.xo-w-grip)").first
+        assert float(tools.evaluate("e => getComputedStyle(e).opacity")) == 0
+        tools.focus()
+        assert float(tools.evaluate("e => getComputedStyle(e).opacity")) == 1
+        pg.set_viewport_size({"width": 1400, "height": 900})
+
     b.close()
 
 assert not errors, errors
