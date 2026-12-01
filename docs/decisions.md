@@ -364,3 +364,7 @@ Widget, entry-kind, check-in and Today block icon overrides live in the look's `
 ## D-90 (2026-12-01): Saved colour swatches sync to the account
 
 Swatches saved from a colour field are kept as the item `swatches` (kind `swatches`, newest first, at most 24), so every device shows them. Recent colours (the last 8) stay on the device. Why: the owner chose this (2026-12-01); it follows D-82, which put named looks and wordmark shapes on the server.
+
+## D-91 (2026-12-01): Month colours, per device, seasons by default
+
+Each month has a colour (`--month-1` to `--month-12`) from one of three sources: Seasons (southern hemisphere hues, the default), a theme's accent hue stepped 30 degrees a month, or twelve colours chosen by hand. It lives in the look (`look.months`), so it stays on the device. Lightness is fixed per scheme so text stays readable. Why: the owner asked for all three sources with Seasons first (2026-12-01).

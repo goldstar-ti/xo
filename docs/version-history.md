@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.126.0 | 2026-12-01 | Month colours: the Diary, the Today heading, the Month widget and the date calculator show each month's colour, from the seasons (default), a theme or the owner's own twelve. |
 | 2.125.0 | 2026-12-01 | On a desktop, the Tasks list can show as Rows or Cards; the choice is kept on the device. |
 | 2.124.0 | 2026-12-01 | Each task category and place can have its own icon, chosen in Tasks, Categories and places. |
 | 2.123.0 | 2026-12-01 | The colour picker offers saved swatches (kept on your account), the last 8 colours picked and the theme family's colours; a button beside each colour field saves its colour. |
