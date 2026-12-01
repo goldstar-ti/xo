@@ -468,12 +468,23 @@ with sync_playwright() as p:
         assert pp.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), (
             f"{kit}: Tasks scrolls sideways: {over}"
         )
-        scroller = pp.locator(".tf-scroll").element_handle()
-        assert pp.evaluate("(el) => el.scrollWidth > el.clientWidth", scroller), f"{kit}: categories do not scroll"
         vw = pp.evaluate("window.innerWidth")
-        for label in (W("lists.tasks.filter.focus"), W("lists.tasks.filter.places")):
-            box = pp.locator(f'.tf-phone-row[aria-label="{label}"] .stack').bounding_box()
-            assert box["width"] >= vw - 40, f"{kit}: {label} is {box['width']}px wide"
+        if kit == "ribbon":
+            # Design C3: a summary pill, and the category chip row (when there are categories) inside the screen.
+            summary = pp.locator(".tf-summary")
+            expect(summary).to_be_visible()
+            box = summary.bounding_box()
+            assert box["x"] >= 0 and box["x"] + box["width"] <= vw + 1, f"{kit}: summary pill outside the screen: {box}"
+            chips = pp.locator(".tf-c3 .tf-scroll")
+            if chips.count():
+                cbox = chips.bounding_box()
+                assert cbox["x"] + cbox["width"] <= vw + 1, f"{kit}: category chips are wider than the screen: {cbox}"
+        else:
+            scroller = pp.locator(".tf-scroll").element_handle()
+            assert pp.evaluate("(el) => el.scrollWidth > el.clientWidth", scroller), f"{kit}: categories do not scroll"
+            for label in (W("lists.tasks.filter.focus"), W("lists.tasks.filter.places")):
+                box = pp.locator(f'.tf-phone-row[aria-label="{label}"] .stack').bounding_box()
+                assert box["width"] >= vw - 40, f"{kit}: {label} is {box['width']}px wide"
         print("phone tasks fits:", kit)
         if kit == "wa":
             # Settings must not scroll sideways in the Web Awesome kit (an invisible element past the edge).
