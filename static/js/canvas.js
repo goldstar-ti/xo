@@ -41,7 +41,7 @@
 import * as store from './store.js';
 import { loadGridStack } from './grid.js';
 import { ariaKeys, keyFor, matchKey, setScope } from './keymap.js';
-import { DEFAULT_ICONS, VALUE_RE, icon, iconButton, setIcon, setLabel } from './icons.js';
+import { DEFAULT_ICONS, VALUE_RE, icon, iconButton, iconFor, setIcon, setLabel } from './icons.js';
 import { openPopover } from './popover.js';
 import { tabSet, tabStrip } from './tabs.js';
 import { helm, planSvg } from './helm.js';
@@ -51,6 +51,9 @@ import { button, colourField, field, foldAllButton, menu as dropMenu, rangeDial,
 import { dialogOpen, h, motionStill, openDialog, openForm, put, toast, uid } from './util.js';
 import { moduleOfWidget, widgetOn } from './modules.js';
 import { WIDGETS, WLOOK_CHOICES, cleanOpts, cleanWidgetLook, optsFor, typeOf } from './widgets.js';
+
+// The icon a placed or previewed widget shows: the owner's override for its type, else the registry's.
+const widgetIcon = (id) => iconFor(`w:${typeOf(id)}`, WIDGETS[typeOf(id)]?.icon);
 
 const COLUMNS = 24;
 const CELL_PX = 28; // Two rows hold a 2.5rem title bar once the margins are taken off.
@@ -296,7 +299,7 @@ export function previewWidget(host, type) {
   const body = h('div', { class: 'xo-w-body' });
   const card = h('section', { class: 'xo-w pv-live', 'aria-label': title, ...(mod ? { 'data-module': mod } : {}) },
     h('div', { class: 'xo-w-head' },
-      mod && DEFAULT_ICONS[mod] && h('span', { class: 'xo-w-ico', 'aria-hidden': 'true' }, icon(DEFAULT_ICONS[mod])),
+      h('span', { class: 'xo-w-ico', 'aria-hidden': 'true' }, icon(widgetIcon(type))),
       h('h2', { class: 'xo-w-title' }, title)),
     body);
   host.replaceChildren(card);
@@ -588,7 +591,7 @@ export async function mountCanvas(root) {
     }));
     const mod = moduleOfWidget(id);
     const head = h('div', { class: 'xo-w-head' },
-      mod && DEFAULT_ICONS[mod] && h('span', { class: 'xo-w-ico', 'aria-hidden': 'true' }, icon(DEFAULT_ICONS[mod])),
+      h('span', { class: 'xo-w-ico', 'aria-hidden': 'true' }, icon(widgetIcon(id))),
       h('h2', { class: 'xo-w-title' }, title),
       phone.matches ? null : tools,
       phone.matches ? null : h('span', { class: 'xo-w-actions' },
@@ -1336,7 +1339,7 @@ export async function mountCanvas(root) {
       popRows.push({ type: w.id, count, add });
       const g = byGroup.has(w.group) ? w.group : 'other';
       byGroup.get(g).push({
-        key: w.id, label: name, checked: copiesOf(w.id).length > 0, attrs: { 'data-widget': w.id },
+        key: w.id, label: name, icon: widgetIcon(w.id), checked: copiesOf(w.id).length > 0, attrs: { 'data-widget': w.id },
         extra: h('span', { class: 'xo-wextra' }, count, add),
       });
     }

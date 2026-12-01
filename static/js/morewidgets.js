@@ -46,6 +46,7 @@ const clockOf = (secs) => `${pad(Math.floor(secs / 60))}:${pad(secs % 60)}`;
 
 export const MORE_WIDGETS = [
   ['now', {
+    icon: 'tabler/sun-high',
     group: 'time', w: 8, h: 9, tick: 'second',
     opts: [{ k: 'seconds', type: 'bool', def: false }],
     draw(el, o) {
@@ -66,6 +67,7 @@ export const MORE_WIDGETS = [
   }],
 
   ['routine-week', {
+    icon: 'tabler/calendar-repeat',
     group: 'lists', w: 8, h: 12, tick: 'minute', opts: [],
     tools: () => [{ key: 'add', ico: 'plus', label: t('canvas.cw.routine.add'), run: () => editRoutine() }],
     draw(el) {
@@ -86,6 +88,7 @@ export const MORE_WIDGETS = [
   }],
 
   ['last-28', {
+    icon: 'tabler/calendar-stats',
     group: 'checkins', w: 8, h: 8, tick: 'minute', opts: [],
     draw(el) {
       const day = today();
@@ -101,6 +104,7 @@ export const MORE_WIDGETS = [
   }],
 
   ['four-weeks', {
+    icon: 'tabler/calendar-month',
     group: 'checkins', w: 8, h: 11, tick: 'minute', opts: [],
     draw(el) {
       const day = today();
@@ -120,6 +124,7 @@ export const MORE_WIDGETS = [
   }],
 
   ['timer', {
+    icon: 'tabler/stopwatch',
     group: 'time', w: 8, h: 7,
     opts: [{ k: 'minutes', type: 'choice', def: '10', values: ['5', '10', '15', '25', '45', '60'] }],
     // The timer keeps its time in ctx.state, so a redraw of the canvas does not lose it. It ticks each second only while
@@ -159,6 +164,7 @@ export const MORE_WIDGETS = [
   }],
 
   ['reports', {
+    icon: 'tabler/file-text',
     group: 'lists', w: 8, h: 12, opts: [],
     draw(el) {
       const part = obligationParts().reports;
@@ -168,6 +174,7 @@ export const MORE_WIDGETS = [
   }],
 
   ['next-court', {
+    icon: 'tabler/gavel',
     group: 'lists', w: 8, h: 13, tick: 'minute', opts: [],
     draw(el) {
       const day = today();
@@ -193,6 +200,7 @@ export const MORE_WIDGETS = [
   }],
 
   ['who-to-call', {
+    icon: 'tabler/phone',
     group: 'plan', w: 8, h: 9, opts: [],
     draw(el) {
       const lines = String(store.plan().answers?.team || '').split('\n').map((l) => l.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '').trim()).filter(Boolean);
@@ -202,6 +210,7 @@ export const MORE_WIDGETS = [
   }],
 
   ['next-30', {
+    icon: 'tabler/calendar-time',
     group: 'money', w: 8, h: 14, tick: 'minute', opts: [],
     draw(el) {
       const day = today();
@@ -225,6 +234,7 @@ export const MORE_WIDGETS = [
   }],
 
   ['by-bill', {
+    icon: 'tabler/receipt-2',
     group: 'money', w: 8, h: 14, opts: [],
     tools: () => [{ key: 'add', ico: 'plus', label: t('canvas.cw.bills.add'), run: () => editBill() }],
     draw(el) {
@@ -241,11 +251,13 @@ export const MORE_WIDGETS = [
   }],
 
   ['add-bill', {
+    icon: 'tabler/receipt-2',
     group: 'money', w: 8, h: 6, opts: [],
     draw(el) { put(el, h('div', { class: 'cw-launch' }, button(cw('add-bill.button'), { variant: 'primary', onclick: () => editBill() }))); },
   }],
 
   ['in-my-own-words', {
+    icon: 'tabler/quote',
     group: 'plan', w: 8, h: 12, opts: [],
     draw(el) {
       const plan = planBoxes();
@@ -257,6 +269,7 @@ export const MORE_WIDGETS = [
   }],
 
   ['notices', {
+    icon: 'tabler/bell',
     group: 'today', w: 8, h: 14, tick: 'minute', opts: [],
     tools: (ctx) => [
       { key: 'clear-all', ico: 'tabler/clear-all', label: t('notices.clear_all'), run: () => clearAll() },
@@ -271,6 +284,7 @@ export const MORE_WIDGETS = [
   }],
 
   ['yesterday-evening', {
+    icon: 'tabler/moon',
     group: 'checkins', w: 8, h: 11, tick: 'minute', opts: [],
     draw(el) {
       const day = addDays(today(), -1);
@@ -281,6 +295,7 @@ export const MORE_WIDGETS = [
   }],
 
   ['weekly-checkin', {
+    icon: 'tabler/calendar-check',
     group: 'checkins', w: 8, h: 7, tick: 'minute', opts: [],
     draw(el) {
       const last = store.byKind('checkin').map((c) => c.id.split(':')).filter((p) => p[1] === 'weekly').map((p) => p[2]).sort().pop();
@@ -291,6 +306,7 @@ export const MORE_WIDGETS = [
   }],
 
   ['write-next-box', {
+    icon: 'tabler/pencil',
     group: 'plan', w: 8, h: 8, opts: [],
     draw(el) {
       const plan = planBoxes();
@@ -305,6 +321,7 @@ export const MORE_WIDGETS = [
   }],
 
   ['boxes-to-write', {
+    icon: 'tabler/writing',
     group: 'plan', w: 8, h: 14,
     opts: [{ k: 'count', type: 'choice', def: '5', values: ['5', '10', '0'] }],
     draw(el, o) {
@@ -321,6 +338,7 @@ export const MORE_WIDGETS = [
   }],
 
   ['scratch', {
+    icon: 'tabler/notes',
     group: 'lists', w: 8, h: 12, opts: [],
     // A text area on a note of its own (`note:scratch`, kind note), saved as you type. liveWidget never redraws while you
     // are typing in it; ctx.state.draft holds text that is typed but not yet saved, so a redraw cannot show older text.

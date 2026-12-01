@@ -16,6 +16,8 @@
 //           Options tool shows a Name field and one control per option. A 'list' option holds an array the widget
 //           edits itself: clean(value) returns the cleaned array (or undefined), and hidden keeps it out of Options. label is a text key; it defaults to
 //           'canvas.opts.<id>.<k>', and a choice value is labelled 'canvas.opts.<id>.<k>_<value>'.
+//   icon:   optional icons.js value for the title bar and the Widgets list; defaults to the icon of the widget's module,
+//           then 'tabler/layout-grid'. The owner can override it per device (prefs.icons, key `w:<id>`).
 //   group:  optional string key; the Widgets popover groups rows under the heading 'canvas.groups.<group>'.
 //   tools:  optional (ctx) => [{ key, ico, label, run }]: extra title bar buttons (label already translated).
 //           ctx also has fresh() (the current opts, defaults filled in) and setOpts(patch, label) (an undoable save
@@ -29,6 +31,8 @@
 // draws into the page, and a live screen redraws when the store changes, as app.js does for the page.
 import * as store from './store.js';
 import { dialogOpen } from './util.js';
+import { DEFAULT_ICONS } from './icons.js';
+import { moduleOfWidget } from './modules.js';
 import * as todayView from './views/today.js';
 import * as checkinView from './views/checkin.js';
 import * as planView from './views/plan.js';
@@ -48,6 +52,7 @@ export const WIDGETS = {};
 export function registerWidget(id, def) {
   if (!/^[a-z0-9-]{1,40}$/.test(id)) throw new Error(`Widget id ${id} is not valid`);
   WIDGETS[id] = { w: 8, h: 8, ...def, id };
+  WIDGETS[id].icon = def.icon || DEFAULT_ICONS[moduleOfWidget(id)] || 'tabler/layout-grid';
   return WIDGETS[id];
 }
 
@@ -238,9 +243,9 @@ registerWidget('notes', {
   h: 24,
   render: (body) => notesView.mount(body, null, { embedded: true }).stop,
 });
-registerWidget('tracker-due', { title: 'canvas.widgets.tracker-due', w: 8, h: 12, render: trackerWidgets.due });
-registerWidget('tracker-summary', { title: 'canvas.widgets.tracker-summary', w: 8, h: 10, render: trackerWidgets.summary });
-registerWidget('tracker-board', { title: 'canvas.widgets.tracker-board', w: 16, h: 20, render: trackerWidgets.board });
+registerWidget('tracker-due', { icon: 'tabler/alarm', title: 'canvas.widgets.tracker-due', w: 8, h: 12, render: trackerWidgets.due });
+registerWidget('tracker-summary', { icon: 'tabler/chart-bar', title: 'canvas.widgets.tracker-summary', w: 8, h: 10, render: trackerWidgets.summary });
+registerWidget('tracker-board', { icon: 'tabler/layout-kanban', title: 'canvas.widgets.tracker-board', w: 16, h: 20, render: trackerWidgets.board });
 
 // The content widgets from the Bridge (static/js/bridgewidgets.js): each draws from a screen's own part and stays live.
 // The body gets the cw-body class (their styles) and is drawn again on a store change, a timer and a new day.

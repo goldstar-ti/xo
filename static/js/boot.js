@@ -183,6 +183,7 @@
   const CHIP_STYLES = ['soft', 'dot', 'underline', 'pill'];
   const START_CHOICES = ['auto', 'canvas', 'today']; // Which screen opens when the address has none
   const ICON_KEYS = SECTIONS.concat(['more']); // screens whose icon the owner can change
+  const ICON_KEY_RE = /^(w|k):[a-z0-9_-]{1,40}$/; // widget and kind icon overrides
   const ICON_RE = /^(tabler\/)?[a-z0-9-]{1,60}(:fill)?(@(1|1\.25|1\.5|1\.75|2|2\.25|2\.5))?$/;
 
   const clamp = (n, lo, hi, fallback) => { n = Number(n); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback; };
@@ -405,7 +406,7 @@
       tips: raw.tips === 'plain' ? 'plain' : 'rich',
       tipGap: Math.round(clamp(raw.tipGap, 0, 384, 16)),
       tipDelay: Math.round(clamp(raw.tipDelay, 0, 3000, 450) / 50) * 50,
-      icons: Object.fromEntries(ICON_KEYS.filter((k) => raw.icons && typeof raw.icons[k] === 'string' && ICON_RE.test(raw.icons[k])).map((k) => [k, raw.icons[k]])),
+      icons: Object.fromEntries(Object.keys(raw.icons && typeof raw.icons === 'object' ? raw.icons : {}).filter((k) => (ICON_KEYS.includes(k) || ICON_KEY_RE.test(k)) && typeof raw.icons[k] === 'string' && ICON_RE.test(raw.icons[k])).map((k) => [k, raw.icons[k]])),
       nav: {
         order: raw.nav && Array.isArray(raw.nav.order) ? raw.nav.order.filter((k, i, a) => SECTIONS.includes(k) && a.indexOf(k) === i) : [],
         hidden: raw.nav && Array.isArray(raw.nav.hidden) ? raw.nav.hidden.filter((k, i, a) => SECTIONS.includes(k) && k !== 'appearance' && a.indexOf(k) === i) : [],

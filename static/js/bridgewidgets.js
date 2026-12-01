@@ -266,6 +266,7 @@ const FACES = new WeakMap();
 // [id, entry]: the 23 widgets, in the order the Widgets list shows them inside each group.
 export const BRIDGE_WIDGETS = [
   ['clock', {
+    icon: 'tabler/clock',
     group: 'time', w: 6, h: 13, tick: 'second',
     opts: [
       { k: 'face', type: 'choice', def: 'both', values: ['digital', 'analogue', 'both'] },
@@ -325,6 +326,7 @@ export const BRIDGE_WIDGETS = [
     },
   }],
   ['datecalc', {
+    icon: 'tabler/calendar-stats',
     group: 'time', w: 6, h: 10,
     opts: [
       { k: 'mode', type: 'choice', def: 'between', values: ['between', 'add'] },
@@ -459,6 +461,7 @@ export const BRIDGE_WIDGETS = [
     },
   }],
   ['week', {
+    icon: 'tabler/calendar-week',
     group: 'time', w: 16, h: 12, tick: 'minute',
     opts: [
       { k: 'from', type: 'choice', def: 'today', values: ['today', 'monday'] },
@@ -478,6 +481,7 @@ export const BRIDGE_WIDGETS = [
     },
   }],
   ['month', {
+    icon: 'tabler/calendar-month',
     group: 'time', w: 16, h: 22, tick: 'minute',
     opts: [
       { k: 'weekStart', type: 'choice', def: 'monday', values: ['monday', 'sunday'] },
@@ -517,6 +521,7 @@ export const BRIDGE_WIDGETS = [
     },
   }],
   ['countdown', {
+    icon: 'tabler/hourglass',
     group: 'time', w: 8, h: 9, tick: 'minute',
     opts: [{ k: 'what', type: 'choice', def: 'court', values: ['court', 'appointments', 'bills', 'all'] }],
     draw(el, o) {
@@ -539,24 +544,29 @@ export const BRIDGE_WIDGETS = [
   }],
 
   ['next', {
+    icon: 'tabler/arrow-right-circle',
     group: 'today', w: 8, h: 10, tick: 'minute', opts: [],
     draw(el) { put(el, blocksFor().next); },
   }],
   ['dayline', {
+    icon: 'tabler/timeline',
     group: 'today', w: 8, h: 27, tick: 'minute',
     opts: [{ k: 'past', type: 'choice', def: 'show', values: ['show', 'fade', 'hide'] }],
     draw(el, o) { el.dataset.past = o.past; put(el, blocksFor().day); },
   }],
   ['three', {
+    icon: 'tabler/layout-columns',
     group: 'today', w: 8, h: 11, opts: [],
     draw(el) { put(el, blocksFor().three); },
   }],
   ['coming', {
+    icon: 'tabler/calendar-due',
     group: 'today', w: 8, h: 14,
     opts: [{ k: 'ahead', type: 'choice', def: '7', values: ['7', '14', '30', '60'] }],
     draw(el, o) { put(el, blocksFor({ horizon: Number(o.ahead) }).coming); },
   }],
   ['line', {
+    icon: 'tabler/chart-line',
     group: 'today', w: 8, h: 6, opts: [],
     draw(el) {
       const line = lineForToday();
@@ -565,6 +575,7 @@ export const BRIDGE_WIDGETS = [
   }],
 
   ['tasks-list', {
+    icon: 'tabler/list-check',
     group: 'lists', w: 8, h: 18,
     opts: [
       { k: 'quick', type: 'bool', def: true },
@@ -577,21 +588,25 @@ export const BRIDGE_WIDGETS = [
     },
   }],
   ['quick', {
+    icon: 'tabler/bolt',
     group: 'lists', w: 8, h: 5, opts: [],
     draw(el) { put(el, quickAdd(t('lists.tasks.add_placeholder'), {}, 'task-quick', { preview: true })); },
   }],
   ['diary-list', {
+    icon: 'tabler/calendar-event',
     group: 'lists', w: 8, h: 15,
     opts: [{ k: 'ahead', type: 'choice', def: '30', values: ['7', '14', '30', '90', '0'] }],
     tools: () => [tool('add', 'plus', cw('diary.add'), () => editAppointment())],
     draw(el, o) { put(el, diaryPart({ ahead: Number(o.ahead) })); },
   }],
   ['routine-list', {
+    icon: 'tabler/repeat',
     group: 'lists', w: 8, h: 14, opts: [],
     tools: () => [tool('add', 'plus', cw('routine.add'), () => editRoutine())],
     draw(el) { put(el, routinePart()); },
   }],
   ['obligations-list', {
+    icon: 'tabler/scale',
     group: 'lists', w: 8, h: 15,
     opts: [{ k: 'part', type: 'choice', def: 'all', values: ['all', 'court', 'courtTasks', 'conditions', 'reports'] }],
     draw(el, o) {
@@ -601,12 +616,14 @@ export const BRIDGE_WIDGETS = [
   }],
 
   ['bills-list', {
+    icon: 'tabler/receipt',
     group: 'money', w: 8, h: 12,
     opts: [{ k: 'ahead', type: 'choice', def: '0', values: ['14', '30', '60', '0'] }],
     tools: () => [tool('add', 'plus', cw('bills.add'), () => editBill())],
     draw(el, o) { put(el, billsPart({ ahead: Number(o.ahead) })); },
   }],
   ['money', {
+    icon: 'tabler/coin',
     group: 'money', w: 8, h: 14,
     opts: [{ k: 'count', type: 'choice', def: '5', values: ['3', '5', '10', '20'] }],
     draw(el, o) {
@@ -635,6 +652,7 @@ export const BRIDGE_WIDGETS = [
   }],
 
   ['checkins-week', {
+    icon: 'tabler/heartbeat',
     group: 'checkins', w: 8, h: 11, tick: 'minute',
     opts: [{ k: 'days', type: 'choice', def: '7', values: ['3', '7', '14', '28'] }],
     draw(el, o) {
@@ -653,6 +671,7 @@ export const BRIDGE_WIDGETS = [
     },
   }],
   ['history', {
+    icon: 'tabler/history',
     group: 'checkins', w: 8, h: 18,
     opts: [
       { k: 'type', type: 'choice', def: 'all', values: ['all', 'morning', 'evening', 'weekly'] },
@@ -672,6 +691,7 @@ export const BRIDGE_WIDGETS = [
     },
   }],
   ['body', {
+    icon: 'tabler/user',
     group: 'checkins', w: 8, h: 9,
     opts: [{ k: 'days', type: 'choice', def: '7', values: ['3', '7', '14'] }],
     draw(el, o) {
@@ -687,15 +707,18 @@ export const BRIDGE_WIDGETS = [
   }],
 
   ['plancard', {
+    icon: 'tabler/lifebuoy',
     group: 'plan', w: 8, h: 21, opts: [],
     tools: () => [tool('open', 'arrow-square-out', cw('plancard.open'), openPlanCard)],
     draw(el) { put(el, planCardBody()); },
   }],
   ['nudge', {
+    icon: 'tabler/bell-ringing',
     group: 'plan', w: 8, h: 6, opts: [],
     draw(el) { put(el, blocksFor().plan || h('p', { class: 'note' }, cw('nudge.complete'))); },
   }],
   ['launcher', {
+    icon: 'tabler/rocket',
     group: 'plan', w: 8, h: 9,
     opts: [
       { k: 'show', type: 'choice', def: 'both', values: ['both', 'icons', 'labels'] },

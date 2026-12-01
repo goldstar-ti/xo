@@ -711,6 +711,8 @@ with sync_playwright() as p:
     pg.keyboard.press("l")
     expect(pop(pg)).to_have_count(0)
     # A press on the board's top-left corner closes it.
+    pg.evaluate("document.activeElement && document.activeElement.blur()")
+    pg.wait_for_timeout(500)
     pg.keyboard.press("l")
     expect(pop(pg).locator(".xo-layouts")).to_be_visible()
     pg.locator(".xo-board").click(position={"x": 2, "y": 2}, force=True)
@@ -951,6 +953,19 @@ with sync_playwright() as p:
 
     # The Bridge widgets: the clock shows seconds when asked, the month moves, the countdown follows its option.
     expect(widget(pg, "clock").locator(".cw-time")).to_be_visible()
+    # Every widget has its own icon: the placed clock's title bar and every row of the Widgets list.
+    expect(widget(pg, "clock").locator(".xo-w-head .xo-w-ico svg")).to_have_count(1)
+    pg.get_by_role("button", name=W("canvas.widgets_btn"), exact=True).click()
+    leaf(pg, W("canvas.widgets.clock"))
+    rows = pop(pg).locator("[data-widget]")
+    assert rows.count() >= 40, rows.count()
+    bare = pg.evaluate(
+        "() => [...document.querySelectorAll('dialog.xo-pop[open] [data-widget]')]"
+        ".filter((e) => !e.querySelector('.tree-ico')).map((e) => e.dataset.widget)"
+    )
+    assert not bare, f"widgets without an icon in the list: {bare}"
+    pg.keyboard.press("Escape")
+    expect(pop(pg)).to_have_count(0)
     expect(widget(pg, "clock").locator("svg.xo-clock")).to_have_count(1)
     facts = pg.evaluate(
         """async () => {

@@ -16,6 +16,9 @@ export const DEFAULT_ICONS = {
   settings: 'gear-six', canvas: 'squares-four', tracker: 'kanban', more: 'tabler/dots',
 };
 
+/** The icon in use for a key: the owner's override in prefs.icons, else the default. */
+export const iconFor = (key, def) => (window.XOLook?.prefs.icons || {})[key] || def;
+
 // Icons on the side bar's own buttons.
 export const CHROME = { collapse: 'caret-double-left', expand: 'caret-double-right', look: 'tabler/palette', plan_card: 'tabler/lifebuoy' };
 
