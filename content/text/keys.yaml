@@ -12,6 +12,8 @@
 keys:
   none: No key
   change_link: Change these keys in Settings
+  colourful_on: Colourful mode on
+  colourful_off: Colourful mode off
   table:
     action: What it does
     key: Key
@@ -40,6 +42,7 @@ keys:
     global_tab_prev: Switch to the side split's tab on the left
     global_tab_next: Switch to the side split's tab on the right
     global_theme: Switch between light and dark
+    global_colourful: Turn Colourful mode on or off
     global_go: 'Go to {screen}'
     tasks_new: Add a task
     tasks_next: Next task

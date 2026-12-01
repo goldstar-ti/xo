@@ -169,6 +169,14 @@ with sync_playwright() as p:
     pg.wait_for_selector(".dayline", state="attached")
     assert pg.locator(".greet").inner_text().endswith("Captain.")
     assert pg.get_by_role("heading", name=W("today.coming.heading")).count() == 0
+    # Shift+C turns Colourful mode on or off
+    pg.evaluate("document.activeElement.blur()")
+    c0 = pg.evaluate("document.documentElement.dataset.colourful")
+    c1, c2 = ("off", "on") if c0 == "on" else ("on", "off")
+    pg.keyboard.press("Shift+C")
+    expect(pg.locator("html")).to_have_attribute("data-colourful", c1)
+    pg.keyboard.press("Shift+C")
+    expect(pg.locator("html")).to_have_attribute("data-colourful", c2)
     assert (
         ":" in pg.locator(".dayline .t").first.inner_text() and "m" not in pg.locator(".dayline .t").first.inner_text()
     )

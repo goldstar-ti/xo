@@ -27,6 +27,7 @@ const ACTIONS = [
   { id: 'global.tab_prev', scope: 'global', key: 'z' },
   { id: 'global.tab_next', scope: 'global', key: 'x' },
   { id: 'global.theme', scope: 'global', key: 't' },
+  { id: 'global.colourful', scope: 'global', key: 'Shift+c' },
   { id: 'tasks.new', scope: 'tasks', key: 'n' },
   { id: 'tasks.next', scope: 'tasks', key: 'j' },
   { id: 'tasks.next_alt', scope: 'tasks', key: 'ArrowDown' },

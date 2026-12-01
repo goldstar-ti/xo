@@ -56,7 +56,8 @@ function COMMANDS() {
     .map((i) => item('tasks', i.data.title, 'tabler/checkbox', () => editTask(i)));
   const newNote = item('notes', t('palette.new_note'), 'tabler/plus', () => createNote().then((id) => { location.hash = `#/notes/${id}`; }).catch((err) => toast(err.message, 'bad')));
   const notes = allNotes().filter(() => isOn('notes')).map((n) => item('notes', n.title || t('notes.untitled'), 'tabler/notes', () => { location.hash = `#/notes/${n.id}`; }));
-  return [...go, ...checkins, ...views, ...open, ...(isOn('notes') ? [newNote] : []), ...notes];
+  const colourful = item('go', t('palette.colourful'), 'tabler/palette', toggleColourful);
+  return [colourful, ...go, ...checkins, ...views, ...open, ...(isOn('notes') ? [newNote] : []), ...notes];
 }
 
 const addCommand = (raw) => ({
@@ -132,6 +133,12 @@ export function openShortcuts() {
     h('p', { class: 'hint' }, plainLink(t('keys.change_link'), { href: '#/settings', onclick: () => dlg.close() }))));
 }
 
+function toggleColourful() {
+  const L = window.XOLook;
+  L.change((s, look) => { look.colourful = !look.colourful; });
+  toast(t(L.active().look.colourful ? 'keys.colourful_on' : 'keys.colourful_off'));
+}
+
 function onKey(e) {
   if (e.defaultPrevented) return;
   if (screenKeys && screenKeys(e)) { e.preventDefault(); return; }
@@ -170,6 +177,8 @@ function onKey(e) {
     const mode = document.documentElement.dataset.scheme === 'dark' ? 'light' : 'dark';
     L.change((s, look) => { look.mode = mode; });
     toast(t('palette.theme_now', { mode: t(`palette.mode_${mode}`) }));
+  } else if (id === 'global.colourful') {
+    toggleColourful();
   } else if (id.startsWith('global.go_')) {
     const screen = id.slice('global.go_'.length);
     if (!isOn(screen)) return;
