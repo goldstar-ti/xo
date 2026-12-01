@@ -1608,19 +1608,23 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
   .tf-phone-ready { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
   .tf-phone-ready .xo-toggle { flex: 1; flex-direction: row-reverse; justify-content: space-between; }
   .tf-phone-ready wa-switch { flex: 1; }
-  .task-section { margin-top: calc(1rem * var(--d, 0.8)); }
-  .task-section > h2 { display: flex; align-items: center; gap: 0.5rem; }
-  .task-card-list { display: grid; gap: calc(0.5rem * var(--d, 0.8)); }
-  .task-card { display: flex; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); padding: calc(0.5rem * var(--d, 0.8)) calc(0.75rem * var(--d, 0.8)); background: var(--surface); border: var(--rule) solid var(--line); border-radius: calc(var(--radius) * 1.3); }
-  .task-card .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; background: none; border: 0; padding: calc(0.15rem * var(--d, 0.8)) 0; color: inherit; font-weight: var(--fw-semibold); }
-  .task-card .row-main > span { overflow-wrap: anywhere; }
-  .task-card .row-main > small { font-weight: 400; color: var(--muted); }
-  .task-card.done .row-main > span { text-decoration: line-through; color: var(--muted); }
-  .task-card.late .row-main > small { color: var(--danger); }
-  .task-pick { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; border: var(--rule) solid var(--line); background: transparent; color: var(--muted); }
-  .task-pick[aria-pressed="true"] { background: var(--leaf); color: var(--leaf-ink); border-color: var(--leaf); }
-  .task-done-link { margin-top: calc(1rem * var(--d, 0.8)); }
 }
+
+/* Task cards: the phone list and the desktop Cards style. */
+.task-section { margin-top: calc(1rem * var(--d, 0.8)); }
+.task-section > h2 { display: flex; align-items: center; gap: 0.5rem; }
+.task-card-list { display: grid; gap: calc(0.5rem * var(--d, 0.8)); }
+.task-card { display: flex; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); padding: calc(0.5rem * var(--d, 0.8)) calc(0.75rem * var(--d, 0.8)); background: var(--surface); border: var(--rule) solid var(--line); border-radius: calc(var(--radius) * 1.3); }
+.task-card .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; background: none; border: 0; padding: calc(0.15rem * var(--d, 0.8)) 0; color: inherit; font-weight: var(--fw-semibold); }
+.task-card .row-main > span { overflow-wrap: anywhere; }
+.task-card .row-main > small { font-weight: 400; color: var(--muted); }
+.task-card.done .row-main > span { text-decoration: line-through; color: var(--muted); }
+.task-card.late .row-main > small { color: var(--danger); }
+.task-pick { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; border: var(--rule) solid var(--line); background: transparent; color: var(--muted); }
+.task-pick[aria-pressed="true"] { background: var(--leaf); color: var(--leaf-ink); border-color: var(--leaf); }
+.task-done-link { margin-top: calc(1rem * var(--d, 0.8)); }
+
+.task-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: calc(.75rem * var(--d, 0.8)); }
 
 /* The position grid in Appearance, Messages. */
 .toast-grid { display: inline-grid; grid-template-columns: repeat(3, 2.5rem); gap: 0.25rem; }

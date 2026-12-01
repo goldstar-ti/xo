@@ -595,6 +595,17 @@ with sync_playwright() as p:
     else:
         expect(row5).to_have_class(re.compile(r"\bdone\b"))
 
+    # Cards style: desktop List view shows a card grid, and the choice survives a reload.
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    style = pg.get_by_role("radiogroup", name=W("lists.tasks.style"))
+    style.get_by_role("radio", name=W("lists.tasks.style_cards"), exact=True).click()
+    expect(pg.locator(".task-card-grid .task-card").first).to_be_visible()
+    pg.reload()
+    expect(pg.locator(".task-card-grid .task-card").first).to_be_visible()
+    style = pg.get_by_role("radiogroup", name=W("lists.tasks.style"))
+    style.get_by_role("radio", name=W("lists.tasks.style_rows"), exact=True).click()
+    expect(pg.locator(".task-card-grid")).to_have_count(0)
+
     pg.locator("h1").first.click()
     pg.keyboard.press("?")
     expect(pg.get_by_role("heading", name=W("palette.shortcuts_heading"))).to_be_visible()

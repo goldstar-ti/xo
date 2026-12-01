@@ -27,7 +27,7 @@ export const live = true;
 const KEY = 'xo-tasks';
 const VIEWS = ['list', 'board', 'table', 'projects'];
 const views = () => VIEWS.filter((v) => v === 'list' || v === 'projects' || isOn(`tasks.${v}`)); // the views whose function is on
-const DEFAULT_PREFS = { view: 'list', tags: [], focus: '', places: [], readyOnly: false, custom: {} };
+const DEFAULT_PREFS = { view: 'list', tags: [], focus: '', places: [], readyOnly: false, custom: {}, listStyle: 'rows' };
 const FOCUS_OK = { low: ['', 'low'], medium: ['', 'low', 'medium'] };
 const VIEW_ICONS = { list: 'tabler/list', board: 'tabler/layout-kanban', table: 'tabler/table', projects: 'tabler/folders' };
 const COLUMNS = ['done', 'title', 'priority', 'status', 'due', 'tags', 'energy', 'est', 'subtasks'];
@@ -51,6 +51,7 @@ function prefs() {
     focus: ['low', 'medium', 'high'].includes(saved.focus) ? saved.focus : '',
     places: list(saved.places),
     readyOnly: !!saved.readyOnly,
+    listStyle: saved.listStyle === 'cards' ? 'cards' : 'rows',
     custom: Object.fromEntries(Object.entries(saved.custom && typeof saved.custom === 'object' ? saved.custom : {}).map(([id, v]) => [id, list(v)]).filter(([, v]) => v.length)),
   };
 }
@@ -540,8 +541,8 @@ function taskCard(task, { showPick = true, actions = [], ctx }) {
 }
 
 // The list sections as cards. Done and archived hide behind one link at the end.
-function phoneSections(parts, ctx, redraw) {
-  const cards = (list, opts) => h('div', { class: 'task-card-list' }, list.map((i) => taskCard(i, { ctx, ...(typeof opts === 'function' ? opts(i) : opts) })));
+function phoneSections(parts, ctx, redraw, gridClass = 'task-card-list') {
+  const cards = (list, opts) => h('div', { class: gridClass }, list.map((i) => taskCard(i, { ctx, ...(typeof opts === 'function' ? opts(i) : opts) })));
   const section = (s) => h('section', { class: 'task-section' },
     h('h2', {}, s.title, ' ', badge(String(s.list.length))),
     s.note && h('p', { class: 'note' }, s.note),
@@ -737,15 +738,17 @@ export function render(root, param) {
     dropFab();
     watchPhone(root, param, window.matchMedia(PHONE));
   }
-  const parts = phone && mode === 'list' ? listParts(ctx.items.filter((i) => !i.data.archived && (i.data.status !== 'done' || i.data.today === day)).filter((i) => matches(i.data, p, ctx.byId)), ctx, day) : null;
+  const cards = mode === 'list' && (phone || p.listStyle === 'cards');
+  const parts = cards ? listParts(ctx.items.filter((i) => !i.data.archived && (i.data.status !== 'done' || i.data.today === day)).filter((i) => matches(i.data, p, ctx.byId)), ctx, day) : null;
   const projectTree = mode === 'projects' ? projectsView(visible, ctx) : null;
   const body = projectTree ? projectTree.el : mode === 'board' ? boardView(visible, ctx) : mode === 'table' ? tableView(visible, ctx, redraw)
-    : phone ? h('div', { class: 'tasks-cards' }, phoneSections(parts, ctx, redraw)) : h('div', { class: 'flow tasks-list' }, listView(visible, ctx, day));
+    : cards ? h('div', { class: 'tasks-cards' }, phoneSections(parts, ctx, redraw, phone ? 'task-card-list' : 'task-card-grid')) : h('div', { class: 'flow tasks-list' }, listView(visible, ctx, day));
   const wrapped = mode === 'list' ? body : h('div', { class: `tasks-${mode}` }, body);
   put(root,
     h('header', { class: 'page-head', 'data-tasks': '' }, h('h1', {}, screenName('tasks')),
       h('div', { class: 'actions' },
         views().length > 1 && segmented(t('lists.tasks.view_aria'), views().map((v) => [v, [icon(VIEW_ICONS[v]), h('span', { class: phone ? 'xo-sr' : null }, t(`lists.tasks.views.${v}`))]]), { value: mode, onchange: setView, ...(phone ? { bare: true, size: 'sm' } : {}) }),
+        !phone && mode === 'list' && segmented(t('lists.tasks.style'), [['rows', t('lists.tasks.style_rows')], ['cards', t('lists.tasks.style_cards')]], { value: p.listStyle, onchange: (v) => { savePrefs({ listStyle: v }); redraw(); } }),
         menu({
           label: t('lists.tasks.screen_menu'),
           items: [

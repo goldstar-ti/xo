@@ -56,6 +56,9 @@ lists:
     done_link: 'Done this week ({n})'
     today: Today
     view_aria: Show tasks as
+    style: List style
+    style_rows: Rows
+    style_cards: Cards
     views:
       list: List
       board: Board
