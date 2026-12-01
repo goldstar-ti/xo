@@ -322,7 +322,46 @@ with sync_playwright() as p:
         assert ok.locator(".CodeMirror").evaluate("e => e.CodeMirror.getValue()") == "made-up old note", mode
         assert pg.evaluate("() => document.querySelectorAll('.CodeMirror').length") >= 2, mode
 
-    # 7. No console errors.
+    # 7. The morning check-in plans the day: a start time saves the task's `at`.
+    set_mode(pg, "never")
+    scope = open_checkin(pg, "#/checkin/morning")
+    maximise(pg)
+    expect(scope.locator(".question h2").filter(has_text=W("checkin.plan_day.heading"))).to_be_visible()
+    first_chip = scope.locator(".plan-day .chips .chip").first
+    expect(first_chip).to_be_visible()
+    title = first_chip.inner_text().strip()
+    first_chip.click()
+    sel = scope.get_by_label(W("checkin.plan_day.slot_label", title=title))
+    expect(sel).to_be_visible()
+    sel.select_option("10:00")
+    pg.wait_for_function(
+        """async (title) => {
+          const s = await import('/js/store.js');
+          return s.byKind('task').some((i) => i.data.title === title && i.data.at === '10:00');
+        }""",
+        arg=title,
+        timeout=10000,
+    )
+    save_checkin(pg, scope)
+
+    # 8. The weekly review's tick boxes save as `review` in the weekly check-in.
+    scope = open_checkin(pg, "#/checkin/weekly")
+    maximise(pg)
+    scope.locator(".review-row").filter(has_text=W("checkin.review.inbox")).locator("input[type=checkbox]").evaluate(
+        "e => e.click()"
+    )
+    save_checkin(pg, scope)
+    review = pg.evaluate(
+        """async () => {
+          const u = await import('/js/util.js');
+          const rows = await (await fetch(`/api/items?from_day=${u.addDays(u.today(), -2)}`)).json();
+          const row = rows.find((r) => r.id === `checkin:weekly:${u.today()}`);
+          return row ? row.payload.review : null;
+        }"""
+    )
+    assert review and review["inbox"] is True, review
+
+    # 9. No console errors.
     assert not errors, errors
     b.close()
 

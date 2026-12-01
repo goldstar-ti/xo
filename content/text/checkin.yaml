@@ -147,6 +147,29 @@ checkin:
   save: Save check-in
   saved_toast: Check-in saved
   numbered: '{n}. {text}'
+  plan_day:
+    heading: Plan the day
+    inbox: '{n} in the inbox'
+    inbox_none: The inbox is empty.
+    three: Today’s three
+    slot_label: 'Start time for {title}'
+    no_time: No set time
+    drag_hint: 'Drag a task onto a time, or pick a time from its list.'
+  loops:
+    heading: Open loops
+    chase: 'Chase tomorrow: {who}'
+  review:
+    heading: Weekly review
+    inbox: Empty the inbox
+    projects: Give every project a next action
+    projects_none: Every project has a next action.
+    waiting: Look over Waiting for and Someday
+    week: Look at the next 7 days
+    week_counts: '{appts} appointments and {tasks} tasks due'
+    waiting_counts: '{waiting} waiting for, {someday} someday.'
+    open_projects: Open projects
+    open_waiting: Open Waiting for
+    open_someday: Open Someday
   morning:
     sleep: About how much sleep did you get?
     body: What is your body doing right now?

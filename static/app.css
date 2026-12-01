@@ -565,6 +565,11 @@ dialog.sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55%, t
 /* ---- check-ins and plan ---- */
 .checkin-host { container: ci / inline-size; }
 .checkin > * + * { margin-top: calc(2rem * var(--d)); }
+.plan-slots, .plan-picked { margin-top: calc(0.6rem * var(--d, 0.8)); }
+.plan-slot { display: flex; gap: calc(0.6rem * var(--d, 0.8)); align-items: center; min-height: 2.5rem; padding: 0 calc(0.6rem * var(--d, 0.8)); border: var(--rule) dashed var(--line); border-radius: var(--radius); }
+.plan-slot.over { background: var(--leaf-soft); border-color: var(--leaf); }
+.plan-picked li[draggable] { cursor: grab; }
+.review-row + .review-row { margin-top: calc(0.6rem * var(--d, 0.8)); }
 .question h2 { margin-bottom: calc(0.35rem * var(--d, 0.8)); }
 .question .hint { margin-bottom: calc(0.6rem * var(--d, 0.8)); }
 .chips { display: flex; flex-wrap: wrap; gap: calc(0.5rem * var(--d, 0.8)); margin-top: calc(0.5rem * var(--d, 0.8)); }

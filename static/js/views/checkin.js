@@ -3,8 +3,9 @@ import { GUARD_TEXT, WEEKLY_QUESTIONS } from '../content.js';
 import * as lookups from '../lookups.js';
 import { isActionable } from '../tasks.js';
 import { addDays, fmtDay, fmtDuration, fmtLong, h, toast, today, uid, withPhoneLinks, ymd, put } from '../util.js';
-import { allTasks, pickTask, saveTask } from '../taskdata.js';
-import { button, callout, chip, disclosure, foldAllButton, linkRow, pager, playRing, plainLink, progress, segmented, tickBox } from '../ui.js';
+import { allTasks, pickTask, saveTask, taskMeta } from '../taskdata.js';
+import { button, callout, chip, disclosure, foldAllButton, linkRow, pager, playRing, plainLink, progress, segmented, select, tickBox } from '../ui.js';
+import { inboxList } from './inbox.js';
 import { mdEditor } from '../mdeditor.js';
 import { plainText } from '../markdown.js';
 import { isOn } from '../modules.js';
@@ -114,6 +115,100 @@ function saveBar(type, day, state) {
   return h('div', { class: 'savebar pinned' }, btn);
 }
 
+// The inbox count as one line with a link to the Inbox screen.
+function inboxLine() {
+  const n = inboxList().length;
+  return h('p', { class: 'note' }, n ? t('checkin.plan_day.inbox', { n }) : t('checkin.plan_day.inbox_none'), ' ', plainLink(screenName('inbox'), { href: '#/inbox' }));
+}
+
+// Half-hour start times from the morning check-in to the evening one, as 'HH:MM'.
+function daySlots() {
+  const mins = (v, fallback) => { const m = /^(\d{1,2}):(\d{2})$/.exec(v || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : fallback; };
+  const s = store.settings();
+  const from = Math.floor(mins(s.morningAt, 540) / 30) * 30;
+  const to = Math.max(from + 30, mins(s.eveningAt, 1290));
+  const out = [];
+  for (let m = from; m <= to && m < 1440; m += 30) out.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+  return out;
+}
+
+// "Plan the day": the inbox, Today's three, and a day line of half-hour slots a picked task can be dragged onto.
+function planDay(day) {
+  const wrap = h('div', { class: 'plan-day' });
+  const fail = (err) => toast(err.message, 'bad');
+  const act = (promise) => promise.then(() => draw()).catch(fail);
+  const slots = daySlots();
+  function draw() {
+    const all = allTasks().filter((i) => !i.data.archived);
+    const picked = all.filter((i) => i.data.today === day && !i.data.done);
+    const candidates = all.filter((i) => i.data.status === 'todo' && !i.data.today && isActionable(i.data, day)).slice(0, 12);
+    const setAt = (i, at) => act(saveTask(i.id, { ...i.data, at }));
+    const timeSelect = (i) => {
+      const sel = select([['', t('checkin.plan_day.no_time')], ...slots.map((v) => [v, v])], { 'aria-label': t('checkin.plan_day.slot_label', { title: i.data.title }) });
+      sel.value = slots.includes(i.data.at) ? i.data.at : '';
+      sel.addEventListener('change', () => setAt(i, sel.value));
+      return sel;
+    };
+    const slotRow = (v) => {
+      const here = picked.filter((i) => i.data.at === v);
+      const row = h('li', { class: 'plan-slot', 'data-slot': v }, h('span', { class: 'meta' }, v), here.map((i) => h('span', { class: 'row-main' }, i.data.title)));
+      row.addEventListener('dragover', (e) => { e.preventDefault(); row.classList.add('over'); });
+      row.addEventListener('dragleave', () => row.classList.remove('over'));
+      row.addEventListener('drop', (e) => {
+        e.preventDefault();
+        row.classList.remove('over');
+        const dragged = picked.find((i) => i.id === e.dataTransfer.getData('text/plain'));
+        if (dragged) setAt(dragged, v);
+      });
+      return row;
+    };
+    wrap.replaceChildren();
+    put(wrap,
+      inboxLine(),
+      h('h3', {}, t('checkin.plan_day.three')),
+      h('div', { class: 'chips', role: 'group' },
+        picked.map((i) => chip(i.data.title, { pressed: true, onclick: () => act(pickTask(i, day)) })),
+        candidates.map((i) => chip(i.data.title, { pressed: false, onclick: () => act(pickTask(i, day)) }))),
+      picked.length > 0 && h('ul', { class: 'list plan-picked' }, picked.map((i) => {
+        const li = h('li', { draggable: 'true', 'data-task': i.id }, h('span', { class: 'row-main' }, i.data.title), timeSelect(i));
+        li.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', i.id));
+        return li;
+      })),
+      picked.length > 0 && h('p', { class: 'hint' }, t('checkin.plan_day.drag_hint')),
+      picked.length > 0 && h('ul', { class: 'list plan-slots' }, slots.map(slotRow)));
+  }
+  draw();
+  return wrap;
+}
+
+// The weekly review's live lines: counts with a link to where each is dealt with.
+function reviewLines(day) {
+  const all = allTasks().filter((i) => !i.data.archived && !i.data.done);
+  const projects = taskMeta().projects.map((p) => (typeof p === 'string' ? p : p.name));
+  const bare = projects.filter((name) => !all.some((i) => i.data.project === name && i.data.status === 'todo' && isActionable(i.data, day)));
+  const waiting = all.filter((i) => i.data.waiting).length;
+  const someday = all.filter((i) => i.data.someday).length;
+  const end = addDays(day, 6);
+  const appts = store.byKind('appointment').filter((a) => a.data.date >= day && a.data.date <= end).length;
+  const due = all.filter((i) => i.data.due && i.data.due >= day && i.data.due <= end).length;
+  return { bare, waiting, someday, appts, due };
+}
+
+// "Weekly review": four tick boxes saved as state.review, each with a live line.
+function weeklyReview(day, state) {
+  const review = state.review = { inbox: false, projects: false, waiting: false, week: false, ...(state.review || {}) };
+  const lines = reviewLines(day);
+  const n = inboxList().length;
+  const row = (key, line) => h('div', { class: 'review-row' },
+    tickBox({ checked: !!review[key], label: t(`checkin.review.${key}`), showLabel: true, onchange: (on) => { review[key] = on; } }), line);
+  return q(t('checkin.review.heading'), h('div', { class: 'review' },
+    row('inbox', h('p', { class: 'hint' }, n ? t('checkin.plan_day.inbox', { n }) : t('checkin.plan_day.inbox_none'), ' ', plainLink(screenName('inbox'), { href: '#/inbox' }))),
+    row('projects', h('p', { class: 'hint' }, lines.bare.length ? lines.bare.join(', ') : t('checkin.review.projects_none'), ' ', plainLink(t('checkin.review.open_projects'), { href: '#/tasks/projects' }))),
+    row('waiting', h('p', { class: 'hint' }, t('checkin.review.waiting_counts', { waiting: lines.waiting, someday: lines.someday }), ' ',
+      plainLink(t('checkin.review.open_waiting'), { href: '#/tasks/waiting' }), ' ', plainLink(t('checkin.review.open_someday'), { href: '#/tasks/someday' }))),
+    row('week', h('p', { class: 'hint' }, t('checkin.review.week_counts', { appts: lines.appts, tasks: lines.due }), ' ', plainLink(screenName('diary'), { href: '#/diary' })))));
+}
+
 function morning(root, day, state) {
   const plan = store.plan();
   const picked = store.byKind('task').filter((task) => task.data.today === day).length;
@@ -123,6 +218,7 @@ function morning(root, day, state) {
     q(t('checkin.morning.fuel'), chips(FUEL, state, 'fuel', { multi: false }), t('checkin.morning.fuel_hint')),
     q(t('checkin.morning.goodlife'), textBox(state, 'goodlife', t('checkin.morning.goodlife'), { rows: 2 }),
       plan.answers.good_ways ? t('checkin.morning.from_plan', { text: plainText(plan.answers.good_ways) }) : ''),
+    q(t('checkin.plan_day.heading'), planDay(day)),
     h('p', { class: 'note' }, picked ? t('checkin.morning.picked', { n: picked }) : t('checkin.morning.none_picked'), plainLink(t('checkin.morning.choose_tasks'), { href: '#/tasks' })),
     customSection(state),
     saveBar('morning', day, state),
@@ -184,7 +280,10 @@ function shutdown(day) {
     const candidates = all.filter((i) => i.data.status === 'todo' && !i.data.today && isActionable(i.data, day));
     wrap.replaceChildren();
     pg.redraw([...plannedTomorrow, ...candidates]);
+    const chase = all.filter((i) => !i.data.done && i.data.waiting && i.data.waiting.chase === tomorrow);
     put(wrap,
+      q(t('checkin.loops.heading'), h('div', {}, inboxLine(),
+        chase.length > 0 && h('ul', { class: 'list' }, chase.map((i) => h('li', {}, h('span', { class: 'row-main' }, t('checkin.loops.chase', { who: i.data.waiting.who })), h('span', { class: 'meta' }, i.data.title)))))),
       q(t('checkin.shutdown.heading'),
         open.length
           ? h('ul', { class: 'list' }, open.map((i) => h('li', {},
@@ -233,6 +332,7 @@ function weekly(root, day, state) {
   const flagged = evenings.filter((c) => c.data.signs === SIGNS[1] || c.data.signs === SIGNS[2]).length;
   put(root, 
     h('p', { class: 'note' }, t('checkin.weekly.summary', { done: evenings.length, flagged, days: t(flagged === 1 ? 'checkin.weekly.day_one' : 'checkin.weekly.day_other') })),
+    weeklyReview(day, state),
     WEEKLY_QUESTIONS.map((item, i) => q(t('checkin.numbered', { n: i + 1, text: item.q }), textBox(state, item.k, item.q, { rows: 3 }))),
     store.settings().showGuard && callout(GUARD_TEXT, { kind: 'neutral', icon: 'tabler/lock' }),
     customSection(state),
