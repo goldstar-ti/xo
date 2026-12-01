@@ -1,0 +1,43 @@
+# Inbox: capture a thought from anywhere, then sort each entry into its place.
+#
+# How to edit this file
+# - Save the file and reload the page. There is no build and no restart.
+# - Change the words after a colon. Keep the keys (the words before a colon) as they are:
+#   the app looks the text up by key, and a missing key shows the key itself.
+# - Keep the indentation. It uses two spaces and never tabs.
+# - Put quote marks around any text that starts with a special character
+#   (" ' { [ * & ! % @ #) or that contains a colon followed by a space, and around times such as '09:00'.
+# - Write {name} where the app fills something in. Keep the same {name} in your wording.
+# - If a file has a mistake, the app keeps the last good version of that file and logs a note.
+inbox:
+  heading: Inbox
+  capture_label: Capture
+  capture_placeholder: Anything on your mind
+  capture_button: Capture
+  captured: Saved to the inbox
+  shared: Saved to the inbox from another app
+  empty: The inbox is empty.
+  empty_done: That was the last one. The inbox is empty.
+  process: Process
+  process_all: Process all
+  delete: Delete
+  captured_at: 'Captured {when}'
+  to:
+    heading: Where does this go?
+    task: Task
+    project: Project
+    appointment: Appointment
+    note: Note
+    someday: Someday
+    waiting: Waiting for
+    tickler: Hide until a date
+    bin: Bin
+  waiting_who: Waiting for
+  waiting_chase: Chase on
+  tickler_day: Show again on
+  save: Save
+  skip: Skip for now
+  count: '{n} in the inbox'
+  text_label: Entry
+  list_aria: Inbox entries
+  moved_project: Added to your projects

@@ -12,7 +12,7 @@ import { h } from './util.js';
 
 // The default icon for each screen and for the phone's More tab.
 export const DEFAULT_ICONS = {
-  today: 'tabler/sun', diary: 'tabler/calendar-event', tasks: 'tabler/list-check', notes: 'note-pencil', obligations: 'tabler/scale',
+  today: 'tabler/sun', inbox: 'tabler/inbox', diary: 'tabler/calendar-event', tasks: 'tabler/list-check', notes: 'note-pencil', obligations: 'tabler/scale',
   routine: 'arrows-clockwise', bills: 'receipt', checkin: 'heartbeat', plan: 'map-trifold', appearance: 'palette',
   settings: 'gear-six', canvas: 'squares-four', tracker: 'kanban', more: 'tabler/dots',
 };

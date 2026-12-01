@@ -27,6 +27,7 @@ palette:
     tasks: Tasks
     notes: Notes
     add: Add a task
+    capture: Capture to the inbox
   checkin_names:
     morning: Morning check-in
     evening: Evening check-in

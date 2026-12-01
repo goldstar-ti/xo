@@ -43,6 +43,7 @@ keys:
     global_tab_next: Switch to the side split's tab on the right
     global_theme: Switch between light and dark
     global_colourful: Turn Colourful mode on or off
+    global_capture: Capture a thought to the inbox
     global_go: 'Go to {screen}'
     tasks_new: Add a task
     tasks_next: Next task

@@ -39,7 +39,8 @@ function projectPicker(value) {
   return c;
 }
 
-export function editAppointment(item, preset = {}) {
+export function editAppointment(item, rawPreset = {}) {
+  const { onSaved, ...preset } = rawPreset;
   const values = item ? item.data : { date: today(), travel: 30, prep: 30, ...preset };
   openForm({
     title: t(item ? 'forms.appointment.heading_edit' : values.court ? 'forms.appointment.heading_court' : 'forms.appointment.heading_add'),
@@ -59,6 +60,7 @@ export function editAppointment(item, preset = {}) {
       const custom = { ...(values.custom || {}), ...readCustom(v) };
       await store.save('appointment', item?.id || uid(), { ...v, custom }, { day: v.date });
       saved();
+      await onSaved?.();
     },
     onDelete: item && (async () => { await store.remove(item.id); deleted(); }),
   });
@@ -66,7 +68,8 @@ export function editAppointment(item, preset = {}) {
 
 const TASK_TAB_ICONS = { task: 'tabler/pencil', steps: 'tabler/checklist', when: 'tabler/calendar', effort: 'tabler/bolt', links: 'tabler/link', notes: 'tabler/notes' };
 
-export function editTask(item, preset = {}) {
+export function editTask(item, rawPreset = {}) {
+  const { onSaved, ...preset } = rawPreset;
   const values = item ? normaliseTask(item.data) : normaliseTask({ est: 30, ...preset });
   const meta = taskMeta();
   const iconed = (list, pick) => list.map((x) => [x.id, withIcon(pick(x.id, list), x.name)]);
@@ -107,6 +110,7 @@ export function editTask(item, preset = {}) {
       if (data.repeat.every !== 'none' && !data.due) data.due = today();
       await saveTask(item?.id || uid(), data);
       saved();
+      await onSaved?.();
     },
     onDelete: item && (async () => { await store.remove(item.id); deleted(); }),
   });

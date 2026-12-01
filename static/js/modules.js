@@ -36,6 +36,7 @@ export const MODULES = [
     widgets: ['tasks', 'tasks-list', 'quick'],
     functions: [
       { id: 'three', },
+      { id: 'inbox' },
       { id: 'board', widgets: ['tasks-board'] },
       { id: 'table', widgets: ['tasks-table'] },
       { id: 'subtasks' },
@@ -80,7 +81,10 @@ const offList = () => {
  * True when the module, or the function `module.function`, is switched on. A function is off when its
  * module is off. An id that is not known (More, an unknown route) counts as on.
  */
-export const isOn = (id) => {
+// Screens that are a function of another module: the Inbox screen follows `tasks.inbox`.
+const SCREEN_FUNCTION = { inbox: 'tasks.inbox' };
+export const isOn = (key) => {
+  const id = SCREEN_FUNCTION[key] || key;
   const fn = BY_FUNCTION[id];
   if (fn) return isOn(fn.module) && !offList().includes(id);
   return !BY_ID[id] || BY_ID[id].core === true || !offList().includes(id);

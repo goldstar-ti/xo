@@ -587,6 +587,8 @@ with sync_playwright() as p:
     pg.keyboard.press("Control+k")
     expect(pg.locator("dialog[open]").get_by_role("combobox")).to_be_visible()
     pg.keyboard.type("Buy stamps tomorrow")
+    # Text that matches no command is offered as a capture first, then as a task.
+    pg.keyboard.press("ArrowDown")
     pg.keyboard.press("Enter")
     view(W("lists.tasks.views.list"))
     expect(pg.locator(".list li", has_text="Buy stamps")).to_have_count(1)
@@ -659,6 +661,54 @@ with sync_playwright() as p:
     expect(pg.locator(".list li", has_text="Hidden later")).to_have_count(0)
     chase = [x for x in puts if "Chase the plumber" in x]
     assert chase and '"waiting"' in chase[-1] and "Plumber" in chase[-1], chase
+
+    # Inbox: capture with the header button, with `i` and from the palette, then process one entry into a task.
+    inbox_count = "async () => (await import('/js/store.js')).byKind('inbox').length"
+    pg.goto(f"{BASE}/#/today")
+    pg.wait_for_selector(".dayline", timeout=20000)
+    pg.locator(".capture-btn:visible").first.click()
+    pop = pg.locator("dialog[data-capture]")
+    pop.get_by_role("textbox").fill("First thought")
+    pop.get_by_role("textbox").press("Enter")
+    expect(pg.locator("dialog[data-capture]")).to_have_count(0)
+    pg.wait_for_function(f"({inbox_count})().then((n) => n === 1)")
+    pg.locator("h1").first.click()
+    pg.keyboard.press("i")
+    pop = pg.locator("dialog[data-capture]")
+    expect(pop).to_be_visible()
+    pop.get_by_role("textbox").fill("Second thought")
+    pop.get_by_role("textbox").press("Enter")
+    pg.wait_for_function(f"({inbox_count})().then((n) => n === 2)")
+    pg.keyboard.press("Control+k")
+    expect(pg.locator("dialog[open]").get_by_role("combobox")).to_be_visible()
+    pg.keyboard.type("zzqq third thought")
+    pg.keyboard.press("Enter")
+    pg.wait_for_function(f"({inbox_count})().then((n) => n === 3)")
+    texts = pg.evaluate(
+        "async () => (await import('/js/views/inbox.js')).inboxList().map((e) => e.text + '|' + e.source)"
+    )
+    assert "zzqq third thought|palette" in texts and "First thought|capture" in texts, texts
+    pg.evaluate(
+        "async () => { const s = await import('/js/store.js'); "
+        "await s.removeMany(s.byKind('inbox').map((i) => i.id)); }"
+    )
+    pg.evaluate("async () => (await import('/js/views/inbox.js')).captureText('Ring dentist +phone', 'capture')")
+    pg.goto(f"{BASE}/#/inbox")
+    row = pg.locator("li[data-inbox-id]", has_text="Ring dentist")
+    expect(row).to_have_count(1)
+    row.get_by_role("button", name=W("inbox.process"), exact=True).click()
+    pg.get_by_role("button", name=W("inbox.to.task"), exact=True).click()
+    dlg = pg.locator("dialog[open]")
+    expect(dlg).to_be_visible()
+    dlg.get_by_role("button", name=W("common.save"), exact=True).click()
+    expect(pg.locator("dialog[open]")).to_have_count(0)
+    pg.wait_for_function(f"({inbox_count})().then((n) => n === 0)")
+    expect(pg.get_by_text(W("inbox.empty_done"))).to_be_visible()
+    ctxs = pg.evaluate(
+        "async () => { const s = await import('/js/store.js'); "
+        "return s.byKind('task').filter((i) => i.data.title === 'Ring dentist').map((i) => i.data.contexts); }"
+    )
+    assert ctxs == [["phone"]], ctxs
 
     b.close()
 

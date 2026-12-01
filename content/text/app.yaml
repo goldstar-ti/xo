@@ -25,6 +25,7 @@ app:
     resize: Drag to change the side bar width. Arrow keys work too. Double-click to reset.
   nav:
     today: Today
+    inbox: Inbox
     diary: Diary
     tasks: Tasks
     notes: Notes
@@ -40,6 +41,7 @@ app:
   # One plain line under each name on More.
   more_sub:
     today: What's on
+    inbox: Capture now, sort later
     diary: Appointments and upcoming
     tasks: To-do, and Three for Today
     notes: Notes (md)

@@ -17,6 +17,7 @@ import * as trackerView from './views/tracker.js';
 import { bills, diary, obligations, routine } from './views/lists.js';
 import * as tasksView from './views/tasks.js';
 import * as notesView from './views/notes.js';
+import * as inboxView from './views/inbox.js';
 import { startPattern } from './pattern.js';
 import { installPalette, setScreenKeys } from './palette.js';
 import { CHROME, DEFAULT_ICONS, icon, iconButton, paintIcon } from './icons.js';
@@ -25,6 +26,7 @@ import { namesSignature, screenName } from './names.js';
 import { isOn } from './modules.js';
 import { markAllRead, noticeList, subscribe as onNotices, unreadCount } from './notices.js';
 import { openPopover } from './popover.js';
+import { openCapture } from './views/inbox.js';
 import { strftime } from './strftime.js';
 import { openTab, paneElement, paneOn, redrawPages, setLauncher } from './pane.js';
 
@@ -48,7 +50,9 @@ const PANE_NAV = ['appearance', 'settings'];
 // A screen's link: its icon and its name. Right-click opens its menu (Shift+right-click
 // keeps the browser's own menu).
 function navLink(k) {
-  const a = h('a', { href: `#/${k}`, 'data-nav': k, style: k === 'more' ? null : `--concept: var(--concept-${k})` }, icon(iconOf(k)), h('span', { class: 'nav-label' }, labelOf(k)));
+  const a = h('a', { href: `#/${k}`, 'data-nav': k, style: k === 'more' ? null : `--concept: var(--concept-${k === 'inbox' ? 'tasks' : k})` }, icon(iconOf(k)), h('span', { class: 'nav-label' }, labelOf(k)));
+  // The Inbox shows how many entries wait (syncNav fills it in).
+  if (k === 'inbox') a.append(h('span', { class: 'nav-count tw:ml-auto tw:text-xs tw:rounded-pill tw:bg-leaf-soft tw:text-leaf-ink tw:px-2', 'data-inbox-count': '', hidden: true }));
   // Appearance and Settings open in the side pane on a wide window: a small dot says so (refreshSide shows or hides it).
   if (PANE_NAV.includes(k)) {
     a.style.position = 'relative';
@@ -138,7 +142,7 @@ const more = {
       linkRow({ icon: iconOf(k), title: label, sub: text('app.more_sub')[k], href: `#/${k}` })))));
   },
 };
-const VIEWS = { today: todayView, diary, tasks: tasksView, notes: notesView, obligations, routine, bills, checkin: checkinView, plan: planView, settings: settingsView, appearance: appearanceView, canvas: canvasView, tracker: trackerView, more };
+const VIEWS = { today: todayView, inbox: inboxView, diary, tasks: tasksView, notes: notesView, obligations, routine, bills, checkin: checkinView, plan: planView, settings: settingsView, appearance: appearanceView, canvas: canvasView, tracker: trackerView, more };
 
 // Web Awesome is fetched only when the Kit choice is Web Awesome. Wait for it before any redraw.
 const ensureKit = () => (document.documentElement.dataset.kit === 'wa' ? loadWebAwesome().catch(() => {}) : Promise.resolve());
@@ -261,12 +265,13 @@ function shell() {
   const lookBtn = () => iconButton(CHROME.look, t('app.look'), { class: 'look-btn', tip: t('tips.look'), onclick: appearanceView.openLookPanel });
   const planBtn = () => iconButton(CHROME.plan_card, t('app.plan_card'), { class: 'plan-btn', tip: t('tips.plan_card'), onclick: planView.openPlanCard });
   const bellBtn = () => iconButton('tabler/bell', t('notices.open'), { class: 'notices-btn', tip: t('tips.notices'), onclick: (e) => openNotices(e.currentTarget) });
-  const actions = () => h('div', { class: 'head-actions' }, bellBtn(), lookBtn(), planBtn());
+  const captureBtn = () => (isOn('tasks.inbox') ? iconButton('tabler/pencil-plus', t('inbox.capture_button'), { class: 'capture-btn', tip: t('inbox.capture_label'), onclick: (e) => openCapture(e.currentTarget) }) : null);
+  const actions = () => h('div', { class: 'head-actions' }, captureBtn(), bellBtn(), lookBtn(), planBtn());
   const brand = () => h('p', { class: 'brand' }, h('span', { class: 'brand-mark' }, h('span', { class: 'brand-text' }, L.prefs.title)), markDate() && h('span', { class: 'brand-date' }, markDate()));
   if (!markTimer) markTimer = setInterval(syncMarkDate, 30000);
   const toggleSide = iconButton(CHROME.collapse, t('app.side.collapse'), { class: 'side-toggle', onclick: () => L.change((s) => { s.prefs.side = s.prefs.side === 'icons' ? 'open' : 'icons'; }, { quiet: true }) });
   app.replaceChildren(
-    h('aside', { class: 'side' }, h('div', { class: 'side-head' }, brand()), h('nav', { 'aria-label': t('app.sections_aria'), 'data-mods': visibleNav().join(',') }, visibleNav().map((k) => navLink(k))), h('div', { class: 'side-foot' }, toggleSide, bellBtn(), lookBtn(), planBtn()), sideGrip()),
+    h('aside', { class: 'side' }, h('div', { class: 'side-head' }, brand()), h('nav', { 'aria-label': t('app.sections_aria'), 'data-mods': visibleNav().join(',') }, visibleNav().map((k) => navLink(k))), h('div', { class: 'side-foot' }, toggleSide, captureBtn(), bellBtn(), lookBtn(), planBtn()), sideGrip()),
     h('div', { class: 'main' },
       h('header', { class: 'top' }, brand(), actions()),
       h('main', { id: 'view', tabindex: '-1' })),
@@ -311,6 +316,8 @@ function syncNav() {
     bar.replaceChildren(...tabs().map((k) => navLink(k)), navLink('more'));
   }
   document.querySelectorAll('.plan-btn').forEach((b) => { b.style.display = isOn('plan') ? '' : 'none'; });
+  const waiting = store.byKind('inbox').length;
+  document.querySelectorAll('[data-inbox-count]').forEach((b) => { b.textContent = String(waiting); b.hidden = !waiting; b.setAttribute('aria-label', t('inbox.count', { n: waiting })); });
   refreshSide();
 }
 

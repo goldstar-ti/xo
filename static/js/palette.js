@@ -15,6 +15,7 @@ import { focusControl, input, keyCaps, nativeField, plainLink } from './ui.js';
 import { dialogOpen, h, openDialog, toast } from './util.js';
 import { dictateInto, micButton, voiceEnabled } from './voice.js';
 import { allNotes, createNote } from './views/notes.js';
+import { captureText, openCapture } from './views/inbox.js';
 
 const MAX = 12;
 // Text boxes dictation can type into (a checkbox or a button cannot take text).
@@ -65,6 +66,11 @@ const addCommand = (raw) => ({
   run: () => quickTask(raw).catch((err) => toast(err.message, 'bad')),
 });
 
+const captureCommand = (raw) => ({
+  group: 'capture', label: raw, icon: 'tabler/inbox', search: raw,
+  run: () => captureText(raw, 'palette').catch((err) => toast(err.message, 'bad')),
+});
+
 /** Opens the command palette. */
 export function openPalette() {
   if (current?.isConnected || dialogOpen()) return;
@@ -83,7 +89,9 @@ export function openPalette() {
     shown = raw
       ? all.map((c) => ({ c, s: fuzzyScore(raw, c.search) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, MAX).map((x) => x.c)
       : all.slice(0, MAX);
-    if (!shown.length && raw && isOn('tasks')) shown = [addCommand(raw)];
+    // Text that matches no command is offered as a capture first, then as a task; with matches, capture comes last.
+    if (raw && isOn('tasks.inbox')) shown = shown.length ? [...shown, captureCommand(raw)] : [captureCommand(raw), ...(isOn('tasks') ? [addCommand(raw)] : [])];
+    else if (!shown.length && raw && isOn('tasks')) shown = [addCommand(raw)];
     active = Math.max(0, Math.min(active, shown.length - 1));
     const rows = [];
     let last = null;
@@ -179,6 +187,9 @@ function onKey(e) {
     toast(t('palette.theme_now', { mode: t(`palette.mode_${mode}`) }));
   } else if (id === 'global.colourful') {
     toggleColourful();
+  } else if (id === 'global.capture') {
+    if (!isOn('tasks.inbox')) return;
+    openCapture([...document.querySelectorAll('.capture-btn')].find((b) => b.offsetParent) || null);
   } else if (id.startsWith('global.go_')) {
     const screen = id.slice('global.go_'.length);
     if (!isOn(screen)) return;
