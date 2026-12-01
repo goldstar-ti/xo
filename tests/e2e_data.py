@@ -5,8 +5,11 @@ Fails on any console error. XO_KIT (xo, daisy or wa; default xo) picks the compo
 python tests/e2e_data.py [base_url]
 """
 
+import json
 import os
+import re
 import sys
+import tempfile
 from urllib.parse import urlparse
 
 from playwright.sync_api import expect, sync_playwright
@@ -129,6 +132,68 @@ with sync_playwright() as p:
     pg.reload()  # The seed went straight to the server, so load the store again.
     expect(pg.get_by_text("Keep this task").first).to_be_visible()
     expect(pg.get_by_text("Scratch task one")).to_have_count(0)
+
+    # Download everything gives two files; the JSON flags a deleted item.
+    pg.evaluate(
+        """async () => {
+          const h = { 'Content-Type': 'application/json', 'X-XO': '1' };
+          const body = JSON.stringify({ kind: 'task', payload: { title: 'Gone task' } });
+          await fetch('/api/items/e2e-gone', { method: 'PUT', headers: h, body });
+          await fetch('/api/items/e2e-gone', { method: 'DELETE', headers: h });
+        }"""
+    )
+    pg.goto(f"{BASE}/#/settings")
+    pg.reload()
+    settings_node(pg, "data")
+    got = []
+    pg.on("download", lambda d: got.append(d))
+
+    def data_menu(label):
+        btn = pg.get_by_role("button", name=W("settings.data.actions"))
+        btn.scroll_into_view_if_needed()
+        pg.wait_for_timeout(600)
+        btn.click()
+        return pg.get_by_role("menuitem", name=label)
+
+    data_menu(W("settings.data.download")).evaluate("el => el.click()")
+    for _ in range(50):
+        if len(got) >= 2:
+            break
+        pg.wait_for_timeout(200)
+    names = sorted(d.suggested_filename for d in got)
+    assert len(names) == 2 and names[0].endswith(".html") and names[1].endswith(".json"), names
+    jpath = tempfile.mktemp(suffix=".json")
+    next(d for d in got if d.suggested_filename.endswith(".json")).save_as(jpath)
+    html = open(next(d for d in got if d.suggested_filename.endswith(".html")).path()).read()
+    assert "Keep this task" in html and "http://" not in html.replace("http://www.w3.org", ""), html[:200]
+    exported = json.load(open(jpath))
+    assert exported["app"] == "xo", exported.keys()
+    flagged = [i for i in exported["items"] if i["id"] == "e2e-gone"]
+    assert flagged and flagged[0]["deleted"] is True, flagged
+
+    # Import the file with Merge: the dialog shows, Merge reports.
+    with pg.expect_file_chooser() as fc:
+        data_menu(W("settings.data.import")).evaluate("el => el.click()")
+    fc.value.set_files(jpath)
+    dlg = pg.locator("dialog[open]")
+    expect(dlg.get_by_role("heading", name=W("settings.data.import_heading"))).to_be_visible()
+    replace = dlg.locator("#import-replace")
+    assert replace.evaluate("e => e.disabled") is True
+    set_control(dlg.locator("#import-type"), "REPLAC")
+    assert replace.evaluate("e => e.disabled") is True
+    set_control(dlg.locator("#import-type"), "REPLACE")
+    assert replace.evaluate("e => e.disabled") is False
+    done = re.escape(W("settings.data.import_done", added="@@", replaced="@@", removed="@@")).replace("@@", r"\d+")
+    dlg.locator("#import-merge").click()
+    expect(pg.locator("#toasts .xo-toast").filter(has_text=re.compile(done))).to_have_count(1, timeout=20000)
+    # A file that is not an XO export is refused.
+    bad = tempfile.mktemp(suffix=".json")
+    open(bad, "w").write('{"hello": 1}')
+    with pg.expect_file_chooser() as fc:
+        data_menu(W("settings.data.import")).evaluate("el => el.click()")
+    fc.value.set_files(bad)
+    bad_toast = pg.locator("#toasts .xo-toast").filter(has_text=W("settings.data.import_bad"))
+    expect(bad_toast).to_have_count(1, timeout=10000)
 
     b.close()
 

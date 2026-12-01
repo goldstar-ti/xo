@@ -1,5 +1,6 @@
 import * as store from '../store.js';
-import { fmtTime, h, kvSet, toast, today, put, uid } from '../util.js';
+import { fmtTime, h, kvSet, openDialog, toast, today, put, uid } from '../util.js';
+import { buildExportHtml } from '../exporthtml.js';
 import { button, callout, field, keyCaps, focusControl, input, menu, segmented, select, textarea, toggle } from '../ui.js';
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
@@ -46,15 +47,73 @@ async function disablePush() {
   }
 }
 
-async function exportAll() {
-  const rows = await store.api('GET', '/api/items');
-  const out = rows.map((row) => ({ id: row.id, kind: row.kind, day: row.day, updated_at: row.updated_at, data: row.payload }));
-  const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), items: out }, null, 2)], { type: 'application/json' });
-  const link = h('a', { href: URL.createObjectURL(blob), download: `xo-export-${today()}.json` });
+function saveFile(content, type, name) {
+  const link = h('a', { href: URL.createObjectURL(new Blob([content], { type })), download: name });
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+}
+
+// Downloads the data as JSON and, unless only the backup is wanted, a readable page.
+async function exportAll({ page = true } = {}) {
+  const data = await store.api('GET', '/api/export');
+  saveFile(JSON.stringify(data, null, 2), 'application/json', `xo-export-${today()}.json`);
+  if (page) saveFile(buildExportHtml(data), 'text/html', `xo-export-${today()}.html`);
+}
+
+// Import: pick a file, check it, then ask Merge or Replace in a dialog.
+function pickImport() {
+  const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+  file.addEventListener('change', async () => {
+    const f = file.files && file.files[0];
+    file.remove();
+    if (!f) return;
+    let data = null;
+    try { data = JSON.parse(await f.text()); } catch { /* not JSON */ }
+    if (!data || data.app !== 'xo' || !Array.isArray(data.items)) { toast(t('settings.data.import_bad'), 'bad'); return; }
+    try {
+      const now = (await store.api('GET', '/api/export')).items.filter((i) => !i.deleted).length;
+      importDialog(data, now);
+    } catch (err) { toast(err.message, 'bad'); }
+  });
+  document.body.append(file);
+  file.click();
+}
+
+function importDialog(data, now) {
+  const typed = input({ id: 'import-type', 'aria-label': t('settings.data.import_type'), placeholder: t('settings.data.import_type'), autocomplete: 'off' });
+  const merge = button(t('settings.data.import_merge'), { variant: 'primary', id: 'import-merge' });
+  const replace = button(t('settings.data.import_replace'), { variant: 'danger', id: 'import-replace' });
+  replace.disabled = true;
+  const sync = () => { replace.disabled = typed.value !== 'REPLACE'; };
+  typed.addEventListener('input', sync);
+  typed.addEventListener('change', sync);
+  let dlg;
+  const go = async (mode) => {
+    merge.disabled = true;
+    replace.disabled = true;
+    try {
+      toast(t('settings.data.import_backup'));
+      await exportAll({ page: false });
+      const r = await store.api('POST', '/api/import', { mode, items: data.items });
+      await store.load();
+      await store.resyncReminders([...new Set(data.items.map((i) => i.kind))]);
+      dlg.close();
+      toast(t('settings.data.import_done', { added: r.added, replaced: r.replaced, removed: r.removed }));
+    } catch (err) {
+      merge.disabled = false;
+      sync();
+      toast(t('settings.data.import_failed', { error: err.message }), 'bad');
+    }
+  };
+  merge.onclick = () => go('merge');
+  replace.onclick = () => go('replace');
+  const body = h('div', { class: 'sheet-body' },
+    h('p', {}, t('settings.data.import_counts', { file: data.items.length, now })),
+    h('div', { class: 'opt' }, merge, h('p', { class: 'hint' }, t('settings.data.import_merge_hint'))),
+    h('div', { class: 'opt' }, field(t('settings.data.import_type'), typed, t('settings.data.import_replace_hint')), replace));
+  dlg = openDialog(t('settings.data.import_heading'), body);
 }
 
 // One on or off setting: a switch with its own label, and a hint under it.
@@ -381,9 +440,11 @@ export function render(root) {
       h('div', { class: 'row' },
         menu({ label: t('settings.data.actions'), items: [
           { label: t('settings.data.download'), icon: 'tabler/download', run: () => exportAll().catch((err) => toast(err.message, 'bad')) },
+          { label: t('settings.data.import'), icon: 'tabler/upload', run: pickImport },
           { label: t('settings.data.review'), icon: 'tabler/trash', run: () => openCleanup({ download: exportAll }) },
           { label: t('settings.data.sign_out'), icon: 'tabler/logout', run: () => window.dispatchEvent(new Event('xo:sign-out')) }] })),
-      h('p', { class: 'hint' }, t('settings.data.hint'))),
+      h('p', { class: 'hint' }, t('settings.data.hint')),
+      h('p', { class: 'hint' }, t('settings.data.download_hint'))),
   };
 
   const groupKids = Object.fromEntries(SETTINGS_GROUPS.map(([k, , kids]) => [k, kids]));

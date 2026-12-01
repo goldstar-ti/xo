@@ -130,6 +130,43 @@ settings:
     sign_out: Sign out of this device
     review: Review and delete entries
     hint: A JSON file with every entry you have saved.
+    download_hint: 'Two files: the data (JSON) and a page you can read or print (HTML).'
+    import: Import from a file
+    import_heading: Import XO data
+    import_bad: That file is not an XO export. Nothing was changed.
+    import_counts: 'The file has {file} items. XO has {now} now.'
+    import_merge: Merge, newer wins
+    import_merge_hint: Adds what is missing and replaces an item only when the file's copy is newer.
+    import_replace: Replace everything
+    import_replace_hint: Removes every item that is not in the file. Type REPLACE to go on.
+    import_type: Type REPLACE
+    import_go: Import
+    import_backup: XO is downloading a copy of your data first.
+    import_done: 'Imported: {added} added, {replaced} replaced, {removed} removed.'
+    import_failed: 'The import stopped: {error}. Nothing was changed.'
+    html_contents: Contents
+    html_deleted: Deleted
+    html_built: 'Exported {date}'
+    html_day: Day
+    html_empty: Nothing saved.
+    kinds:
+      appointment: Appointments
+      task: Tasks
+      routine: Routines
+      tick: Done marks
+      bill: Expenses
+      obligation: Duties
+      report: Reports
+      checkin: Check-ins
+      plan: My plan
+      settings: Settings
+      canvas: Canvases
+      project: Tracker projects
+      pm_item: Tracker items
+      tracker: Tracker views
+      taskmeta: Categories and places
+      fields: Custom fields
+      note: Notes
   cleanup:
     heading: Delete entries
     note: Pick the entries you no longer need and delete them. Deleted entries are removed from every screen and cannot be recovered, so download everything first if you might want them later.
