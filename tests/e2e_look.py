@@ -323,6 +323,23 @@ with sync_playwright() as p:
     pg.locator('[data-fk="d-markstrokew-n"]').press("Enter")
     pg.wait_for_selector(".side .brand-mark")
     pg.wait_for_selector(".mark-stage svg")
+    # point editing: drag the first handle of the hexagon 20 px right, then Done
+    first_x = pg.evaluate("XOLook.active().look.mark.draw.pts[0][0]")
+    pg.get_by_role("button", name=W("appearance.mark.edit_points")).click()
+    pg.wait_for_selector(".mark-stage .svg_select_handle_point")
+    hb = pg.locator(".mark-stage .svg_select_handle_point").first.bounding_box()
+    hx, hy = hb["x"] + hb["width"] / 2, hb["y"] + hb["height"] / 2
+    pg.mouse.move(hx, hy)
+    pg.mouse.down()
+    pg.mouse.move(hx + 10, hy, steps=4)
+    pg.mouse.move(hx + 20, hy, steps=4)
+    pg.mouse.up()
+    pg.wait_for_function(f"XOLook.active().look.mark.draw.pts[0][0] !== {first_x}")
+    pg.wait_for_selector(".mark-stage .svg_select_handle_point")
+    pg.get_by_role("button", name=W("appearance.mark.done_points")).click()
+    pg.wait_for_function("!document.querySelector('.mark-stage .svg_select_handle_point')")
+    assert pg.evaluate("XOLook.active().look.mark.draw.pts[0][0]") != first_x
+    print("ok: wordmark point drag saved")
     pg.locator("#acc-wordmark").screenshot(path=SHOTS / "mark-1280.png")
     pg.set_viewport_size({"width": 390, "height": 800})
     fresh()

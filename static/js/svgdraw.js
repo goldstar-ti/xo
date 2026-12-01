@@ -1,4 +1,4 @@
-// Loads SVG.js and its draw plugin on demand from /vendor/svgjs/ (no off-site request).
+// Loads SVG.js, its draw plugin and (loadSvgEdit) the select and resize plugins on demand from /vendor/svgjs/ (no off-site request).
 let pending = null;
 
 function addScript(src) {
@@ -20,4 +20,26 @@ export function loadSvgDraw() {
       .catch((err) => { pending = null; throw err; });
   }
   return pending;
+}
+
+let pendingEdit = null;
+
+function addStyle(href) {
+  if (document.querySelector(`link[href="${href}"]`)) return;
+  const l = document.createElement('link');
+  l.rel = 'stylesheet';
+  l.href = href;
+  document.head.append(l);
+}
+
+// Returns a cached promise of window.SVG with .select() and .resize() (point and size handles) available.
+export function loadSvgEdit() {
+  if (!pendingEdit) {
+    pendingEdit = loadSvgDraw()
+      .then(() => { addStyle('/vendor/svgjs/svg.select.css'); return addScript('/vendor/svgjs/svg.select.js'); })
+      .then(() => addScript('/vendor/svgjs/svg.resize.js'))
+      .then(() => window.SVG)
+      .catch((err) => { pendingEdit = null; throw err; });
+  }
+  return pendingEdit;
 }

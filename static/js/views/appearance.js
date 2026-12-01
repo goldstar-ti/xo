@@ -17,7 +17,7 @@ import { removeSavedColour, savedColours } from '../colourpicker.js';
 import { CAT_ICON, notify } from '../notices.js';
 import { pickScreenIcon } from '../iconpicker.js';
 import { previewPattern } from '../pattern.js';
-import { loadSvgDraw } from '../svgdraw.js';
+import { loadSvgDraw, loadSvgEdit } from '../svgdraw.js';
 import { fmtTime, h, kvSet, openDialog, put, toast, uid } from '../util.js';
 
 export const live = false;
@@ -1119,7 +1119,7 @@ function build(lk, d) {
   reg('screens', 'wordmark', t('appearance.mark.sample'), h('div', { class: 'mark-sample' }, h('p', { class: 'brand' }, h('span', { class: 'brand-mark' }, h('span', { class: 'brand-text' }, p.title)))), {});
   reg('screens', 'wordmark', t('appearance.mark.editor'), h('div', { class: 'mark-editor' },
     h('p', { class: 'hint' }, t('appearance.mark.editor_hint')),
-    markToolbar(() => L.change((s, l) => { l.mark.shape = 'none'; l.mark.draw = JSON.parse(JSON.stringify(d.mark.draw)); })),
+    markToolbar(() => L.change((s, l) => { l.mark.shape = 'none'; l.mark.draw = JSON.parse(JSON.stringify(d.mark.draw)); }), mk.shape === 'drawn'),
     markStage(mk, (kind, pts) => L.change((s, l) => { l.mark.shape = 'drawn'; Object.assign(l.mark.draw, { kind, pts }); })),
     markStart(),
     markShapesBox()), { changed: mk.shape !== d.mark.shape });
@@ -1414,6 +1414,9 @@ const isWide = (root) => {
 let svgLib = null; // window.SVG once loaded, kept so a redraw of the screen does not flash "Loading"
 let markTool = null; // the chosen drawing tool, kept across redraws
 let markStop = null; // ends a drawing in progress (removes its key listener)
+let markEdit = false; // point editing is on, kept across redraws
+let markRefresh = null; // repaints the stage after the Edit points button is pressed
+let markEditOff = null; // removes the point editor's window listeners
 const MARK_TOOLS = [['rect', 'tabler/square'], ['ellipse', 'tabler/circle'], ['polygon', 'tabler/polygon'], ['polyline', 'tabler/line']];
 
 // Whole numbers 0-100, with a point that repeats the one before it (a double click adds two) dropped.
@@ -1435,15 +1438,72 @@ function markStage(mk, save) {
   const wrap = h('div', {}, box, note);
   markStop?.();
   markStop = null;
+  markEditOff?.();
+  markEditOff = null;
+  markRefresh = null;
   const build = (SVG) => {
     note.hidden = true;
     const draw = SVG().addTo(box).viewbox(0, 0, 100, 100).attr('preserveAspectRatio', 'none');
     for (let i = 1; i < 10; i += 1) { draw.line(i * 10, 0, i * 10, 100).addClass('mark-grid'); draw.line(0, i * 10, 100, i * 10).addClass('mark-grid'); }
     const dr = mk.draw;
+    let shapeGroup = null;
     if (mk.shape !== 'none') {
       const g = draw.group();
+      shapeGroup = g;
       g.node.innerHTML = L.markShapes(dr, { fill: dr.fill || mk.bg || 'var(--leaf)', stroke: dr.stroke || 'var(--ink)', inner: '' });
     }
+    // Point editing: the saved shape is swapped for a live copy with a handle per point (polygon, line) or per side (rectangle, ellipse).
+    // One save when the pointer is released after a drag.
+    const editable = mk.shape === 'drawn' && ['rect', 'ellipse', 'polygon', 'polyline'].includes(dr.kind);
+    let ed = null;
+    let moved = false;
+    const edRead = () => {
+      if (dr.kind === 'polygon' || dr.kind === 'polyline') {
+        const pts = tidyPoints(ed.array().valueOf(), dr.kind);
+        return pts.length >= (dr.kind === 'polygon' ? 3 : 2) ? pts : null;
+      }
+      const b = ed.bbox();
+      const pts = [[b.x, b.y], [b.x2, b.y2]].map(([x, y]) => [Math.round(Math.min(100, Math.max(0, x))), Math.round(Math.min(100, Math.max(0, y)))]);
+      return Math.abs(pts[1][0] - pts[0][0]) < 2 || Math.abs(pts[1][1] - pts[0][1]) < 2 ? null : pts;
+    };
+    const edUp = () => {
+      if (!ed || !moved) return;
+      moved = false;
+      const pts = edRead();
+      if (pts) save(dr.kind, pts);
+    };
+    const edStop = () => {
+      window.removeEventListener('mouseup', edUp);
+      window.removeEventListener('touchend', edUp);
+      if (ed) {
+        ed.resize(false);
+        if (dr.kind === 'polygon' || dr.kind === 'polyline') ed.pointSelect(false); else ed.select(false);
+        ed.remove();
+      }
+      ed = null;
+    };
+    const edStart = () => {
+      const [a, b] = dr.pts;
+      if (dr.kind === 'rect') ed = draw.rect(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])).move(Math.min(a[0], b[0]), Math.min(a[1], b[1]));
+      else if (dr.kind === 'ellipse') ed = draw.ellipse(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])).center((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      else ed = dr.kind === 'polygon' ? draw.polygon(dr.pts) : draw.polyline(dr.pts);
+      ed.addClass('mark-live').attr('data-fk', 'mark-edit-shape');
+      if (dr.kind === 'polygon' || dr.kind === 'polyline') ed.pointSelect({ createHandle: (g) => g.circle(4) });
+      else ed.select({ handles: ['lt', 't', 'rt', 'r', 'rb', 'b', 'lb', 'l'] });
+      ed.resize();
+      ed.on('resize', () => { moved = true; });
+      window.addEventListener('mouseup', edUp);
+      window.addEventListener('touchend', edUp);
+    };
+    markEditOff = edStop;
+    const repaint = () => {
+      edStop();
+      const on = markEdit && editable && !markTool;
+      if (shapeGroup) shapeGroup.node.style.display = on ? 'none' : '';
+      if (on) loadSvgEdit().then(() => { if (markEdit && !ed) edStart(); }).catch(() => { note.hidden = false; note.textContent = t('appearance.mark.load_failed'); });
+    };
+    markRefresh = repaint;
+    if (markEdit) repaint();
     let el = null;
     const end = () => { document.removeEventListener('keydown', onKey); window.removeEventListener('pointerup', onUp); el = null; markStop = null; };
     const finish = (kind, pts) => { end(); if (pts.length >= 2) { markTool = null; save(kind, pts); } };
@@ -1503,13 +1563,19 @@ function markStage(mk, save) {
 }
 
 // The toolbar: one button per drawing tool and Clear. Choosing a tool needs no redraw of the screen, so the buttons repaint themselves.
-function markToolbar(clear) {
+function markToolbar(clear, canEdit) {
   const bar = h('div', { class: 'mark-tools', role: 'group', 'aria-label': t('appearance.mark.editor') });
   const labels = text('appearance.mark.tools');
-  const paint = () => bar.querySelectorAll('[data-tool]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.tool === markTool)); });
+  const paint = () => {
+    bar.querySelectorAll('[data-tool]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.tool === markTool)); });
+    const eb = bar.querySelector('[data-fk="mark-edit"]');
+    if (eb) { eb.setAttribute('aria-pressed', String(markEdit)); eb.textContent = t(markEdit ? 'appearance.mark.done_points' : 'appearance.mark.edit_points'); }
+  };
   MARK_TOOLS.forEach(([k, ic]) => bar.append(iconButton(ic, labels[k], { 'data-tool': k, 'data-fk': `mark-tool:${k}`, 'aria-pressed': String(markTool === k),
-    onclick: () => { markStop?.(); markTool = markTool === k ? null : k; paint(); } })));
-  bar.append(iconButton('tabler/eraser', labels.clear, { 'data-fk': 'mark-tool:clear', onclick: () => { markStop?.(); markTool = null; paint(); clear(); } }));
+    onclick: () => { markStop?.(); markTool = markTool === k ? null : k; if (markTool) markEdit = false; paint(); markRefresh?.(); } })));
+  bar.append(iconButton('tabler/eraser', labels.clear, { 'data-fk': 'mark-tool:clear', onclick: () => { markStop?.(); markTool = null; markEdit = false; paint(); clear(); } }));
+  bar.append(button(t(markEdit ? 'appearance.mark.done_points' : 'appearance.mark.edit_points'), { variant: 'ghost', 'data-fk': 'mark-edit', 'aria-pressed': String(markEdit), disabled: canEdit ? null : true,
+    onclick: () => { markStop?.(); markTool = null; markEdit = !markEdit; paint(); markRefresh?.(); } }));
   return bar;
 }
 

@@ -1,6 +1,6 @@
 // Service worker: keeps the app shell available and shows reminders.
 // Classic script (no imports) so it works in every browser that supports push.
-const CACHE = 'xo-v89';
+const CACHE = 'xo-v90';
 const SHELL = [
   '/', '/app.css', '/tw.css', '/manifest.webmanifest', '/fonts/ahn-latin.woff2', '/fonts/inter-tight.woff2', '/fonts/google-sans-flex.woff2', '/icons/icon-192.png',
   '/js/boot.js', '/js/app.js', '/js/store.js', '/js/util.js', '/js/content.js', '/js/lookups.js', '/js/text.js', '/js/ui.js', '/js/sheet.js', '/js/kit.js', '/kit-wa.css', '/js/forms.js', '/js/tasks.js', '/js/taskdata.js', '/js/taskfields.js', '/js/taskicons.js', '/js/palette.js', '/js/modules.js', '/js/keymap.js', '/js/customfields.js', '/js/cleanup.js', '/js/family-themes.js',
@@ -13,7 +13,7 @@ const SHELL = [
   '/js/pattern.js', '/vendor/geopattern/geopattern.js', '/js/icons.js', '/js/icon-core.js', '/js/iconpicker.js', '/js/popover.js', '/js/ctxmenu.js', '/js/tip.js', '/js/names.js', '/js/pane.js', '/js/notices.js', '/js/labels.js',
   '/vendor/easymde/easymde.min.js', '/vendor/easymde/easymde.min.css',
   '/vendor/pickr/pickr.min.mjs', '/vendor/pickr/themes/classic.min.css', '/vendor/pickr/LICENSE', '/js/colourpicker.js',
-  '/vendor/svgjs/svg.min.js', '/vendor/svgjs/svg.draw.js', '/js/svgdraw.js',
+  '/vendor/svgjs/svg.min.js', '/vendor/svgjs/svg.draw.js', '/vendor/svgjs/svg.select.js', '/vendor/svgjs/svg.select.css', '/vendor/svgjs/svg.resize.js', '/js/svgdraw.js',
 ];
 
 self.addEventListener('install', (event) => {
