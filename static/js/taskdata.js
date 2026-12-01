@@ -10,9 +10,18 @@ const nowIso = () => new Date().toISOString();
 /** The categories, places and project names: the saved `taskmeta` item, or the seed from defaults.yaml until it is first saved. */
 export function taskMeta() {
   const saved = store.get('taskmeta')?.data;
-  if (saved) return { tags: saved.tags || [], places: saved.places || [], projects: saved.projects || [] };
   const seed = (key) => text(key).map((name) => ({ id: name.toLowerCase(), name }));
-  return { tags: seed('defaults.task_tags'), places: seed('defaults.task_places'), projects: [] };
+  if (saved) {
+    return {
+      tags: saved.tags || [], places: saved.places || [], projects: saved.projects || [],
+      contexts: saved.contexts || seed('defaults.task_contexts'), areas: saved.areas || seed('defaults.task_areas'),
+      projectAreas: saved.projectAreas || {},
+    };
+  }
+  return {
+    tags: seed('defaults.task_tags'), places: seed('defaults.task_places'), projects: [],
+    contexts: seed('defaults.task_contexts'), areas: seed('defaults.task_areas'), projectAreas: {},
+  };
 }
 
 export const saveMeta = (meta) => store.save('taskmeta', 'taskmeta', meta);
@@ -74,20 +83,22 @@ export async function pickTask(item, day = today()) {
 /** Adds a task from one line of text: dates, priority, categories, places and time are read from it. */
 export async function quickTask(raw, extra = {}) {
   const meta = taskMeta();
-  const parsed = parseQuick(raw, { today: today(), tags: meta.tags, places: meta.places });
+  const parsed = parseQuick(raw, { today: today(), tags: meta.tags, places: meta.places, contexts: meta.contexts });
   if (!parsed.title) return;
   const tags = [...parsed.tags];
   const places = [...parsed.places];
-  if (parsed.newTags.length || parsed.newPlaces.length) {
+  const contexts = [...parsed.contexts];
+  if (parsed.newTags.length || parsed.newPlaces.length || parsed.newContexts.length) {
     const grow = (list, names, ids) => names.forEach((name) => { const id = uid(); list.push({ id, name }); ids.push(id); });
-    const next = { ...meta, tags: [...meta.tags], places: [...meta.places] };
+    const next = { ...meta, tags: [...meta.tags], places: [...meta.places], contexts: [...meta.contexts] };
     grow(next.tags, parsed.newTags, tags);
     grow(next.places, parsed.newPlaces, places);
+    grow(next.contexts, parsed.newContexts, contexts);
     await saveMeta(next);
   }
   await saveTask(uid(), {
     ...normaliseTask({}), step: '', project: '', today: '',
-    title: parsed.title, est: parsed.est || 30, due: parsed.due, priority: parsed.priority || 'normal', tags, places, ...extra,
+    title: parsed.title, est: parsed.est || 30, due: parsed.due, priority: parsed.priority || 'normal', tags, places, contexts, ...extra,
   });
 }
 

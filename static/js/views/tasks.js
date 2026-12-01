@@ -11,7 +11,7 @@ import { isOn } from '../modules.js';
 import { openPalette, setScreenKeys } from '../palette.js';
 import { attachContextMenu, rowMenu } from '../ctxmenu.js';
 import { allTasks, pickTask, quickTask, saveMeta, saveTask, setStatus, taskMeta, toggleTask } from '../taskdata.js';
-import { ENERGIES, PRIORITIES, STATUSES, compareTasks, isBlocked, isStale, pace, parseQuick } from '../tasks.js';
+import { ENERGIES, PRIORITIES, STATUSES, compareTasks, isActionable, isBlocked, isStale, pace, parseQuick } from '../tasks.js';
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { micButton } from '../voice.js';
@@ -19,8 +19,8 @@ import { icon, iconButton, setIcon } from '../icons.js';
 import { openIconPicker } from '../iconpicker.js';
 import { openPopover } from '../popover.js';
 import { tree } from '../tree.js';
-import { ALL_ICON, focusIcon, placeIcon, tagIcon, withIcon } from '../taskicons.js';
-import { badge, button, chip, focusControl, foldAllButton, input, menu, plainLink, segmented, tickBox, toggle as switchControl } from '../ui.js';
+import { ALL_ICON, areaIcon, contextIcon, focusIcon, placeIcon, tagIcon, withIcon } from '../taskicons.js';
+import { badge, button, chip, focusControl, foldAllButton, input, menu, plainLink, segmented, select, tickBox, toggle as switchControl } from '../ui.js';
 import { fmtWith } from '../strftime.js';
 import { addDays, fmtDay, fmtDuration, h, put, relDay, toast, today, toDate, uid } from '../util.js';
 
@@ -258,11 +258,25 @@ function listView(visible, ctx, day) {
 export function taskSections() {
   const day = today();
   const ctx = gather();
-  const base = ctx.items.filter((i) => !i.data.archived && (i.data.status !== 'done' || i.data.today === day));
+  const base = ctx.items.filter((i) => !i.data.archived && (i.data.status !== 'done' ? isActionable(i.data, day) : i.data.today === day));
   return listView(base, ctx, day);
 }
 
 // ---- projects ----
+
+// The Area select on a project heading: the saved areas, then No area. Saves into taskmeta.projectAreas.
+function areaSelect(name) {
+  const meta = taskMeta();
+  const el = select([['', t('lists.tasks.no_area')], ...meta.areas.map((a) => [a.id, a.name])], { 'aria-label': `${t('lists.tasks.area')}: ${name}`, value: meta.projectAreas[name] || '' });
+  el.value = meta.projectAreas[name] || '';
+  el.addEventListener('click', (e) => e.stopPropagation());
+  el.addEventListener('change', () => {
+    const next = { ...taskMeta().projectAreas };
+    if (el.value) next[name] = el.value; else delete next[name];
+    saveMeta({ ...taskMeta(), projectAreas: next }).catch(fail);
+  });
+  return el;
+}
 
 /** The Projects view: a tree with one parent per project (the saved list, then any in use, then No project) and its open tasks as leaves. */
 function projectsView(visible, ctx) {
@@ -281,7 +295,7 @@ function projectsView(visible, ctx) {
     label: name || t('lists.tasks.no_project'),
     icon: name ? 'tabler/folder' : 'tabler/folder-off',
     open: true,
-    extra: h('span', { class: 'note' }, String(list.length)),
+    extra: [name && areaSelect(name), h('span', { class: 'note' }, String(list.length))],
     children: list.sort(bySort).map((i) => {
       const meta = metaParts(i.data, ctx);
       return { key: i.id, label: i.data.title, icon: null, extra: [prioDot(i.data.priority), meta.length > 0 && h('small', {}, metaLine(meta))] };
@@ -593,7 +607,7 @@ function manage() {
         [list[i], list[to]] = [list[to], list[i]];
         commit({ ...meta, [key]: list }).catch(fail);
       };
-      const fallback = (key === 'tags' ? tagIcon : placeIcon)(x.id);
+      const fallback = ({ tags: tagIcon, places: placeIcon, contexts: contextIcon, areas: areaIcon })[key](x.id);
       const pic = iconButton(x.icon || fallback, t('lists.tasks.manage_icon', { name: x.name }));
       pic.addEventListener('click', () => {
         openIconPicker(pic, {
@@ -639,7 +653,9 @@ function manage() {
   const draw = () => body.replaceChildren(
     h('p', { class: 'note' }, t('lists.tasks.manage_note')),
     block('tags', t('lists.tasks.manage_tags'), t('lists.tasks.manage_add_tag')),
-    block('places', t('lists.tasks.manage_places'), t('lists.tasks.manage_add_place')));
+    block('places', t('lists.tasks.manage_places'), t('lists.tasks.manage_add_place')),
+    block('contexts', t('lists.tasks.manage_contexts'), t('lists.tasks.manage_add_context')),
+    block('areas', t('lists.tasks.manage_areas'), t('lists.tasks.manage_add_area')));
   draw();
   // A popover, not a modal dialog, so the icon picker (also a popover) can be used over it.
   openPopover({ title: t('lists.tasks.manage'), body });
@@ -734,6 +750,7 @@ export function render(root, param) {
   // What the view would show with no filters, then what the filters leave.
   const base = ctx.items.filter((i) => {
     if (i.data.archived) return false;
+    if (i.data.status !== 'done' && !isActionable(i.data, day)) return false;
     if (mode === 'list') return i.data.status !== 'done' || i.data.today === day;
     if (mode === 'projects') return i.data.status !== 'done';
     return i.data.status !== 'done' || recentlyDone(i.data, day);

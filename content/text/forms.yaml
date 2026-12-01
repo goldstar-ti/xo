@@ -63,6 +63,12 @@ forms:
       subtasks: Subtasks
       energy: Focus it needs
       places: Where it can be done
+      contexts: Contexts
+      defer_until: Hide until
+      someday: Someday, not now
+      waiting_who: Waiting for
+      waiting_since: Since
+      waiting_chase: Chase on
       repeat: Repeats
       repeat_n: Every how many
       repeat_weekday: Day
@@ -71,6 +77,7 @@ forms:
       actual: Actual time, minutes
       notes: Notes
     hints:
+      defer_until: The task stays out of your lists until this day.
       step: Small enough to start in two minutes.
       notes: 'Markdown works here: **bold**, _italic_, lists and links.'
       est: The app adds half again.

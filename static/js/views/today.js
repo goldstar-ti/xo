@@ -12,6 +12,7 @@ import { button, callout, chip, disclosure, foldAllButton, linkRow, playRing, pl
 import { dropFab, fabSheet } from '../sheet.js';
 import { enablePush } from './settings.js';
 import { fmtWith } from '../strftime.js';
+import { isActionable, normaliseTask } from '../tasks.js';
 import { addDays, daysBetween, fmtDay, fmtDuration, fmtLong, fmtMoney, fmtTime, h, hm, relDay, toast, today, toDate, put } from '../util.js';
 
 const dayHead = (day) => fmtWith(window.XOLook.prefs.dateLines.today, toDate(day), () => fmtLong(day));
@@ -155,7 +156,7 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
   if (!nowPlaced) rows.push(nowRow());
 
   const pace = currentPace();
-  const picked = allTasks().filter((i) => i.data.today === day);
+  const picked = allTasks().filter((i) => i.data.today === day && (i.data.done || isActionable(i.data, day)));
   const needs = picked.filter((i) => !i.data.done && i.data.est > 0).reduce((sum, i) => sum + i.data.est * pace, 0);
   const evening = store.settings().eveningAt || '';
   const left = evening ? (Number(evening.slice(0, 2)) * 60 + Number(evening.slice(3, 5))) - (new Date().getHours() * 60 + new Date().getMinutes()) : 0;
@@ -180,7 +181,7 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
     if (a.data.date > day && a.data.date <= addDays(day, a.data.court ? horizon * 2 : horizon))
       coming.push({ day: a.data.date, text: `${a.data.title}, ${fmtTime(a.data.time)}`, kind: 'appointment', entry: { ...a, kind: 'appointment' }, tag: t(a.data.court ? 'today.coming.court' : 'today.coming.appointment'), href: '#/diary', open: () => editAppointment(a) });
   for (const task of isOn('tasks') ? store.byKind('task') : [])
-    if (!task.data.done && task.data.due && task.data.due <= limit)
+    if (isActionable(normaliseTask(task.data), day) && task.data.due && task.data.due <= limit)
       coming.push({ day: task.data.due, text: task.data.title, prio: task.data.priority, kind: 'task', entry: { ...task, kind: 'task' }, tag: t('today.coming.task_due'), href: '#/tasks', open: () => editTask(task) });
   for (const b of isOn('bills') ? store.byKind('bill') : [])
     if (!b.data.finished && b.data.due <= limit)

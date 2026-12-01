@@ -1,6 +1,6 @@
 // Service worker: keeps the app shell available and shows reminders.
 // Classic script (no imports) so it works in every browser that supports push.
-const CACHE = 'xo-v92';
+const CACHE = 'xo-v93';
 const SHELL = [
   '/', '/app.css', '/tw.css', '/manifest.webmanifest', '/fonts/ahn-latin.woff2', '/fonts/inter-tight.woff2', '/fonts/google-sans-flex.woff2', '/icons/icon-192.png',
   '/js/boot.js', '/js/app.js', '/js/store.js', '/js/util.js', '/js/content.js', '/js/lookups.js', '/js/text.js', '/js/ui.js', '/js/sheet.js', '/js/kit.js', '/kit-wa.css', '/js/forms.js', '/js/tasks.js', '/js/taskdata.js', '/js/taskfields.js', '/js/taskicons.js', '/js/palette.js', '/js/modules.js', '/js/keymap.js', '/js/customfields.js', '/js/cleanup.js', '/js/exporthtml.js', '/js/family-themes.js',
@@ -83,6 +83,7 @@ const NEUTRAL = {
   bill_soon: ['A bill is due in 3 days', '', '#/bills'],
   bill_due: ['A bill is due today', '', '#/bills'],
   bill_auto: ['An automatic payment comes out tomorrow', 'Check the money is there.', '#/bills'],
+  waiting: ['Reminder', 'Something you are waiting for is due a chase.', '#/tasks/waiting'],
   routine: ['Routine reminder', '', '#/today'],
   routine_nudge: ['Routine reminder', 'Still to do today.', '#/today'],
   obligation: ['Reminder', 'Open XO for the details.', '#/today'],
@@ -108,6 +109,7 @@ function detailed(kind, d) {
     case 'bill_soon': return [`Bill due in 3 days: ${d.name}`, ''];
     case 'bill_due': return [`Bill due today: ${d.name}`, ''];
     case 'bill_auto': return [`Automatic payment tomorrow: ${d.name}`, 'Check the money is there.'];
+    case 'waiting': return [`Chase: ${(d.waiting && d.waiting.who) || ''}`, d.title || ''];
     case 'obligation': return [d.title, d.contact || ''];
     default: return null;
   }

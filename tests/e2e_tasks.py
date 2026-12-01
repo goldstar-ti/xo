@@ -74,13 +74,21 @@ async () => {
   const m = await import('/js/tasks.js');
   const today = '2026-11-26';
   const tags = [{ id: 'court', name: 'Court' }];
-  const q = (text) => m.parseQuick(text, { today, tags, places: [] });
+  const q = (text) => m.parseQuick(text, { today, tags, places: [], contexts: [{ id: 'phone', name: 'Phone' }] });
   const task = (id, blockedBy, status = 'todo') => m.normaliseTask({ id, blockedBy, status });
   const map = new Map([['A', task('A', ['B'])], ['B', task('B', [])], ['C', task('C', [])]]);
   const done = (ratio, i) =>
     m.normaliseTask({ status: 'done', est: 10, actual: 10 * ratio, doneAt: `2026-11-0${i}T10:00` });
   const base = m.normaliseTask({ status: 'todo', touched: '2026-10-17T10:00:00' });
   return {
+    gtd: q('Call bank +phone +newctx tomorrow'),
+    act: [
+      m.isActionable(m.normaliseTask({}), today),
+      m.isActionable(m.normaliseTask({ someday: true }), today),
+      m.isActionable(m.normaliseTask({ deferUntil: '2026-11-27' }), today),
+      m.isActionable(m.normaliseTask({ deferUntil: today }), today),
+      m.isActionable(m.normaliseTask({ status: 'done' }), today),
+    ],
     quick: q('Call lawyer tomorrow !high #court 30m'),
     friday: q('x friday').due,
     monday: q('x monday').due,
@@ -151,6 +159,9 @@ with sync_playwright() as p:
     assert quick["priority"] == "high", quick
     assert quick["tags"] == ["court"], quick
     assert quick["est"] == 30, quick
+    assert r["gtd"]["contexts"] == ["phone"] and r["gtd"]["newContexts"] == ["newctx"], r
+    assert r["gtd"]["title"] == "Call bank" and r["gtd"]["due"] == "2026-11-27", r
+    assert r["act"] == [True, False, False, True, False], r
     assert r["friday"] == "2026-11-27", r
     assert r["monday"] == "2026-11-30", r
     assert r["thursday"] == "2026-12-03", r
@@ -621,6 +632,33 @@ with sync_playwright() as p:
     expect(pg.get_by_role("heading", name=W("palette.shortcuts_heading"))).to_be_visible()
     pg.keyboard.press("Escape")
     expect(pg.locator("dialog[open]")).to_have_count(0)
+
+    # GTD fields: a context from quick-add, a hidden-until task and a chase reminder.
+    pg.goto(f"{BASE}/#/tasks")
+    quick_add("Call bank +phone")
+    expect(pg.locator(".list li", has_text="Call bank")).to_have_count(1)
+    ctxs = pg.evaluate(
+        "async () => { const s = await import('/js/store.js'); "
+        "return s.byKind('task').filter((i) => i.data.title === 'Call bank').map((i) => i.data.contexts); }"
+    )
+    assert ctxs == [["phone"]], ctxs
+    puts = []
+    pg.on(
+        "request",
+        lambda rq: puts.append(rq.post_data or "") if rq.method == "PUT" and "/api/items/" in rq.url else None,
+    )
+    pg.evaluate(
+        "async (day) => { const d = await import('/js/taskdata.js'); const t = await import('/js/tasks.js');"
+        "await d.saveTask('gtd-hidden', { ...t.normaliseTask({}), title: 'Hidden later', deferUntil: day });"
+        "await d.saveTask('gtd-chase', { ...t.normaliseTask({}), title: 'Chase the plumber',"
+        " waiting: { who: 'Plumber', since: day, chase: day } }); }",
+        TOMORROW,
+    )
+    pg.goto(f"{BASE}/#/tasks")
+    expect(pg.locator(".list li", has_text="Chase the plumber")).to_have_count(1)
+    expect(pg.locator(".list li", has_text="Hidden later")).to_have_count(0)
+    chase = [x for x in puts if "Chase the plumber" in x]
+    assert chase and '"waiting"' in chase[-1] and "Plumber" in chase[-1], chase
 
     b.close()
 

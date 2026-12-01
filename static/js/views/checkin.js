@@ -1,6 +1,7 @@
 import * as store from '../store.js';
 import { GUARD_TEXT, WEEKLY_QUESTIONS } from '../content.js';
 import * as lookups from '../lookups.js';
+import { isActionable } from '../tasks.js';
 import { addDays, fmtDay, fmtDuration, fmtLong, h, toast, today, uid, withPhoneLinks, ymd, put } from '../util.js';
 import { allTasks, pickTask, saveTask } from '../taskdata.js';
 import { button, callout, chip, disclosure, foldAllButton, linkRow, pager, playRing, plainLink, progress, segmented, tickBox } from '../ui.js';
@@ -180,7 +181,7 @@ function shutdown(day) {
     };
     const needActual = all.filter((i) => i.data.done && i.data.doneAt && ymd(new Date(i.data.doneAt)) === day && i.data.est > 0 && !i.data.actual);
     const options = (est) => [...new Set([0.5, 1, 1.5, 2, 3].map((f) => Math.max(5, Math.round((est * f) / 5) * 5)))];
-    const candidates = all.filter((i) => i.data.status === 'todo' && !i.data.today);
+    const candidates = all.filter((i) => i.data.status === 'todo' && !i.data.today && isActionable(i.data, day));
     wrap.replaceChildren();
     pg.redraw([...plannedTomorrow, ...candidates]);
     put(wrap,

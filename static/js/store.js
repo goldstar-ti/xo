@@ -151,6 +151,7 @@ const REMINDERS = {
     const out = [];
     if (d.due) out.push(at(toDate(addDays(d.due, -1), '17:00'), 'task_soon'), at(toDate(d.due, '10:00'), 'task_due'));
     if (d.today && d.at) out.push(at(toDate(d.today, d.at), 'task_block'));
+    if (d.waiting && d.waiting.chase) out.push(at(toDate(d.waiting.chase, '09:00'), 'waiting'));
     return out;
   },
   routine(d) {

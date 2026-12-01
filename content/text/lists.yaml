@@ -120,6 +120,12 @@ lists:
     manage: Categories and places
     manage_tags: Categories
     manage_places: Places
+    manage_contexts: Contexts
+    manage_areas: Areas
+    manage_add_context: Add context
+    manage_add_area: Add area
+    area: Area
+    no_area: No area
     manage_add_tag: Add category
     manage_add_place: Add place
     manage_new: New name

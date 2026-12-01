@@ -13,6 +13,8 @@
 defaults:
   task_tags: [Home, Money, Health, Admin, People]
   task_places: [Home, Out, Phone, Computer]
+  task_contexts: [Phone, Home, Computer, Out, Work, Errands, Anywhere]
+  task_areas: [Work, Health, Home, People, Learning]
   routines:
   - label: Breakfast
     time: '08:30'

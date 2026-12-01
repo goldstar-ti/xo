@@ -19,6 +19,10 @@ export function normaliseTask(d = {}) {
     subtasks: Array.isArray(d.subtasks) ? d.subtasks.map((s) => ({ ...s })) : [],
     energy: ENERGIES.includes(d.energy) ? d.energy : '',
     places: Array.isArray(d.places) ? [...d.places] : [],
+    contexts: Array.isArray(d.contexts) ? [...d.contexts] : [],
+    someday: !!d.someday,
+    deferUntil: d.deferUntil || '',
+    waiting: d.waiting && typeof d.waiting === 'object' ? { who: d.waiting.who || '', since: d.waiting.since || '', chase: d.waiting.chase || '' } : null,
     blockedBy: Array.isArray(d.blockedBy) ? [...d.blockedBy] : [],
     repeat: { ...DEFAULT_REPEAT, ...(d.repeat || {}) },
     spawned: d.spawned || '',
@@ -28,6 +32,11 @@ export function normaliseTask(d = {}) {
     created: d.created || '',
     archived: d.archived || '',
   };
+}
+
+/** True when a task belongs in the working lists on `today`: not done, not someday, not hidden until a later day. Takes a normalised payload. */
+export function isActionable(d, today) {
+  return !d.done && !d.someday && !(d.deferUntil && d.deferUntil > today);
 }
 
 /** Sort order: priority (high first), then due (empty last), then title. Takes normalised payloads. */
@@ -169,9 +178,9 @@ function dateAt(tokens, i, today) {
 }
 
 /** Parses a quick-add line into a title plus the fields it names. */
-export function parseQuick(text, { today, tags = [], places = [] }) {
+export function parseQuick(text, { today, tags = [], places = [], contexts = [] }) {
   const tokens = String(text || '').split(/\s+/).filter(Boolean);
-  const out = { title: '', due: '', priority: '', est: 0, tags: [], places: [], newTags: [], newPlaces: [] };
+  const out = { title: '', due: '', priority: '', est: 0, tags: [], places: [], contexts: [], newTags: [], newPlaces: [], newContexts: [] };
   const words = [];
   const find = (list, word) => list.find((x) => squash(x.name) === word.toLowerCase());
   for (let i = 0; i < tokens.length; i += 1) {
@@ -192,6 +201,12 @@ export function parseQuick(text, { today, tags = [], places = [] }) {
       if (hit) {
         if (!out.places.includes(hit.id)) out.places.push(hit.id);
       } else if (!out.newPlaces.some((x) => x.toLowerCase() === word.toLowerCase())) out.newPlaces.push(word);
+    } else if (/^\+\S+/.test(tok)) {
+      const word = tok.slice(1);
+      const hit = find(contexts, word);
+      if (hit) {
+        if (!out.contexts.includes(hit.id)) out.contexts.push(hit.id);
+      } else if (!out.newContexts.some((x) => x.toLowerCase() === word.toLowerCase())) out.newContexts.push(word);
     } else if ((m = low.match(/^(?:(\d+(?:\.\d+)?)h(?:(\d+)m?)?|(\d+)h?(?:in)?m(?:in)?|(\d+)m(?:in)?)$/)) && /\d/.test(low) && /[hm]/.test(low)) {
       out.est = m[1] ? Math.round(Number(m[1]) * 60 + Number(m[2] || 0)) : Number(m[3] || m[4]);
     } else if (['due', 'on', 'by'].includes(low) && i + 1 < tokens.length && dateAt(tokens, i + 1, today)) {

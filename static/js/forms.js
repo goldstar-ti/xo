@@ -5,7 +5,7 @@ import { isOn } from './modules.js';
 import * as store from './store.js';
 import { askAddLabel } from './labels.js';
 import { allTasks, saveMeta, saveTask, taskMeta } from './taskdata.js';
-import { focusIcon, placeIcon, prioIcon, tagIcon, withIcon } from './taskicons.js';
+import { contextIcon, focusIcon, placeIcon, prioIcon, tagIcon, withIcon } from './taskicons.js';
 import { blockedEditor, chipSet, repeatEditor, subtaskEditor } from './taskfields.js';
 import { normaliseTask } from './tasks.js';
 import { t, text } from './text.js';
@@ -72,7 +72,7 @@ export function editTask(item, preset = {}) {
   const iconed = (list, pick) => list.map((x) => [x.id, withIcon(pick(x.id, list), x.name)]);
   openForm({
     title: t(item ? 'forms.task.heading_edit' : 'forms.task.heading_add'),
-    values: withCustom('task', values),
+    values: { ...withCustom('task', values), waiting_who: values.waiting?.who || '', waiting_since: values.waiting?.since || '', waiting_chase: values.waiting?.chase || '' },
     tabs: Object.entries(text('forms.task.tabs')).map(([key, label]) => [key, label, TASK_TAB_ICONS[key]]),
     fields: [
       fld('task', 'title', { required: true, tab: 'task' }),
@@ -83,9 +83,15 @@ export function editTask(item, preset = {}) {
       fld('task', 'due', { type: 'date', tab: 'when', half: true }),
       isOn('tasks.timeblocks') && fld('task', 'at', { type: 'time', tab: 'when', half: true }),
       isOn('tasks.repeats') && fld('task', 'repeat', { type: 'custom', tab: 'when', hint: true, filled: (v) => v.every !== 'none', build: (v) => repeatEditor(v) }),
+      { name: 'deferUntil', label: t('forms.task.labels.defer_until'), hint: t('forms.task.hints.defer_until'), type: 'date', tab: 'when' },
+      fld('task', 'someday', { type: 'checkbox', tab: 'when' }),
+      fld('task', 'waiting_who', { type: 'text', tab: 'when' }),
+      fld('task', 'waiting_since', { type: 'date', tab: 'when', half: true }),
+      fld('task', 'waiting_chase', { type: 'date', tab: 'when', half: true }),
       fld('task', 'est', { type: 'number', tab: 'effort', half: true, hint: true }),
       fld('task', 'actual', { type: 'number', tab: 'effort', half: true, hint: true }),
       fld('task', 'energy', { type: 'custom', tab: 'effort', build: (v) => chipSet(Object.entries(text('forms.task.energies')).map(([key, label]) => [key, withIcon(focusIcon(key), label)]), v, { kind: 'focus' }) }),
+      fld('task', 'contexts', { type: 'custom', tab: 'effort', build: (v) => chipSet(iconed(meta.contexts, contextIcon), v, { multi: true, kind: 'place' }) }),
       fld('task', 'places', { type: 'custom', tab: 'effort', build: (v) => chipSet(iconed(meta.places, placeIcon), v, { multi: true, kind: 'place' }) }),
       isOn('tasks.dependencies') && { name: 'blockedBy', tab: 'links', label: t('forms.task.labels.blocked_by'), hint: t('forms.task.hints.blocked_by'), type: 'custom', build: (v) => blockedEditor(v, item?.id) },
       fld('task', 'project', { type: 'custom', tab: 'links', build: (v) => projectPicker(v) }),
@@ -94,7 +100,10 @@ export function editTask(item, preset = {}) {
     ].filter(Boolean),
     async onSave(v) {
       const custom = { ...(values.custom || {}), ...readCustom(v) };
-      const data = { ...values, ...v, custom };
+      const { waiting_who: who, waiting_since: since, waiting_chase: chase, ...rest } = v;
+      const name = String(who || '').trim();
+      const waiting = name || chase ? { who: name, since: since || today(), chase: chase || '' } : null;
+      const data = { ...values, ...rest, waiting, custom };
       if (data.repeat.every !== 'none' && !data.due) data.due = today();
       await saveTask(item?.id || uid(), data);
       saved();
