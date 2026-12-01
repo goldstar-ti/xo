@@ -712,7 +712,6 @@ with sync_playwright() as p:
     expect(pop(pg)).to_have_count(0)
     # A press on the board's top-left corner closes it.
     pg.evaluate("document.activeElement && document.activeElement.blur()")
-    pg.wait_for_timeout(500)
     pg.keyboard.press("l")
     expect(pop(pg).locator(".xo-layouts")).to_be_visible()
     pg.locator(".xo-board").click(position={"x": 2, "y": 2}, force=True)

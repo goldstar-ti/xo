@@ -132,8 +132,18 @@ export function openIconPicker(anchor, { value, def, title, onpick, onclose, top
     strokeRow,
     h('div', { class: 'ip-controls' }, search, catSel),
     grid, status);
+  // Escape closes the picker first, wherever the focus is (on the opening button, say, before the grid has drawn),
+  // so the form or popover that holds the button does not take it.
+  const onEsc = (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    e.preventDefault();
+    e.stopPropagation();
+    pop.hidePopover();
+  };
+  document.addEventListener('keydown', onEsc, true);
   pop.addEventListener('toggle', (e) => {
     if (e.newState !== 'closed') return;
+    document.removeEventListener('keydown', onEsc, true);
     pop.remove();
     if (current === pop) current = null;
     onclose?.();

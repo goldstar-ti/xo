@@ -1286,7 +1286,7 @@ export async function mountCanvas(root) {
       redo();
     } else if (act === 'canvas.layouts' && !typing) {
       e.preventDefault();
-      if (layoutsPop) layoutsPop.close(); else openLayouts(layoutsBtn);
+      openLayouts(layoutsBtn);
     } else if ((act === 'canvas.prev' || act === 'canvas.next') && !typing && canvases.size > 1) {
       e.preventDefault();
       const d = act === 'canvas.next' ? 1 : -1;
@@ -1524,7 +1524,8 @@ export async function mountCanvas(root) {
   }
 
   function openLayouts(anchor) {
-    if (layoutsPop) { layoutsPop.close(); return; }
+    // A closed dialog fires its close event a task later, so layoutsPop can be stale for a moment: only an open one toggles off.
+    if (layoutsPop?.open) { layoutsPop.close(); return; }
     let after = null;
     const run = (fn) => { after = fn; layoutsPop?.close(); };
     const listHost = h('div', { class: 'xo-layouts-list' });
@@ -1566,17 +1567,21 @@ export async function mountCanvas(root) {
       h('div', { class: 'xo-code' }, field(t('canvas.layout_code_label'), codeIn), h('div', { class: 'xo-code-btns' }, codeAdd)));
     redraw();
     anchor.setAttribute('aria-expanded', 'true');
-    layoutsPop = openPopover({
+    const mine = openPopover({
       title: t('canvas.layouts_title'), body, anchor, form: false, wide: true,
       onClose: () => {
-        layoutsPop = null;
-        layoutsCodeBox = null;
-        anchor.setAttribute('aria-expanded', 'false');
+        // A stale close event must not clear the state of a popover opened since.
+        if (layoutsPop === mine) {
+          layoutsPop = null;
+          layoutsCodeBox = null;
+          anchor.setAttribute('aria-expanded', 'false');
+        }
         const go = after;
         after = null;
         if (go) queueMicrotask(go); // after the popover has put the focus back on its button
       },
     });
+    layoutsPop = mine;
   }
 
   // The layout code box in Rename: the canvas's code to copy, and a Paste layout code button that replaces the canvas.

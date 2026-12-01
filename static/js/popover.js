@@ -166,8 +166,11 @@ export function openPopover({ title, body, anchor, form = true, pinKey = null, w
     document.removeEventListener('pointerdown', onOutside, true);
     window.removeEventListener('resize', onResize);
     if (onClose) onClose();
+    // The close event arrives a task late. If the focus has since moved to another popover (a key reopened it), leave it there.
+    const at = document.activeElement;
+    const held = !at || at === document.body || dlg.contains(at);
     dlg.remove();
-    if (anchor && anchor.isConnected) anchor.focus();
+    if (held && anchor && anchor.isConnected) anchor.focus();
   });
 
   document.body.append(dlg);
