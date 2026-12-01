@@ -376,3 +376,7 @@ Right-click, a 550 ms long-press, Shift+F10 or the menu key opens a row menu on 
 ## D-93 (2026-12-01): Import keeps two copies first and never hard-deletes
 
 Before an import writes anything, the browser downloads the current data as JSON and the server writes every current item, deleted ones included, to a snapshot file in `./backups/snapshots` (mounted at `/srv/xo/backups`); if the snapshot cannot be written, nothing changes. Merge adds missing items and replaces one only when the file's copy is newer. Replace tombstones items missing from the file instead of deleting them, and needs REPLACE typed. Reminders are rebuilt by re-saving each reminder kind. Why: the owner asked for both copies (2026-12-01); a mistaken replace must be recoverable.
+
+## D-94 (2026-12-01): Routine reminders skip once ticked; re-nudge per routine
+
+The scheduler does not send a `routine` or `routine_nudge` reminder when the routine already has a tick for the reminder's own local day; the repeat still moves on. A routine can send a second reminder (`routine_nudge`) some minutes after its time: Settings holds the default (off, 20 minutes) and each routine can follow it, turn it on or turn it off, with its own minutes (5 to 180). Why: the owner asked for a per-item re-nudge with a Settings default, and a reminder for something already done is noise (2026-12-01).
