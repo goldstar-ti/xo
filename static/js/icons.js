@@ -1,6 +1,7 @@
 // Phosphor and Tabler icons, as in NOBBIE.
 //
-// An icon value is `name` (Phosphor Regular), `name:fill` (Phosphor Fill), `tabler/name`
+// An icon value is `name` (Phosphor Regular), `name:fill`, `name:thin`, `name:light`, `name:bold` or `name:duotone`
+// (the other Phosphor weights), `tabler/name`
 // (Tabler outline, line weight from the look) or `tabler/name:fill` (Tabler filled). The side bar's defaults
 // are in icon-core.js and draw at once; any other icon loads its set's file from
 // static/vendor/icons/ the first time it is needed (the service worker keeps a copy).
@@ -36,9 +37,10 @@ export const kindIcon = (key, cls = '') => { const v = kindIconValue(key); retur
 // Icons on the side bar's own buttons.
 export const CHROME = { collapse: 'caret-double-left', expand: 'caret-double-right', look: 'tabler/palette', plan_card: 'tabler/lifebuoy' };
 
-export const VALUE_RE = /^(tabler\/)?[a-z0-9-]{1,60}(:fill)?(@(1|1\.25|1\.5|1\.75|2|2\.25|2\.5))?$/;
+export const VALUE_RE = /^(tabler\/)?[a-z0-9-]{1,60}(:(fill|thin|light|bold|duotone))?(@(1|1\.25|1\.5|1\.75|2|2\.25|2\.5))?$/;
 
-const SETS = ['phosphor-regular', 'phosphor-fill', 'tabler-outline', 'tabler-filled'];
+export const PHOSPHOR_WEIGHTS = ['thin', 'light', 'regular', 'bold', 'fill', 'duotone'];
+const SETS = ['phosphor-regular', 'phosphor-fill', 'phosphor-thin', 'phosphor-light', 'phosphor-bold', 'phosphor-duotone', 'tabler-outline', 'tabler-filled'];
 const maps = {}; // set key -> { name: inner markup }
 const loading = {};
 
@@ -50,11 +52,15 @@ export function parseIcon(value) {
   const [name, weight] = (tabler ? base.slice(7) : base).split(':');
   const fill = weight === 'fill';
   const stroke = tabler && !fill && w ? Number(w) : null;
-  return { tabler, name, stroke, fill, set: tabler ? (fill ? 'tabler-filled' : 'tabler-outline') : (fill ? 'phosphor-fill' : 'phosphor-regular') };
+  const wt = tabler ? (fill ? 'fill' : '') : (weight || ''); // Phosphor's weight; '' is Regular. Tabler has only outline and fill.
+  return { tabler, name, stroke, fill, weight: wt, set: tabler ? (fill ? 'tabler-filled' : 'tabler-outline') : `phosphor-${wt || 'regular'}` };
 }
 
-export function iconValue(tabler, name, fill, stroke = null) {
-  return `${tabler ? 'tabler/' : ''}${name}${fill ? ':fill' : ''}${tabler && !fill && stroke ? `@${stroke}` : ''}`;
+// Builds a value. `weight` is a Phosphor weight name ('' for Regular), or true for 'fill' (the old call shape).
+export function iconValue(tabler, name, weight, stroke = null) {
+  const wt = weight === true ? 'fill' : (weight || '');
+  const fill = wt === 'fill';
+  return `${tabler ? 'tabler/' : ''}${name}${tabler ? (fill ? ':fill' : '') : (wt ? `:${wt}` : '')}${tabler && !fill && stroke ? `@${stroke}` : ''}`;
 }
 
 // Loads one set's file once. Resolves to its map, or an empty one when offline with no copy.

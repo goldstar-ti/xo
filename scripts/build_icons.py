@@ -2,7 +2,8 @@
 
 Writes, under static/vendor/icons/:
 
-- phosphor-regular.json, phosphor-fill.json, tabler-outline.json, tabler-filled.json:
+- phosphor-regular.json, phosphor-fill.json, phosphor-thin.json, phosphor-light.json, phosphor-bold.json,
+  phosphor-duotone.json, tabler-outline.json, tabler-filled.json:
   icon name to the inner markup of its SVG (the outer <svg> tag is added in the browser).
 - catalogue.json: categories and search tags for each set, plus the package versions.
 - LICENSE-phosphor.txt, LICENSE-tabler.txt: both sets are MIT.
@@ -148,6 +149,10 @@ def main() -> None:
     regular = read_dir(ph / "assets/regular")
     write(OUT / "phosphor-regular.json", regular)
     write(OUT / "phosphor-fill.json", read_dir(ph / "assets/fill", "-fill"))
+    for weight in ("thin", "light", "bold"):
+        write(OUT / f"phosphor-{weight}.json", read_dir(ph / f"assets/{weight}", f"-{weight}"))
+    # Duotone keeps its two layers (a faint fill at opacity .2 plus the outline), so inner() leaves them as they are.
+    write(OUT / "phosphor-duotone.json", read_dir(ph / "assets/duotone", "-duotone"))
     write(OUT / "tabler-outline.json", read_dir(tb / "icons/outline"))
     write(OUT / "tabler-filled.json", read_dir(tb / "icons/filled"))
     versions = {

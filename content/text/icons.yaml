@@ -18,6 +18,14 @@ icons:
   tabler: Tabler
   weight: Style
   regular: Regular
+  weight_label: Weight
+  weights:
+    thin: Thin
+    light: Light
+    regular: Regular
+    bold: Bold
+    fill: Fill
+    duotone: Duotone
   stroke: Line weight
   stroke_theme: Theme
   fill: Fill

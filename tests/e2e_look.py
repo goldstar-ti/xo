@@ -1604,6 +1604,23 @@ with sync_playwright() as p:
     assert pg.evaluate("XOLook.prefs.icons['k:task']").endswith("star")
     assert pg.locator('[data-fk="icon-k-task"] .ico').first.get_attribute("data-icon").endswith("star")
     pg.evaluate("XOLook.change((s) => { const n = { ...s.prefs.icons }; delete n['k:task']; s.prefs.icons = n; })")
+    # a Phosphor weight suffix draws the side bar icon, and the picker offers the six weights for a Phosphor icon
+    pg.evaluate("XOLook.change((s) => { s.prefs.icons = { ...s.prefs.icons, today: 'house:bold' }; })")
+    pg.reload()
+    pg.wait_for_selector('[data-nav="today"] .ico svg')
+    assert pg.locator('[data-nav="today"] .ico').first.get_attribute("data-icon") == "house:bold"
+    fresh()
+    tab("screens")
+    acc("icons")
+    pg.locator('[data-fk="icon-today"]').scroll_into_view_if_needed()
+    pg.locator('[data-fk="icon-today"]').click()
+    pg.wait_for_selector(".icon-pop .ip-grid .ip-cell")
+    assert pg.locator('.icon-pop [data-fk="ip-weight"]').count() == 1
+    assert pg.locator('.icon-pop [data-fk="ip-weight"]').get_by_role("radio").count() == 6
+    pg.get_by_role("radio", name=W("icons.weights.thin"), exact=True).check(force=True)
+    assert pg.evaluate("XOLook.prefs.icons.today") == "house:thin"
+    pg.keyboard.press("Escape")
+    pg.evaluate("XOLook.change((s) => { const n = { ...s.prefs.icons }; delete n.today; s.prefs.icons = n; })")
     # shortcuts are drawn as keycaps (rounded rectangles, one per key), not circles, in every kit
     for width, name in ((1280, "keys-1280"), (390, "keys-390")):
         pg.set_viewport_size({"width": width, "height": 900})

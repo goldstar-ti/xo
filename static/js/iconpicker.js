@@ -1,8 +1,8 @@
 // The icon picker: a popover beside the control that opened it, as in NOBBIE.
-// Set (Phosphor or Tabler), style (Regular or Fill), search, category and a grid.
+// Set (Phosphor or Tabler), weight (six for Phosphor, Regular or Fill for Tabler), search, category and a grid.
 // openIconPicker(anchor, { value, def, title, onpick }) calls onpick(value) for each pick,
 // and onpick(null) for "Use the default". The popover stays open so the owner can compare.
-import { DEFAULT_ICONS, icon, iconValue, loadCatalogue, loadSet, paintIcon, parseIcon } from './icons.js';
+import { DEFAULT_ICONS, PHOSPHOR_WEIGHTS, icon, iconValue, loadCatalogue, loadSet, paintIcon, parseIcon } from './icons.js';
 import { keepSize } from './popover.js';
 import { t, text } from './text.js';
 import { ownName, screenName, setScreenName } from './names.js';
@@ -56,7 +56,7 @@ export function openIconPicker(anchor, { value, def, title, onpick, onclose, top
     if (words.length) names = names.filter((n) => words.every((w) => n.includes(w) || (set.tags[n] || []).some((tag) => tag.includes(w))));
     const shown = names.slice(0, MAX_SHOWN);
     grid.replaceChildren(...shown.map((n, i) => {
-      const v = iconValue(p.tabler, n, p.fill, p.stroke);
+      const v = iconValue(p.tabler, n, p.weight, p.stroke);
       const on = n === p.name;
       return h('button', { type: 'button', class: 'ip-cell', role: 'option', 'data-name': n, 'aria-selected': String(on), 'aria-label': label(n), title: label(n), tabindex: on || (i === 0 && !shown.includes(p.name)) ? '0' : '-1', onclick: () => pick(v) }, icon(v));
     }));
@@ -82,18 +82,36 @@ export function openIconPicker(anchor, { value, def, title, onpick, onclose, top
 
   const setSeg = segmented(t('icons.set'), [['phosphor', t('icons.phosphor')], ['tabler', t('icons.tabler')]], {
     value: p.tabler ? 'tabler' : 'phosphor',
-    onchange: (v) => { p = { ...p, tabler: v === 'tabler', set: parseIcon(iconValue(v === 'tabler', p.name, p.fill)).set }; cat = ''; syncStroke(); drawCats(); drawGrid(); },
+    onchange: (v) => {
+      const tabler = v === 'tabler';
+      p = parseIcon(iconValue(tabler, p.name, tabler ? p.fill : p.weight));
+      cat = ''; drawWeights(); syncStroke(); drawCats(); drawGrid();
+    },
   });
-  const weightSeg = segmented(t('icons.weight'), [['regular', t('icons.regular')], ['fill', t('icons.fill')]], {
-    value: p.fill ? 'fill' : 'regular',
-    onchange: (v) => { p = { ...p, fill: v === 'fill', set: parseIcon(iconValue(p.tabler, p.name, v === 'fill')).set }; syncStroke(); drawGrid(); },
-  });
+  // The weight row: Phosphor has six weights, Tabler two. A change rewrites the value's suffix and applies it.
+  const weightRow = h('span', { class: 'ip-weights', 'data-fk': 'ip-weight' });
+  function drawWeights() {
+    const opts = p.tabler ? ['regular', 'fill'] : PHOSPHOR_WEIGHTS;
+    const seg = segmented(t('icons.weight_label'), opts.map((w) => [w, t(`icons.weights.${w}`)]), {
+      value: p.weight || 'regular',
+      onchange: (v) => {
+        p = parseIcon(iconValue(p.tabler, p.name, v === 'regular' ? '' : v, p.stroke));
+        const nv = iconValue(p.tabler, p.name, p.weight, p.stroke);
+        paintIcon(preview, nv);
+        onpick(nv);
+        syncStroke();
+        drawGrid();
+      },
+    });
+    weightRow.replaceChildren(seg);
+  }
+  drawWeights();
   // The line weight row: Tabler outline only. Theme means no suffix, so the Appearance dial rules.
   const strokeSeg = segmented(t('icons.stroke'), [['', t('icons.stroke_theme')], ['1', '1'], ['1.5', '1.5'], ['2', '2'], ['2.5', '2.5']], {
     value: p.stroke ? String(p.stroke) : '',
     onchange: (v) => {
       p = { ...p, stroke: v ? Number(v) : null };
-      const nv = iconValue(p.tabler, p.name, p.fill, p.stroke);
+      const nv = iconValue(p.tabler, p.name, p.weight, p.stroke);
       paintIcon(preview, nv);
       onpick(nv);
       drawGrid();
@@ -110,7 +128,7 @@ export function openIconPicker(anchor, { value, def, title, onpick, onclose, top
     top || null,
     h('div', { class: 'ip-head' }, preview, h('div', { class: 'ip-title' }, h('strong', {}, title), name),
       button(t('icons.default'), { class: 'small', onclick: () => pick(def, true) })),
-    h('div', { class: 'ip-controls' }, setSeg, weightSeg),
+    h('div', { class: 'ip-controls' }, setSeg, weightRow),
     strokeRow,
     h('div', { class: 'ip-controls' }, search, catSel),
     grid, status);

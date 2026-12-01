@@ -184,7 +184,7 @@
   const START_CHOICES = ['auto', 'canvas', 'today']; // Which screen opens when the address has none
   const ICON_KEYS = SECTIONS.concat(['more']); // screens whose icon the owner can change
   const ICON_KEY_RE = /^(w|k):[a-z0-9_-]{1,40}$/; // widget and kind icon overrides
-  const ICON_RE = /^(tabler\/)?[a-z0-9-]{1,60}(:fill)?(@(1|1\.25|1\.5|1\.75|2|2\.25|2\.5))?$/;
+  const ICON_RE = /^(tabler\/)?[a-z0-9-]{1,60}(:(fill|thin|light|bold|duotone))?(@(1|1\.25|1\.5|1\.75|2|2\.25|2\.5))?$/;
 
   const clamp = (n, lo, hi, fallback) => { n = Number(n); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback; };
   const text = (v, max, fallback) => (typeof v === 'string' ? v.slice(0, max) : fallback);
