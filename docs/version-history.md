@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.116.1 | 2026-12-01 | The canvas Layouts popover closes on a press outside it or a second press of l, and its layout code box has a visible label. |
 | 2.116.0 | 2026-12-01 | Check-ins use a wide tab: tick lists and Positive, Neutral, Negative groups sit in columns, questions flow in two columns, Tomorrow's three pages six tasks at a time with a filter, and Settings, Evening check-in, One question at a time (When narrow, Always, Never) offers the stepper at any width, with a tab strip when wide. Saved check-ins keep the same shape. |
 | 2.115.8 | 2026-11-30 | At phone width the clock's Time and date lines editor stays inside its popover (the clock colour choice wraps onto rows), and the date calculator gives its date and time box the full width with the hour or microseconds box beside or below it. |
 | 2.115.7 | 2026-11-30 | The icon picker opens to the right of its field, else to the left, else below or above with a scrolling list, so it no longer covers the New canvas form's buttons. |
