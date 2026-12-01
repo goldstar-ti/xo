@@ -372,3 +372,7 @@ Each month has a colour (`--month-1` to `--month-12`) from one of three sources:
 ## D-92 (2026-12-01): Row menus order by use, nav right-click opens a menu
 
 Right-click, a 550 ms long-press, Shift+F10 or the menu key opens a row menu on tasks, Diary, Routine, Expenses, Duties, Coming up and tracker rows, and on nav links. Items are ordered by how often they were used on this device (`xo-menu-use`), switchable in Appearance, Effects. On a nav link the menu replaces the old right-click icon picker (Change icon is one entry). Why: the owner asked for order by use by default (2026-12-01); one menu on every row is easier to learn than a second gesture.
+
+## D-93 (2026-12-01): Import keeps two copies first and never hard-deletes
+
+Before an import writes anything, the browser downloads the current data as JSON and the server writes every current item, deleted ones included, to a snapshot file in `./backups/snapshots` (mounted at `/srv/xo/backups`); if the snapshot cannot be written, nothing changes. Merge adds missing items and replaces one only when the file's copy is newer. Replace tombstones items missing from the file instead of deleting them, and needs REPLACE typed. Reminders are rebuilt by re-saving each reminder kind. Why: the owner asked for both copies (2026-12-01); a mistaken replace must be recoverable.

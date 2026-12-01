@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.131.0 | 2026-12-01 | Settings, My data: Download everything gives the data (JSON, deleted items included) and a page to read or print (HTML); Import from a file merges (newer wins) or replaces everything, after a copy is downloaded and the server saves a snapshot. |
 | 2.130.0 | 2026-12-01 | Appearance, Wordmark: Edit points lets the owner drag single points of a drawn shape, or resize a rectangle or ellipse. |
 | 2.129.0 | 2026-12-01 | Right-click or long-press an entry, task, tracker row or nav link for its actions (edit, done or tick, move to a date, duplicate, delete, copy text); the menu orders itself by use. |
 | 2.128.0 | 2026-12-01 | Appearance, Text, Date lines sets strftime formats for the Today heading, Diary day headings, task due dates and an optional line under the wordmark. |
