@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.143.0 | 2026-12-02 | Diary and Routine on the phone: a day strip, chips and folds with icons and counts, tiled rows and a lead card; adding an appointment is on the floating button. |
 | 2.142.0 | 2026-12-01 | Today on the phone opens with a solid Next up card, chips with icons and counts, entry tiles on the day line and count badges on the folds. |
 | 2.141.0 | 2026-12-01 | Chips and folds carry an icon and a count, fold rows an icon tile, and lead cards a fuller layout, in every kit; Appearance, Ribbon layout in other kits turns this off for xo, daisy and wa. |
 | 2.140.0 | 2026-12-01 | Appearance, Kit: Ribbon, a fourth component kit styled after the Bridge design boards. |
