@@ -1366,6 +1366,23 @@ with sync_playwright() as p:
     )
     pg.evaluate("XOLook.change((s, l) => { l.months = { on: true, mode: 'seasonal', theme: '', custom: [] }; })")
     fresh()
+    # Identity colours: a screen's heading takes a rule in its module colour; off, the rule is gone.
+    border = "(() => parseFloat(getComputedStyle(document.querySelector('.page-head')).borderBottomWidth))()"
+    pg.evaluate("XOLook.change((s, l) => { l.identOn = { head: true, blocks: true, widgets: true }; })")
+    pg.goto(BASE + "/#/tasks")
+    pg.wait_for_selector(".page-head")
+    assert pg.evaluate(root_attr, "data-ident-head") == "on"
+    assert pg.evaluate(border) > 0
+    pg.evaluate("XOLook.change((s, l) => { l.identOn.head = false; })")
+    assert pg.evaluate(root_attr, "data-ident-head") == "off"
+    assert pg.evaluate(border) == 0
+    fresh()
+    tab("screens")
+    acc("identity")
+    assert pg.locator('[data-fk="ident-head"]').count() == 1
+    assert pg.locator('[data-fk="ident-blocks"]').count() == 1
+    assert pg.locator('[data-fk="ident-widgets"]').count() == 1
+    pg.evaluate("XOLook.change((s, l) => { l.identOn = { head: true, blocks: true, widgets: true }; })")
     # Chips: their own look apart from buttons (style), and a hue per kind (colour).
     # The samples live in Appearance, Layout, Chips.
     tab("layout")

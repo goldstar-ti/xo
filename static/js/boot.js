@@ -170,6 +170,8 @@
     colourful: false,
     // Month colours (--month-1 to --month-12): a colour for each month, used on the Diary, Today and the month widget. theme is a built-in theme id ('' follows the active theme); custom holds up to 12 #rrggbb ('' leaves a month on its season).
     months: { on: true, mode: 'seasonal', theme: '', custom: [] },
+    // Identity colours: each screen's colour on its heading rule, Today blocks and widget title bars.
+    identOn: { head: true, blocks: true, widgets: true },
     // Chips: their own look apart from buttons. style is soft, dot, underline or pill; colour gives each kind of chip its own hue.
     chips: { style: 'soft', colour: false },
     cf: { head: { on: true, mix: 100, op: 100 }, border: { on: false, mix: 60, op: 100 }, stroke: { on: false, mix: 100, op: 100 }, text: { on: false, mix: 100, op: 100 }, bg: { on: false, mix: 10, op: 100 } },
@@ -383,6 +385,8 @@
       theme: text(rm.theme, 60, ''),
       custom: Array.isArray(rm.custom) ? rm.custom.slice(0, 12).map((v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : '')) : [],
     };
+    const rio = raw.identOn && typeof raw.identOn === 'object' ? raw.identOn : {};
+    out.identOn = { head: rio.head !== false, blocks: rio.blocks !== false, widgets: rio.widgets !== false };
     const rch = raw.chips && typeof raw.chips === 'object' ? raw.chips : {};
     out.chips = { style: CHIP_STYLES.includes(rch.style) ? rch.style : d.chips.style, colour: rch.colour === true };
     out.cf = {};
@@ -678,6 +682,7 @@
     }
     colourOverrides(look.colours);
     identStyle(look.ident);
+    ['head', 'blocks', 'widgets'].forEach((k) => { root.dataset['ident' + k[0].toUpperCase() + k.slice(1)] = look.identOn[k] ? 'on' : 'off'; });
     root.dataset.pop = state.prefs.pop ? 'on' : 'off';
     root.dataset.navIcons = state.prefs.navIcons ? 'on' : 'off';
     root.dataset.conceptNav = state.prefs.conceptNav ? 'on' : 'off';

@@ -573,3 +573,6 @@ html .xo-w.xo-w[style*="--own-blur"] { backdrop-filter: blur(var(--own-blur)); -
 .notice-row.muted .notice-text { color: var(--muted); }
 .notice-mute-form { display: flex; flex-direction: column; gap: calc(0.75rem * var(--d, 0.8)); min-width: min(18rem, 80vw); }
 .notice-pop .notice-row { flex-wrap: wrap; }
+
+/* Identity colour: the module colour under a widget's title bar; a colour the owner set on the widget (--ident) wins. */
+:root[data-ident-widgets="on"] [data-widget][data-module]:not(.xo-w-rolled) .xo-w-head { border-bottom: calc(var(--rule) * 2) solid var(--ident, var(--m, var(--line))); }

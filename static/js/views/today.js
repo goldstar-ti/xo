@@ -193,15 +193,15 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
   const greeting = prefs.callMe && t(`today.greeting.${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}`, { name: prefs.callMe });
   // Blocks can be hidden and reordered in Appearance.
   const blocks = {
-    line: isOn('today.line') && window.XOLook.active().look.line !== 'hidden' && h('p', { class: 'line' }, kindIcon('block_line'), !missed && line.label && h('span', { class: 'line-label' }, `${line.label}: `), missed ? t('today.missed_line') : line.text),
-    next: isOn('today.next') && h('section', { class: `next${up.urgent ? ' urgent' : ''}`, 'aria-label': t('today.next_up') },
+    line: isOn('today.line') && window.XOLook.active().look.line !== 'hidden' && h('p', { class: 'line', 'data-ident-mod': 'plan', style: '--ib: var(--concept-plan)' }, kindIcon('block_line'), !missed && line.label && h('span', { class: 'line-label' }, `${line.label}: `), missed ? t('today.missed_line') : line.text),
+    next: isOn('today.next') && h('section', { class: `next${up.urgent ? ' urgent' : ''}`, 'aria-label': t('today.next_up'), 'data-ident-mod': 'tasks', style: '--ib: var(--concept-tasks)' },
       h('p', { class: 'next-head' }, kindIcon('block_next'), up.head),
       up.title && h('p', { class: 'next-title' }, up.title),
       up.sub && h('p', { class: 'next-sub' }, up.pin && [icon('tabler/map-pin'), ' '], up.sub)),
-    three: isOn('today.three') && isOn('tasks.three') && h('section', { class: 'col-side' }, h('div', { class: 'sec-head' }, h('h2', {}, kindIcon('block_three'), t('today.three.heading')), plainLink(t('today.three.all_tasks'), { href: '#/tasks' })), three),
-    day: isOn('today.day') && h('section', { class: 'col-day' }, h('div', { class: 'sec-head' }, h('h2', {}, kindIcon('block_day'), t('today.day.heading')), isOn('routine') && plainLink(t('today.day.edit_routine'), { href: '#/routine' })),
+    three: isOn('today.three') && isOn('tasks.three') && h('section', { class: 'col-side', 'data-ident-mod': 'tasks', style: '--ib: var(--concept-tasks)' }, h('div', { class: 'sec-head' }, h('h2', {}, kindIcon('block_three'), t('today.three.heading')), plainLink(t('today.three.all_tasks'), { href: '#/tasks' })), three),
+    day: isOn('today.day') && h('section', { class: 'col-day', 'data-ident-mod': 'diary', style: '--ib: var(--concept-diary)' }, h('div', { class: 'sec-head' }, h('h2', {}, kindIcon('block_day'), t('today.day.heading')), isOn('routine') && plainLink(t('today.day.edit_routine'), { href: '#/routine' })),
       h('ol', { class: 'dayline' }, rows)),
-    coming: isOn('today.coming') && h('section', { class: 'col-side' }, h('div', { class: 'sec-head' }, h('h2', {}, kindIcon('block_coming'), t('today.coming.heading'))),
+    coming: isOn('today.coming') && h('section', { class: 'col-side', 'data-ident-mod': 'diary', style: '--ib: var(--concept-diary)' }, h('div', { class: 'sec-head' }, h('h2', {}, kindIcon('block_coming'), t('today.coming.heading'))),
       coming.length
         ? h('ul', { class: 'list coming' }, coming.map((c) => {
             const late = daysBetween(day, c.day) < 0;
@@ -214,7 +214,7 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
               c.pay && payBox(c));
           }))
         : h('p', { class: 'empty' }, t('today.coming.empty'))),
-    plan: nudge && h('section', { class: 'col-side' }, h('p', { class: 'nudge' }, kindIcon('block_plan'), nudge.text, ' ', plainLink(t('today.nudge.open'), { href: '#/plan' }))),
+    plan: nudge && h('section', { class: 'col-side', 'data-ident-mod': 'plan', style: '--ib: var(--concept-plan)' }, h('p', { class: 'nudge' }, kindIcon('block_plan'), nudge.text, ' ', plainLink(t('today.nudge.open'), { href: '#/plan' }))),
   };
   return { blocks, greeting, day };
 }

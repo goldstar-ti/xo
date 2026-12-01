@@ -825,6 +825,12 @@ appearance:
     changed: '{n} changed'
   preview_label: Preview
   reset_all_confirm: Reset every appearance setting on this device? Undo can bring it back.
+  identity:
+    heading: Screen colours
+    head: Colour line under each screen's heading
+    blocks: Colour edge on Today blocks
+    widgets: Colour line under widget title bars
+    hint: The colours are the module colours in Theme, Colours.
   months:
     heading: Month colours
     show: Show month colours

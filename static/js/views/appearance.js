@@ -1202,6 +1202,11 @@ function build(lk, d) {
   defAcc('ident', 'screens', A('ident'), { reset: () => L.change((s, l) => { l.ident = { widgets: {}, tabs: {} }; }) });
   reg('screens', 'ident', A('ident'), identBody(lk), { adv: true, changed: Object.keys(lk.ident.widgets).length + Object.keys(lk.ident.tabs).length > 0 });
 
+  defAcc('identity', 'screens', t('appearance.identity.heading'), { reset: () => L.change((s, l) => { l.identOn = { ...d.identOn }; }) });
+  const setIdent = (patch) => L.change((s, l) => { l.identOn = { ...l.identOn, ...patch }; });
+  ['head', 'blocks', 'widgets'].forEach((k) => reg('screens', 'identity', t(`appearance.identity.${k}`), toggle(t(`appearance.identity.${k}`), { checked: lk.identOn[k], 'data-fk': `ident-${k}`, onchange: (on) => setIdent({ [k]: on }) }), { changed: lk.identOn[k] !== d.identOn[k] }));
+  reg('screens', 'identity', t('appearance.identity.hint'), h('p', { class: 'hint' }, t('appearance.identity.hint')));
+
   // 7. Share and reset
   const code = L.encode(lk);
   const paste = input({ type: 'text', placeholder: t('appearance.presets.paste'), 'aria-label': t('appearance.presets.paste'), 'data-fk': 'paste' });

@@ -1711,3 +1711,7 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
 .group[style*="--mc"] > h2, .diary-fold[style*="--mc"] > summary, .diary-fold[style*="--mc"] > [slot="summary"] { border-left: calc(var(--rule) * 4) solid var(--mc); padding-left: 0.5rem; }
 .month-divider { margin: 1.2rem 0 0.4rem; font-size: var(--fs-small, 0.85rem); text-transform: none; color: var(--muted); border-bottom: var(--rule) solid var(--line); }
 .page-head h1[style*="--mc"] { text-decoration: underline 0.2em var(--mc); text-underline-offset: 0.3em; }
+
+/* Identity colours (Appearance, Screens): each screen's colour on its heading rule, Today blocks and widget title bars. */
+:root[data-ident-head="on"] .page-head { border-bottom: calc(var(--rule) * 2) solid var(--m, var(--line)); }
+:root[data-ident-blocks="on"] [data-ident-mod] { border-left: calc(var(--rule) * 4) solid var(--ib, var(--line)); padding-inline-start: calc(0.6rem * var(--d, 0.8)); }
