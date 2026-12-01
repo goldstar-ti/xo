@@ -20,7 +20,7 @@ The handoff as it stood before this tidy, with the full detail of every batch an
   - B9 4d77afc, bump 2bdbadf (2.148.0): Tasks C3 in the Ribbon kit.
   - B10 38852ce, bump 88956d7 (2.149.0): side bar rail and widget headers.
   - B11 docs: this commit, no version bump.
-- Full run at B11: PENDING
+- Full run at B11 (2.149.0, db6f354): `make test-api` 22 passed; `make test-e2e` 18 passed, 0 flaky, 1 failed (`e2e_kits.py`: it still looked for design B's Tasks rows in the Ribbon kit). Test fixed in 9e24a51; `e2e.py` plus `e2e_kits.py` then passed (phone tasks fits for xo, daisy, wa and ribbon, KITS OK). `make lint` clean.
 - Defaults worth vetoing:
   1. Structure (icons, counts, leads, More grid, My plan Card view, stepper buttons) reaches xo, daisy and wa too, on by default. Ribbon layout in other kits Off restores the old screens. The phone top bar choice is separate.
   2. Jump-chip ribbons get no selected state; only filter ribbons (Bills) show a solid chip.
