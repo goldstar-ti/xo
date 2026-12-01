@@ -1430,6 +1430,9 @@ with sync_playwright() as p:
     first = widget(pg, "launcher").locator(".cw-sc").first
     expect(first).to_have_attribute("aria-label", W("app.nav.notes"))
     expect(widget(pg, "launcher").locator(".cw-sc").nth(1)).to_have_attribute("aria-label", "Book visit")
+    # The chosen icon survives the reload: the drawn span.ico carries the picked name.
+    star = widget(pg, "launcher").locator(".cw-sc").nth(1).locator(".ico")
+    expect(star).to_have_attribute("data-icon", re.compile(r"^(tabler/)?star(:fill)?(@[\d.]+)?$"))
     first.click()
     pg.wait_for_function("() => location.hash === '#/notes'")
     open_canvas(pg)
