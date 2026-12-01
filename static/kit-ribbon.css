@@ -97,3 +97,7 @@
 :root[data-kit="ribbon"] .dayline .t { font-weight: var(--fw-semibold); color: var(--muted); }
 :root[data-kit="ribbon"] .diary-strip-day { border-radius: var(--rb-r-sm); border-width: 0; }
 :root[data-kit="ribbon"] .diary-strip-day.now { background: var(--m-soft, var(--leaf-soft)); }
+/* Bills and Duties: softer tiles (the selected chip is already solid). */
+:root[data-kit="ribbon"] .bill-stat { border-radius: var(--rb-r-sm); }
+:root[data-kit="ribbon"] .bill-stat.late { background: var(--ochre-soft); }
+:root[data-kit="ribbon"] .lead-progress { border-radius: var(--rb-r-sm); }

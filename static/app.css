@@ -1767,3 +1767,18 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
 .diary-strip-day.now { border-color: var(--m, var(--leaf)); }
 li.tile-court .link-row-tile { background: var(--ochre-soft); color: var(--ochre); }
 .xo-lead-actions > :only-child { grid-column: 1 / -1; justify-self: end; }
+
+/* Bills and Duties on the phone: totals tiles, the tick on the lead, amount pills, the court progress row. */
+.bill-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.bill-stat { display: grid; gap: 0.125rem; padding: 0.625rem 0.75rem; border-radius: var(--radius); background: var(--surface); min-width: 0; }
+.bill-stat-label { font-size: var(--fs-small, 0.75rem); color: var(--muted); }
+.bill-stat strong { font-family: var(--font-num); font-size: var(--fs-body, 1rem); overflow-wrap: anywhere; }
+.bill-stat.late { background: var(--ochre-soft); }
+.bill-stat.late strong { color: var(--ochre); }
+.lead-tick { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+.amount-pill { padding: 0.125rem 0.625rem; border-radius: var(--pill); background: var(--leaf-soft); color: var(--ink); font-weight: var(--fw-semibold); white-space: nowrap; }
+.xo-lead-actions > .lead-progress { grid-column: 1 / -1; justify-self: stretch; }
+.lead-progress { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.375rem 0.5rem; padding: 0.625rem 0.75rem; border-radius: var(--radius); background: var(--paper); color: var(--ink); text-decoration: none; }
+.lead-progress-text { display: flex; justify-content: space-between; gap: 0.5rem; grid-column: 1; font-size: var(--fs-small, 0.75rem); }
+.lead-progress progress { grid-column: 1; width: 100%; }
+.lead-progress > .i:last-child { grid-column: 2; grid-row: 1 / span 2; }

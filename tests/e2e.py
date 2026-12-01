@@ -247,9 +247,10 @@ with sync_playwright() as p:
     page.locator(".fab").click()
     page.locator("dialog.fab-sheet").get_by_role("button", name=W("lists.bills.add")).click()
     fill_form(page, {"name": "Strata levy", "amount": "612.50", "due": tomorrow, "repeat": "quarterly"})
-    page.locator(".list li", has_text="Phone").get_by_role("checkbox").evaluate("el => el.click()")
-    expect(page.locator(".list li", has_text="Phone")).to_contain_text("monthly")
-    expect(page.locator(".figure")).to_contain_text(W("lists.bills.due_next_30"))
+    # The bill due first is the lead card; ticking it pays it and it reappears in a fold-up with its next date.
+    page.locator(".xo-lead .lead-tick").get_by_role("checkbox").evaluate("el => el.click()")
+    expect(page.locator(".list li", has_text="Phone").filter(has_text="monthly")).to_have_count(1)
+    expect(page.locator(".bill-stat")).to_have_count(3)
     page.screenshot(path=SHOTS / "04-bills.png", full_page=True)
 
     # --- plan: choose a version, write boxes, open the card

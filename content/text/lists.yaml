@@ -183,6 +183,20 @@ lists:
       chip_month: Due this month
       chip_hand: Paid by hand
       chip_auto: Automatic
+      pay_next: Pay next
+      late_one: 1 day late
+      late: '{n} days late'
+      due_today: Due today
+      tick_paid: Tick when it is paid
+      overdue: Overdue
+      next7: Next 7 days
+      next30: Next 30 days
+      open: Open
+      autopay: Autopay
+      paid: Paid
+      by_hand: Paid by hand
+      stats_aria: Totals due
+      fold_paid_month: Paid this month
       lead: Next bill
       next: Next bill
       filter_empty: No other bills match this filter.
@@ -220,6 +234,15 @@ lists:
       chip_tasks: To do for court
       chip_conditions: Conditions
       chip_reports: Reporting record
+      next_court: Next court date
+      days: '{n} days'
+      today: Today
+      tomorrow: Tomorrow
+      get_ready: 'Get ready {time}'
+      getting_ready: Getting ready
+      done_of: '{n} of {total} done'
+      all: All
+      progress_aria: Open the court tasks
       lead: Next court date
       later: Later court dates
       fab: Add a court date, condition or record

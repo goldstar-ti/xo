@@ -230,6 +230,25 @@ with sync_playwright() as p:
     pg.wait_for_selector("#duties-court")
     expect(pg.locator(".ribbon")).to_contain_text(W("lists.obligations.phone.chip_court"))
     check_ribbon(pg)
+    # A court date makes the lead: solid in the Ribbon kit, with the getting-ready row.
+    pg.locator(".fab").click()
+    pg.locator("dialog.fab-sheet").get_by_role("button", name=W("lists.obligations.court_add")).click()
+    form = pg.locator("dialog[open]")
+    form.locator("#f-title").fill("Phone court date")
+    form.locator("#f-time").fill("23:30")
+    form.get_by_role("button", name=W("common.save"), exact=True).click()
+    expect(form).to_have_count(0)
+    kit = pg.evaluate("document.documentElement.dataset.kit")
+    court_lead = pg.locator('#view > .xo-lead[data-module="obligations"]')
+    expect(court_lead).to_be_visible()
+    expect(court_lead).to_have_attribute("data-solid", "true" if kit == "ribbon" else "false")
+    expect(court_lead.locator(".xo-lead-label")).to_contain_text(W("lists.obligations.phone.next_court"))
+    box = pg.get_by_placeholder(W("lists.obligations.tasks_placeholder"))
+    box.fill("Phone court task")
+    box.press("Enter")
+    expect(pg.locator(".xo-lead .lead-progress")).to_be_visible()
+    expect(pg.locator(".xo-lead .lead-progress")).to_contain_text(W("lists.obligations.phone.getting_ready"))
+    expect(pg.locator(".ribbon .chip .chip-ico").first).to_be_attached()
     expect(pg.locator("#view")).not_to_contain_text("lists.")  # no missing wording keys
     assert pg.locator("details.duties-fold").count() == 3
     assert pg.locator("details.duties-fold[open]").count() == 1  # only the first fold-up starts open
@@ -263,7 +282,7 @@ with sync_playwright() as p:
 
     # --- Bills: filter ribbon, lead card with the 30 day total, fold-ups, New bill and Totals sheet
     pg.goto(BASE + "/#/bills")
-    pg.wait_for_selector(".bills-lead, #view .empty")
+    pg.wait_for_selector("#view > .xo-lead, #view .empty")
     for _ in range(2):  # two bills so the lead card and a fold-up both have one
         pg.locator(".fab").click()
         pg.locator("dialog.fab-sheet").get_by_role("button", name=W("lists.bills.add")).click()
@@ -272,23 +291,28 @@ with sync_playwright() as p:
         form.locator("#f-amount").fill("40")
         form.get_by_role("button", name=W("common.save"), exact=True).click()
         expect(form).to_have_count(0)
-    expect(pg.locator(".bills-lead")).to_be_visible()
-    expect(pg.locator(".bills-lead")).to_contain_text(W("lists.bills.due_next_30"))
-    expect(pg.locator(".bills-lead .xo-tick, .bills-lead input[type=checkbox]").first).to_be_visible()
+    assert pg.locator(".bill-stat").count() == 3
+    bills_lead = pg.locator('#view > .xo-lead[data-module="bills"]')
+    expect(bills_lead).to_be_visible()
+    expect(bills_lead).to_have_attribute("data-solid", "true" if kit == "ribbon" else "false")
+    expect(bills_lead).to_contain_text(W("lists.bills.phone.pay_next"))
+    expect(bills_lead.locator(".lead-tick input[type=checkbox], .lead-tick .xo-tick").first).to_be_visible()
     check_ribbon(pg)
-    expect(pg.locator(".ribbon")).to_contain_text(W("lists.bills.phone.chip_hand"))
+    expect(pg.locator(".ribbon")).to_contain_text(W("lists.bills.phone.autopay"))
+    assert pg.locator(".link-row-tile").count() >= 1
+    assert pg.locator(".amount-pill").count() >= 1
     expect(pg.locator("#view")).not_to_contain_text("lists.")  # no missing wording keys
     expect(pg.get_by_role("radio")).to_have_count(0)  # no view switch
     # Only the first fold-up starts open.
     assert pg.locator("details.bills-fold[open]").count() == 1, pg.locator("#view").inner_text()
     pg.locator(".ribbon").get_by_role(
-        "button", name=W("lists.bills.phone.chip_auto")
+        "button", name=W("lists.bills.phone.autopay")
     ).click()  # a filter chip is a toggle
-    expect(pg.locator(".ribbon").get_by_role("button", name=W("lists.bills.phone.chip_auto"))).to_have_attribute(
+    expect(pg.locator(".ribbon").get_by_role("button", name=W("lists.bills.phone.autopay"))).to_have_attribute(
         "aria-pressed", "true"
     )
-    pg.locator(".ribbon").get_by_role("button", name=W("lists.bills.phone.chip_auto")).click()
-    expect(pg.locator(".ribbon").get_by_role("button", name=W("lists.bills.phone.chip_auto"))).to_have_attribute(
+    pg.locator(".ribbon").get_by_role("button", name=W("lists.bills.phone.autopay")).click()
+    expect(pg.locator(".ribbon").get_by_role("button", name=W("lists.bills.phone.autopay"))).to_have_attribute(
         "aria-pressed", "false"
     )
     check_sheet(

@@ -7,7 +7,7 @@ import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { icon, kindIconValue, screenIcon, SECTION_ICONS } from '../icons.js';
 import { renderMarkdown } from '../markdown.js';
-import { button, callout, chip, disclosure, foldAllButton, leadCard as xoLead, linkRow, menu, ribbonLayout, segmented, tickBox } from '../ui.js';
+import { button, callout, chip, disclosure, foldAllButton, leadCard as xoLead, linkRow, menu, progress, ribbonLayout, segmented, tickBox } from '../ui.js';
 import { dropFab, fabSheet } from '../sheet.js';
 import { quickAdd, taskRow } from './tasks.js';
 import { fmtWith } from '../strftime.js';
@@ -348,7 +348,7 @@ export const routine = {
 const openBills = (day, ahead = 0) => store.byKind('bill').filter((b) => !b.data.finished && (!ahead || b.data.due <= addDays(day, ahead))).sort((a, b) => a.data.due.localeCompare(b.data.due));
 const sumOf = (list) => list.reduce((sum, b) => sum + (Number(b.data.amount) || 0), 0);
 
-function billRow(b, day) {
+function billRow(b, day, tiled = false) {
   const d = b.data;
   const late = d.due < day;
   const due = t('lists.bills.due', { when: relDay(d.due) }) + (daysBetween(day, d.due) > 6 ? '' : `, ${fmtDay(d.due)}`);
@@ -357,8 +357,8 @@ function billRow(b, day) {
   const box = tickBox({ checked: false, label: t('lists.bills.mark_paid', { name: d.name }), onchange: () => payBill(b).catch((err) => { box.checked = false; fail(err); }) });
   const li = h('li', { class: late ? 'late' : '' },
     box,
-    openRow({ title: d.name, sub, href: '#/bills' }, () => editBill(b)),
-    h('span', { class: 'amount' }, d.amount > 0 ? fmtMoney(d.amount) : ''));
+    openRow({ title: d.name, sub, href: '#/bills', ...(tiled ? { icon: screenIcon('bills'), tile: true } : {}) }, () => editBill(b)),
+    h('span', { class: tiled && d.amount > 0 ? 'amount amount-pill' : 'amount' }, d.amount > 0 ? fmtMoney(d.amount) : ''));
   return attachContextMenu(li, () => rowMenu({ ...b, kind: 'bill' }, { anchor: li }), 'bill');
 }
 
@@ -385,7 +385,93 @@ const BILL_FILTERS = {
   auto: (b) => !!b.data.autopay,
 };
 
+// The Ribbon-layout lead: the bill to pay next, with a tick to say it is paid.
+let billTab = 'open';
+
+function billLead(b, day) {
+  const d = b.data;
+  const late = d.due < day;
+  const n = daysBetween(d.due, day);
+  const pill = late ? (n === 1 ? t('lists.bills.phone.late_one') : t('lists.bills.phone.late', { n })) : d.due === day ? t('lists.bills.phone.due_today') : null;
+  const meta = [{ icon: 'tabler/calendar-due', text: late ? t('lists.bills.overdue_since', { day: fmtDay(d.due) }) : t('lists.bills.due', { when: relDay(d.due) }) + (daysBetween(day, d.due) > 6 ? '' : `, ${fmtDay(d.due)}`) }];
+  if (d.repeat && d.repeat !== 'none') meta.push({ icon: 'tabler/repeat', text: d.repeat });
+  meta.push(d.autopay ? { icon: 'tabler/credit-card', text: t('lists.bills.paid_automatically') } : { icon: 'tabler/hand-finger', text: t('lists.bills.phone.by_hand') });
+  const box = tickBox({ checked: false, label: t('lists.bills.mark_paid', { name: d.name }), onchange: () => payBill(b).catch((err) => { box.checked = false; fail(err); }) });
+  const card = xoLead({
+    icon: 'tabler/receipt', label: t('lists.bills.phone.pay_next'), pill,
+    title: h('a', { href: '#/bills', onclick: (ev) => { ev.preventDefault(); editBill(b); } }, d.amount > 0 ? `${d.name}, ${fmtMoney(d.amount)}` : d.name),
+    meta, solid: document.documentElement.dataset.kit === 'ribbon', module: 'bills',
+    actions: [h('label', { class: 'lead-tick' }, box, t('lists.bills.phone.tick_paid')),
+      menu({ label: t('lists.diary.actions'), items: [{ label: t('common.menu.edit'), icon: 'tabler/pencil', run: () => editBill(b) }] })],
+  });
+  card.id = 'bills-lead';
+  return card;
+}
+
+function renderBillsRibbon(root) {
+  const day = today();
+  const open = openBills(day);
+  const month = day.slice(0, 7);
+  const paidAll = store.byKind('bill').filter((b) => b.data.lastPaid && b.data.lastPaid.slice(0, 7) === month).sort((a, b) => b.data.lastPaid.localeCompare(a.data.lastPaid));
+  const keep = (b) => (billTab === 'overdue' ? b.data.due < day : billTab === 'autopay' ? !!b.data.autopay : true);
+  const shown = billTab === 'paid' ? [] : open.filter(keep);
+  const lead = shown[0] || null;
+  const rest = shown.slice(1);
+  const soon = rest.filter((b) => b.data.due <= addDays(day, 6));
+  const later = rest.filter((b) => b.data.due > addDays(day, 6));
+  const paid = billTab === 'overdue' ? [] : paidAll.filter((b) => billTab !== 'autopay' || b.data.autopay);
+  const stat = (k, list, extra = '') => h('div', { class: `bill-stat ${extra}`.trim() }, h('span', { class: 'bill-stat-label' }, t(`lists.bills.phone.${k}`)), h('strong', {}, fmtMoney(sumOf(list))));
+  const upTo = (n) => open.filter((b) => b.data.due >= day && b.data.due <= addDays(day, n));
+  const total7 = sumOf(open.filter((b) => b.data.due <= addDays(day, 6)));
+  const total30 = sumOf(open.filter((b) => b.data.due <= addDays(day, 30)));
+  const totalHand = sumOf(open.filter((b) => b.data.due <= addDays(day, 30) && !b.data.autopay));
+  const chips = [['open', open.length], ['overdue', open.filter((b) => b.data.due < day).length], ['autopay', open.filter((b) => b.data.autopay).length], ['paid', paidAll.length]];
+  const sections = [
+    ['soon', soon, (list) => h('ul', { class: 'list bills' }, list.map((b) => billRow(b, day, true)))],
+    ['later', later, (list) => h('ul', { class: 'list bills' }, list.map((b) => billRow(b, day, true)))],
+    ['paid', paid, (list) => h('ul', { class: 'list bills paid' }, list.map((b) => h('li', {},
+      openRow({ title: b.data.name, sub: t('lists.bills.phone.paid_on', { day: fmtDay(b.data.lastPaid) }), href: '#/bills', icon: screenIcon('bills'), tile: true }, () => editBill(b)),
+      h('span', { class: b.data.amount > 0 ? 'amount amount-pill' : 'amount' }, b.data.amount > 0 ? fmtMoney(b.data.amount) : '')))), () => fmtMoney(sumOf(paid))],
+  ].filter(([, list]) => list.length);
+  const fold = (k) => (k === 'paid' ? 'fold_paid_month' : `fold_${k}`);
+  put(root,
+    h('header', { class: 'page-head', 'data-bills': '' }, h('h1', {}, screenName('bills')), h('div', { class: 'actions' }, foldAllButton(root))),
+    h('nav', { class: 'ribbon', 'aria-label': t('lists.bills.phone.ribbon') },
+      chips.map(([k, count]) => chip(t(`lists.bills.phone.${k}`), {
+        pressed: billTab === k, icon: SECTION_ICONS[k], count, tick: false,
+        onclick: () => { billTab = billTab === k ? 'open' : k; root.replaceChildren(); bills.render(root); },
+      }))),
+    h('div', { class: 'bill-stats', role: 'group', 'aria-label': t('lists.bills.phone.stats_aria') },
+      stat('overdue', open.filter((b) => b.data.due < day), 'late'), stat('next7', upTo(6)), stat('next30', upTo(29))),
+    lead ? billLead(lead, day) : h('p', { class: 'empty' }, open.length ? t('lists.bills.phone.filter_empty') : t('lists.bills.empty')),
+    sections.map(([k, list, body, total], n) => {
+      const f = disclosure(t(`lists.bills.phone.${fold(k)}`), body(list), {
+        id: `bills-${k}`, icon: SECTION_ICONS[k], count: k === 'paid' ? total() : list.length,
+        open: k in billFolds ? billFolds[k] : n === 0, onToggle: (o) => { if (o === (n === 0)) delete billFolds[k]; else billFolds[k] = o; },
+      });
+      f.classList.add('bills-fold');
+      return f;
+    }));
+  billFab(total7, total30, totalHand);
+}
+
+function billFab(total7, total30, totalHand) {
+  const choice = (iconName, label, run) => h('li', {}, button([icon(iconName), label], { variant: 'ghost', class: 'fab-choice', onclick: run }));
+  fabSheet({
+    label: t('lists.bills.phone.fab'),
+    icon: 'tabler/plus',
+    tabs: [
+      { key: 'new', label: t('lists.bills.phone.new_tab'), body: ({ close }) => h('ul', { class: 'fab-choices' },
+        choice('tabler/receipt', t('lists.bills.add'), () => { close(); editBill(); })) },
+      { key: 'totals', label: t('lists.bills.phone.totals_tab'), body: () => h('ul', { class: 'bills-totals' },
+        [[t('lists.bills.phone.total_7'), total7], [t('lists.bills.phone.total_30'), total30], [t('lists.bills.phone.total_hand'), totalHand]]
+          .map(([label, sum]) => h('li', {}, h('span', {}, label), h('strong', {}, fmtMoney(sum))))) },
+    ],
+  });
+}
+
 function renderBillsPhone(root) {
+  if (ribbonLayout()) return renderBillsRibbon(root);
   const day = today();
   const open = openBills(day);
   const lead = open[0] || null;
@@ -425,18 +511,7 @@ function renderBillsPhone(root) {
       fold.classList.add('bills-fold');
       return fold;
     }));
-  const choice = (iconName, label, run) => h('li', {}, button([icon(iconName), label], { variant: 'ghost', class: 'fab-choice', onclick: run }));
-  fabSheet({
-    label: t('lists.bills.phone.fab'),
-    icon: 'tabler/plus',
-    tabs: [
-      { key: 'new', label: t('lists.bills.phone.new_tab'), body: ({ close }) => h('ul', { class: 'fab-choices' },
-        choice('tabler/receipt', t('lists.bills.add'), () => { close(); editBill(); })) },
-      { key: 'totals', label: t('lists.bills.phone.totals_tab'), body: () => h('ul', { class: 'bills-totals' },
-        [[t('lists.bills.phone.total_7'), total7], [t('lists.bills.phone.total_30'), total30], [t('lists.bills.phone.total_hand'), totalHand]]
-          .map(([label, sum]) => h('li', {}, h('span', {}, label), h('strong', {}, fmtMoney(sum))))) },
-    ],
-  });
+  billFab(total7, total30, totalHand);
 }
 
 export const bills = {
@@ -455,7 +530,7 @@ export const bills = {
 };
 
 /** The four Duties sections as nodes: { court, courtTasks, conditions, reports }. Each is a section element with its own heading and add button. */
-export function obligationParts() {
+export function obligationParts({ tiled = false } = {}) {
   const day = today();
   const court = store.byKind('appointment').filter((a) => a.data.court && a.data.date >= day).sort(sortAppts);
   const courtTasks = store.byKind('task').filter((task) => (task.data.project || '').toLowerCase() === 'court' && !task.data.done && !task.data.archived);
@@ -466,7 +541,7 @@ export function obligationParts() {
   const meta = (o) => [when(o.data), o.data.contact, ...customMeta('obligation', o.data.custom)].filter(Boolean).join('. ');
   return {
     court: h('section', {}, h('div', { class: 'sec-head' }, h('h2', {}, t('lists.obligations.court_heading')), addBtn(t('lists.obligations.court_add'), () => editAppointment(null, { court: true, prep: 45, travel: 45 }))),
-      court.length ? apptGroups(court) : h('p', { class: 'empty' }, t('lists.obligations.court_empty'))),
+      court.length ? apptGroups(court, tiled) : h('p', { class: 'empty' }, t('lists.obligations.court_empty'))),
     courtTasks: h('section', {}, h('div', { class: 'sec-head' }, h('h2', {}, t('lists.obligations.tasks_heading'))),
       quickAdd(t('lists.obligations.tasks_placeholder'), { project: 'Court' }, 'court'),
       courtTasks.length ? h('ul', { class: 'list' }, courtTasks.map((task) => taskRow(task))) : h('p', { class: 'empty' }, t('lists.obligations.tasks_empty'))),
@@ -478,6 +553,7 @@ export function obligationParts() {
             sub: [o.data.detail && h('small', { class: 'md compact' }, renderMarkdown(o.data.detail)),
               meta(o) && h('small', {}, meta(o))],
             href: '#/obligations',
+            ...(tiled ? { icon: o.data.contact ? 'tabler/phone' : screenIcon('obligations'), tile: true } : {}),
           }, () => editObligation(o)));
         return attachContextMenu(li, () => rowMenu({ ...o, kind: 'obligation' }, { anchor: li }), 'obligation');
       }))
@@ -490,6 +566,7 @@ export function obligationParts() {
           sub: [r.data.who && h('small', {}, t('lists.obligations.told', { who: r.data.who })),
             customMeta('report', r.data.custom).length > 0 && h('small', {}, customMeta('report', r.data.custom).join(', '))],
           href: '#/obligations',
+          ...(tiled ? { icon: SECTION_ICONS.reports, tile: true } : {}),
         }, () => editReport(r)))))
         : h('p', { class: 'empty' }, t('lists.obligations.reports_empty'))),
   };
@@ -518,28 +595,71 @@ function courtLead(court, day) {
     later.length > 0 && h('ul', { class: 'list timed' }, later.map((a) => apptRow(a))));
 }
 
+// The Ribbon-layout lead: the next court date, with how far the court tasks have got.
+function courtLeadRibbon(court, day) {
+  const lead = nextAppt(court, day) || court[0];
+  const d = lead.data;
+  const tm = store.apptTimes(d);
+  const n = daysBetween(day, d.date);
+  const pill = n <= 0 ? t('lists.obligations.phone.today') : n === 1 ? t('lists.obligations.phone.tomorrow') : t('lists.obligations.phone.days', { n });
+  const meta = [{ icon: 'tabler/clock', text: `${fmtLong(d.date)}, ${fmtTime(d.time)}` }];
+  if (d.where) meta.push({ icon: 'tabler/map-pin', text: d.where });
+  if (tm.ready < tm.leave) meta.push({ icon: 'tabler/progress-check', text: t('lists.obligations.phone.get_ready', { time: fmtTime(tm.ready) }) });
+  const tasks = store.byKind('task').filter((task) => (task.data.project || '').toLowerCase() === 'court' && !task.data.archived);
+  const done = tasks.filter((task) => task.data.done).length;
+  const go = h('a', { class: 'lead-progress', href: '#/obligations', 'aria-label': t('lists.obligations.phone.progress_aria') },
+    h('span', { class: 'lead-progress-text' }, h('strong', {}, t('lists.obligations.phone.getting_ready')), h('span', {}, t('lists.obligations.phone.done_of', { n: done, total: tasks.length }))),
+    progress(tasks.length ? done / tasks.length : 0, t('lists.obligations.phone.getting_ready')),
+    icon('tabler/chevron-right'));
+  go.addEventListener('click', (ev) => { ev.preventDefault(); jump('duties-tasks'); });
+  const card = xoLead({
+    icon: 'tabler/gavel', label: t('lists.obligations.phone.next_court'), pill, module: 'obligations',
+    title: h('a', { href: '#/obligations', onclick: (ev) => { ev.preventDefault(); editAppointment(lead); } }, d.title),
+    meta, solid: document.documentElement.dataset.kit === 'ribbon', actions: tasks.length ? [go] : [],
+  });
+  card.id = 'duties-court';
+  const later = court.filter((a) => a !== lead);
+  return [card, later.length > 0 && h('p', { class: 'tasks-lead-label' }, t('lists.obligations.phone.later')),
+    later.length > 0 && h('ul', { class: 'list timed' }, later.map((a) => apptRow(a, true)))];
+}
+
 function renderDutiesPhone(root) {
+  const tiled = ribbonLayout();
   const day = today();
-  const parts = obligationParts();
+  const parts = obligationParts({ tiled });
   const court = store.byKind('appointment').filter((a) => a.data.court && a.data.date >= day).sort(sortAppts);
   const folds = [['tasks', 'courtTasks', 'tasks_heading'], ['conditions', 'conditions', 'conditions_heading'], ['reports', 'reports', 'reports_heading']];
+  const note = callout(t('lists.obligations.note'), { kind: 'neutral', icon: 'tabler/info-circle' });
+  const counts = {
+    court: court.length, conditions: store.byKind('obligation').length, reports: store.byKind('report').length,
+    tasks: store.byKind('task').filter((task) => (task.data.project || '').toLowerCase() === 'court' && !task.data.done && !task.data.archived).length,
+  };
+  const foldIcons = { tasks: SECTION_ICONS.court_tasks, conditions: SECTION_ICONS.conditions, reports: SECTION_ICONS.reports };
+  const chipList = tiled
+    ? [['all', 'view'], ['court', 'duties-court'], ['conditions', 'duties-conditions'], ['reports', 'duties-reports']]
+    : [['court', 'duties-court'], ...folds.map(([k]) => [k, `duties-${k}`])];
   put(root,
     h('header', { class: 'page-head', 'data-duties': '' }, h('h1', {}, screenName('obligations')), h('div', { class: 'actions' }, foldAllButton(root))),
     h('nav', { class: 'ribbon', 'aria-label': t('lists.obligations.phone.ribbon') },
-      [['court', 'duties-court', 'court_heading'], ...folds.map(([k, , head]) => [k, `duties-${k}`, head])].map(([k, id]) => {
-        const c = chip(t(`lists.obligations.phone.chip_${k}`), { onclick: () => jump(id) });
+      chipList.map(([k, id]) => {
+        const c = chip(t(k === 'all' ? 'lists.obligations.phone.all' : `lists.obligations.phone.chip_${k}`), {
+          onclick: () => (id === 'view' ? root.scrollIntoView({ block: 'start' }) : jump(id)),
+          ...(tiled && k !== 'all' ? { icon: SECTION_ICONS[k], count: counts[k] } : {}),
+        });
         c.removeAttribute('aria-pressed');
         return c;
       })),
-    callout(t('lists.obligations.note'), { kind: 'neutral', icon: 'tabler/info-circle' }),
-    court.length ? courtLead(court, day) : h('p', { class: 'empty', id: 'duties-court' }, t('lists.obligations.court_empty')),
+    !tiled && note,
+    court.length ? (tiled ? courtLeadRibbon(court, day) : courtLead(court, day)) : h('p', { class: 'empty', id: 'duties-court' }, t('lists.obligations.court_empty')),
     folds.map(([k, part, heading], n) => {
       const fold = disclosure(t(`lists.obligations.${heading}`), parts[part], {
         id: `duties-${k}`, open: k in dutyFolds ? dutyFolds[k] : n === 0, onToggle: (o) => { if (o === (n === 0)) delete dutyFolds[k]; else dutyFolds[k] = o; },
+        ...(tiled ? { icon: foldIcons[k], count: counts[k] } : {}),
       });
       fold.classList.add('duties-fold');
       return fold;
-    }));
+    }),
+    tiled && note);
   const choice = (iconName, label, run) => h('li', {}, button([icon(iconName), label], { variant: 'ghost', class: 'fab-choice', onclick: run }));
   fabSheet({
     label: t('lists.obligations.phone.fab'),
