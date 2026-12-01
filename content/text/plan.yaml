@@ -250,3 +250,15 @@ plan:
     sections_tab: Sections
     sections_hint: Choose a section to open it.
     section_count: '{done} of {total}'
+    view_aria: View of My plan
+    card: Card
+    edit: Edit
+    written: '{n} of {total} boxes written'
+    next: 'Next: {question}'
+    call: 'Call {name}'
+    empty: Nothing written here yet. Switch to Edit to write it.
+    numbers: '{n} numbers'
+    chip_signs: Warning signs
+    chip_instead: What I do instead
+    chip_people: People
+    chip_services: Services

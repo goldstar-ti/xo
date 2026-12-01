@@ -1805,3 +1805,24 @@ li.tile-court .link-row-tile { background: var(--ochre-soft); color: var(--ochre
 .lead-progress-text { display: flex; justify-content: space-between; gap: 0.5rem; grid-column: 1; font-size: var(--fs-small, 0.75rem); }
 .lead-progress progress { grid-column: 1; width: 100%; }
 .lead-progress > .i:last-child { grid-column: 2; grid-row: 1 / span 2; }
+
+/* My plan, Card view (the Ribbon layout, below 40rem): the progress card, the answers as rows, call buttons. */
+.plan-progress-card { display: flex; align-items: center; gap: calc(0.75rem * var(--d, 0.8)); margin-top: calc(0.5rem * var(--d, 0.8)); padding: calc(0.875rem * var(--d, 0.8)); border-radius: var(--radius); background: var(--surface); }
+.plan-ring { flex: none; width: 3rem; height: 3rem; }
+.plan-ring circle { fill: none; stroke-width: 4; }
+.plan-ring-bg { stroke: var(--m-soft, var(--leaf-soft)); }
+.plan-ring-fg { stroke: var(--m, var(--leaf)); stroke-linecap: round; }
+.plan-progress-text { flex: 1; min-width: 0; }
+.plan-progress-text p { margin: 0; }
+.plan-progress-main { font-weight: var(--fw-bold, 700); }
+.plan-progress-next { font-size: var(--fs-small, 0.75rem); color: var(--muted); }
+body[data-view="plan"] #view > :is(.ribbon, .plan-card-fold) { margin-top: calc(0.75rem * var(--d, 0.8)); }
+.plan-card-fold { background: var(--m-soft, var(--leaf-soft)); border-color: transparent; scroll-margin-top: 4.5rem; }
+.plan-card-fold[data-tone="ochre"] { background: var(--ochre-soft); }
+.plan-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.plan-row { display: flex; align-items: center; gap: calc(0.75rem * var(--d, 0.8)); min-height: 2.75rem; padding: calc(0.5rem * var(--d, 0.8)) calc(0.75rem * var(--d, 0.8)); border-radius: var(--radius); background: var(--surface); }
+.plan-row-text { flex: 1; min-width: 0; display: grid; }
+.plan-row-main { overflow-wrap: anywhere; }
+.plan-row-sub { font-size: var(--fs-small, 0.75rem); color: var(--muted); }
+.plan-call { flex: none; min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius); background: var(--m-soft, var(--leaf-soft)); color: var(--m, var(--leaf)); }
+.plan-card-fold .empty { margin: 0; padding: 0 calc(0.5rem * var(--d, 0.8)); color: var(--muted); }

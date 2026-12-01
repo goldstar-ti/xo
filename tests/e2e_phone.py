@@ -386,7 +386,9 @@ with sync_playwright() as p:
 
     # --- My plan: chips, lead card (next box), fold-ups, Plan card and Sections sheet
     pg.goto(BASE + "/#/plan")
-    pg.wait_for_selector(".plan-sec, .plan-fold, .big")
+    pg.wait_for_selector(".plan-sec, .plan-fold, .plan-progress-card, .big")
+    if pg.locator(".plan-progress-card").count():
+        pg.get_by_role("radio", name=W("plan.phone.edit")).click()
     if pg.locator(".plan-fold").count() == 0:
         pg.get_by_role("button", name=W("plan.variants.online")).click()
     pg.wait_for_selector(".plan-fold")
@@ -416,6 +418,25 @@ with sync_playwright() as p:
     expect(pg.locator(".plan-sec")).to_have_count(13)
     pg.set_viewport_size({"width": 390, "height": 844})
     expect(pg.locator(".fab")).to_be_visible()
+
+    # My plan Card view: two warning signs written in Edit show as two rows, and a number gets a call link.
+    pg.wait_for_selector(".plan-fold")
+    pg.locator("#sec-6").evaluate("(e) => { e.open = true; }")
+    ed = pg.locator("#box-signs").locator("xpath=ancestor::div[contains(@class,'md-editor')]")
+    expect(ed.locator(".CodeMirror")).to_be_visible()
+    signs = "- Pulling away from people\nStaying up late"
+    ed.locator(".CodeMirror").evaluate("(e, v) => e.CodeMirror.setValue(v)", signs)
+    pg.wait_for_timeout(1300)  # the plan saves 900 ms after typing stops
+    pg.get_by_role("radio", name=W("plan.phone.card")).click()
+    pg.wait_for_selector(".plan-progress-card")
+    expect(pg.locator("#view")).not_to_contain_text("plan.")
+    assert pg.locator("#plan-card-signs .plan-row").count() == 2
+    expect(pg.locator("#plan-card-signs")).to_contain_text("Pulling away from people")
+    assert pg.locator("#plan-card-services .plan-call").count() >= 1
+    check_ribbon(pg)
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    expect(pg.locator(".plan-progress-card")).to_have_count(0)
+    pg.set_viewport_size({"width": 390, "height": 844})
 
     # --- Routine: chips, lead card with its tick box, fold-ups, New routine item sheet
     pg.goto(BASE + "/#/routine")

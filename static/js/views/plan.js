@@ -1,6 +1,7 @@
 import * as store from '../store.js';
 import { GUARD_TEXT, PLAN, PLAN_FIRST, PLAN_VARIANTS, SERVICES } from '../content.js';
-import { button, callout, chip, disclosure, field, foldAllButton, linkRow, playRing, plainLink, progress, select } from '../ui.js';
+import { button, callout, chip, disclosure, field, foldAllButton, linkRow, playRing, plainLink, progress, ribbonLayout, segmented, select } from '../ui.js';
+import { icon, iconButton } from '../icons.js';
 import { mdEditor, mdField } from '../mdeditor.js';
 import { plainText } from '../markdown.js';
 import { screenName } from '../names.js';
@@ -66,6 +67,102 @@ function sectionBody(s, plan, status, editors, recount) {
 // the plan card and a list of sections. State of the fold-ups is kept while the screen redraws.
 const folds = {};
 
+// The Ribbon layout's two views of My plan below 40rem: Card (the answers as written) and Edit (the boxes).
+// The choice is kept on this device. With no choice made, Card shows once at least one box has something in it.
+const VIEW_KEY = 'xo-plan-view';
+let pendingBox = null;
+function readView(written) {
+  let v = null;
+  try { v = localStorage.getItem(VIEW_KEY); } catch { /* storage can be blocked */ }
+  return v === 'card' || v === 'edit' ? v : written > 0 ? 'card' : 'edit';
+}
+function viewSwitch(root, view) {
+  return segmented(t('plan.phone.view_aria'),
+    [['card', [icon('tabler/id'), h('span', { class: 'xo-sr' }, t('plan.phone.card'))]], ['edit', [icon('tabler/pencil'), h('span', { class: 'xo-sr' }, t('plan.phone.edit'))]]],
+    { value: view, bare: true, onchange: (v) => { try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage can be blocked */ } render(root); } });
+}
+
+// One line per row: blank lines go, and a list marker at the start of a line is dropped. The words are shown as written.
+const PHONE_RE = /\+?\d[\d \-]{6,}\d/;
+const MARKER_RE = /^\s*(?:[-*+]|\d+[.)])\s+/;
+export function answerLines(text) {
+  return String(text || '').split(/\r?\n/).map((l) => plainText(l.replace(MARKER_RE, '')).trim()).filter(Boolean);
+}
+const dial = (n) => n.replace(/[^\d+]/g, '');
+
+function callLink(number, name) {
+  const label = t('plan.phone.call', { name });
+  return h('a', { class: 'xo-icon-btn plan-call', href: `tel:${dial(number)}`, 'aria-label': label, title: label }, icon('tabler/phone'));
+}
+
+function cardRow(text, { tile = null, sub = null, call = null } = {}) {
+  return h('li', { class: 'plan-row' },
+    tile ? h('span', { class: 'link-row-tile' }, icon(tile)) : null,
+    h('div', { class: 'plan-row-text' }, h('span', { class: 'plan-row-main' }, text), sub ? h('span', { class: 'plan-row-sub' }, sub) : null),
+    call);
+}
+
+function cardFold(id, title, iconName, count, rows, tone) {
+  const body = rows.length ? h('ul', { class: 'plan-rows' }, rows) : h('p', { class: 'empty' }, t('plan.phone.empty'));
+  const fold = disclosure(title, body, { id, open: id in folds ? folds[id] : rows.length > 0, icon: iconName, count, onToggle: (o) => { folds[id] = o; } });
+  fold.classList.add('plan-card-fold');
+  if (tone) fold.dataset.tone = tone;
+  return fold;
+}
+
+// The progress ring: a 3rem circle, filled by the share of boxes written.
+function progressRing(share, label) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+  const svg = el('svg', { viewBox: '0 0 36 36', class: 'plan-ring', role: 'img', 'aria-label': label });
+  svg.append(el('circle', { cx: 18, cy: 18, r: 15, class: 'plan-ring-bg' }),
+    el('circle', { cx: 18, cy: 18, r: 15, class: 'plan-ring-fg', 'stroke-dasharray': `${(share * 94.25).toFixed(2)} 100`, transform: 'rotate(-90 18 18)' }));
+  return svg;
+}
+
+function renderCard(root, plan, boxes, next) {
+  const a = plan.answers || {};
+  const written = boxes.filter((b) => (a[b.k] || '').trim()).length;
+  const signs = answerLines(a.signs);
+  const instead = answerLines(a.instead);
+  const people = answerLines(a.team);
+  const goEdit = () => {
+    if (next) pendingBox = next.k;
+    try { localStorage.setItem(VIEW_KEY, 'edit'); } catch { /* storage can be blocked */ }
+    render(root);
+  };
+  const share = boxes.length ? written / boxes.length : 0;
+  const ring = progressRing(share, t('plan.phone.written', { n: written, total: boxes.length }));
+  const peopleRows = people.map((line) => {
+    const m = line.match(PHONE_RE);
+    const name = m ? (line.replace(m[0], '').replace(/[\s,:;-]+$/, '').trim() || line) : line;
+    return cardRow(line, { tile: 'tabler/user', call: m ? callLink(m[0], name) : null });
+  });
+  const serviceRows = SERVICES.map((s) => cardRow(s.name, { tile: 'tabler/phone', sub: [s.number, s.note].filter(Boolean).join(' - '), call: callLink(s.number, s.name) }));
+  const groups = [
+    ['signs', 'tabler/alert-triangle', t('plan.card.signs'), signs.length, signs.map((l) => cardRow(l)), 'ochre'],
+    ['instead', 'tabler/arrows-exchange', t('plan.card.instead'), instead.length, instead.map((l) => cardRow(l))],
+    ['people', 'tabler/users', t('plan.card.team'), people.length, peopleRows],
+    ['services', 'tabler/phone', t('plan.card.services'), SERVICES.length, serviceRows],
+  ];
+  put(root,
+    h('header', { class: 'page-head', 'data-plan': '' }, h('h1', {}, screenName('plan')), h('div', { class: 'actions' }, viewSwitch(root, 'card'))),
+    h('section', { class: 'plan-progress-card', 'aria-label': t('plan.progress_label') },
+      ring,
+      h('div', { class: 'plan-progress-text' },
+        h('p', { class: 'plan-progress-main' }, t('plan.phone.written', { n: written, total: boxes.length })),
+        h('p', { class: 'plan-progress-next' }, next ? t('plan.phone.next', { question: next.q }) : t('plan.phone.all_written'))),
+      next ? iconButton('tabler/chevron-right', t('plan.phone.write'), { class: 'plan-progress-go', onclick: goEdit }) : null),
+    h('nav', { class: 'ribbon', 'aria-label': t('plan.phone.ribbon') },
+      groups.map(([k, ic, , n]) => {
+        const c = chip(t(`plan.phone.chip_${k}`), { icon: ic, count: n, onclick: () => jump(`plan-card-${k}`) });
+        c.removeAttribute('aria-pressed');
+        return c;
+      })),
+    groups.map(([k, ic, title, n, rows, tone]) => cardFold(`plan-card-${k}`, title, ic, k === 'services' ? t('plan.phone.numbers', { n }) : n, rows, tone)),
+    h('p', { class: 'note' }, t('plan.review')));
+}
+
 function renderPhone(root, plan, sections, boxes, next, status, bar, editors, recount) {
   const sectionOf = (k) => sections.find((s) => s.boxes.some((b) => b.k === k));
   const nextSec = next ? sectionOf(next.k) : sections[0];
@@ -76,7 +173,7 @@ function renderPhone(root, plan, sections, boxes, next, status, bar, editors, re
     requestAnimationFrame(() => { ed.node.scrollIntoView({ block: 'center' }); ed.focus(); });
   };
   put(root,
-    h('header', { class: 'page-head', 'data-plan': '' }, h('h1', {}, screenName('plan')), h('div', { class: 'actions' }, status, foldAllButton(root))),
+    h('header', { class: 'page-head', 'data-plan': '' }, h('h1', {}, screenName('plan')), h('div', { class: 'actions' }, status, ribbonLayout() && viewSwitch(root, 'edit'), foldAllButton(root))),
     bar,
     h('nav', { class: 'ribbon', 'aria-label': t('plan.phone.ribbon') },
       sections.map((s) => {
@@ -103,6 +200,11 @@ function renderPhone(root, plan, sections, boxes, next, status, bar, editors, re
     h('p', {}, plainLink(t('plan.switch'), {
       onclick: async () => { await store.save('plan', 'plan', { ...plan, variant: '' }, { silent: true }); render(root); },
     })));
+  if (pendingBox) {
+    const k = pendingBox;
+    pendingBox = null;
+    requestAnimationFrame(() => goBox(k));
+  }
   fabSheet({
     label: t('plan.phone.fab'),
     icon: 'tabler/lifebuoy',
@@ -145,7 +247,11 @@ export function render(root) {
   if (document.body.dataset.view === 'plan') {
     const mq = window.matchMedia(PHONE);
     watchPhone(root, mq, { render }, '[data-plan]');
-    if (mq.matches) return renderPhone(root, plan, sections, boxes, next, status, bar, editors, recount);
+    if (mq.matches) {
+      const written = boxes.filter((b) => (plan.answers[b.k] || '').trim()).length;
+      if (ribbonLayout() && readView(written) === 'card') return renderCard(root, plan, boxes, next);
+      return renderPhone(root, plan, sections, boxes, next, status, bar, editors, recount);
+    }
   }
   put(root, 
     h('header', { class: 'page-head', 'data-plan': '' }, h('h1', {}, screenName('plan')), h('div', { class: 'actions' }, status, button(t('plan.card_button'), { variant: 'primary', onclick: openPlanCard }))),
