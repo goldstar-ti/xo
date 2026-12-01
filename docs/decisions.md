@@ -380,3 +380,7 @@ Before an import writes anything, the browser downloads the current data as JSON
 ## D-94 (2026-12-01): Routine reminders skip once ticked; re-nudge per routine
 
 The scheduler does not send a `routine` or `routine_nudge` reminder when the routine already has a tick for the reminder's own local day; the repeat still moves on. A routine can send a second reminder (`routine_nudge`) some minutes after its time: Settings holds the default (off, 20 minutes) and each routine can follow it, turn it on or turn it off, with its own minutes (5 to 180). Why: the owner asked for a per-item re-nudge with a Settings default, and a reminder for something already done is noise (2026-12-01).
+
+## D-95 (2026-12-01): GTD contexts are their own field; areas are an editable list
+
+Contexts (+word in quick add) are a separate list from places (@word), seeded Phone, Home, Computer, Out, Work, Errands, Anywhere. Areas are an editable list seeded Work, Health, Home, People, Learning, and each project can belong to one (`taskmeta.projectAreas`); goals slot in between with section 9. Tasks marked Someday or hidden until a later date drop out of every open-task list. A Waiting for task with a chase date reminds at 09:00 that day. Why: the owner chose a separate field and an editable seeded list (2026-12-01); places are where you are, contexts are what you need.

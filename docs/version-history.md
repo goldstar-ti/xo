@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.133.0 | 2026-12-01 | Tasks gain contexts (+phone in quick add), areas for projects, Someday, Waiting for with a chase date reminder, and Hide until a date. |
 | 2.132.0 | 2026-12-01 | A routine can remind again if it is still unticked (Settings default, off and 20 minutes, with an override on each routine), and routine reminders are not sent once the routine is ticked for the day. |
 | 2.131.0 | 2026-12-01 | Settings, My data: Download everything gives the data (JSON, deleted items included) and a page to read or print (HTML); Import from a file merges (newer wins) or replaces everything, after a copy is downloaded and the server saves a snapshot. |
 | 2.130.0 | 2026-12-01 | Appearance, Wordmark: Edit points lets the owner drag single points of a drawn shape, or resize a rectangle or ellipse. |
