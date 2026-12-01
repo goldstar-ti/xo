@@ -366,3 +366,65 @@ async def test_nobbie_reader_signs_in_pages_and_only_reads():
     assert doc["vocab"] == {"status": [{"value": "new"}]}
     methods = {(m, p) for m, p, _ in seen if m != "GET"}
     assert methods == {("POST", "/nobbie/login")}, "only the sign-in is a POST"
+
+
+@pytest.mark.asyncio
+async def test_export_import(client, monkeypatch, tmp_path):
+    from app import config
+
+    monkeypatch.setattr(config, "SNAPSHOT_DIR", str(tmp_path))
+    await register(client)
+    for n in ("a", "b", "c"):
+        r = await client.put(f"/api/items/note:{n}", json={"kind": "note", "payload": {"v": n}}, headers=H)
+        assert r.status_code == 200
+    await client.delete("/api/items/note:c", headers=H)
+
+    exp = (await client.get("/api/export")).json()
+    assert exp["app"] == "xo" and exp["version"] and exp["exported"]
+    rows = {i["id"]: i for i in exp["items"]}
+    assert rows["note:c"]["deleted"] is True and rows["note:a"]["deleted"] is False
+
+    old, new = "2000-01-01T00:00:00+00:00", "2100-01-01T00:00:00+00:00"
+    body = {
+        "mode": "merge",
+        "items": [
+            {"id": "note:a", "kind": "note", "payload": {"v": "older"}, "updated_at": old},
+            {"id": "note:b", "kind": "note", "payload": {"v": "newer"}, "updated_at": new},
+            {"id": "note:d", "kind": "note", "payload": {"v": "d"}},
+        ],
+    }
+    r = await client.post("/api/import", json=body, headers=H)
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert (out["added"], out["replaced"], out["kept"], out["removed"]) == (1, 1, 1, 0)
+    assert (tmp_path / out["snapshot"]).exists()
+    assert len(list(tmp_path.glob("xo-items-*.json"))) == 1
+    got = {i["id"]: i for i in (await client.get("/api/export")).json()["items"]}
+    assert got["note:a"]["payload"] == {"v": "a"}
+    assert got["note:b"]["payload"] == {"v": "newer"}
+    assert got["note:d"]["payload"] == {"v": "d"}
+
+    body = {"mode": "replace", "items": [{"id": "note:a", "kind": "note", "payload": {"v": "file"}}]}
+    out = (await client.post("/api/import", json=body, headers=H)).json()
+    assert out["removed"] == 2 and out["replaced"] == 1
+    got = {i["id"]: i for i in (await client.get("/api/export")).json()["items"]}
+    assert got["note:a"]["payload"] == {"v": "file"}
+    assert got["note:b"]["deleted"] is True and got["note:d"]["deleted"] is True
+
+    bad = await client.post("/api/import", json=body)
+    assert bad.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_import_snapshot_failure(client, monkeypatch, tmp_path):
+    from app import config
+
+    blocker = tmp_path / "file"
+    blocker.write_text("x")
+    monkeypatch.setattr(config, "SNAPSHOT_DIR", str(blocker / "sub"))
+    await register(client)
+    await client.put("/api/items/note:a", json={"kind": "note", "payload": 1}, headers=H)
+    r = await client.post("/api/import", json={"mode": "replace", "items": []}, headers=H)
+    assert r.status_code == 503
+    got = (await client.get("/api/items/note:a")).json()
+    assert got["payload"] == 1

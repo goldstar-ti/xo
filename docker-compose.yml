@@ -31,6 +31,8 @@ services:
     volumes:
       # Editable wording: a change on the host shows on the next page load, no rebuild or restart.
       - ./content/text:/srv/xo/content/text:ro
+      # Snapshots written before an import (see docs/RUNBOOK.md).
+      - ./backups/snapshots:/srv/xo/backups
     networks:
       - internal
     ports:

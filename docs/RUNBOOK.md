@@ -189,6 +189,17 @@ The tunnel is remotely managed. To change the XO route, edit
 `/etc/cloudflared/config.yml`, then run
 `ops/cloudflared-sync-ingress.sh --show` and `--push` from the BWS repo.
 
+## Snapshots before an import
+
+`POST /api/import` first writes the user's current items (as `GET /api/export` returns them) to
+`backups/snapshots/xo-items-<user_id>-<YYYYmmdd_HHMMSS>.json` on the host (`/srv/xo/backups` in
+the container). If the write fails the import answers 503 and changes nothing. The app runs as a
+system user, so create the folder once:
+
+```bash
+mkdir -p backups/snapshots && chmod 0777 backups/snapshots
+```
+
 ## Faults
 
 | Symptom | Check |

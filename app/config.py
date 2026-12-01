@@ -34,3 +34,6 @@ NOBBIE_CACHE_SECONDS = int(os.environ.get("NOBBIE_CACHE_SECONDS", "120"))
 
 # Root log level for the JSON logs: DEBUG, INFO, WARNING or ERROR.
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
+
+# Where an import writes a snapshot of the current items first. Mounted from ./backups/snapshots in Compose.
+SNAPSHOT_DIR = os.getenv("SNAPSHOT_DIR", "/srv/xo/backups")

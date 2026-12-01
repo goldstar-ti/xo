@@ -2,6 +2,8 @@
 
 import asyncio
 import hashlib
+import json
+import logging
 import secrets
 import time
 from contextlib import asynccontextmanager
@@ -34,6 +36,7 @@ STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 WORKBOOK_FILE = Path(__file__).resolve().parent.parent / "content" / "workbook.json"
 ITEM_ID = r"^[A-Za-z0-9:_-]{1,90}$"
 hasher = PasswordHasher()
+log = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -358,6 +361,145 @@ async def bulk_delete_items(
     await db.execute(delete(Reminder).where(Reminder.user_id == user.id, Reminder.item_id.in_(body.ids)))
     await db.commit()
     return {"deleted": result.rowcount}
+
+
+# ---------------------------------------------------------------- export and import
+
+
+class ImportItem(BaseModel):
+    """One item in an import file."""
+
+    id: str = Field(pattern=ITEM_ID)
+    kind: str = Field(pattern=r"^[a-z_]{1,20}$")
+    day: date | None = None
+    payload: Any = None
+    deleted: bool = False
+    updated_at: datetime | None = None
+
+
+class ImportIn(BaseModel):
+    """Body of an import: the mode and the items."""
+
+    mode: Literal["merge", "replace"]
+    items: list[ImportItem] = Field(max_length=50000)
+
+
+def _export_row(item: Item) -> dict:
+    return {
+        "id": item.id,
+        "kind": item.kind,
+        "day": item.day.isoformat() if item.day else None,
+        "payload": item.payload,
+        "deleted": item.deleted,
+        "updated_at": item.updated_at.isoformat() if item.updated_at else None,
+    }
+
+
+async def _all_items(db: AsyncSession, user: User) -> list[Item]:
+    return list((await db.execute(select(Item).where(Item.user_id == user.id).order_by(Item.kind, Item.id))).scalars())
+
+
+@app.get("/api/export")
+async def export_items(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Return every item of the user, deleted ones included.
+
+    Args:
+        user: The signed-in user.
+        db: The database session.
+
+    Returns:
+        The app name, version, export time and the items.
+    """
+    rows = await _all_items(db, user)
+    return {
+        "app": "xo",
+        "version": VERSION,
+        "exported": datetime.now(timezone.utc).isoformat(),
+        "items": [_export_row(r) for r in rows],
+    }
+
+
+@app.post("/api/import")
+async def import_items(body: ImportIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Merge or replace the user's items from a file, after saving a snapshot.
+
+    Merge adds missing items and replaces an existing one only when the file's copy is newer.
+    Replace tombstones every current item missing from the file, then upserts the file's items.
+    Reminders are not imported.
+
+    Args:
+        body: The mode and the items.
+        user: The signed-in user.
+        db: The database session.
+
+    Returns:
+        Counts of added, replaced, kept and removed items, and the snapshot file name.
+
+    Raises:
+        HTTPException: 503 when the snapshot cannot be written; nothing is changed.
+    """
+    current = await _all_items(db, user)
+    stamp = datetime.now(timezone.utc)
+    snap = {
+        "app": "xo",
+        "version": VERSION,
+        "exported": stamp.isoformat(),
+        "items": [_export_row(r) for r in current],
+    }
+    path = Path(config.SNAPSHOT_DIR) / f"xo-items-{user.id}-{stamp.strftime('%Y%m%d_%H%M%S')}.json"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(snap), encoding="utf-8")
+    except OSError:
+        log.exception("import snapshot failed")
+        raise HTTPException(503, "Could not save a snapshot before the import, so nothing was changed")
+
+    by_id = {r.id: r for r in current}
+    seen: set[str] = set()
+    added = replaced = kept = removed = 0
+    for it in body.items:
+        seen.add(it.id)
+        row = by_id.get(it.id)
+        if row is None:
+            db.add(
+                Item(
+                    user_id=user.id,
+                    id=it.id,
+                    kind=it.kind,
+                    day=it.day,
+                    payload=None if it.deleted else it.payload,
+                    deleted=it.deleted,
+                    updated_at=it.updated_at or stamp,
+                )
+            )
+            added += 1
+            continue
+        if body.mode == "merge":
+            theirs = it.updated_at
+            if theirs is not None and theirs.tzinfo is None:
+                theirs = theirs.replace(tzinfo=timezone.utc)
+            # A file copy without a date counts as older.
+            if theirs is None or (row.updated_at is not None and theirs <= row.updated_at):
+                kept += 1
+                continue
+        row.kind, row.day, row.deleted = it.kind, it.day, it.deleted
+        row.payload = None if it.deleted else it.payload
+        row.updated_at = it.updated_at or stamp
+        replaced += 1
+    if body.mode == "replace":
+        gone = [r.id for r in current if r.id not in seen and not r.deleted]
+        for r in current:
+            if r.id in gone:
+                r.deleted, r.payload, r.updated_at = True, None, stamp
+        if gone:
+            await db.execute(delete(Reminder).where(Reminder.user_id == user.id, Reminder.item_id.in_(gone)))
+        removed = len(gone)
+    await db.commit()
+    log.info(
+        "import done",
+        extra={"import_mode": body.mode, "import_added": added, "import_replaced": replaced, "import_removed": removed},
+    )
+    return {"added": added, "replaced": replaced, "kept": kept, "removed": removed, "snapshot": path.name}
 
 
 # ---------------------------------------------------------------- reminders and push

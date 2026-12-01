@@ -30,6 +30,7 @@ services:
     image: xo-app:test
     environment:
       DATABASE_URL: postgresql+asyncpg://xo_test:xo_test@db:5432/xo_test
+      SNAPSHOT_DIR: /tmp/xo-snapshots
     volumes:
       - ./tests:/srv/xo/tests:ro
     command: ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_api.py"]
@@ -46,6 +47,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://xo_test:xo_test@db:5432/xo_test
       SECRET_KEY: test-only
+      SNAPSHOT_DIR: /tmp/xo-snapshots
       COOKIE_SECURE: "true"
     # The wording the tests see is git's index (the last commit plus anything staged), copied by
     # `make test-text`, so unstaged edits to content/text never fail a test.
