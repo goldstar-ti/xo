@@ -131,7 +131,7 @@ with sync_playwright() as p:
         ("settings", "settings", None),
         ("appearance", "appearance", None),
     ]
-    for kit in ("xo", "daisy", "wa"):
+    for kit in ("xo", "daisy", "wa", "ribbon"):
         page.evaluate("k => window.XOLook.change((s, look) => { look.kit = k; })", kit)
         page.goto(BASE)
         page.reload()

@@ -64,7 +64,7 @@
     dayline: ['line', 'cards', 'rows'],
     loud: ['quiet', 'regular', 'loud'],
     line: ['plain', 'quote', 'hidden'],
-    kit: ['xo', 'daisy', 'wa'],
+    kit: ['xo', 'daisy', 'wa', 'ribbon'],
     figure: ['plain', 'tint', 'accent', 'inset'],
     motion: ['system', 'reduce', 'full'], // Follow device, Reduce, Full
     fluid: ['on', 'off'], // Grow text with the window on wide screens

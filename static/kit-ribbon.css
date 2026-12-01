@@ -1,0 +1,83 @@
+/* Ribbon kit: the Bridge design boards. It builds the xo DOM and restyles it here.
+   Every rule sits under :root[data-kit="ribbon"] and uses the colour tokens only. */
+:root[data-kit="ribbon"] {
+  --rb-r-sm: 0.75rem;
+  --rb-r-md: 1rem;
+  --rb-r-lg: 1.25rem;
+  --rb-gap: calc(0.5rem * var(--d));
+}
+
+:root[data-kit="ribbon"] .chip {
+  min-height: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--rb-r-sm);
+  border: 0;
+  font-weight: var(--fw-regular);
+}
+/* Toned chips (good, mid, bad) keep their own tint from app.css. */
+:root[data-kit="ribbon"] .chip:not([data-tone]) {
+  background: var(--surface);
+}
+:root[data-kit="ribbon"] .chip.on:not([data-tone]),
+:root[data-kit="ribbon"] .chip[aria-pressed="true"]:not([data-tone]) {
+  background: var(--m, var(--leaf));
+  color: var(--leaf-ink);
+}
+:root[data-kit="ribbon"] .chip.on,
+:root[data-kit="ribbon"] .chip[aria-pressed="true"] {
+  font-weight: var(--fw-bold);
+}
+
+:root[data-kit="ribbon"] .xo-seg {
+  background: var(--m-soft, var(--leaf-soft));
+  padding: 3px;
+  border: 0;
+  border-radius: var(--rb-r-sm);
+}
+:root[data-kit="ribbon"] .xo-seg > button {
+  border: 0;
+  border-radius: 0.5625rem;
+  background: transparent;
+  color: var(--muted);
+}
+:root[data-kit="ribbon"] .xo-seg > button.on {
+  background: var(--surface);
+  color: var(--m, var(--leaf));
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--ink) 12%, transparent);
+}
+
+:root[data-kit="ribbon"] details.xo-disc {
+  background: var(--m-soft, var(--leaf-soft));
+  border: 0;
+  border-radius: var(--rb-r-md);
+  padding: 4px;
+}
+:root[data-kit="ribbon"] details.xo-disc > summary {
+  min-height: 2.875rem;
+  padding: 0 0.625rem;
+}
+
+:root[data-kit="ribbon"] button.primary,
+:root[data-kit="ribbon"] .primary {
+  border-radius: var(--rb-r-sm);
+  background: var(--m, var(--leaf));
+}
+
+:root[data-kit="ribbon"] .tabs a.on {
+  --m: var(--concept);
+  --m-soft: color-mix(in oklab, var(--concept) 16%, var(--paper));
+  border-top: 0;
+  font-weight: var(--fw-bold);
+  color: var(--m);
+}
+:root[data-kit="ribbon"] .tabs a.on .ico {
+  padding: 3px 14px;
+  border-radius: 999px;
+  background: var(--m-soft);
+}
+
+:root[data-kit="ribbon"] .fab {
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: var(--rb-r-lg);
+}

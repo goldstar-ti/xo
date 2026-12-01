@@ -1478,7 +1478,7 @@ dialog.fab-sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55
 .pv-code { margin: 0; }
 .preview .md { max-width: none; }
 .pv-toast { padding: calc(0.7rem * var(--d, 0.8)) calc(1.1rem * var(--d, 0.8)); background: var(--ink); color: var(--paper); border-radius: var(--radius); font-weight: var(--fw-semibold); justify-self: start; }
-:root:not([data-kit="xo"]) .pv-toast { padding: 0; background: none; color: inherit; }
+:root:not([data-kit="xo"]):not([data-kit="ribbon"]) .pv-toast { padding: 0; background: none; color: inherit; }
 .pv-box { padding: 0 calc(0.85rem * var(--d, 0.8)) calc(0.85rem * var(--d, 0.8)); background: var(--paper); color: var(--ink); border: var(--rule) solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
 .pv-box .xo-pop-head { cursor: default; position: static; }
 .pv-box .sheet-head { padding-top: calc(0.85rem * var(--d, 0.8)); margin-bottom: calc(0.5rem * var(--d, 0.8)); }
@@ -1685,7 +1685,7 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
 .xo-toast .xo-icon-btn, .xo-toast .xo-icon-btn:hover:not(:disabled) { color: inherit; flex: none; }
 .xo-toast-action { flex: none; }
 /* The other kits draw their own message box inside the toast. */
-:root:not([data-kit="xo"]) .xo-toast, :root:not([data-kit="xo"]) .xo-toast.bad { background: var(--toast-k-bg, var(--surface)); color: var(--toast-k-ink, var(--ink)); padding: 0 calc(0.25rem * var(--d, 0.8) * var(--toast-pad, 1)) 0 calc(0.5rem * var(--d, 0.8) * var(--toast-pad, 1)); border: var(--rule) solid var(--line); }
+:root:not([data-kit="xo"]):not([data-kit="ribbon"]) .xo-toast, :root:not([data-kit="xo"]):not([data-kit="ribbon"]) .xo-toast.bad { background: var(--toast-k-bg, var(--surface)); color: var(--toast-k-ink, var(--ink)); padding: 0 calc(0.25rem * var(--d, 0.8) * var(--toast-pad, 1)) 0 calc(0.5rem * var(--d, 0.8) * var(--toast-pad, 1)); border: var(--rule) solid var(--line); }
 @keyframes xo-toast-in { from { opacity: 0; transform: translateY(0.5rem); } to { opacity: 1; transform: none; } }
 :root[data-xo-motion="still"] .xo-toast { animation: none; }
 .notices-btn { position: relative; }

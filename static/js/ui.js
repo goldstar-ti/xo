@@ -260,7 +260,7 @@ export function callout(body, { kind = 'brand', icon: ic = null } = {}) {
 // The message inside the toast. kind is '' or 'bad'. XO keeps plain text in its own box, so
 // only Web Awesome and daisyUI wrap it in a callout.
 export function notice(text, kind = '') {
-  if (kit() === 'xo') return document.createTextNode(text);
+  if (['xo', 'ribbon'].includes(kit())) return document.createTextNode(text);
   return callout(text, { kind: kind === 'bad' ? 'danger' : 'brand' });
 }
 

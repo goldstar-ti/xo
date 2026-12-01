@@ -174,7 +174,7 @@ with sync_playwright() as p:
       return true;
     }"""
     PRIMARY_BG = "getComputedStyle(document.querySelector('#kit-host button, #kit-host wa-button')).backgroundColor"
-    for kit in ("xo", "daisy", "wa"):
+    for kit in ("xo", "daisy", "wa", "ribbon"):
         assert page.evaluate(BUILD, kit) == kit
         host = page.locator("#kit-host")
         inner = lambda sel, kit=kit: page.locator(sel).locator("input") if kit == "wa" else page.locator(sel)  # noqa: E731
@@ -244,6 +244,13 @@ with sync_playwright() as p:
             box_h = host.locator(ctl).first.evaluate("(e) => e.getBoundingClientRect().height")
             assert box_h >= min_px, f"{ctl} tap target"
         assert row.evaluate("(e) => e.getBoundingClientRect().height") >= min_px, "link row tap target"
+        if kit == "ribbon":
+            chip_r = page.evaluate(
+                "() => { const c = document.querySelector('#kit-host .chip');"
+                " return [parseFloat(getComputedStyle(c).borderTopLeftRadius),"
+                " 0.75 * parseFloat(getComputedStyle(document.documentElement).fontSize)]; }"
+            )
+            assert abs(chip_r[0] - chip_r[1]) <= 1, f"ribbon chip radius is not 0.75rem: {chip_r}"
         if kit == "daisy":
             assert page.evaluate(PRIMARY_BG) != "rgba(0, 0, 0, 0)", "daisyUI classes did not compile into tw.css"
         page.evaluate("document.getElementById('kit-host').remove()")
@@ -421,7 +428,7 @@ with sync_playwright() as p:
     pp.fill("#a-pass", "orbit-walnut-ferry-linen-42")
     pp.get_by_role("button", name=W("common.sign_in")).click()
     pp.wait_for_selector(".dayline", timeout=20000)
-    for kit in ("xo", "daisy", "wa"):
+    for kit in ("xo", "daisy", "wa", "ribbon"):
         pp.evaluate("(kit) => window.XOLook.change((s, look) => { look.kit = kit; }, { quiet: true })", kit)
         pp.goto(BASE + "/#/tasks")
         pp.reload()
@@ -473,7 +480,7 @@ with sync_playwright() as p:
     dp.fill("#a-pass", "orbit-walnut-ferry-linen-42")
     dp.get_by_role("button", name=W("common.sign_in")).click()
     dp.wait_for_selector(".dayline", timeout=20000)
-    for kit in ("xo", "daisy", "wa"):
+    for kit in ("xo", "daisy", "wa", "ribbon"):
         dp.evaluate("(kit) => window.XOLook.change((s, look) => { look.kit = kit; }, { quiet: true })", kit)
         dp.goto(BASE + "/#/canvas")
         dp.reload()

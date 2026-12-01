@@ -14,10 +14,11 @@ appearance:
   kit:
     title: Kit
     label: Kit
-    hint: The buttons and fields used in forms and dialogs. XO is the original look. daisyUI and Web Awesome are alternatives. The choice stays on this device.
+    hint: Each kit draws the same buttons, fields and lists in its own style. XO is the original, daisyUI and Web Awesome are two libraries, and Ribbon follows the Bridge design.
     xo: XO
     daisy: daisyUI
     wa: Web Awesome
+    ribbon: Ribbon
   quick:
     surprise: Surprise me
     undo: Undo
@@ -917,6 +918,7 @@ appearance:
       xo: The original look.
       daisy: daisyUI buttons and fields.
       wa: Web Awesome buttons and fields.
+      ribbon: Tinted cards, icon tiles and one solid card per screen.
   share:
     surprise_hint: Surprise me changes theme, typefaces, shape and layout. It leaves text size, weight, spacing and mode alone.
     reset_all: Reset everything

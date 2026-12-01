@@ -2,7 +2,7 @@
 
 python tests/e2e.py [base_url] [screenshot_dir]
 
-XO_KIT (xo, daisy or wa; default xo) picks the component kit the whole flow runs in.
+XO_KIT (xo, daisy, wa or ribbon; default xo) picks the component kit the whole flow runs in.
 """
 
 import json

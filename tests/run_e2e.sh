@@ -41,7 +41,7 @@ run() {
   echo "FAILED: $label (failed twice)"
 }
 
-for kit in xo daisy wa; do
+for kit in xo daisy wa ribbon; do
   run "e2e.py ($kit)" reset env XO_KIT="$kit" python tests/e2e.py "$BASE"
 done
 # These follow the wa run of e2e.py above and use its account.
@@ -51,7 +51,7 @@ done
 for f in e2e_tasks e2e_extras e2e_checkin; do
   run "$f.py" reset python "tests/$f.py" "$BASE"
 done
-for kit in xo daisy wa; do
+for kit in xo daisy wa ribbon; do
   run "e2e_data.py ($kit)" reset env XO_KIT="$kit" python tests/e2e_data.py "$BASE"
 done
 

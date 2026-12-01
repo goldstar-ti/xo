@@ -1040,7 +1040,7 @@ function build(lk, d) {
   MODULES.forEach((m) => reg('modules', 'concepts', `${t('appearance.modules.colour')}: ${moduleNames[m.id]}`, colourRow(`concept-${m.id}`, lk, now, names), { adv: true, changed: !!(lk.colours.light[`concept-${m.id}`] || lk.colours.dark[`concept-${m.id}`]) }));
 
   // 6. Screens
-  const kitLabels = { xo: t('appearance.kit.xo'), daisy: t('appearance.kit.daisy'), wa: t('appearance.kit.wa') };
+  const kitLabels = { xo: t('appearance.kit.xo'), daisy: t('appearance.kit.daisy'), wa: t('appearance.kit.wa'), ribbon: t('appearance.kit.ribbon') };
   reg('screens', null, t('appearance.kit.label'), h('div', { class: 'opt' }, cards(t('appearance.kit.label'), 'kit', null, kitLabels), h('p', { class: 'hint' }, t('appearance.kit.hint'))), { changed: chg('kit') });
   reg('screens', null, t('appearance.behaviour.clock'), fkAll(segmented(t('appearance.behaviour.clock'), [['12', t('appearance.behaviour.clock_12')], ['24', t('appearance.behaviour.clock_24')]],
     { value: p.clock24 ? '24' : '12', onchange: (v) => { setPrefs({ clock24: v === '24' }); kvSet('clock24', v === '24').catch(() => {}); } }), 'clock'), { changed: p.clock24 });
