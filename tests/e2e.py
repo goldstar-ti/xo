@@ -85,7 +85,7 @@ def settings_node(pg, key):
         pg.locator(f'li[role=treeitem][data-key="{key}"] > .tree-row').click()
 
 
-def fill_form(page, values, button="Save"):
+def fill_form(page, values, button=None):
     dlg = page.locator("dialog[open]")
     for name, value in values.items():
         box = dlg.locator(f"#f-{name}")
@@ -94,7 +94,7 @@ def fill_form(page, values, button="Save"):
         if panel.count() and panel.get_attribute("hidden") is not None:
             dlg.locator(f"#{panel.get_attribute('aria-labelledby')}").click()
         set_control(box, value)
-    dlg.get_by_role("button", name=button).click()
+    dlg.get_by_role("button", name=button or W("common.save")).click()
     expect(dlg).to_have_count(0)
 
 

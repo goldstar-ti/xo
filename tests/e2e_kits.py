@@ -433,7 +433,7 @@ with sync_playwright() as p:
         scroller = pp.locator(".tf-scroll").element_handle()
         assert pp.evaluate("(el) => el.scrollWidth > el.clientWidth", scroller), f"{kit}: categories do not scroll"
         vw = pp.evaluate("window.innerWidth")
-        for label in ("Focus", "Where"):
+        for label in (W("lists.tasks.filter.focus"), W("lists.tasks.filter.places")):
             box = pp.locator(f'.tf-phone-row[aria-label="{label}"] .stack').bounding_box()
             assert box["width"] >= vw - 40, f"{kit}: {label} is {box['width']}px wide"
         print("phone tasks fits:", kit)

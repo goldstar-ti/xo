@@ -176,14 +176,15 @@ Tests, each on a throwaway compose project (`xo-test`, `docker-compose.test.yml`
 
 ```bash
 make test-api      # pytest; it DROPS and recreates every table in its database
-make test-e2e      # tests/e2e.py once per kit (XO_KIT=xo, daisy, wa), then tests/e2e_look.py and tests/e2e_kits.py, on a throwaway app and empty database
+make test-e2e      # every browser test file (tests/run_e2e.sh): all files run, a failure is retried once and reported as FLAKY or FAILED
 make shots         # screenshots of every screen in every kit at 1280 and 390 wide into ./.scratch/shots (not a test)
-make lint          # ruff check and format check (read-only)
+make lint          # ruff check and format check, and tests/check_wording.py (no UI wording literals in the browser tests)
 make format        # ruff format and auto-fix, in place
 ```
 
 The browser tests run in `mcr.microsoft.com/playwright/python` sharing the test app's network, so the app is `http://localhost:8000` (a secure context).
 The test app reads its wording from `.scratch/test-text`, which `make test-text` (run by `make test-e2e` and `make shots`) fills from git's index: the last commit plus anything staged. The owner edits `content/text` live and leaves it unstaged, so those edits never fail a test. Stage any wording you add (`git add content/text/<file>`, never the owner's unstaged files; use `git add -p` when you share a file) before running the browser tests, or the test app will not have it.
+Tests never hard-code wording: read it with `W('key')` from `tests/wording.py`. `make lint` runs `tests/check_wording.py`, which fails on a literal that matches a value in `content/text`; mark a coincidental match (an option value) with `# wording-ok`.
 To run them elsewhere, `XO_CHROME` sets the browser path (empty means Playwright's own Chromium; unset means `/usr/bin/google-chrome`).
 Run both browser tests after any front-end change. They catch console errors and CSP violations.
 

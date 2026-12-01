@@ -473,7 +473,7 @@ with sync_playwright() as p:
     assert helm.locator(".xo-helm-text").evaluate("e => getComputedStyle(e).color") == "rgb(170, 0, 0)"
     # Back to Icon and name for the screenshots, so the styled helm shows its text.
     pg.get_by_role("button", name=W("canvas.rename")).click()
-    pop(pg).locator("#f-show").select_option("both")
+    pop(pg).locator("#f-show").select_option("both")  # wording-ok: an option value
     pop(pg).get_by_role("button", name=W("common.save")).click()
     expect(pop(pg)).to_have_count(0)
     pg.screenshot(path=SHOTS / "helm-1280.png")
@@ -773,7 +773,7 @@ with sync_playwright() as p:
 
     # Double-clicking a tab opens the rename form for that canvas.
     tabs.get_by_role("tab", name=W("canvas.first_title")).dblclick()
-    expect(pop(pg).locator("#f-title")).to_have_value("Main")
+    expect(pop(pg).locator("#f-title")).to_have_value(W("canvas.first_title"))
     pop(pg).get_by_role("button", name=W("common.cancel")).click()
 
     # Rename Main, reload: both canvases and the layout come back from the server.
@@ -1395,7 +1395,7 @@ with sync_playwright() as p:
 
     # Shortcuts widget: rename and re-icon the first shortcut, add Notes, move it to the top, reload, undo.
     if not widget(pg, "launcher").count():
-        add(pg, "Shortcuts")
+        add(pg, W("canvas.widgets.launcher"))
     expect(widget(pg, "launcher")).to_have_count(1)
     tool(pg, "launcher", W("canvas.cw.launcher.edit"))
     sc = pop(pg)
@@ -1416,7 +1416,7 @@ with sync_playwright() as p:
     pg.reload()
     pg.wait_for_selector(".xo-canvas .xo-board", timeout=20000)
     first = widget(pg, "launcher").locator(".cw-sc").first
-    expect(first).to_have_attribute("aria-label", "Notes")
+    expect(first).to_have_attribute("aria-label", W("app.nav.notes"))
     expect(widget(pg, "launcher").locator(".cw-sc").nth(1)).to_have_attribute("aria-label", "Book visit")
     first.click()
     pg.wait_for_function("() => location.hash === '#/notes'")

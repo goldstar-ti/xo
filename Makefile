@@ -74,9 +74,9 @@ css: ## Build static/tw.css locally (the image builds its own).
 	$(BUN) sh -c 'bun install --frozen-lockfile && bun run build'
 	cp tailwind/dist/tw.css static/tw.css
 
-lint: builder ## Check style with ruff (read-only; builds the test image first).
+lint: builder ## Check style with ruff, and that the browser tests read wording through W() (read-only; builds the test image first).
 	$(LOCKED) $(TEST) --profile run build pytest
-	$(RUFF) -u "$$(id -u):$$(id -g)" -v "$(CURDIR)":/srv/xo:ro xo-app:test sh -c 'ruff check --no-cache $(RUFF_PATHS) && ruff format --check --no-cache $(RUFF_PATHS)'
+	$(RUFF) -u "$$(id -u):$$(id -g)" -v "$(CURDIR)":/srv/xo:ro xo-app:test sh -c 'ruff check --no-cache $(RUFF_PATHS) && ruff format --check --no-cache $(RUFF_PATHS) && python tests/check_wording.py'
 
 format: builder ## Format and auto-fix with ruff, writing files as you.
 	$(LOCKED) $(TEST) --profile run build pytest
@@ -94,7 +94,7 @@ test-text: ## Copy content/text as staged in git (unstaged edits left out) to .s
 	git archive "$$(git write-tree)" content/text | tar -x -C .scratch/test-text --strip-components=2
 	chmod -R a+rX .scratch/test-text
 
-test-e2e: builder ## e2e.py per kit (xo, daisy, wa), e2e_look.py, e2e_modules.py, e2e_pane.py, e2e_phone.py, e2e_canvas.py, e2e_tracker.py, e2e_kits.py, e2e_tasks.py, e2e_extras.py, e2e_checkin.py, e2e_data.py per kit against a throwaway instance with an empty database.
+test-e2e: builder ## Every browser test file through tests/run_e2e.sh against a throwaway instance: every file runs, a failed file is retried once and reported as FLAKY or FAILED.
 	$(MAKE) test-text
 	$(LOCKED) $(TEST) --profile run build
 	$(TEST) up -d --wait app

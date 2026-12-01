@@ -93,7 +93,7 @@ with sync_playwright() as p:
     pg.reload()
     pg.wait_for_selector("#view .settings-body > section")
     assert pg.evaluate("XOLook.prefs.side") == "icons"
-    assert today.get_attribute("title") == "Today"
+    assert today.get_attribute("title") == W("app.nav.today")
     expect(pg.locator(".side-toggle")).to_have_attribute("aria-expanded", "false")
     pg.locator(".side-toggle").click()
     pg.wait_for_function("document.querySelector('aside.side').getBoundingClientRect().width > 200")

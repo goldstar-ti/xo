@@ -122,9 +122,9 @@ every file parses.
 
 ```bash
 make test-api     # pytest against the throwaway xo-test database
-make test-e2e     # tests/e2e.py once per kit (XO_KIT=xo, daisy, wa), then tests/e2e_look.py and tests/e2e_kits.py, on a throwaway app and empty database
+make test-e2e     # every browser test file (tests/run_e2e.sh): all files run, a failure is retried once and reported as FLAKY or FAILED
 make test         # both
-make lint         # ruff check and format check
+make lint         # ruff check and format check, and tests/check_wording.py (no UI wording literals in the browser tests)
 make format       # ruff format and auto-fix, in place
 make test-down    # clean up if a run was interrupted
 ```

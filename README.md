@@ -160,8 +160,8 @@ Dockerfile, docker-compose.yml, docker-compose.test.yml, Makefile
 
 ```bash
 make test-api     # API tests against a throwaway database in its own compose project
-make test-e2e     # tests/e2e.py once per kit (XO_KIT=xo, daisy, wa), then tests/e2e_look.py, tests/e2e_pane.py, tests/e2e_phone.py and tests/e2e_kits.py, on a throwaway app with an empty database
-make lint         # ruff check and format check
+make test-e2e     # every browser test file (tests/run_e2e.sh): all files run, a failure is retried once and reported as FLAKY or FAILED
+make lint         # ruff check and format check, and tests/check_wording.py (no UI wording literals in the browser tests)
 make format       # ruff format and auto-fix
 ```
 

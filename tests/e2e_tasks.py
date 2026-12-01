@@ -18,6 +18,9 @@ from wording import wording
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010"
 ORIGIN = urlparse(BASE).netloc
 W = wording(BASE)
+# A default category and place, as the owner currently words them.
+TAG = W("defaults.task_tags.0")
+PLACE = W("defaults.task_places.2")
 
 
 def stem(key):
@@ -190,14 +193,14 @@ with sync_playwright() as p:
         expect(dlg).to_have_count(1)
         return dlg
 
-    quick_add("Plan the week !high #home 45m tomorrow")
+    quick_add(f"Plan the week !high #{TAG.lower()} 45m tomorrow")
     expect(pg.locator(".list li", has_text="Plan the week")).to_have_count(1)
     dlg = open_row("Plan the week")
     expect(dlg.get_by_role("button", name=W("forms.task.priorities.high"), exact=True)).to_have_attribute(
         "aria-pressed", "true"
     )
     cats = dlg.locator("fieldset", has_text=W("forms.task.labels.tags"))
-    expect(cats.get_by_role("button", name="Home", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(cats.get_by_role("button", name=TAG, exact=True)).to_have_attribute("aria-pressed", "true")
     expect(dlg.locator("#f-est")).to_have_value("45")
     expect(dlg.locator("#f-due")).to_have_value(TOMORROW)
     # Tabs: six of them, Repeats prints no "false", When shows Due, the Notes tab can send a bad save back to Task.
@@ -414,7 +417,7 @@ with sync_playwright() as p:
         "e => e.map(x => { const r = x.getBoundingClientRect(); return [r.top, r.height]; })"
     )
     assert chip_boxes[-1][0] - chip_boxes[0][0] < 2.5 * chip_boxes[0][1], chip_boxes
-    home = cats_group.get_by_role("button", name=re.compile(r"^Home"))
+    home = cats_group.get_by_role("button", name=re.compile("^" + re.escape(TAG)))
     expect(home.locator(".ico")).to_have_count(1)
     expect(home.locator(".tf-count")).to_have_text(re.compile(r"^\d+$"))
     open_home = int(home.locator(".tf-count").inner_text())
@@ -432,8 +435,8 @@ with sync_playwright() as p:
     expect(home).to_have_attribute("aria-pressed", "false")
     # Where: Phone filters, Anywhere clears.
     where = pg.get_by_role("radiogroup", name=W("lists.tasks.filter.places"))
-    where.get_by_role("radio", name="Phone", exact=True).click()
-    expect(where.get_by_role("radio", name="Phone", exact=True)).to_be_checked()
+    where.get_by_role("radio", name=PLACE, exact=True).click()
+    expect(where.get_by_role("radio", name=PLACE, exact=True)).to_be_checked()
     where.get_by_role("radio", name=W("lists.tasks.filter.anywhere"), exact=True).click()
     expect(where.get_by_role("radio", name=W("lists.tasks.filter.anywhere"), exact=True)).to_be_checked()
     expect(pg.locator(".list li", has_text="Third thing")).to_have_count(1)

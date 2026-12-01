@@ -23,6 +23,10 @@ SHOTS = Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/xo-shots")
 SHOTS.mkdir(parents=True, exist_ok=True)
 ORIGIN = urlparse(BASE).netloc
 W = wording(BASE)
+# Default pick list values, as the owner currently words them in tracker.yaml.
+NEW, DOING, TESTING, VERIFIED = (W(f"tracker.default_lists.status.{i}.v") for i in (0, 1, 2, 5))
+BLOCKS, BLOCKED_BY = W("tracker.default_lists.link.0.v"), W("tracker.default_lists.link.0.inverse")
+HIGH = W("tracker.default_lists.priority.0")
 errors = []
 offsite = []
 yesterday = (date.today() - timedelta(days=1)).isoformat()
@@ -92,9 +96,9 @@ with sync_playwright() as p:
     expect(detail).to_contain_text("HO-2")
 
     # Fields, labels, checklist, comment, link.
-    detail.locator("[data-field='status']").select_option("in progress")
+    detail.locator("[data-field='status']").select_option(DOING)
     expect(detail).to_contain_text(
-        W("tracker.events.changed", field=W("tracker.fields.status"), **{"from": "new"}, to="in progress")
+        W("tracker.events.changed", field=W("tracker.fields.status"), **{"from": NEW}, to=DOING)
     )
     lab = detail.locator("#tr-f-labels")
     lab.fill("hardware")
@@ -121,13 +125,13 @@ with sync_playwright() as p:
     detail.locator("[data-focus='comment']").fill("Asked for a quote.")
     detail.get_by_role("button", name=W("tracker.detail.comment_save")).click()
     expect(detail).to_contain_text("Asked for a quote.")
-    detail.get_by_label(W("tracker.detail.link_type")).select_option("blocks")
+    detail.get_by_label(W("tracker.detail.link_type")).select_option(BLOCKS)
     detail.get_by_label(W("tracker.detail.link_target")).fill("HO-1")
     detail.get_by_role("button", name=W("tracker.detail.link_add")).click()
     expect(detail).to_contain_text("HO-1 Fix the printer")
     # The other end shows the inverse.
     detail.get_by_role("button", name="HO-1 Fix the printer").click()
-    expect(detail).to_contain_text("blocked by")
+    expect(detail).to_contain_text(BLOCKED_BY)
     expect(detail).to_contain_text("HO-2 Order toner")
 
     # List: both open items; the overdue due date is marked; search narrows it.
@@ -151,9 +155,9 @@ with sync_playwright() as p:
     # Bulk: tick both, set priority high.
     pg.get_by_role("checkbox", name=W("tracker.list.tick", ref="HO-1")).check()
     pg.get_by_role("checkbox", name=W("tracker.list.tick", ref="HO-2")).check()
-    pg.get_by_label(W("tracker.bulk.set.priority")).select_option("high")
+    pg.get_by_label(W("tracker.bulk.set.priority")).select_option(HIGH)
     expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W("tracker.bulk.done", n=2))
-    expect(rows.filter(has_text="high")).to_have_count(2)
+    expect(rows.filter(has_text=HIGH)).to_have_count(2)
 
     # Keys: j opens the first row, j again the next, ? lists the keys.
     pg.locator("h1").click()
@@ -172,10 +176,10 @@ with sync_playwright() as p:
     # Board: a column per status; dragging a card changes its status.
     pg.get_by_role("tab", name=W("tracker.tabs.board")).click()
     board = pg.get_by_role("list", name=W("tracker.board.aria"))
-    expect(board.locator("[data-status='needs test']")).to_be_visible()
+    expect(board.locator(f"[data-status='{TESTING}']")).to_be_visible()
     card = board.locator("[data-id]", has_text="Order toner")
-    card.drag_to(board.locator("[data-status='needs test']"))
-    expect(board.locator("[data-status='needs test'] [data-id]", has_text="Order toner")).to_have_count(1)
+    card.drag_to(board.locator(f"[data-status='{TESTING}']"))
+    expect(board.locator(f"[data-status='{TESTING}'] [data-id]", has_text="Order toner")).to_have_count(1)
     pg.screenshot(path=SHOTS / "tracker-board.png")
 
     # Needs test: Passed moves it to verified, which closes it.
@@ -187,8 +191,8 @@ with sync_playwright() as p:
     # Pivot: a count opens the List with that filter.
     pg.get_by_role("tab", name=W("tracker.tabs.pivot")).click()
     pivot = pg.get_by_role("table", name=W("tracker.pivot.table_aria"))
-    expect(pivot).to_contain_text("verified")
-    pivot.locator("tr", has_text="verified").get_by_role("button").first.click()
+    expect(pivot).to_contain_text(VERIFIED)
+    pivot.locator("tr", has_text=VERIFIED).get_by_role("button").first.click()
     expect(pg.get_by_role("tab", name=W("tracker.tabs.list"))).to_have_attribute("aria-selected", "true")
     expect(rows).to_have_count(1)
     pg.get_by_role("button", name=W("tracker.list.clear")).click()
@@ -196,7 +200,7 @@ with sync_playwright() as p:
     # History and Activity.
     pg.get_by_role("tab", name=W("tracker.tabs.history")).click()
     expect(pg.locator(".tr")).to_contain_text(
-        W("tracker.events.changed", field=W("tracker.fields.status"), **{"from": "needs test"}, to="verified")
+        W("tracker.events.changed", field=W("tracker.fields.status"), **{"from": TESTING}, to=VERIFIED)
     )
     pg.get_by_role("tab", name=W("tracker.tabs.activity")).click()
     expect(pg.get_by_role("table", name=W("tracker.activity.table_aria"))).to_be_visible()
