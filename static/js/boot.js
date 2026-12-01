@@ -74,6 +74,7 @@
     wHead: ['full', 'slim', 'none'], // Widget title bar
     wTitleFont: ['head', 'body', 'num'], // Font of the widget title
     wInner: ['hide', 'show'], // Hide a screen's own heading inside a widget when it repeats the widget title
+    monthMode: ['seasonal', 'theme', 'custom'], // Month colours come from the seasons, a theme or twelve chosen colours
     cvNav: ['helm', 'tabs'], // Canvas switcher: one name with a chooser (static/js/helm.js), or a row of tabs
   };
   // Generated background patterns (GeoPattern): 'auto' lets the generator pick from the seed. Drawn by static/js/pattern.js.
@@ -167,6 +168,8 @@
     wChrome: 'card', wHead: 'full', wTitleFont: 'head', wInner: 'hide', cvNav: 'helm', wScale: 100, wGap: 8, icoStroke: 1.75,
     // Colourful mode: parts of the screen take their module's colour. mix is how much colour, op how solid.
     colourful: false,
+    // Month colours (--month-1 to --month-12): a colour for each month, used on the Diary, Today and the month widget. theme is a built-in theme id ('' follows the active theme); custom holds up to 12 #rrggbb ('' leaves a month on its season).
+    months: { on: true, mode: 'seasonal', theme: '', custom: [] },
     // Chips: their own look apart from buttons. style is soft, dot, underline or pill; colour gives each kind of chip its own hue.
     chips: { style: 'soft', colour: false },
     cf: { head: { on: true, mix: 100, op: 100 }, border: { on: false, mix: 60, op: 100 }, stroke: { on: false, mix: 100, op: 100 }, text: { on: false, mix: 100, op: 100 }, bg: { on: false, mix: 10, op: 100 } },
@@ -373,6 +376,13 @@
     out.ident = { widgets: cleanIdent(raw.ident && raw.ident.widgets), tabs: cleanIdent(raw.ident && raw.ident.tabs) };
     out.pattern = cleanPattern(raw.pattern);
     out.colourful = raw.colourful === true;
+    const rm = raw.months && typeof raw.months === 'object' ? raw.months : {};
+    out.months = {
+      on: typeof rm.on === 'boolean' ? rm.on : d.months.on,
+      mode: CHOICES.monthMode.includes(rm.mode) ? rm.mode : d.months.mode,
+      theme: text(rm.theme, 60, ''),
+      custom: Array.isArray(rm.custom) ? rm.custom.slice(0, 12).map((v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : '')) : [],
+    };
     const rch = raw.chips && typeof raw.chips === 'object' ? raw.chips : {};
     out.chips = { style: CHIP_STYLES.includes(rch.style) ? rch.style : d.chips.style, colour: rch.colour === true };
     out.cf = {};
@@ -578,6 +588,21 @@
     set('--ls', round(look.lsShift + (look.fs.body?.ls ?? TYPE_ROLES.body.ls), 4) + 'em');
     Object.entries({ light: 300, regular: 400, medium: 500, semibold: 600, bold: 700, detail: 350 }).forEach(([n, w]) => set('--fw-' + n, wt(w)));
     set('--rule', RULE[look.rule]); set('--loud', LOUD[look.loud]);
+    // Month colours: southern-hemisphere seasons, hues taken from a theme, or the owner's twelve colours (a month left empty keeps its season).
+    {
+      const ml = look.months, SEASON_HUE = [75, 87, 28, 40, 52, 238, 250, 262, 128, 140, 152, 63];
+      for (let i = 0; i < 12; i++) {
+        const prop = '--month-' + (i + 1);
+        if (!ml.on) { root.style.removeProperty(prop); continue; }
+        const season = `oklch(var(--month-l) 0.11 ${SEASON_HUE[i]})`;
+        let v = season;
+        if (ml.mode === 'theme') {
+          const tc = (ml.theme && THEMES[ml.theme]) || c;
+          v = `oklch(var(--month-l) ${Math.min(0.14, Math.max(0.06, tc.ac)).toFixed(3)} ${(tc.ah + i * 30) % 360})`;
+        } else if (ml.mode === 'custom') v = ml.custom[i] || season;
+        set(prop, v);
+      }
+    }
     const dark = look.mode === 'dark' || (look.mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
     root.dataset.scheme = dark ? 'dark' : 'light';
     root.dataset.texture = look.texture;

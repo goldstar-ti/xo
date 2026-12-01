@@ -9,7 +9,7 @@ import { renderMarkdown } from '../markdown.js';
 import { button, callout, chip, disclosure, foldAllButton, linkRow, menu, segmented, tickBox } from '../ui.js';
 import { dropFab, fabSheet } from '../sheet.js';
 import { quickAdd, taskRow } from './tasks.js';
-import { addDays, daysBetween, fmtDay, fmtLong, fmtMoney, fmtTime, h, hm, relDay, toast, today, put } from '../util.js';
+import { addDays, daysBetween, fmtDay, fmtLong, fmtMoney, fmtTime, h, hm, relDay, toast, today, toDate, put } from '../util.js';
 
 const fail = (err) => toast(err.message, 'bad');
 const cap = (value) => value.charAt(0).toUpperCase() + value.slice(1);
@@ -43,11 +43,19 @@ function apptRow(a) {
     menu({ label: t('lists.diary.actions'), items: [{ label: t('lists.diary.to_calendar'), icon: 'tabler/calendar-plus', run: () => window.open(calendarLink(d), '_blank', 'noopener,noreferrer') }] }));
 }
 
+// Month colours: the style that gives a day's heading its month colour, and a heading where the month changes.
+const MONTH_YEAR = new Intl.DateTimeFormat('en-AU', { month: 'long', year: 'numeric' });
+const monthStyle = (day) => `--mc: var(--month-${Number(day.slice(5, 7))})`;
+const monthDivider = (day, prev) => (prev && prev.slice(0, 7) !== day.slice(0, 7) ? h('h2', { class: 'month-divider' }, MONTH_YEAR.format(toDate(day))) : null);
+
 function apptGroups(list) {
   const days = [...new Set(list.map((a) => a.data.date))];
-  return days.map((day) => h('div', { class: 'group' },
-    h('h2', {}, fmtLong(day), h('span', { class: 'meta' }, relDay(day))),
-    h('ul', { class: 'list timed' }, list.filter((a) => a.data.date === day).map(apptRow))));
+  return days.map((day, n) => [
+    monthDivider(day, days[n - 1]),
+    h('div', { class: 'group', style: monthStyle(day) },
+      h('h2', {}, fmtLong(day), h('span', { class: 'meta' }, relDay(day))),
+      h('ul', { class: 'list timed' }, list.filter((a) => a.data.date === day).map(apptRow))),
+  ]);
 }
 
 /** The diary list: upcoming days, then a Past disclosure. ahead is a number of days; 0 shows every upcoming appointment. Returns an array of nodes. */
@@ -142,12 +150,14 @@ function renderPhone(root) {
       })),
     lead ? leadCard(lead) : h('p', { class: 'empty' }, t('lists.diary.empty')),
     days.map((d, n) => {
+      const prevDay = n > 0 ? days[n - 1] : null;
       const fold = disclosure(fmtLong(d), h('ul', { class: 'list timed' }, rest.filter((a) => a.data.date === d).map(apptRow)), {
         id: `diary-day-${d}`, badge: h('span', { class: 'meta' }, relDay(d)),
         open: d in folds ? folds[d] : n === 0, onToggle: (o) => { folds[d] = o; },
       });
       fold.classList.add('diary-fold');
-      return fold;
+      fold.style.setProperty('--mc', `var(--month-${Number(d.slice(5, 7))})`);
+      return [monthDivider(d, prevDay), fold];
     }),
     past.length > 0 && Object.assign(disclosure(t('lists.diary.past', { count: past.length }), apptGroups(past), {
       id: 'diary-past', open: !!folds.past, onToggle: (o) => { folds.past = o; },

@@ -1316,6 +1316,56 @@ with sync_playwright() as p:
         "XOLook.change((s, l) => { l.colourful = false; l.cf = JSON.parse(JSON.stringify(XOLook.defaultLook().cf)); })"
     )
     assert pg.evaluate(root_attr, "data-colourful") == "off"
+    # Month colours: a custom January colour reaches the root, the controls exist,
+    # and the Diary draws a divider and a coloured day heading
+    pg.evaluate("XOLook.change((s, l) => { l.months = { on: true, mode: 'custom', theme: '', custom: ['#ff0000'] }; })")
+    fresh()
+    tab("theme")
+    acc("months")
+    assert pg.locator('[data-fk="months-on"]').count() == 1
+    assert pg.locator('[data-fk="months-mode:custom"]').count() == 1
+    assert pg.locator('[data-fk="month-1"]').count() >= 1
+    assert pg.evaluate(css + "('--month-1')").strip() == "#ff0000"
+    assert "oklch" in pg.evaluate(css + "('--month-2')")
+    pg.locator('[data-fk="months-mode:theme"]').click()
+    pg.wait_for_selector('[data-fk="months-theme"]')
+    assert pg.evaluate("XOLook.active().look.months.mode") == "theme"
+    assert "oklch" in pg.evaluate(css + "('--month-1')")
+    pg.evaluate("XOLook.change((s, l) => { l.months.on = false; })")
+    assert pg.evaluate(css + "('--month-1')").strip() == ""
+    pg.evaluate("XOLook.change((s, l) => { l.months = { on: true, mode: 'custom', theme: '', custom: ['#ff0000'] }; })")
+    assert pg.evaluate(css + "('--month-1')").strip() == "#ff0000"
+    bad = pg.evaluate(
+        "XOLook.decode(XOLook.encode({ ...XOLook.defaultLook(),"
+        " months: { on: 1, mode: 'x', theme: 5, custom: ['red', '#ABCDEF'] } })).months"
+    )
+    assert bad == {"on": True, "mode": "seasonal", "theme": "", "custom": ["", "#abcdef"]}, bad
+    pg.evaluate(
+        "(async () => { const t = new Date();"
+        " const day = (n) => { const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + n);"
+        " return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-'"
+        " + String(d.getDate()).padStart(2, '0'); };"
+        " let i = 0; for (const n of [1, 40, 75]) { await fetch('/api/items/e2e-month-' + (i++), { method: 'PUT',"
+        " headers: { 'Content-Type': 'application/json', 'X-XO': '1' },"
+        " body: JSON.stringify({ kind: 'appointment', day: day(n), payload: { title: 'Month colour check',"
+        " date: day(n), time: '10:00' } }) }); } })()"
+    )
+    pg.goto(BASE + "/#/diary")
+    pg.reload()
+    pg.wait_for_selector(".month-divider", state="attached")
+    assert pg.locator(".month-divider").count() >= 1
+    left = pg.evaluate(
+        "(() => { const el = document.querySelector("
+        '\'.diary-fold[style*="--mc"] > summary, .group[style*="--mc"] > h2\');'
+        " return parseFloat(getComputedStyle(el).borderLeftWidth); })()"
+    )
+    assert left > 0, left
+    pg.evaluate(
+        "Promise.all([0, 1, 2].map((i) => fetch('/api/items/e2e-month-' + i,"
+        " { method: 'DELETE', headers: { 'X-XO': '1' } })))"
+    )
+    pg.evaluate("XOLook.change((s, l) => { l.months = { on: true, mode: 'seasonal', theme: '', custom: [] }; })")
+    fresh()
     # Chips: their own look apart from buttons (style), and a hue per kind (colour).
     # The samples live in Appearance, Layout, Chips.
     tab("layout")

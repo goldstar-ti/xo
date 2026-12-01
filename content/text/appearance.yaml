@@ -800,6 +800,7 @@ appearance:
     concepts: Module colours
     scheduled: Scheduled looks
     colourful: Colourful mode
+    months: Month colours
     fonts: Fonts
     type: Text styles
     spacing_size: Spacing and size
@@ -824,6 +825,15 @@ appearance:
     changed: '{n} changed'
   preview_label: Preview
   reset_all_confirm: Reset every appearance setting on this device? Undo can bring it back.
+  months:
+    heading: Month colours
+    show: Show month colours
+    mode: Colours from
+    seasonal: Seasons
+    theme: A theme
+    custom: My own
+    theme_pick: Theme
+    active: The current theme
   colourful:
     title: Colourful mode
     'on': Colour by module

@@ -44,6 +44,7 @@
   --faint: color-mix(in oklab, var(--muted) 70%, var(--paper));
   --line: oklch(calc(var(--pl) - 0.105) calc(var(--nc) * 1.3 + 0.004) var(--nh));
   --leaf: oklch(var(--al) var(--ac) var(--ah));
+  --month-l: 0.72;
   --leaf-ink: #ffffff;
   --leaf-soft: oklch(calc(var(--pl) - 0.04) calc(var(--ac) * 0.32) var(--ah));
   --ochre: oklch(calc(var(--pl) - 0.5) var(--wc) var(--wh));
@@ -77,6 +78,7 @@
 :root[data-scheme="dark"], :root[data-scheme="dark"] .themed {
   color-scheme: dark;
   --paper: oklch(0.19 calc(var(--nc) * 1.1) var(--nh));
+  --month-l: 0.62;
   --surface: oklch(0.235 calc(var(--nc) * 1.1) var(--nh));
   --ink: oklch(0.93 calc(var(--nc) * 0.8) var(--nh));
   --muted: oklch(0.73 calc(var(--nc) * 1.2 + 0.006) var(--nh));
@@ -1704,3 +1706,8 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
 
 /* Kind icons beside Today block headings and the line. */
 .sec-head h2 > .ico, .next-head > .ico, .nudge > .ico, .line > .ico { margin-inline-end: 0.4em; vertical-align: -0.12em; }
+
+/* Month colours: an element sets --mc to one of --month-1 to --month-12 (off when the look turns them off). */
+.group[style*="--mc"] > h2, .diary-fold[style*="--mc"] > summary, .diary-fold[style*="--mc"] > [slot="summary"] { border-left: calc(var(--rule) * 4) solid var(--mc); padding-left: 0.5rem; }
+.month-divider { margin: 1.2rem 0 0.4rem; font-size: var(--fs-small, 0.85rem); text-transform: none; color: var(--muted); border-bottom: var(--rule) solid var(--line); }
+.page-head h1[style*="--mc"] { text-decoration: underline 0.2em var(--mc); text-underline-offset: 0.3em; }

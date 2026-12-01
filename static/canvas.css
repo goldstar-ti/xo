@@ -269,6 +269,9 @@ dialog.xo-pop:not(.sheet)[open] .xo-wgroups { flex: 1 1 auto; max-height: none; 
 @container (max-width: 34rem) { .cw-week { grid-template-columns: 1fr; } .cw-day-head { flex-direction: row; gap: calc(0.5rem * var(--d, 0.8)); } }
 
 .cw-month-title { font-weight: var(--fw-bold); margin-bottom: calc(0.4rem * var(--d, 0.8)); }
+.cw-month-title[style*="--mc"] { border-bottom: calc(var(--rule) * 2) solid var(--mc); padding-bottom: 0.2rem; }
+.cw-month[style*="--mc"] .cw-cell:not(.out) { background: color-mix(in oklch, var(--mc) 12%, var(--surface)); }
+.cw-mdot { display: inline-block; width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--mc); margin-right: 0.4em; }
 .cw-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--rule); background: var(--line); border: var(--rule) solid var(--line); }
 .cw-wd { background: var(--paper); padding: calc(0.2rem * var(--d, 0.8)) calc(0.35rem * var(--d, 0.8)); font-size: var(--fs-tag, 0.75rem); font-weight: var(--fw-tag, 700); line-height: var(--lh-tag, 1.2); letter-spacing: var(--ls-tag, 0em); color: var(--muted); }
 .cw-cell { background: var(--surface); min-height: 4.25rem; padding: calc(0.2rem * var(--d, 0.8)) calc(0.3rem * var(--d, 0.8)); min-width: 0; overflow: hidden; }

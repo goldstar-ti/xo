@@ -844,6 +844,26 @@ function build(lk, d) {
       { adv: true, changed: !same(c, dc) });
   });
 
+  // Month colours: a colour for each month, from the seasons, a theme or twelve chosen by hand. Per device, in the look.
+  defAcc('months', 'theme', t('appearance.months.heading'), { reset: () => L.change((s, l) => { l.months = JSON.parse(JSON.stringify(d.months)); }) });
+  const mo = lk.months, moChg = !same(mo, d.months);
+  const setMonths = (patch) => L.change((s, l) => { l.months = { ...l.months, ...patch }; });
+  reg('theme', 'months', t('appearance.months.show'), toggle(t('appearance.months.show'), { checked: mo.on, 'data-fk': 'months-on', onchange: (on) => setMonths({ on }) }), { changed: moChg });
+  reg('theme', 'months', t('appearance.months.mode'), fkAll(segmented(t('appearance.months.mode'), L.CHOICES.monthMode.map((o) => [o, t(`appearance.months.${o}`)]), { value: mo.mode, onchange: (v) => setMonths({ mode: v }) }), 'months-mode'));
+  if (mo.mode === 'theme') {
+    reg('theme', 'months', t('appearance.months.theme_pick'), field(t('appearance.months.theme_pick'),
+      select([['', t('appearance.months.active')], ...Object.keys(L.THEMES).map((k) => [k, L.THEMES[k].name])], { id: 'months-theme', 'data-fk': 'months-theme', value: mo.theme, onchange: (e) => setMonths({ theme: e.target.value }) })));
+  }
+  if (mo.mode === 'custom') {
+    const monthName = new Intl.DateTimeFormat('en-AU', { month: 'long' });
+    for (let i = 0; i < 12; i++) {
+      const label = monthName.format(new Date(2026, i, 1));
+      const pick = colourField({ value: mo.custom[i] || getComputedStyle(document.documentElement).getPropertyValue(`--month-${i + 1}`).trim() || '#808080', label, 'data-fk': `month-${i + 1}`,
+        onchange: (v) => L.change((s, l) => { const c = l.months.custom.slice(); while (c.length < 12) c.push(''); c[i] = v; l.months = { ...l.months, custom: c }; }) });
+      reg('theme', 'months', label, field(label, pick), { adv: true, changed: !!mo.custom[i] });
+    }
+  }
+
   // 4. Effects
   reg('effects', null, t('appearance.behaviour.pop'), toggle(t('appearance.behaviour.pop'), { checked: p.pop, 'data-fk': 'p-pop', onchange: (on) => setPrefs({ pop: on }) }), { changed: !p.pop });
   reg('effects', null, t('appearance.motion.label'), h('div', { class: 'opt' }, seg(t('appearance.motion.label'), 'motion'), h('p', { class: 'hint' }, t('appearance.motion.hint'))), { changed: chg('motion') });

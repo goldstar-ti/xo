@@ -395,6 +395,7 @@ export const BRIDGE_WIDGETS = [
           let r = st.start;
           for (const u of unitsAt(g)) r = addAt(g, r, n(st[u]), u);
           rows.push(row(cw('datecalc.result'), dcShow(g, r)));
+          if (g === 'month') rows[rows.length - 1].querySelector('strong').prepend(h('i', { class: 'cw-mdot', style: `--mc: var(--month-${Number(r.slice(5, 7))})` }));
           if (g !== 'year' && g !== 'month') rows.push(row(cw('datecalc.weekday'), DC_WEEKDAY.format(toDate(r.slice(0, 10)))));
         }
         results.replaceChildren();
@@ -505,6 +506,7 @@ export const BRIDGE_WIDGETS = [
       const names = text('canvas.cw.month.weekdays') || [];
       const order = o.weekStart === 'monday' ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6];
       const title = new Intl.DateTimeFormat('en-AU', { month: 'long', year: 'numeric' }).format(shown);
+      const mc = `--mc: var(--month-${shown.getMonth() + 1})`;
       const cells = [...Array(42)].map((_, i) => {
         const d = addDays(start, i);
         const items = dayItems(d);
@@ -516,8 +518,8 @@ export const BRIDGE_WIDGETS = [
             : h('ul', {}, items.slice(0, 4).map(itemRow), items.length > 4 && h('li', { class: 'cw-more' }, cw('month.more', { n: items.length - 4 })))));
       });
       put(el,
-        h('p', { class: 'cw-month-title' }, title),
-        h('ol', { class: 'cw-month' }, order.map((n) => h('li', { class: 'cw-wd', 'aria-hidden': 'true' }, names[n] || '')), cells));
+        h('p', { class: 'cw-month-title', style: mc }, title),
+        h('ol', { class: 'cw-month', style: mc }, order.map((n) => h('li', { class: 'cw-wd', 'aria-hidden': 'true' }, names[n] || '')), cells));
     },
   }],
   ['countdown', {
