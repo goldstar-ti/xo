@@ -2,16 +2,16 @@ import * as store from '../store.js';
 import { GUARD_TEXT, WEEKLY_QUESTIONS } from '../content.js';
 import * as lookups from '../lookups.js';
 import { isActionable } from '../tasks.js';
-import { addDays, fmtDay, fmtDuration, fmtLong, h, toast, today, uid, withPhoneLinks, ymd, put } from '../util.js';
+import { addDays, fmtDay, fmtDuration, fmtLong, fmtTime, h, toast, today, toDate, uid, withPhoneLinks, ymd, put } from '../util.js';
 import { allTasks, pickTask, saveTask, taskMeta } from '../taskdata.js';
-import { button, callout, chip, disclosure, foldAllButton, linkRow, pager, playRing, plainLink, progress, segmented, select, tickBox } from '../ui.js';
+import { button, callout, chip, disclosure, foldAllButton, leadCard as xoLead, linkRow, pager, playRing, plainLink, progress, ribbonLayout, segmented, select, tickBox } from '../ui.js';
 import { inboxList } from './inbox.js';
 import { mdEditor } from '../mdeditor.js';
 import { plainText } from '../markdown.js';
 import { isOn } from '../modules.js';
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
-import { kindIcon, kindIconValue } from '../icons.js';
+import { icon, kindIcon, kindIconValue } from '../icons.js';
 import { customEditor } from '../customfields.js';
 import { checkinId, dayEntries } from './today.js';
 import { openPlanCard } from './plan.js';
@@ -360,7 +360,83 @@ function historyBody(day) {
 // before noon, evening after), the other check-ins and the last ten days folded up (first open).
 const folds = {};
 
+// The Ribbon layout's landing: Today or History (a view switch), the three check-ins as chips with their status,
+// the check-in due now as the lead, the week grid, and the answers saved today.
+let landingView = 'today';
+const NARROW_DOW = new Intl.DateTimeFormat('en-AU', { weekday: 'narrow' });
+const SHORT_DOW = new Intl.DateTimeFormat('en-AU', { weekday: 'short' });
+const SAVED_KEYS = { morning: ['sleep', 'body', 'fuel', 'goodlife'], evening: ['did', 'body', 'ok', 'first'] };
+
+// The answers saved in a check-in as a dl, skipping empty ones.
+function savedSummary(type, saved) {
+  const rows = SAVED_KEYS[type].map((k) => {
+    const v = saved.data[k];
+    const value = Array.isArray(v) ? v.join(', ') : plainText(String(v || '')).trim();
+    return value && [t(`checkin.${type}.${k}`), value];
+  }).filter(Boolean);
+  return h('dl', { class: 'checkin-saved' }, rows.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
+}
+
+// Morning and evening for the last seven days, a filled circle when saved and a dashed one when not.
+function weekGrid(day) {
+  const days = [...Array(7)].map((_, i) => addDays(day, i - 6));
+  const cells = [h('span'), ...days.map((d) => h('span', { class: 'week-dow', 'aria-hidden': 'true' }, NARROW_DOW.format(toDate(d))))];
+  ['morning', 'evening'].forEach((type) => {
+    cells.push(h('span', { class: 'week-type' }, kindIcon(`checkin_${type}`), h('span', { class: 'xo-sr' }, t(`checkin.phone.chip_${type}`))));
+    days.forEach((d) => {
+      const saved = !!store.get(checkinId(type, d));
+      cells.push(h('span', {
+        class: saved ? 'week-cell on' : 'week-cell', role: 'img',
+        'aria-label': t('checkin.phone.cell', { type: t(`checkin.phone.chip_${type}`), day: fmtDay(d), state: t(saved ? 'checkin.phone.saved' : 'checkin.phone.not_saved') }),
+      }, icon(saved ? 'tabler/circle-check' : 'tabler/circle-dashed')));
+    });
+  });
+  return h('div', { class: 'checkin-week', role: 'group', 'aria-label': t('checkin.phone.this_week') }, cells);
+}
+
+function landingPhoneRibbon(root) {
+  const day = today();
+  const s = store.settings();
+  const due = new Date().getHours() < 12 ? 'morning' : 'evening';
+  const savedToday = (type) => store.get(checkinId(type, day));
+  const start = (type) => { location.hash = `#/checkin/${type}`; };
+  const weeklyName = SHORT_DOW.format(new Date(2024, 0, 7 + (Number(s.weeklyDay) || 0))); // 7 Jan 2024 is a Sunday
+  const status = { morning: savedToday('morning') ? t('checkin.phone.done') : fmtTime(s.morningAt), evening: savedToday('evening') ? t('checkin.phone.done') : fmtTime(s.eveningAt), weekly: weeklyName };
+  const view = segmented(t('checkin.phone.view_aria'),
+    [['today', [icon('tabler/sun'), h('span', { class: 'xo-sr' }, t('checkin.phone.today'))]], ['history', [icon('tabler/history'), h('span', { class: 'xo-sr' }, t('checkin.phone.history'))]]],
+    { value: landingView, bare: true, onchange: (v) => { landingView = v; root.replaceChildren(); render(root); } });
+  const saved = ['morning', 'evening'].filter((type) => savedToday(type));
+  const lead = xoLead({
+    icon: kindIconValue(`checkin_${due}`), label: t('checkin.phone.due_now'), pill: savedToday(due) ? t('checkin.phone.done') : null,
+    title: t(`checkin.landing.${due}`), meta: [{ icon: 'tabler/clock', text: fmtTime(s[`${due}At`]) }],
+    solid: document.documentElement.dataset.kit === 'ribbon', module: 'checkin',
+    actions: [button(t('checkin.phone.start_now'), { variant: 'primary', onclick: () => start(due) })],
+  });
+  lead.classList.add('checkin-lead');
+  lead.id = `checkin-${due}`;
+  put(root,
+    h('header', { class: 'page-head', 'data-checkin-landing': '' }, h('h1', {}, screenName('checkin')), h('div', { class: 'actions' }, view)),
+    landingView === 'history'
+      ? h('section', { class: 'checkin-fold-body', 'aria-label': t('checkin.phone.history') }, h('h2', {}, t('checkin.phone.history')), historyBody(day))
+      : [
+        h('nav', { class: 'ribbon', 'aria-label': t('checkin.phone.ribbon') },
+          ['morning', 'evening', 'weekly'].map((k) => {
+            const c = chip(t(`checkin.phone.chip_${k}`), { icon: kindIconValue(`checkin_${k}`), count: status[k], onclick: () => start(k) });
+            c.removeAttribute('aria-pressed');
+            return c;
+          })),
+        lead,
+        h('section', { class: 'checkin-week-wrap' },
+          h('div', { class: 'checkin-week-head' }, h('h2', {}, t('checkin.phone.this_week')), h('p', { class: 'meta' }, t('checkin.phone.this_week_note'))),
+          weekGrid(day)),
+        saved.map((type) => disclosure(t(`checkin.phone.this_${type}`), savedSummary(type, savedToday(type)), {
+          id: `checkin-saved-${type}`, open: true, icon: kindIconValue(`checkin_${type}`), count: t('checkin.phone.saved'),
+        })),
+      ]);
+}
+
 function landingPhone(root) {
+  if (ribbonLayout()) return landingPhoneRibbon(root);
   const day = today();
   const due = new Date().getHours() < 12 ? 'morning' : 'evening';
   const savedToday = !!store.get(checkinId(due, day));
@@ -409,6 +485,12 @@ function landing(root) {
 // Canvas widgets (.xo-w-body) never step. The width is watched, so a tab that resizes switches modes.
 const TABS_FROM = 40 * 16;
 
+// A row of segments, filled up to the current question (the Ribbon layout's progress).
+function stepBar(at, total) {
+  return h('div', { class: 'step-bar', role: 'progressbar', 'aria-label': t('checkin.phone.progress_label'), 'aria-valuemin': '1', 'aria-valuemax': String(total), 'aria-valuenow': String(at + 1) },
+    [...Array(total)].map((_, i) => h('span', { class: i <= at ? 'on' : null })));
+}
+
 function stepper(body, bar) {
   const kids = [...body.children].filter((c) => c !== bar);
   const steps = [];
@@ -422,8 +504,9 @@ function stepper(body, bar) {
   const last = wraps.length - 1;
   let at = 0;
   const head = h('div', { class: 'checkin-progress' });
-  const back = plainLink(t('checkin.phone.back'), { onclick: () => go(at - 1) });
-  const next = plainLink(t('checkin.phone.next'), { onclick: () => go(at + 1) });
+  const tiled = ribbonLayout();
+  const back = tiled ? button(t('checkin.phone.back'), { variant: 'ghost', onclick: () => go(at - 1) }) : plainLink(t('checkin.phone.back'), { onclick: () => go(at - 1) });
+  const next = tiled ? button(t('checkin.phone.next'), { variant: 'primary', onclick: () => go(at + 1) }) : plainLink(t('checkin.phone.next'), { onclick: () => go(at + 1) });
   const nav = h('div', { class: 'checkin-nav' }, back, next);
   const names = wraps.map((w, i) => w.querySelector('h2')?.textContent.trim() || t('checkin.phone.step_of', { n: i + 1, total: wraps.length }));
   const tabs = h('div', { class: 'checkin-tabs', role: 'tablist', 'aria-label': t('checkin.steps.tabs_label') });
@@ -454,7 +537,7 @@ function stepper(body, bar) {
       tab.setAttribute('aria-selected', String(i === at));
       tab.tabIndex = i === at ? 0 : -1;
     });
-    head.replaceChildren(progress((at + 1) / wraps.length, t('checkin.phone.progress_label')),
+    head.replaceChildren(tiled ? stepBar(at, wraps.length) : progress((at + 1) / wraps.length, t('checkin.phone.progress_label')),
       h('span', { class: 'meta' }, t('checkin.phone.step_of', { n: at + 1, total: wraps.length })));
   }
   function measure() {

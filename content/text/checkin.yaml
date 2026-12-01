@@ -244,6 +244,18 @@ checkin:
     step_of: 'Question {n} of {total}'
     back: Back
     next: Next
+    today: Today
+    history: History
+    view_aria: Check-ins view
+    start_now: Start now
+    this_week: This week
+    this_week_note: Saved check-ins, as you wrote them
+    this_morning: This morning
+    this_evening: This evening
+    saved: Saved
+    not_saved: Not saved
+    done: Done
+    cell: '{type}, {day}, {state}'
   # The Tomorrow list pages three at a time; the steps tab strip shows when one question at a time is on in a wide tab.
   pager:
     filter: Filter tasks

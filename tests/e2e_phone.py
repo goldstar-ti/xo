@@ -332,16 +332,36 @@ with sync_playwright() as p:
     pg.goto(BASE + "/#/checkin")
     pg.wait_for_selector(".checkin-lead")
     check_ribbon(pg)
-    expect(pg.locator(".ribbon")).to_contain_text(W("checkin.phone.chip_history"))
     expect(pg.locator("#view")).not_to_contain_text("checkin.")  # no missing wording keys
-    expect(pg.locator(".checkin-lead .xo-play")).to_be_visible()
-    assert pg.locator("details.checkin-fold").count() == 3
-    assert pg.locator("details.checkin-fold[open]").count() == 1  # only the first fold-up starts open
-    pg.locator(".ribbon").get_by_text(W("checkin.phone.chip_history")).click()  # a chip opens its fold-up
-    expect(pg.locator("#checkin-history")).to_have_attribute("open", "")
+    expect(pg.locator(".ribbon .chip")).to_have_count(3)  # Morning, Evening, Weekly
+    expect(pg.locator(".ribbon .chip-count").first).to_be_visible()
+    expect(pg.locator(".checkin-lead.xo-lead")).to_have_attribute(
+        "data-solid", "true" if pg.evaluate("document.documentElement.dataset.kit") == "ribbon" else "false"
+    )
+    expect(pg.locator(".checkin-lead").get_by_role("button", name=W("checkin.phone.start_now"))).to_be_visible()
+    assert pg.locator(".checkin-week .week-cell").count() == 14  # morning and evening, seven days
+    # The History view replaces the chips and lead with the last ten days.
+    pg.get_by_role("radio", name=W("checkin.phone.history")).click()
+    expect(pg.locator(".checkin-past")).to_be_visible()
+    expect(pg.locator(".checkin-lead")).to_have_count(0)
+    pg.get_by_role("radio", name=W("checkin.phone.today")).click()
+    expect(pg.locator(".checkin-lead")).to_be_visible()
+    # Ribbon layout Off: the old landing keeps its fold-ups and history chip.
+    if pg.evaluate("document.documentElement.dataset.kit") == "xo":
+        pg.evaluate("XOLook.change((s, lk) => { lk.layout2 = 'off'; })")
+        pg.goto(BASE + "/#/checkin")
+        pg.wait_for_selector(".checkin-lead .xo-play")
+        assert pg.locator("details.checkin-fold").count() == 3
+        pg.locator(".ribbon").get_by_text(W("checkin.phone.chip_history")).click()
+        expect(pg.locator("#checkin-history")).to_have_attribute("open", "")
+        pg.evaluate("XOLook.change((s, lk) => { lk.layout2 = 'on'; })")
+        pg.goto(BASE + "/#/checkin")
+        pg.wait_for_selector(".checkin-lead")
     expect(pg.locator(".fab")).to_have_count(0)  # no FAB on Check-ins
     pg.goto(BASE + "/#/checkin/morning")
     pg.wait_for_selector(".checkin-progress")
+    expect(pg.locator(".checkin-progress .step-bar > span")).not_to_have_count(0)
+    expect(pg.locator(".checkin-progress .step-bar > span.on")).to_have_count(1)
     expect(pg.locator(".fab")).to_have_count(0)
     steps = pg.locator(".checkin-step").count()
     assert steps >= 3, steps
