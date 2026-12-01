@@ -360,3 +360,7 @@ The owner stepped through every item in HANDOFF and the roadmap and set the orde
 ## D-89 (2026-12-01): Icon overrides: per device for widgets and kinds, synced for task labels
 
 Widget, entry-kind, check-in and Today block icon overrides live in the look's `prefs.icons` under `w:<widget>` and `k:<kind or block>` keys, per device like the screen icons. Category, place, context and area icons live in `taskmeta` and sync, because they belong to the data. Why: icons that dress the screen are a look choice; icons on labels the owner defines travel with the labels.
+
+## D-90 (2026-12-01): Saved colour swatches sync to the account
+
+Swatches saved from a colour field are kept as the item `swatches` (kind `swatches`, newest first, at most 24), so every device shows them. Recent colours (the last 8) stay on the device. Why: the owner chose this (2026-12-01); it follows D-82, which put named looks and wordmark shapes on the server.

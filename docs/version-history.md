@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.123.0 | 2026-12-01 | The colour picker offers saved swatches (kept on your account), the last 8 colours picked and the theme family's colours; a button beside each colour field saves its colour. |
 | 2.122.0 | 2026-12-01 | Phosphor icons come in Thin, Light, Regular, Bold, Fill and Duotone, chosen in the icon picker. |
 | 2.121.0 | 2026-12-01 | Appearance, Screens, Icons lets the owner change each widget, entry, check-in and Today block icon. |
 | 2.120.0 | 2026-12-01 | Diary and Coming up entries, Today block headings and check-ins show an icon for their kind (Appearance, Screens, Icons turns them off). |
