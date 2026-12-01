@@ -348,3 +348,7 @@ The app shell and sign-in now build their buttons, fields and links with `static
 ## D-86 (2026-12-01): Check-in layout follows the check-in's own width (container queries); stepper is a setting
 
 Check-ins open as pane tabs and canvas widgets, so the window width says nothing about the space they have. The layout reads the width of the check-in itself (container `ci` on `.checkin-host`; a container cannot query itself, so the query sits on a wrapper). The one-question-at-a-time stepper was phone only; it is now Settings `checkinSteps`: `auto` (below 640 px, the old behaviour and the default), `always`, `never`. A missing value reads as `auto`, so no data changes. The new `pager()` in `ui.js` is generic so other long lists can reuse it.
+
+## D-87 (2026-12-01): Image builds run in their own BuildKit container and take turns
+
+dockerd 29.6.0 crashed on 2026-11-30 inside its built-in BuildKit while several image builds ran at once, and took every container down with it. Builds now run in a `docker-container` buildx builder, `xo-builder`, pinned in the Makefile through `BUILDX_BUILDER` and also set as the host default, so a build-engine crash kills only that container. Every build target also takes `flock /tmp/xo-build.lock` (30 minute wait), so parallel test lanes and worktrees build one at a time while their tests still run side by side. Cost: the new builder started with an empty cache, and compose now loads each built image into the daemon, which adds a few seconds per build.

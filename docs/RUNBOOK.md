@@ -136,6 +136,23 @@ browser tests run in `mcr.microsoft.com/playwright/python` sharing the test
 app's network namespace, so the app is `http://localhost:8000`, a secure
 context.
 
+## Builds
+
+Every image build goes through `make` (`up`, `test-api`, `test-e2e`, `shots`,
+`lint`, `format`), which does two things (D-87):
+
+- It builds in its own BuildKit container, `xo-builder` (`BUILDX_BUILDER` in the
+  Makefile; `make builder` creates it if missing). A crash in the build engine
+  then kills only that container, not the Docker daemon and every stack with it.
+  It is also the host's default builder (`docker buildx use xo-builder`), so
+  NOBBIE builds run there too. Back to the daemon's own: `docker buildx use default`.
+- Builds take turns through one lock, `/tmp/xo-build.lock` (`flock`, 30 minute
+  wait). Two test lanes or worktrees can run at once; only their builds queue.
+  Override with `BUILD_LOCK=<path>`.
+
+Do not run `docker compose build` or `up --build` by hand while a lane is
+testing: that skips the lock.
+
 ## Tailwind
 
 `tailwind/src/tw.css` compiles to `static/tw.css` in the image's Bun stage. For

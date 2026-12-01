@@ -3,9 +3,18 @@ SHELL := /bin/bash
 COMPOSE := docker compose
 TEST := docker compose -f docker-compose.test.yml
 BACKUP_DIR := ./backups
+# Image builds run in their own BuildKit container (xo-builder), so a crash in the
+# build engine kills only that container, not the Docker daemon and every stack
+# with it (dockerd 29.6.0 crashed mid-build on 2026-11-30). Builds also take
+# turns through one host-wide lock, so parallel test lanes and worktrees never
+# build at the same time. See docs/RUNBOOK.md, "Builds".
+BUILDER := xo-builder
+export BUILDX_BUILDER := $(BUILDER)
+BUILD_LOCK ?= /tmp/xo-build.lock
+LOCKED := flock -w 1800 $(BUILD_LOCK)
 BUN := docker run --rm --user "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$(CURDIR)":/x -w /x/tailwind oven/bun:1-debian
 
-.PHONY: family-themes icons help up down restart-app logs ps health db-backup db-restore confirm css test test-api test-e2e test-down test-text shots lint format seed-demo seed-demo-remove
+.PHONY: builder family-themes icons help up down restart-app logs ps health db-backup db-restore confirm css test test-api test-e2e test-down test-text shots lint format seed-demo seed-demo-remove
 SEED_COMPOSE ?= docker compose
 RUFF := docker run --rm -w /srv/xo
 RUFF_PATHS := app scripts tests
@@ -13,8 +22,12 @@ RUFF_PATHS := app scripts tests
 help: ## List the targets.
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
 
-up: ## Build the image and start (or update) the stack.
-	$(COMPOSE) up -d --build
+builder: ## Create the xo-builder BuildKit container if it is missing (every build target runs this first).
+	@docker buildx inspect $(BUILDER) >/dev/null 2>&1 || $(LOCKED) sh -c 'docker buildx inspect $(BUILDER) >/dev/null 2>&1 || docker buildx create --name $(BUILDER) --driver docker-container --bootstrap'
+
+up: builder ## Build the image (taking turns with other builds) and start (or update) the stack.
+	$(LOCKED) $(COMPOSE) build
+	$(COMPOSE) up -d
 
 down: ## Stop and remove the containers. Keeps the database volume.
 	$(COMPOSE) down
@@ -61,18 +74,18 @@ css: ## Build static/tw.css locally (the image builds its own).
 	$(BUN) sh -c 'bun install --frozen-lockfile && bun run build'
 	cp tailwind/dist/tw.css static/tw.css
 
-lint: ## Check style with ruff (read-only; builds the test image first).
-	$(TEST) --profile run build pytest
+lint: builder ## Check style with ruff (read-only; builds the test image first).
+	$(LOCKED) $(TEST) --profile run build pytest
 	$(RUFF) -u "$$(id -u):$$(id -g)" -v "$(CURDIR)":/srv/xo:ro xo-app:test sh -c 'ruff check --no-cache $(RUFF_PATHS) && ruff format --check --no-cache $(RUFF_PATHS)'
 
-format: ## Format and auto-fix with ruff, writing files as you.
-	$(TEST) --profile run build pytest
+format: builder ## Format and auto-fix with ruff, writing files as you.
+	$(LOCKED) $(TEST) --profile run build pytest
 	$(RUFF) -u "$$(id -u):$$(id -g)" -v "$(CURDIR)":/srv/xo xo-app:test sh -c 'ruff format --no-cache $(RUFF_PATHS); ruff check --fix --no-cache $(RUFF_PATHS)'
 
 test: test-api test-e2e ## API tests, then both browser tests, on a throwaway stack.
 
-test-api: ## API tests against the throwaway xo-test database (never the real one).
-	$(TEST) --profile run build
+test-api: builder ## API tests against the throwaway xo-test database (never the real one).
+	$(LOCKED) $(TEST) --profile run build
 	$(TEST) run --rm pytest; s=$$?; $(TEST) down -v; exit $$s
 
 test-text: ## Copy content/text as staged in git (unstaged edits left out) to .scratch/test-text for the test app.
@@ -81,16 +94,16 @@ test-text: ## Copy content/text as staged in git (unstaged edits left out) to .s
 	git archive "$$(git write-tree)" content/text | tar -x -C .scratch/test-text --strip-components=2
 	chmod -R a+rX .scratch/test-text
 
-test-e2e: ## e2e.py per kit (xo, daisy, wa), e2e_look.py, e2e_modules.py, e2e_pane.py, e2e_phone.py, e2e_canvas.py, e2e_tracker.py, e2e_kits.py, e2e_tasks.py, e2e_extras.py, e2e_checkin.py, e2e_data.py per kit against a throwaway instance with an empty database.
+test-e2e: builder ## e2e.py per kit (xo, daisy, wa), e2e_look.py, e2e_modules.py, e2e_pane.py, e2e_phone.py, e2e_canvas.py, e2e_tracker.py, e2e_kits.py, e2e_tasks.py, e2e_extras.py, e2e_checkin.py, e2e_data.py per kit against a throwaway instance with an empty database.
 	$(MAKE) test-text
-	$(TEST) --profile run build
+	$(LOCKED) $(TEST) --profile run build
 	$(TEST) up -d --wait app
 	$(TEST) run --rm e2e; s=$$?; $(TEST) down -v; exit $$s
 
-shots: ## Screenshots of every screen in every kit and two widths into ./.scratch/shots (not a test).
+shots: builder ## Screenshots of every screen in every kit and two widths into ./.scratch/shots (not a test).
 	mkdir -p .scratch/shots
 	$(MAKE) test-text
-	$(TEST) --profile run build
+	$(LOCKED) $(TEST) --profile run build
 	$(TEST) up -d --wait app
 	$(TEST) run --rm shots; s=$$?; $(TEST) down -v; exit $$s
 

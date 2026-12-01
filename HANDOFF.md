@@ -140,14 +140,14 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 - Sequencing: `e2e_look`, `e2e_kits`, `e2e_canvas` and `e2e_rail` need the account that `e2e.py` has just created, so no reset before them. `e2e_extras` needs `reset_db` first. JS modules are served at `/js/...`, not `/static/js/...`.
 - Known flakes (each passed on rerun, cause not found):
   1. Fixed in a96fc54: the tracker checklist flake was two saves to one item racing in `updateItem` (`static/js/tracker/model.js`); saves now queue per item. The tracker file passed 12 of 12 runs; the old failure was never caught live.
-  2. Fixed in 8d23312: `tests/e2e_extras.py` custom field select "Partner" (saves to one item raced; D-84).
+  2. Fixed in 8d23312: `tests/e2e_extras.py` custom field select "Partner" (saves to one item raced; D-84). Came back once on 2026-12-01 (the "Who" field saved with no options), passed on rerun: the D-84 queue does not fully cover it.
   3. Fixed in e1e25c0: `tests/e2e_look.py` "Night" (the font list's global redraw wiped the form).
   4. `make shots` once showed "missing text" for every key. Since 377ee0a, `loadText()` retries once after 500 ms.
 
 ## Known issues
 
 1. Clock facts (37c8c85): a clock placed before 2.95.2 keeps its old height and can cut them off. Owner to-do: press Fit on it.
-2. Docker restarts left `xo-app` and `xo-db` stopped (2026-11-29 18:39 and 21:38, 2026-11-30 20:44). Cause found for 20:44 (owner's log, 2026-12-01): dockerd 29.6.0 died with a Go `fatal error: concurrent map iteration and map write` inside its built-in BuildKit (`solver.(*subBuilder).EachValue` from `llbsolver.loadProxyNetwork`), during several image builds at once; systemd restarted it (restart counter 5), and with `live-restore` off every container was stopped. Not memory: the OOM kills in the kernel log are from 2026-11-28. Fixes: install `deploy/xo-stack.service`, turn on `live-restore`, and avoid parallel image builds (see owner to-do).
+2. Docker restarts left `xo-app` and `xo-db` stopped (2026-11-29 18:39 and 21:38, 2026-11-30 20:44). Cause found for 20:44 (owner's log, 2026-12-01): dockerd 29.6.0 died with a Go `fatal error: concurrent map iteration and map write` inside its built-in BuildKit (`solver.(*subBuilder).EachValue` from `llbsolver.loadProxyNetwork`), during several image builds at once; systemd restarted it (restart counter 5), and with `live-restore` off every container was stopped. Not memory: the OOM kills in the kernel log are from 2026-11-28. Fixes: install `deploy/xo-stack.service`, turn on `live-restore`, and avoid parallel image builds (see owner to-do). Done 2026-12-01 (D-87): builds run in their own BuildKit container `xo-builder` and take turns through a Makefile lock; see RUNBOOK "Builds".
 
 ## Not verified by eye in a browser
 
