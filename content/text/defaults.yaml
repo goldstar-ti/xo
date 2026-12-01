@@ -38,6 +38,11 @@ defaults:
     morningAt: '09:00'
     eveningAt: '21:30'
     weeklyDay: 0
+    kpi:
+      overdueAmber: 1
+      overdueRed: 5
+      inboxAmber: 10
+      inboxRed: 25
     weeklyAt: '17:00'
     details: false
     logSigns: true

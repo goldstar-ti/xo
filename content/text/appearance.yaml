@@ -126,6 +126,11 @@ appearance:
     day: The day
     coming: Coming up
     plan: Plan progress
+    kpis: Status tiles
+    launch: Quick actions
+  launch:
+    heading: Quick actions on Today
+    hint: Tick the actions to show and drag to reorder.
   choices:
     mode: {auto: Auto, light: Light, dark: Dark}
     corners: {square: Square, soft: Soft, round: Round, pill: Pill}
@@ -741,6 +746,12 @@ appearance:
       today.plan:
         name: My plan nudge
         hint: A reminder to finish your plan.
+      today.kpis:
+        name: Status tiles
+        hint: Last check-in, tasks today and inbox count, as links.
+      today.launch:
+        name: Quick actions
+        hint: Cards that add a task, appointment or capture, or start a check-in.
       tasks.three:
         name: Today's three
         hint: Pick up to three tasks for the day, on Tasks, Today and in the evening check-in.

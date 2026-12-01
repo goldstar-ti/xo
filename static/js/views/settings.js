@@ -430,6 +430,9 @@ export function render(root) {
         field(t('settings.times.renudge_after'), input({ id: 's-renudgeAfter', type: 'number', min: '5', max: '180', value: String(s.renudge?.after ?? 20), onchange: (e) => saveRenudge({ after: Math.min(180, Math.max(5, Math.floor(Number(e.target.value) || 20))) }) }), null, { half: true }))),
     tasks: h('section', {}, h('h2', {}, t('settings.tasks.heading')),
       field(t('settings.tasks.stale_days'), input({ id: 's-staleDays', type: 'number', min: '0', value: String(s.staleDays ?? 30), onchange: (e) => saveSettings({ staleDays: Math.max(0, Math.floor(Number(e.target.value) || 0)) }) }), t('settings.tasks.stale_hint'), { half: true }),
+      h('h3', {}, t('settings.tasks.kpi_heading')),
+      h('div', { class: 'fields' }, [['overdueAmber', 'kpi_overdue_amber'], ['overdueRed', 'kpi_overdue_red'], ['inboxAmber', 'kpi_inbox_amber'], ['inboxRed', 'kpi_inbox_red']].map(([k, key]) =>
+        field(t(`settings.tasks.${key}`), input({ id: `s-kpi-${k}`, type: 'number', min: '0', value: String(s.kpi[k]), onchange: (e) => saveSettings({ kpi: { ...s.kpi, [k]: Math.max(0, Math.floor(Number(e.target.value) || 0)) } }) }), null, { half: true }))),
       toggle('shutdown', t('settings.tasks.shutdown'), t('settings.tasks.shutdown_hint')),
       h('p', { class: 'note' }, paceLine())),
     keys: keysEditor(s),

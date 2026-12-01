@@ -740,6 +740,19 @@ with sync_playwright() as p:
     pg.locator("[data-filter='deferred']").first.click()
     expect(pg.get_by_text("zzgtd deferred task")).to_have_count(0)
 
+    # Today: three status tiles, an overdue task tints the Tasks tile, and the Add a task card opens the form.
+    pg.evaluate(
+        "async () => { const d = await import('/js/taskdata.js'); const u = await import('/js/util.js');"
+        " await d.quickTask('zzkpi overdue task', { due: u.addDays(u.today(), -2) }); }"
+    )
+    pg.goto(f"{BASE}/#/today")
+    pg.wait_for_selector(".kpi-tiles", timeout=20000)
+    expect(pg.locator(".kpi")).to_have_count(3)
+    expect(pg.locator(".kpi[data-kpi='tasks']")).to_have_attribute("data-tone", re.compile("mid|bad"))
+    pg.locator(".launch-card[data-launch='task']").click()
+    expect(pg.locator("dialog[open]")).to_be_visible()
+    pg.keyboard.press("Escape")
+
     b.close()
 
 assert not errors, errors

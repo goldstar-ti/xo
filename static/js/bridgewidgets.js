@@ -37,7 +37,7 @@ const tool = (key, ico, label, run) => ({ key, ico, label, run });
 // ---- Shortcuts widget ----
 // A shortcut is { icon, label, act }. act is one of: new:<kind>, plan:card, checkin:<type>, go:<screen>, route:#/...
 // An empty label means the action's own name.
-const NEW_KINDS = {
+export const LAUNCH_ACTIONS = {
   appointment: ['launcher.appointment', () => editAppointment()],
   court: ['launcher.court', () => editAppointment(null, { court: true, prep: 45, travel: 45 })],
   task: ['launcher.task', () => editTask()],
@@ -64,7 +64,7 @@ function validAct(act) {
   if (typeof act !== 'string') return false;
   const [kind, ...rest] = act.split(':');
   const arg = rest.join(':');
-  if (kind === 'new') return arg in NEW_KINDS;
+  if (kind === 'new') return arg in LAUNCH_ACTIONS;
   if (kind === 'plan') return arg === 'card';
   if (kind === 'checkin') return CHECKINS.includes(arg);
   if (kind === 'go') return NAV_KEYS().includes(arg);
@@ -83,7 +83,7 @@ export function cleanLinks(value) {
 function actLabel(act) {
   const [kind, ...rest] = act.split(':');
   const arg = rest.join(':');
-  if (kind === 'new') return cw(NEW_KINDS[arg][0]);
+  if (kind === 'new') return cw(LAUNCH_ACTIONS[arg][0]);
   if (kind === 'plan') return cw('launcher.plan_card');
   if (kind === 'checkin') return t(`checkin.title.${arg}`);
   if (kind === 'go') return screenName(arg);
@@ -92,7 +92,7 @@ function actLabel(act) {
 function runAct(act) {
   const [kind, ...rest] = act.split(':');
   const arg = rest.join(':');
-  if (kind === 'new') NEW_KINDS[arg][1]();
+  if (kind === 'new') LAUNCH_ACTIONS[arg][1]();
   else if (kind === 'plan') openPlanCard();
   else if (kind === 'checkin') location.hash = `#/checkin/${arg}`;
   else if (kind === 'go') location.hash = `#/${arg}`;
@@ -104,7 +104,7 @@ function editShortcuts(ctx, opener) {
   const body = h('div', { class: 'cw-sc-edit' });
   const save = () => { ctx.setOpts({ links }, 'shortcuts'); draw(); };
   const groups = () => [
-    [cw('launcher.g_new'), Object.keys(NEW_KINDS).map((k) => [`new:${k}`, cw(NEW_KINDS[k][0])]).concat([['plan:card', cw('launcher.plan_card')]])],
+    [cw('launcher.g_new'), Object.keys(LAUNCH_ACTIONS).map((k) => [`new:${k}`, cw(LAUNCH_ACTIONS[k][0])]).concat([['plan:card', cw('launcher.plan_card')]])],
     [cw('launcher.g_checkins'), CHECKINS.map((c) => [`checkin:${c}`, t(`checkin.title.${c}`)])],
     [cw('launcher.g_screens'), NAV_KEYS().filter(isOn).map((k) => [`go:${k}`, screenName(k)])],
     [cw('launcher.g_other'), [['route:#/', cw('launcher.route_option')]]],

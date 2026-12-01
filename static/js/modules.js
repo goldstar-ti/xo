@@ -25,7 +25,7 @@ export const MODULES = [
     widgets: ['today', 'now', 'timer'],
     // One function for each block on Today (BLOCKS in boot.js). The three block also needs tasks.three.
     functions: [{ id: 'line', widgets: ['line'] }, { id: 'next', widgets: ['next'] }, { id: 'three', widgets: ['three'] },
-      { id: 'day', widgets: ['dayline'] }, { id: 'coming', widgets: ['coming'] }, { id: 'plan' },
+      { id: 'day', widgets: ['dayline'] }, { id: 'coming', widgets: ['coming'] }, { id: 'plan' }, { id: 'kpis' }, { id: 'launch' },
     ],
   },
   { id: 'diary', kinds: ['appointment'], remind: ['appt_'], widgets: ['diary', 'diary-list'] },

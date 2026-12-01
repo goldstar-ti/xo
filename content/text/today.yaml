@@ -11,6 +11,24 @@
 # - If a file has a mistake, the app keeps the last good version of that file and logs a note.
 #
 today:
+  kpi:
+    heading: Status
+    checkin: Last check-in
+    never: None yet
+    tasks: Tasks today
+    overdue: '{n} overdue'
+    inbox: Inbox
+  launch:
+    heading: Quick actions
+    capture: Capture
+    task: Add a task
+    appointment: Add an appointment
+    checkin: Check in
+    plan: Plan card
+    court: Add a court date
+    routine: Add a routine
+    bill: Add an expense
+    duty: Add a duty
   matters_label: What matters most
   next_up: Next
   done: Done

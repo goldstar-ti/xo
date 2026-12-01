@@ -180,8 +180,10 @@
   };
   const SECTIONS = ['today', 'inbox', 'diary', 'tasks', 'obligations', 'routine', 'bills', 'checkin', 'plan', 'settings', 'appearance', 'canvas', 'tracker', 'notes'];
   const LOOK_TABS = ['theme', 'text', 'layout', 'effects', 'modules', 'screens', 'share']; // the Appearance screen's groups
-  const BLOCKS = ['line', 'next', 'three', 'day', 'coming', 'plan'];
-  const DEFAULT_PREFS = { clock24: false, tabs: ['today', 'diary', 'tasks', 'obligations'], blocks: BLOCKS.slice(), hidden: [], title: 'XO', callMe: '', pop: true, view: 'standard', lookTab: 'theme', navIcons: true, kindIcons: true, conceptNav: true, tips: 'rich', tipGap: 16, tipDelay: 450, menuByUse: true, icons: {}, nav: { order: [], hidden: [] }, sideW: 240, pvW: null, side: 'open', start: 'auto', toastAt: 'bottom-center', dateLines: { today: '', diary: '', due: '', mark: '' } };
+  const BLOCKS = ['line', 'kpis', 'next', 'launch', 'three', 'day', 'coming', 'plan'];
+  const LAUNCH = ['capture', 'task', 'appointment', 'checkin', 'plan', 'court', 'routine', 'bill', 'duty', 'report']; // The quick actions Today can show
+  const LAUNCH_DEFAULT = ['capture', 'task', 'appointment', 'checkin', 'plan'];
+  const DEFAULT_PREFS = { clock24: false, tabs: ['today', 'diary', 'tasks', 'obligations'], blocks: BLOCKS.slice(), launch: LAUNCH_DEFAULT.slice(), hidden: [], title: 'XO', callMe: '', pop: true, view: 'standard', lookTab: 'theme', navIcons: true, kindIcons: true, conceptNav: true, tips: 'rich', tipGap: 16, tipDelay: 450, menuByUse: true, icons: {}, nav: { order: [], hidden: [] }, sideW: 240, pvW: null, side: 'open', start: 'auto', toastAt: 'bottom-center', dateLines: { today: '', diary: '', due: '', mark: '' } };
   const TOAST_AT = ['top-left', 'top-center', 'top-right', 'middle-left', 'middle-center', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right']; // Where toasts sit (device only)
   const TOAST_KINDS = ['info', 'done', 'warn', 'bad']; // Toast kinds that take their own colours
   const TOAST_ICONS = ['saved', 'reminder', 'checkin', 'tasks', 'canvas', 'voice', 'sync', 'general', 'bad']; // Toast icon slots
@@ -409,6 +411,7 @@
       clock24: raw.clock24 === true,
       tabs,
       blocks,
+      launch: Array.isArray(raw.launch) ? raw.launch.filter((b, i, a) => LAUNCH.includes(b) && a.indexOf(b) === i) : LAUNCH_DEFAULT.slice(),
       hidden: Array.isArray(raw.hidden) ? raw.hidden.filter((b) => BLOCKS.includes(b) && b !== 'line') : [],
       title: text(raw.title, 24, 'XO').trim() || 'XO',
       callMe: text(raw.callMe, 30, '').trim(),
@@ -795,7 +798,7 @@
   }
 
   window.XOLook = {
-    THEMES, FONTS, CHOICES, CHIP_STYLES, MARK_SHAPES, MARK_SHADOWS, TOAST_SHADOWS, MARK_TEMPLATES, MARK_DRAW, markSvg, markShapes, cleanMarkDraw, START_CHOICES, TOAST_AT, TOAST_KINDS, TOAST_ICONS, PATTERN_KINDS, SECTIONS, BLOCKS, COLOUR_RANGE, DEFAULT_LOOK,
+    THEMES, FONTS, CHOICES, CHIP_STYLES, MARK_SHAPES, MARK_SHADOWS, TOAST_SHADOWS, MARK_TEMPLATES, MARK_DRAW, markSvg, markShapes, cleanMarkDraw, START_CHOICES, TOAST_AT, TOAST_KINDS, TOAST_ICONS, PATTERN_KINDS, SECTIONS, BLOCKS, LAUNCH, LAUNCH_DEFAULT, COLOUR_RANGE, DEFAULT_LOOK,
     TYPE_ROLES, TYPE_GROUPS, TYPE_RANGE, COLOUR_GROUPS, COLOUR_TOKENS, SIZE_PRESETS, presetOf, stackOf, ensureFont,
     get state() { return state; },
     get prefs() { return state.prefs; },

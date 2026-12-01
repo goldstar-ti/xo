@@ -11,6 +11,9 @@ import { isOn } from '../modules.js';
 import { button, callout, chip, disclosure, foldAllButton, linkRow, playRing, plainLink, tag, tickBox } from '../ui.js';
 import { dropFab, fabSheet } from '../sheet.js';
 import { enablePush } from './settings.js';
+import { LAUNCH_ACTIONS } from '../bridgewidgets.js';
+import { inboxList, openCapture } from './inbox.js';
+import { openPlanCard } from './plan.js';
 import { fmtWith } from '../strftime.js';
 import { isActionable, normaliseTask } from '../tasks.js';
 import { addDays, daysBetween, fmtDay, fmtDuration, fmtLong, fmtMoney, fmtTime, h, hm, relDay, toast, today, toDate, put } from '../util.js';
@@ -115,6 +118,52 @@ function planNudge() {
   return { text: t('today.nudge.progress', { filled: filled.length, total: boxes.length, question: next.q }) };
 }
 
+const LAUNCH_ICONS = { capture: 'tabler/inbox', task: 'tabler/checkbox', appointment: 'tabler/calendar-plus', checkin: 'tabler/sun', plan: 'tabler/map', court: 'tabler/gavel', routine: 'tabler/repeat', bill: 'tabler/receipt', duty: 'tabler/scale', report: 'tabler/file-text' };
+
+/** The check-in the Check in card opens: morning before 12:00, evening from 17:00, weekly on the weekly day, else morning. */
+function launchCheckin() {
+  const hour = new Date().getHours();
+  if (new Date().getDay() === Number(store.settings().weeklyDay) && hour >= 12) return 'weekly';
+  return hour >= 17 ? 'evening' : 'morning';
+}
+
+// A tone for a count against its amber and red limits: 'bad', 'mid' or '' (a limit of 0 is off).
+const tone = (n, amber, red) => (red > 0 && n >= red ? 'bad' : amber > 0 && n >= amber ? 'mid' : '');
+
+/** The status tiles: last check-in, tasks today and inbox, each a link. */
+function kpiTiles(day) {
+  const limits = store.settings().kpi;
+  const tile = (key, href, value, sub, kind) => h('a', { class: 'kpi', href, 'data-kpi': key, ...(kind ? { 'data-tone': kind } : {}) },
+    h('span', { class: 'kpi-label' }, t(`today.kpi.${key}`)), h('span', { class: 'kpi-value' }, value), sub && h('span', { class: 'kpi-sub' }, sub));
+  const tiles = [];
+  if (isOn('checkin')) {
+    const last = store.byKind('checkin').map((i) => i.day).filter(Boolean).sort().pop();
+    tiles.push(tile('checkin', '#/checkin', last ? relDay(last) : t('today.kpi.never')));
+  }
+  if (isOn('tasks')) {
+    const open = allTasks().map((i) => normaliseTask(i.data)).filter((d) => !d.done && isActionable(d, day));
+    const todays = open.filter((d) => d.today === day || d.due === day).length;
+    const late = open.filter((d) => d.due && d.due < day).length;
+    tiles.push(tile('tasks', '#/tasks', String(todays), late > 0 && t('today.kpi.overdue', { n: late }), tone(late, limits.overdueAmber, limits.overdueRed)));
+  }
+  if (isOn('tasks.inbox')) {
+    const n = inboxList().length;
+    tiles.push(tile('inbox', '#/inbox', String(n), null, tone(n, limits.inboxAmber, limits.inboxRed)));
+  }
+  return tiles;
+}
+
+/** The quick action cards, in the order chosen in Appearance. */
+function launchCards(ids) {
+  const run = {
+    capture: (el) => openCapture(el),
+    checkin: () => { location.hash = `#/checkin/${launchCheckin()}`; },
+    plan: () => openPlanCard(),
+  };
+  return ids.filter((k) => k in run || k in LAUNCH_ACTIONS).filter((k) => (k === 'capture' ? isOn('tasks.inbox') : k === 'checkin' ? isOn('checkin') : true)).map((k) =>
+    button([icon(LAUNCH_ICONS[k]), h('span', {}, t(`today.launch.${k}`))], { class: 'launch-card', 'data-launch': k, onclick: (e) => (run[k] ? run[k](e.currentTarget) : LAUNCH_ACTIONS[k][1]()) }));
+}
+
 /** The Today blocks as nodes, keyed as in the Appearance block order. Returns { blocks, greeting, day }; a block is false when its switch is off. horizon is how many days ahead Coming up looks. */
 export function todayBlocks({ day = today(), horizon = 7 } = {}) {
   const entries = dayEntries(day);
@@ -201,8 +250,12 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
   const prefs = window.XOLook.prefs;
   const hour = new Date().getHours();
   const greeting = prefs.callMe && t(`today.greeting.${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}`, { name: prefs.callMe });
+  const kpis = kpiTiles(day);
+  const launch = launchCards(prefs.launch);
   // Blocks can be hidden and reordered in Appearance.
   const blocks = {
+    kpis: isOn('today.kpis') && kpis.length > 0 && h('section', { class: 'kpi-tiles', 'aria-label': t('today.kpi.heading') }, kpis),
+    launch: isOn('today.launch') && launch.length > 0 && h('section', { class: 'launch-cards', 'aria-label': t('today.launch.heading') }, launch),
     line: isOn('today.line') && window.XOLook.active().look.line !== 'hidden' && h('p', { class: 'line', 'data-ident-mod': 'plan', style: '--ib: var(--concept-plan)' }, kindIcon('block_line'), !missed && line.label && h('span', { class: 'line-label' }, `${line.label}: `), missed ? t('today.missed_line') : line.text),
     next: isOn('today.next') && h('section', { class: `next${up.urgent ? ' urgent' : ''}`, 'aria-label': t('today.next_up'), 'data-ident-mod': 'tasks', style: '--ib: var(--concept-tasks)' },
       h('p', { class: 'next-head' }, kindIcon('block_next'), up.head),
@@ -289,7 +342,9 @@ function renderPhone(root, { blocks, greeting, day }, extras) {
     h('header', { class: 'page-head', 'data-today': '' }, h('h1', { style: `--mc: var(--month-${Number(day.slice(5, 7))})` }, dayHead(day)), h('div', { class: 'actions' }, foldAllButton(root))),
     ...extras,
     !hidden('line') && blocks.line,
+    !hidden('kpis') && blocks.kpis,
     lead,
+    !hidden('launch') && blocks.launch,
     targets.length > 1 && h('nav', { class: 'ribbon', 'aria-label': t('today.phone.ribbon') },
       targets.map(([id, label]) => { const c = chip(label, { onclick: () => jump(id) }); c.removeAttribute('aria-pressed'); return c; })),
     showDay && blocks.day,

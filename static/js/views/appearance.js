@@ -1204,14 +1204,23 @@ function build(lk, d) {
     reg('screens', 'icons', t(`appearance.icons.${acc}`), ownList(t(`appearance.icons.${acc}`), rows),
       { changed: Object.keys(p.icons).some((k) => (isBlock ? k.startsWith('k:block_') : acc === 'kinds' ? k.startsWith('k:') && !k.startsWith('k:block_') : k.startsWith(pre))) });
   });
-  defAcc('blocks', 'screens', A('blocks'), { reset: () => L.change((s) => { s.prefs.blocks = L.BLOCKS.slice(); s.prefs.hidden = []; }) });
+  defAcc('blocks', 'screens', A('blocks'), { reset: () => L.change((s) => { s.prefs.blocks = L.BLOCKS.slice(); s.prefs.hidden = []; s.prefs.launch = L.LAUNCH_DEFAULT.slice(); }) });
   reg('screens', 'blocks', A('blocks'), h('div', { class: 'look-tools' }, h('p', { class: 'hint' }, t('appearance.behaviour.blocks_hint')),
     sortList(p.blocks, { label: A('blocks'),
       render: (k) => (k === 'line'
         ? toggle(blockNames[k], { checked: look().line !== 'hidden', disabled: true, 'aria-label': t('appearance.behaviour.line_aria') })
         : toggle(blockNames[k], { checked: isOn(`today.${k}`) && !p.hidden.includes(k), disabled: !isOn(`today.${k}`) || null, 'data-fk': `blk:${k}`, onchange: (on) => L.change((s) => { s.prefs.hidden = on ? s.prefs.hidden.filter((x) => x !== k) : [...s.prefs.hidden, k]; }) })),
       onmove: (from, to, list) => L.change((s) => { s.prefs.blocks = list; }) })),
-  { adv: true, changed: !same(p.blocks, L.BLOCKS) || p.hidden.length > 0 });
+  { adv: true, changed: !same(p.blocks, L.BLOCKS) || p.hidden.length > 0 || !same(p.launch, L.LAUNCH_DEFAULT) });
+  // Quick actions on Today: ticks choose the actions, the order is kept for the ticked ones.
+  let launchOrder = p.launch.concat(L.LAUNCH.filter((k) => !p.launch.includes(k)));
+  const launchNames = text('today.launch');
+  const saveLaunch = () => L.change((s) => { s.prefs.launch = launchOrder.filter((k) => s.prefs.launch.includes(k)); });
+  reg('screens', 'blocks', t('appearance.launch.heading'), h('div', { class: 'look-tools' }, h('p', { class: 'hint' }, t('appearance.launch.hint')),
+    sortList(launchOrder, { label: t('appearance.launch.heading'), fk: 'launch-sort',
+      render: (k) => toggle(launchNames[k], { checked: p.launch.includes(k), 'data-fk': `launch:${k}`, onchange: (on) => L.change((s) => { const keep = on ? [...s.prefs.launch, k] : s.prefs.launch.filter((x) => x !== k); s.prefs.launch = launchOrder.filter((x) => keep.includes(x)); }) }),
+      onmove: (from, to, list) => { launchOrder = list; saveLaunch(); } })),
+  { adv: true, changed: !same(p.launch, L.LAUNCH_DEFAULT) });
   defAcc('ident', 'screens', A('ident'), { reset: () => L.change((s, l) => { l.ident = { widgets: {}, tabs: {} }; }) });
   reg('screens', 'ident', A('ident'), identBody(lk), { adv: true, changed: Object.keys(lk.ident.widgets).length + Object.keys(lk.ident.tabs).length > 0 });
 

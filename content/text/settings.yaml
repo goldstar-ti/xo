@@ -61,6 +61,11 @@ settings:
     heading: Tasks
     stale_days: Days before task review
     stale_hint: 0 turns the review off.
+    kpi_heading: Status tile colours
+    kpi_overdue_amber: Overdue tasks before amber
+    kpi_overdue_red: Overdue tasks before red
+    kpi_inbox_amber: Inbox items before amber
+    kpi_inbox_red: Inbox items before red
     shutdown: Close the day in the evening check-in
     shutdown_hint: Carry unfinished tasks forward, note how long finished ones took and pick tomorrow’s three.
     pace_none: 'XO allows 1.5 times your guess until {n} finished tasks have an actual time.'
