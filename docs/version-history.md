@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.119.0 | 2026-12-01 | Every canvas widget has its own icon in its title bar and in the Widgets list. |
 | 2.118.0 | 2026-12-01 | Appearance, Effects: a dial sets how long the pointer rests before a tooltip shows (450 ms by default). |
 | 2.117.0 | 2026-12-01 | Shift+C, or the palette, turns Colourful mode on or off. |
 | 2.116.1 | 2026-12-01 | The canvas Layouts popover closes on a press outside it or a second press of l, and its layout code box has a visible label. |
