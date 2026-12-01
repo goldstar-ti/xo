@@ -176,7 +176,7 @@
   const SECTIONS = ['today', 'diary', 'tasks', 'obligations', 'routine', 'bills', 'checkin', 'plan', 'settings', 'appearance', 'canvas', 'tracker', 'notes'];
   const LOOK_TABS = ['theme', 'text', 'layout', 'effects', 'modules', 'screens', 'share']; // the Appearance screen's groups
   const BLOCKS = ['line', 'next', 'three', 'day', 'coming', 'plan'];
-  const DEFAULT_PREFS = { clock24: false, tabs: ['today', 'diary', 'tasks', 'obligations'], blocks: BLOCKS.slice(), hidden: [], title: 'XO', callMe: '', pop: true, view: 'standard', lookTab: 'theme', navIcons: true, conceptNav: true, tips: 'rich', tipGap: 16, icons: {}, nav: { order: [], hidden: [] }, sideW: 240, pvW: null, side: 'open', start: 'auto', toastAt: 'bottom-center' };
+  const DEFAULT_PREFS = { clock24: false, tabs: ['today', 'diary', 'tasks', 'obligations'], blocks: BLOCKS.slice(), hidden: [], title: 'XO', callMe: '', pop: true, view: 'standard', lookTab: 'theme', navIcons: true, conceptNav: true, tips: 'rich', tipGap: 16, tipDelay: 450, icons: {}, nav: { order: [], hidden: [] }, sideW: 240, pvW: null, side: 'open', start: 'auto', toastAt: 'bottom-center' };
   const TOAST_AT = ['top-left', 'top-center', 'top-right', 'middle-left', 'middle-center', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right']; // Where toasts sit (device only)
   const TOAST_KINDS = ['info', 'done', 'warn', 'bad']; // Toast kinds that take their own colours
   const TOAST_ICONS = ['saved', 'reminder', 'checkin', 'tasks', 'canvas', 'voice', 'sync', 'general', 'bad']; // Toast icon slots
@@ -404,6 +404,7 @@
       conceptNav: raw.conceptNav !== false,
       tips: raw.tips === 'plain' ? 'plain' : 'rich',
       tipGap: Math.round(clamp(raw.tipGap, 0, 384, 16)),
+      tipDelay: Math.round(clamp(raw.tipDelay, 0, 3000, 450) / 50) * 50,
       icons: Object.fromEntries(ICON_KEYS.filter((k) => raw.icons && typeof raw.icons[k] === 'string' && ICON_RE.test(raw.icons[k])).map((k) => [k, raw.icons[k]])),
       nav: {
         order: raw.nav && Array.isArray(raw.nav.order) ? raw.nav.order.filter((k, i, a) => SECTIONS.includes(k) && a.indexOf(k) === i) : [],

@@ -1576,6 +1576,16 @@ with sync_playwright() as p:
     tipbox = pg.locator(".xo-tip.on").bounding_box()
     assert tipbox["y"] + tipbox["height"] <= 415 - 16 + 0.5, tipbox
     pg.screenshot(path=SHOTS / "tip-pointer.png")
+    # the tooltip delay dial: 0 shows the tip at once
+    pg.evaluate("XOLook.change((s) => { s.prefs.tipDelay = 0; })")
+    pg.mouse.move(300, 300)
+    pg.wait_for_selector(".xo-tip.on", state="detached", timeout=3000)
+    pg.mouse.move(440, 415)
+    pg.wait_for_selector(".xo-tip.on", timeout=300)
+    pg.reload()
+    pg.wait_for_selector(".dayline", state="attached")
+    assert pg.evaluate("XOLook.prefs.tipDelay") == 0
+    pg.evaluate("XOLook.change((s) => { s.prefs.tipDelay = 450; })")
     # shortcuts are drawn as keycaps (rounded rectangles, one per key), not circles, in every kit
     for width, name in ((1280, "keys-1280"), (390, "keys-390")):
         pg.set_viewport_size({"width": width, "height": 900})

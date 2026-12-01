@@ -109,7 +109,7 @@ export function installTips() {
     if (e.pointerType === 'touch') return;
     track(e);
     const el = e.target.closest?.(SEL);
-    if (el) arm(el, 450, true);
+    if (el) arm(el, Number(window.XOLook?.prefs?.tipDelay ?? 450), true);
   }, { passive: true });
   document.addEventListener('pointerout', (e) => {
     if (!target && !timer) return;
