@@ -440,6 +440,19 @@ with sync_playwright() as p:
     where.get_by_role("radio", name=W("lists.tasks.filter.anywhere"), exact=True).click()
     expect(where.get_by_role("radio", name=W("lists.tasks.filter.anywhere"), exact=True)).to_be_checked()
     expect(pg.locator(".list li", has_text="Third thing")).to_have_count(1)
+    # A category's own icon: pick star in Manage, and the filter chip and a tagged row show it.
+    pg.get_by_role("button", name=W("lists.tasks.screen_menu")).click()
+    pg.get_by_role("menuitem", name=W("lists.tasks.manage"), exact=True).evaluate("el => el.click()")
+    pg.get_by_role("button", name=W("lists.tasks.manage_icon", name=TAG)).first.click()
+    pg.locator(".icon-pop #ip-search").fill("star")
+    pg.locator(".icon-pop .ip-grid [data-name='star']").first.click()
+    pg.keyboard.press("Escape")
+    pg.keyboard.press("Escape")
+    expect(pg.locator("dialog[open]")).to_have_count(0)
+    expect(home.locator(".ico").first).to_have_attribute("data-icon", re.compile("star$"))
+    expect(pg.locator(".list li", has_text="Plan the week").locator(".meta-ico .ico").first).to_have_attribute(
+        "data-icon", re.compile("star$")
+    )
     # Focus: Low hides a full-focus task.
     focus = pg.get_by_role("radiogroup", name=W("lists.tasks.filter.focus"))
     focus.get_by_role("radio", name=W("lists.tasks.filter.focus_low"), exact=True).click()

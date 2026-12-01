@@ -14,11 +14,13 @@ import { ENERGIES, PRIORITIES, STATUSES, compareTasks, isBlocked, isStale, pace,
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { micButton } from '../voice.js';
-import { icon, iconButton } from '../icons.js';
+import { icon, iconButton, setIcon } from '../icons.js';
+import { openIconPicker } from '../iconpicker.js';
+import { openPopover } from '../popover.js';
 import { tree } from '../tree.js';
 import { ALL_ICON, focusIcon, placeIcon, tagIcon, withIcon } from '../taskicons.js';
 import { badge, button, chip, focusControl, foldAllButton, input, menu, plainLink, segmented, tickBox, toggle as switchControl } from '../ui.js';
-import { addDays, fmtDay, fmtDuration, h, openDialog, put, relDay, toast, today, uid } from '../util.js';
+import { addDays, fmtDay, fmtDuration, h, put, relDay, toast, today, uid } from '../util.js';
 
 export const live = true;
 
@@ -99,9 +101,9 @@ function metaParts(d, ctx) {
   if (d.due && open) parts.push(late ? t('lists.shared.overdue_since', { day: fmtDay(d.due) }) : t('lists.tasks.due', { when: relDay(d.due) }));
   if (d.est > 0 && open) parts.push(t('lists.shared.allow', { duration: fmtDuration(d.est * ctx.pace) }));
   const tag = ctx.meta.tags.find((x) => x.id === d.tags[0]);
-  if (tag) parts.push(h('span', { class: 'meta-ico' }, icon(tagIcon(tag.id)), tag.name));
+  if (tag) parts.push(h('span', { class: 'meta-ico' }, icon(tagIcon(tag.id, ctx.meta.tags)), tag.name));
   const place = ctx.meta.places.find((x) => x.id === d.places[0]);
-  if (place) parts.push(h('span', { class: 'meta-ico' }, icon(placeIcon(place.id)), place.name));
+  if (place) parts.push(h('span', { class: 'meta-ico' }, icon(placeIcon(place.id, ctx.meta.places)), place.name));
   if (d.notes) parts.push(t('lists.tasks.has_notes'));
   if (d.subtasks.length && isOn('tasks.subtasks')) parts.push(t('lists.tasks.subtasks', { done: d.subtasks.filter((s) => s.done).length, total: d.subtasks.length }));
   const waiting = (isOn('tasks.dependencies') ? d.blockedBy : []).map((id) => ctx.byId.get(id)).filter((o) => o && o.status !== 'done').map((o) => o.title);
@@ -429,7 +431,7 @@ export function categoryChips(ctx, p, set) {
   const count = (n) => h('span', { class: 'tf-count' }, String(n));
   return h('div', { class: 'chips' },
     chip([icon(ALL_ICON), h('span', {}, t('lists.tasks.filter.all')), count(all)], { kind: 'tag', pressed: p.tags.length === 0, onclick: () => set({ tags: [] }) }),
-    ctx.meta.tags.map((x) => chip([icon(tagIcon(x.id)), h('span', {}, x.name), count(counts[x.id] || 0)],
+    ctx.meta.tags.map((x) => chip([icon(tagIcon(x.id, ctx.meta.tags)), h('span', {}, x.name), count(counts[x.id] || 0)],
       { kind: 'tag', pressed: p.tags.includes(x.id), onclick: () => set({ tags: flip(p.tags, x.id) }) })));
 }
 
@@ -447,10 +449,10 @@ export function focusSegment(p, set, { stack = false } = {}) {
 export function whereControl(ctx, p, set, { stack = false } = {}) {
   const places = ctx.meta.places;
   if (places.length > WHERE_MAX) {
-    return h('div', { class: 'chips' }, places.map((x) => chip(withIcon(placeIcon(x.id), x.name),
+    return h('div', { class: 'chips' }, places.map((x) => chip(withIcon(placeIcon(x.id, places), x.name),
       { kind: 'place', pressed: p.places.includes(x.id), onclick: () => set({ places: flip(p.places, x.id) }) })));
   }
-  const el = segmented(t('lists.tasks.filter.places'), [['', withIcon('tabler/map-pin', t('lists.tasks.filter.anywhere'))], ...places.map((x) => [x.id, withIcon(placeIcon(x.id), x.name)])],
+  const el = segmented(t('lists.tasks.filter.places'), [['', withIcon('tabler/map-pin', t('lists.tasks.filter.anywhere'))], ...places.map((x) => [x.id, withIcon(placeIcon(x.id, places), x.name)])],
     { value: p.places[0] || '', bare: true, size: 'sm', onchange: (v) => set({ places: v ? [v] : [] }) });
   return stack ? stacked(el) : el;
 }
@@ -583,7 +585,21 @@ function manage() {
         [list[i], list[to]] = [list[to], list[i]];
         commit({ ...meta, [key]: list }).catch(fail);
       };
-      return h('li', { class: 'tw:flex tw:items-center tw:gap-2 tw:mt-2' }, box,
+      const fallback = (key === 'tags' ? tagIcon : placeIcon)(x.id);
+      const pic = iconButton(x.icon || fallback, t('lists.tasks.manage_icon', { name: x.name }));
+      pic.addEventListener('click', () => {
+        openIconPicker(pic, {
+          value: x.icon, def: fallback, title: t('lists.tasks.manage_icon', { name: x.name }),
+          // Saves without a redraw so the popover stays open; a cleared pick removes the field.
+          onpick: (v) => {
+            const { icon: _old, ...rest } = x;
+            meta = { ...meta, [key]: meta[key].map((y) => (y.id === x.id ? (v ? { ...rest, icon: v } : rest) : y)) };
+            setIcon(pic, v || fallback);
+            saveMeta(meta).catch(fail);
+          },
+        });
+      });
+      return h('li', { class: 'tw:flex tw:items-center tw:gap-2 tw:mt-2' }, pic, box,
         menu({
           label: t('lists.tasks.row_menu', { title: x.name }),
           items: [
@@ -617,7 +633,8 @@ function manage() {
     block('tags', t('lists.tasks.manage_tags'), t('lists.tasks.manage_add_tag')),
     block('places', t('lists.tasks.manage_places'), t('lists.tasks.manage_add_place')));
   draw();
-  openDialog(t('lists.tasks.manage'), body);
+  // A popover, not a modal dialog, so the icon picker (also a popover) can be used over it.
+  openPopover({ title: t('lists.tasks.manage'), body });
 }
 
 

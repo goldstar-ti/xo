@@ -126,6 +126,7 @@ lists:
     row_menu: 'More actions for {title}'
     screen_menu: More for tasks
     manage_note: Removing one takes its label off every task.
+    manage_icon: 'Icon for {name}'
   routine:
     heading: Routine
     add: Add item

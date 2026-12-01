@@ -69,7 +69,7 @@ const TASK_TAB_ICONS = { task: 'tabler/pencil', steps: 'tabler/checklist', when:
 export function editTask(item, preset = {}) {
   const values = item ? normaliseTask(item.data) : normaliseTask({ est: 30, ...preset });
   const meta = taskMeta();
-  const iconed = (list, pick) => list.map((x) => [x.id, withIcon(pick(x.id), x.name)]);
+  const iconed = (list, pick) => list.map((x) => [x.id, withIcon(pick(x.id, list), x.name)]);
   openForm({
     title: t(item ? 'forms.task.heading_edit' : 'forms.task.heading_add'),
     values: withCustom('task', values),
