@@ -1,0 +1,387 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Artboard-hxmn.dc.html": {
+      "h": 600,
+      "handmade": true,
+      "page": "page-nns0o7",
+      "title": "xo wordmark",
+      "w": 800,
+      "x": 0,
+      "y": 0
+    },
+    "Artboard-z6mj.dc.html": {
+      "h": 600,
+      "handmade": true,
+      "title": "cluttered tasks screen",
+      "w": 800,
+      "x": 0,
+      "y": 0
+    },
+    "TasksC1.dc.html": {
+      "h": 1180,
+      "is_interactive": true,
+      "page": "page-1",
+      "title": "C1: add box on top, FAB opens filters",
+      "w": 390,
+      "x": 0,
+      "y": 3960
+    },
+    "TasksC2.dc.html": {
+      "h": 1100,
+      "is_interactive": true,
+      "page": "page-1",
+      "title": "C2: FAB adds through a bottom sheet",
+      "w": 390,
+      "x": 470,
+      "y": 3960
+    },
+    "TasksC3-hubq.dc.html": {
+      "h": 1120,
+      "is_interactive": true,
+      "page": "page-1",
+      "title": "C3: thumb zone, add box docked low copy",
+      "w": 390,
+      "x": 5211,
+      "y": 780
+    },
+    "TasksC3.dc.html": {
+      "h": 1120,
+      "is_interactive": true,
+      "page": "page-1",
+      "title": "C3: thumb zone, add box docked low",
+      "w": 390,
+      "x": 940,
+      "y": 3960
+    },
+    "TasksCalmList.dc.html": {
+      "h": 940,
+      "is_interactive": true,
+      "page": "page-1",
+      "title": "A: Calm list, filters in one menu",
+      "w": 1280,
+      "x": 0,
+      "y": 1000
+    },
+    "TasksCalmListPhone.dc.html": {
+      "h": 1060,
+      "is_interactive": true,
+      "page": "page-1",
+      "title": "A on a phone: calm list, Filter sheet open",
+      "w": 390,
+      "x": 0,
+      "y": 2480
+    },
+    "TasksOneThing.dc.html": {
+      "h": 1000,
+      "is_interactive": true,
+      "page": "page-1",
+      "title": "C: One thing now",
+      "w": 1280,
+      "x": 2720,
+      "y": 1000
+    },
+    "TasksOneThingPhone.dc.html": {
+      "h": 1020,
+      "is_interactive": true,
+      "page": "page-1",
+      "title": "C on a phone: one thing now",
+      "w": 390,
+      "x": 2720,
+      "y": 2480
+    },
+    "TasksPanelCards.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "page": "page-1",
+      "title": "B: Filter panel and task cards",
+      "w": 1280,
+      "x": 1360,
+      "y": 1000
+    },
+    "TasksPanelCardsPhone.dc.html": {
+      "h": 1120,
+      "is_interactive": true,
+      "page": "page-1",
+      "title": "B on a phone: filters on top, task cards",
+      "w": 390,
+      "x": 1360,
+      "y": 2480
+    },
+    "TasksC2Category.dc.html": {
+      "x": 1410,
+      "y": 3960,
+      "w": 390,
+      "h": 1100,
+      "title": "C2: New task, Category tab",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "TasksC2RightNow.dc.html": {
+      "x": 1880,
+      "y": 3960,
+      "w": 390,
+      "h": 1100,
+      "title": "C2: New task, Right now tab",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "PhoneToday.dc.html": {
+      "x": 0,
+      "y": 5520,
+      "w": 390,
+      "h": 1500,
+      "title": "Today",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "PhoneDiary.dc.html": {
+      "x": 470,
+      "y": 5520,
+      "w": 390,
+      "h": 1260,
+      "title": "Diary",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "PhoneDiaryNew.dc.html": {
+      "x": 940,
+      "y": 5520,
+      "w": 390,
+      "h": 1260,
+      "title": "Diary: new appointment",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "PhoneDuties.dc.html": {
+      "x": 1410,
+      "y": 5520,
+      "w": 390,
+      "h": 1300,
+      "title": "Duties",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "PhoneBills.dc.html": {
+      "x": 1880,
+      "y": 5520,
+      "w": 390,
+      "h": 1220,
+      "title": "Bills",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "PhoneCheckins.dc.html": {
+      "x": 2350,
+      "y": 5520,
+      "w": 390,
+      "h": 1160,
+      "title": "Check-ins",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "PhoneCheckinQuestion.dc.html": {
+      "x": 2820,
+      "y": 5520,
+      "w": 390,
+      "h": 900,
+      "title": "Evening check-in, question 2",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "PhonePlan.dc.html": {
+      "x": 3290,
+      "y": 5520,
+      "w": 390,
+      "h": 1380,
+      "title": "My plan",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "PhoneRoutine.dc.html": {
+      "x": 3760,
+      "y": 5520,
+      "w": 390,
+      "h": 1160,
+      "title": "Routine",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "PhoneMore.dc.html": {
+      "x": 4230,
+      "y": 5520,
+      "w": 390,
+      "h": 1080,
+      "title": "More",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "EinkLandscapeMono.dc.html": {
+      "x": 0,
+      "y": 7400,
+      "w": 1240,
+      "h": 930,
+      "title": "Note Air6 C: landscape, monochrome",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "EinkLandscapeColour.dc.html": {
+      "x": 1320,
+      "y": 7400,
+      "w": 1240,
+      "h": 930,
+      "title": "Note Air6 C: landscape, colour",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "EinkPortraitMono.dc.html": {
+      "x": 2640,
+      "y": 7400,
+      "w": 930,
+      "h": 1240,
+      "title": "Note Air6 C: portrait, monochrome",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "EinkPortraitColour.dc.html": {
+      "x": 3650,
+      "y": 7400,
+      "w": 930,
+      "h": 1240,
+      "title": "Note Air6 C: portrait, colour",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "EinkLandscapeMonoTabs.dc.html": {
+      "x": 4660,
+      "y": 7400,
+      "w": 1240,
+      "h": 930,
+      "title": "Note Air6 C: landscape, monochrome, underline tabs and a sentence",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "Bridge5K.dc.html": {
+      "x": 0,
+      "y": 9020,
+      "w": 5120,
+      "h": 2160,
+      "title": "Bridge on the 5K screen, 5120 x 2160",
+      "is_interactive": true,
+      "page": "page-1"
+    },
+    "EinkFilterOptions.dc.html": {
+      "x": 5980,
+      "y": 7400,
+      "w": 760,
+      "h": 1240,
+      "title": "Note Air6 C: category filter, six ways without buttons",
+      "is_interactive": true,
+      "page": "page-1"
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-27T23:46:15.206Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {},
+  "notes": {
+    "alts": {
+      "kind": "title1",
+      "maxW": 3920,
+      "page": "page-1",
+      "text": "Tasks: three calmer layouts",
+      "w": 240,
+      "x": 0,
+      "y": 760
+    },
+    "alts-phone": {
+      "kind": "title1",
+      "maxW": 3110,
+      "page": "page-1",
+      "text": "The same three on a phone",
+      "w": 240,
+      "x": 0,
+      "y": 2240
+    },
+    "c-phone": {
+      "kind": "title1",
+      "maxW": 1330,
+      "page": "page-1",
+      "text": "C on a phone, with A and B mixed in",
+      "w": 240,
+      "x": 0,
+      "y": 3720
+    },
+    "all-phone": {
+      "x": 0,
+      "y": 5280,
+      "text": "The rest of XO on a phone, in the same style",
+      "kind": "title1",
+      "maxW": 4620,
+      "page": "page-1"
+    },
+    "eink": {
+      "x": 0,
+      "y": 7160,
+      "text": "Tasks on the Note Air6 C: landscape and portrait, monochrome and colour",
+      "kind": "title1",
+      "maxW": 4620,
+      "page": "page-1"
+    },
+    "bridge-5k": {
+      "x": 0,
+      "y": 8780,
+      "text": "5K, 5120 x 2160: same type sizes as the phone, more modules instead of bigger ones",
+      "kind": "title1",
+      "maxW": 5120,
+      "page": "page-1"
+    }
+  },
+  "order": [
+    "Artboard-hxmn.dc.html",
+    "Artboard-z6mj.dc.html",
+    "TasksCalmList.dc.html",
+    "TasksPanelCards.dc.html",
+    "TasksOneThing.dc.html",
+    "TasksCalmListPhone.dc.html",
+    "TasksPanelCardsPhone.dc.html",
+    "TasksOneThingPhone.dc.html",
+    "TasksC1.dc.html",
+    "TasksC2.dc.html",
+    "TasksC3.dc.html",
+    "TasksC3-hubq.dc.html",
+    "TasksC2Category.dc.html",
+    "TasksC2RightNow.dc.html",
+    "PhoneToday.dc.html",
+    "PhoneDiary.dc.html",
+    "PhoneDiaryNew.dc.html",
+    "PhoneDuties.dc.html",
+    "PhoneBills.dc.html",
+    "PhoneCheckins.dc.html",
+    "PhoneCheckinQuestion.dc.html",
+    "PhonePlan.dc.html",
+    "PhoneRoutine.dc.html",
+    "PhoneMore.dc.html",
+    "EinkLandscapeMono.dc.html",
+    "EinkLandscapeColour.dc.html",
+    "EinkPortraitMono.dc.html",
+    "EinkPortraitColour.dc.html",
+    "EinkLandscapeMonoTabs.dc.html",
+    "Bridge5K.dc.html",
+    "EinkFilterOptions.dc.html"
+  ],
+  "pages": [
+    {
+      "id": "page-1",
+      "name": "Page 1"
+    },
+    {
+      "id": "page-nns0o7",
+      "name": "Page 2"
+    }
+  ],
+  "title": "Design"
+}
