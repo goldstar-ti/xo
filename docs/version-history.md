@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.121.0 | 2026-12-01 | Appearance, Screens, Icons lets the owner change each widget, entry, check-in and Today block icon. |
 | 2.120.0 | 2026-12-01 | Diary and Coming up entries, Today block headings and check-ins show an icon for their kind (Appearance, Screens, Icons turns them off). |
 | 2.119.0 | 2026-12-01 | Every canvas widget has its own icon in its title bar and in the Widgets list. |
 | 2.118.0 | 2026-12-01 | Appearance, Effects: a dial sets how long the pointer rests before a tooltip shows (450 ms by default). |
