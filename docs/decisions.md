@@ -445,3 +445,7 @@ The greeting name defaults to Peej. Devices with a blank name move to Peej once 
 ## D-109 (2026-12-02): A redraw keeps the reader's place
 
 A redraw keeps the reader's place: the pane, the page and inner scrollers keep their scroll, and focus returns to the same control without scrolling (`keepView()` in `static/js/ui.js`). Appearance gives every control a stable focus key, and its text boxes save one task later so Tab has moved focus before the rebuild. Comboboxes are not refocused, since focusing one opens its list. Why: the owner reported that an Appearance change sent focus and the view to the top of the page (2026-12-02).
+
+## D-110 (2026-12-02): Buttons have their own padding, height and gap dials
+
+Buttons have their own padding, height and gap dials (`btnPad`, `btnH`, `btnGap`; Appearance, Layout, Spacing and size), separate from Spacing. Text keeps its size. On a mouse (`pointer: fine`) the height may go to 1.75rem; on touch it stays at least 2.5rem, the one exception to the tap-target rule. Why: the owner wanted buttons to shrink without shrinking their text or the rest of the layout (2026-12-02).
