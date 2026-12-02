@@ -40,7 +40,17 @@ export function openDetail({ title, body }) {
     e.stopPropagation();
     close();
   });
+  // Escape closes the form even when the focus is outside it (on the row that opened it, or on the page), unless another dialog has the focus.
+  const onKey = (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    const host = document.activeElement?.closest?.('dialog');
+    if (host && host !== dlg) return;
+    e.preventDefault();
+    close();
+  };
+  document.addEventListener('keydown', onKey);
   dlg.addEventListener('close', () => {
+    document.removeEventListener('keydown', onKey);
     dlg.remove();
     if (current?.dlg === dlg) { current = null; document.documentElement.removeAttribute('data-detail'); }
     if (back?.isConnected) back.focus();

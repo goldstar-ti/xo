@@ -184,7 +184,7 @@ export function closeTab(tab) {
   tab.events.dispatchEvent(new Event('close'));
   if (active === tab) {
     const next = tabs[Math.min(i, tabs.length - 1)];
-    if (next) { show(next); next.button.focus(); } else { active = null; show(null); }
+    if (next) { show(next); next.button.focus(); } else { active = null; max = false; show(null); }
   }
   window.dispatchEvent(new Event('resize'));
 }
