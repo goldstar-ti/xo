@@ -6,6 +6,7 @@ python tests/e2e_pane.py [base_url]
 """
 
 import os
+import re
 import sys
 
 from playwright.sync_api import expect, sync_playwright
@@ -36,10 +37,11 @@ with sync_playwright() as p:
     pg.get_by_role("button", name=W("common.sign_in")).click()
     pg.wait_for_selector(".dayline", timeout=20000)
     tabs = pg.locator(".pane-tab")
-    # With no tabs the split is a 3.25rem strip on a wide window, with launchers for Settings and Appearance
+    # With no tabs the split shows the dock (not the 3.25rem strip) on a wide window
     expect(pg.locator(".pane")).to_be_visible()
-    assert strip_ok(pg.locator(".pane"))
-    expect(pg.locator(".pane-launchers")).to_be_visible()
+    expect(pg.locator(".pane-dock")).to_be_visible()
+    assert not strip_ok(pg.locator(".pane"))
+    expect(pg.locator(".pane-launchers")).to_be_hidden()
 
     # Settings opens as a tab and Today stays the main screen
     pg.goto(BASE + "/#/settings")
@@ -151,6 +153,65 @@ with sync_playwright() as p:
     pg.get_by_role("button", name=W("pane.open_appearance")).click()
     expect(pg.locator(".pane-tab[aria-selected=true]")).to_have_text(W("app.nav.appearance"))
     assert pane.bounding_box()["width"] > 300
+
+    # The dock: with no tab open the split keeps the widgets the owner chose beside every screen
+    pg.set_viewport_size({"width": 1600, "height": 900})
+    while pg.locator(".pane-tab-close").count():
+        pg.locator(".pane-tab-close").first.click()
+    dock = pg.locator(".pane-dock")
+    expect(dock).to_be_visible()
+    rem = pg.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)")
+    assert pane.bounding_box()["width"] > 15 * rem
+    expect(dock.locator(".empty")).to_have_text(W("pane.dock.empty"))
+    pg.get_by_role("button", name=W("pane.dock.add")).click()
+    pg.get_by_role("searchbox", name=W("pane.dock.search")).fill(W("canvas.widgets.clock"))
+    pg.locator("dialog [data-widget='clock']").click()
+    clock = dock.locator("[data-widget='clock']")
+    expect(clock).to_have_count(1)
+    expect(clock.locator(".xo-w-title")).to_have_text(W("canvas.widgets.clock"))
+    expect(dock.locator(".empty")).to_be_hidden()
+    pg.wait_for_timeout(400)
+    # It stays beside other screens
+    pg.goto(BASE + "/#/tasks")
+    expect(dock.locator("[data-widget='clock']")).to_be_visible()
+    pg.goto(BASE + "/#/canvas")
+    expect(dock.locator("[data-widget='clock']")).to_be_visible()
+    # Maximise with no tabs: the dock takes the row, restore brings the screen back
+    pg.get_by_role("button", name=W("pane.max")).click()
+    expect(pg.locator(".main")).to_be_hidden()
+    expect(dock).to_be_visible()
+    pg.wait_for_function("() => document.querySelector('.pane').getBoundingClientRect().width > 1000", timeout=10000)
+    pg.get_by_role("button", name=W("pane.unmax")).click()
+    expect(pg.locator(".main")).to_be_visible()
+    # A tab hides the dock; closing the last tab brings it back
+    pg.goto(BASE + "/#/settings")
+    expect(pg.locator(".pane-tab")).to_have_count(1)
+    expect(dock).to_be_hidden()
+    pg.locator(".pane-tab-close").first.click()
+    expect(dock).to_be_visible()
+    # Style: a family theme, a background and a pattern
+    pg.get_by_role("button", name=W("pane.dock.style")).click()
+    form = pg.locator("dialog[data-form][open], #detail")
+    form.get_by_label(W("pane.dock.theme_label")).select_option("fam:raspberry-tart")
+    form.locator(".xo-hex").fill("#ffeecc")
+    form.locator(".xo-hex").dispatch_event("change")
+    form.get_by_label(W("pane.dock.pattern_label")).select_option("dots")
+    form.get_by_role("button", name=W("common.save"), exact=True).click()
+    board = pg.locator(".dock-board")
+    expect(board).to_have_class(re.compile(r"\bthemed\b"))
+    expect(board).to_have_attribute("data-pattern", "dots")
+    assert pg.evaluate("document.querySelector('.dock-board').style.getPropertyValue('--dock-bg')") == "#ffeecc"
+    pg.wait_for_timeout(500)
+    pg.reload()
+    pg.wait_for_selector(".dayline, .xo-board", timeout=20000)
+    expect(dock.locator("[data-widget='clock']")).to_be_visible()
+    expect(board).to_have_class(re.compile(r"\bthemed\b"))
+    expect(board).to_have_attribute("data-pattern", "dots")
+    assert pg.evaluate("document.querySelector('.dock-board').style.getPropertyValue('--dock-bg')") == "#ffeecc"
+    # Remove the clock: the empty text shows
+    dock.get_by_role("button", name=W("pane.dock.remove", name=W("canvas.widgets.clock"))).click()
+    expect(dock.locator("[data-widget='clock']")).to_have_count(0)
+    expect(dock.locator(".empty")).to_be_visible()
 
     # A phone-width window has no pane: Settings is a full screen
     pg.set_viewport_size({"width": 412, "height": 900})

@@ -357,16 +357,20 @@ body[data-view="tasks"] #view:has(.tasks-board, .tasks-table) { max-width: none;
 .pane-body > .form, .pane-body > .panel { max-width: none; }
 /* Minimised (or no tabs): a strip of icons. Maximised: the main screen steps aside and the split takes the row. */
 @media (min-width: 60rem) {
-  :root[data-pane-min] .pane:not([hidden]), :root[data-pane-empty] .pane:not([hidden]) { width: 3.25rem; min-width: 3.25rem; }
-  :root[data-pane-min] .pane-grip, :root[data-pane-empty] .pane-grip, :root[data-pane-min] .pane-bodies, :root[data-pane-empty] .pane-bodies { display: none; }
-  :root[data-pane-min] .pane-head, :root[data-pane-empty] .pane-head { flex-direction: column-reverse; border-bottom: 0; flex: 1; min-height: 0; }
-  :root[data-pane-min] .pane-tabs, :root[data-pane-empty] .pane-tabs { flex-direction: column; overflow: visible; flex: 1; }
-  :root[data-pane-min] .pane-tools, :root[data-pane-empty] .pane-tools { flex-direction: column; justify-content: center; padding: calc(0.25rem * var(--d, 0.8)) 0; border-bottom: var(--rule) solid var(--line); }
-  :root[data-pane-min] .pane-tab-wrap, :root[data-pane-empty] .pane-tab-wrap { border-right: 0; }
-  :root[data-pane-min] .pane-tab, :root[data-pane-empty] .pane-tab { width: 3.25rem; min-height: 2.75rem; padding: 0; justify-content: center; }
-  :root[data-pane-min] .pane-tab[aria-selected="true"], :root[data-pane-empty] .pane-tab[aria-selected="true"] { box-shadow: inset -3px 0 0 var(--leaf); }
-  :root[data-pane-min] .pane-tab-label, :root[data-pane-empty] .pane-tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  :root[data-pane-min] .pane-tab-close, :root[data-pane-empty] .pane-tab-close { display: none; }
+  :root[data-pane-min] .pane:not([hidden]) { width: 3.25rem; min-width: 3.25rem; }
+  :root[data-pane-min] .pane-grip, :root[data-pane-min] .pane-bodies { display: none; }
+  :root[data-pane-min] .pane-head { flex-direction: column-reverse; border-bottom: 0; flex: 1; min-height: 0; }
+  :root[data-pane-min] .pane-tabs { flex-direction: column; overflow: visible; flex: 1; }
+  :root[data-pane-min] .pane-tools { flex-direction: column; justify-content: center; padding: calc(0.25rem * var(--d, 0.8)) 0; border-bottom: var(--rule) solid var(--line); }
+  :root[data-pane-min] .pane-tab-wrap { border-right: 0; }
+  :root[data-pane-min] .pane-tab { width: 3.25rem; min-height: 2.75rem; padding: 0; justify-content: center; }
+  :root[data-pane-min] .pane-tab[aria-selected="true"][aria-selected="true"] { box-shadow: inset -3px 0 0 var(--leaf); }
+  :root[data-pane-min] .pane-tab-label-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :root[data-pane-min] .pane-tab-close-close { display: none; }
+  /* The dock (dock.js) shows when no tab is open, unless the split is minimised to its strip. */
+  .pane-dock { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  :root[data-pane-dock] .pane-bodies { display: none; }
+  :root:not([data-pane-dock]) .pane-dock, :root[data-pane-min] .pane-dock { display: none; }
   :root[data-pane-max] #app, :root[data-pane-max][data-side="icons"] #app { grid-template-columns: var(--side-w, 15rem) 0 minmax(0, 1fr); }
   :root[data-pane-max][data-side="icons"] #app { grid-template-columns: calc(4.25rem * var(--chrome)) 0 minmax(0, 1fr); }
   :root[data-pane-max] .main { visibility: hidden; overflow: hidden; }

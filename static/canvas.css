@@ -44,11 +44,16 @@
 
 /* ---- board ---- */
 .xo-board { min-height: 4rem; background-color: var(--cv-bg, transparent); }
+/* The dock (dock.js) in the right split: its own colours, background and pattern; its cards are the same .xo-w. */
+.dock-board { --tex: color-mix(in oklch, var(--line) 55%, transparent); background-color: var(--dock-bg, var(--paper)); color: var(--ink); min-height: 100%; padding: calc(0.5rem * var(--d, 0.8)); }
+.dock-tools { display: flex; gap: calc(0.25rem * var(--d, 0.8)); margin-bottom: calc(0.5rem * var(--d, 0.8)); }
+.dock-board .empty { padding: calc(0.75rem * var(--d, 0.8)); }
+.dock-grid .grid-stack-item > .ui-resizable-se { right: 4px; bottom: 4px; }
 /* The canvas pattern: the same four textures as the page background (app.css), drawn on the board. */
-.xo-board[data-pattern="grid"] { background-image: linear-gradient(var(--tex) 1px, transparent 1px), linear-gradient(90deg, var(--tex) 1px, transparent 1px); background-size: 1.5rem 1.5rem; }
-.xo-board[data-pattern="dots"] { background-image: radial-gradient(var(--line) 1.2px, transparent 1.6px); background-size: 1.25rem 1.25rem; }
-.xo-board[data-pattern="ruled"] { background-image: linear-gradient(var(--tex) 1px, transparent 1px); background-size: 100% 1.75rem; }
-.xo-board[data-pattern="diagonal"] { background-image: repeating-linear-gradient(45deg, var(--tex) 0 1px, transparent 1px 14px); }
+.xo-board[data-pattern="grid"], .dock-board[data-pattern="grid"] { background-image: linear-gradient(var(--tex) 1px, transparent 1px), linear-gradient(90deg, var(--tex) 1px, transparent 1px); background-size: 1.5rem 1.5rem; }
+.xo-board[data-pattern="dots"], .dock-board[data-pattern="dots"] { background-image: radial-gradient(var(--line) 1.2px, transparent 1.6px); background-size: 1.25rem 1.25rem; }
+.xo-board[data-pattern="ruled"], .dock-board[data-pattern="ruled"] { background-image: linear-gradient(var(--tex) 1px, transparent 1px); background-size: 100% 1.75rem; }
+.xo-board[data-pattern="diagonal"], .dock-board[data-pattern="diagonal"] { background-image: repeating-linear-gradient(45deg, var(--tex) 0 1px, transparent 1px 14px); }
 .xo-menu-sep { border: 0; border-top: var(--rule) solid var(--line); margin: calc(0.3rem * var(--d, 0.8)) 0; }
 .xo-look-rows { display: grid; gap: calc(0.4rem * var(--d, 0.8)); }
 .xo-look-row { display: flex; align-items: center; flex-wrap: wrap; gap: calc(0.5rem * var(--d, 0.8)); }

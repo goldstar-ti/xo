@@ -223,6 +223,7 @@ settings:
       plan: My plan
       settings: Settings
       canvas: Canvases
+      dock: Side widgets
       project: Tracker projects
       pm_item: Tracker items
       tracker: Tracker views
@@ -264,6 +265,7 @@ settings:
       plan: My plan
       settings: Settings
       canvas: Canvases
+      dock: Side widgets
       project: Tracker projects
       pm_item: Tracker items
       tracker: Tracker views

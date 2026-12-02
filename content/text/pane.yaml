@@ -21,3 +21,14 @@ pane:
   launchers: Open in the side split
   open_settings: Open Settings in the side split
   open_appearance: Open Appearance in the side split
+  dock:
+    label: Side widgets
+    add: Add a widget
+    style: Style the side widgets
+    empty: Add widgets here to keep them beside every screen.
+    remove: 'Remove {name}'
+    search: Search widgets
+    theme_label: Colours
+    theme_app: Same as the app
+    bg_label: Background
+    pattern_label: Pattern

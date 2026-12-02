@@ -290,23 +290,30 @@ function renderWidget(id, body, ctx) {
 }
 
 // Draws one widget of the given registry type into host as a card like a canvas card (title bar with its icon and
-// name, no tools), for the Appearance preview. Nothing is saved and no copy is placed. Returns a function that stops it.
-export function previewWidget(host, type) {
+// name, no tools), for the Appearance preview and the side dock. Nothing is saved and no copy is placed.
+// With onRemove the title bar carries a Remove button and the card is a GridStack item's content (the dock).
+// Returns a function that stops it.
+export function widgetCard(host, type, { id = type, onRemove = null } = {}) {
   const def = WIDGETS[type];
   if (!def) { host.replaceChildren(); return () => {}; }
   const title = t(def.title);
   const mod = moduleOfWidget(type);
   const body = h('div', { class: 'xo-w-body' });
-  const card = h('section', { class: 'xo-w pv-live', 'aria-label': title, ...(mod ? { 'data-module': mod } : {}) },
+  const card = h('section', { class: onRemove ? 'grid-stack-item-content xo-w' : 'xo-w pv-live', 'aria-label': title, ...(mod ? { 'data-module': mod } : {}) },
     h('div', { class: 'xo-w-head' },
       h('span', { class: 'xo-w-ico', 'aria-hidden': 'true' }, icon(widgetIcon(type))),
-      h('h2', { class: 'xo-w-title' }, title)),
+      h('h2', { class: 'xo-w-title' }, title),
+      onRemove ? iconButton('tabler/x', t('pane.dock.remove', { name: title }), { class: 'xo-w-btn', onclick: onRemove }) : null),
     body);
   host.replaceChildren(card);
-  const ctx = { id: type, type, canvasId: null, opts: optsFor(type, {}), state: {}, redraw: () => {} };
-  const done = renderWidget(type, body, ctx);
-  return () => { if (done) { try { done(); } catch { /* the card is going away */ } } };
+  let done = null;
+  const stop = () => { if (done) { try { done(); } catch { /* the card is going away */ } } done = null; };
+  const ctx = { id, type, canvasId: null, opts: optsFor(type, {}), state: {}, redraw: () => { stop(); done = renderWidget(type, body, ctx); } };
+  done = renderWidget(type, body, ctx);
+  return stop;
 }
+
+export const previewWidget = (host, type) => widgetCard(host, type);
 
 // Mounts the canvas tabs, board and side pane into root.
 // Resolves to { destroy(), activeId(), canvases(), undo(), redo() }.

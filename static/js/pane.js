@@ -1,6 +1,7 @@
 // The right split pane on desktop: a strip of tabs beside the main screen. Settings,
 // Appearance, check-ins, the Look panel and the plan card open here instead of taking
-// over the screen or a dialog. Phones (and narrow windows) keep dialogs and screens.
+// over the screen or a dialog. With no tab open the split shows the dock (dock.js): the widgets the owner keeps
+// beside every screen. Phones (and narrow windows) keep dialogs and screens.
 // The pane's width is kept on this device (localStorage xo-pane), like the look.
 import { t } from './text.js';
 import { focusControl } from './ui.js';
@@ -19,6 +20,9 @@ let active = null;
 let minBtn = null;
 let maxBtn = null;
 let launchers = null;
+let dockEl = null;
+let dockStop = null; // set once dock.js has drawn the dock (built on first use, never on a phone)
+let dockLoading = false;
 let openLauncher = null; // set by app.js: (key) => opens Settings or Appearance as a tab
 let max = false; // not saved: the split always starts at its normal size
 
@@ -39,8 +43,9 @@ export function paneElement() {
   launchers = h('div', { class: 'pane-launchers', role: 'group', 'aria-label': t('pane.launchers') },
     ['settings', 'appearance'].map((k) => iconButton(k === 'settings' ? 'tabler/settings' : 'tabler/palette', t(`pane.open_${k}`), { class: 'pane-launch', onclick: () => openLauncher?.(k) })));
   bodies = h('div', { class: 'pane-bodies' });
+  dockEl = h('div', { class: 'pane-dock', 'aria-label': t('pane.dock.label'), role: 'region' });
   const grip = h('div', { class: 'pane-grip', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': t('pane.resize'), tabindex: '0' });
-  pane = h('aside', { class: 'pane', hidden: true, 'aria-label': t('pane.label') }, grip, head, launchers, bodies);
+  pane = h('aside', { class: 'pane', hidden: true, 'aria-label': t('pane.label') }, grip, head, launchers, bodies, dockEl);
   const w = Number(saved().width);
   if (w >= 18 && w <= 90) pane.style.setProperty('--pane-w', `${w}rem`);
   dragToResize(grip);
@@ -112,19 +117,21 @@ function refresh() {
   if (!pane) return;
   const root = document.documentElement;
   const empty = tabs.length === 0;
-  if (empty) max = false;
   pane.hidden = !WIDE.matches || !!saved().off;
-  root.toggleAttribute('data-pane-empty', empty);
+  root.toggleAttribute('data-pane-dock', empty);
   root.toggleAttribute('data-pane-min', !max && isMin());
   root.toggleAttribute('data-pane-max', max);
-  const minimised = empty || (!max && isMin());
+  const minimised = !max && isMin();
   setIcon(minBtn, 'tabler/chevrons-right');
   setLabel(minBtn, isMin() ? t('pane.restore') : t('pane.min'));
   setIcon(maxBtn, max ? 'tabler/chevrons-down' : 'tabler/chevrons-left');
   setLabel(maxBtn, max ? t('pane.unmax') : t('pane.max'));
   maxBtn.setAttribute('aria-pressed', String(max));
-  maxBtn.disabled = empty;
   launchers.hidden = !minimised;
+  if (!pane.hidden && !dockStop && !dockLoading) {
+    dockLoading = true;
+    import('./dock.js').then((m) => { dockStop = m.dockBody(dockEl); }).catch((err) => { dockLoading = false; console.error('dock failed', err); });
+  }
   window.dispatchEvent(new Event('resize'));
 }
 
@@ -137,7 +144,6 @@ export function setMin(on) {
 
 /** Maximises the split over the main screen (not saved), or restores it. Clears minimise. */
 export function setMax(on) {
-  if (on && tabs.length === 0) return;
   max = !!on;
   if (max) store({ min: false });
   refresh();
@@ -145,11 +151,10 @@ export function setMax(on) {
 
 export const toggleMax = () => setMax(!max);
 
-/** Restores the split when it is minimised, maximised or has no tabs, and minimises it when it is open. */
+/** Restores the split when it is minimised or maximised, and minimises it when it is open. */
 export function togglePane() {
   if (!paneOn()) return;
   if (max) setMax(false);
-  else if (tabs.length === 0) setMin(false);
   else setMin(!isMin());
 }
 
