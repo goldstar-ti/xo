@@ -124,6 +124,21 @@ Each is specced from decisions already made. Build one at a time, with tests, an
 - **B9, 2.148.0** (D-101): Tasks on the phone follows design C3 in the Ribbon kit.
 - **B10, 2.149.0**: the side bar is a rail and widget title bars carry an icon tile in the Ribbon kit on wide screens.
 
+## Built: wide-screen batch (2.149.1 to 2.157.0, D-103 to D-106)
+
+- Day line labels left-aligned beside tiles; the Ribbon rail gap closed (2.149.1).
+- Text boxes and the Markdown editor resize both ways; spacing floors on forms.
+- Edit forms open in an in-page detail column (`static/js/detail.js`), a popover or the phone sheet (look key `formAt`, D-103).
+- Check-ins desktop landing: start cards and day cards by week with Show more.
+- Editable lists (`static/js/lkp.js`, kind `lkp`, Settings, Lists): routine types, check-in choices, then task tags, places, contexts, areas and projects (D-104, D-105).
+- Note tags from the task tag list, with a remembered filter.
+- Side widgets dock beside every screen when no tab is open (`static/js/dock.js`, kind `dock`, D-106).
+
+## Parked from the wide-screen batch
+
+- Wider layouts for Diary, Routine, Duties and the Check-ins history, using the detail column.
+- Tag counts in the Notes folder tree, and a tags widget.
+
 ## Parked from batch 6
 
 - Dragging single points of a drawn wordmark shape. Built (2.130.0).
