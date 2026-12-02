@@ -157,6 +157,11 @@ settings:
       checkin_did: Today I…
       checkin_body: What is your body doing right now
       checkin_sleep: About how much sleep
+      task_tag: Tags (tasks and notes)
+      task_place: Places
+      task_context: Contexts
+      task_area: Areas
+      task_project: Projects
     choice: Choice
     col_icon: Icon
     col_name: Name

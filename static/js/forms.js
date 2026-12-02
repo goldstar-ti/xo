@@ -4,7 +4,7 @@ import { mdEditor } from './mdeditor.js';
 import { isOn } from './modules.js';
 import * as store from './store.js';
 import { askAddLabel } from './labels.js';
-import { allTasks, saveMeta, saveTask, taskMeta } from './taskdata.js';
+import { allTasks, saveMeta, saveTask, taskMeta, taskMetaAll } from './taskdata.js';
 import { contextIcon, focusIcon, placeIcon, prioIcon, tagIcon, withIcon } from './taskicons.js';
 import { blockedEditor, chipSet, repeatEditor, subtaskEditor } from './taskfields.js';
 import { normaliseTask } from './tasks.js';
@@ -72,7 +72,12 @@ export function editTask(item, rawPreset = {}) {
   const { onSaved, ...preset } = rawPreset;
   const values = item ? normaliseTask(item.data) : normaliseTask({ est: 30, ...preset });
   const meta = taskMeta();
-  const iconed = (list, pick) => list.map((x) => [x.id, withIcon(pick(x.id, list), x.name)]);
+  const everything = taskMetaAll();
+  // The active entries, plus any hidden one this task already holds, so it still shows its name.
+  const iconed = (key, pick, held = []) => {
+    const list = everything[key].filter((x) => meta[key].some((m) => m.id === x.id) || held.includes(x.id));
+    return list.map((x) => [x.id, withIcon(pick(x.id, everything[key]), x.name)]);
+  };
   openForm({
     title: t(item ? 'forms.task.heading_edit' : 'forms.task.heading_add'),
     values: { ...withCustom('task', values), waiting_who: values.waiting?.who || '', waiting_since: values.waiting?.since || '', waiting_chase: values.waiting?.chase || '' },
@@ -81,7 +86,7 @@ export function editTask(item, rawPreset = {}) {
       fld('task', 'title', { required: true, tab: 'task' }),
       fld('task', 'step', { hint: true, tab: 'task' }),
       fld('task', 'priority', { type: 'custom', tab: 'task', build: (v) => chipSet(Object.entries(text('forms.task.priorities')).map(([key, label]) => [key, withIcon(prioIcon(key), label), { 'data-prio': key }]), v, { kind: 'prio' }) }),
-      fld('task', 'tags', { type: 'custom', tab: 'task', build: (v) => chipSet(iconed(meta.tags, tagIcon), v, { multi: true, kind: 'tag' }) }),
+      fld('task', 'tags', { type: 'custom', tab: 'task', build: (v) => chipSet(iconed('tags', tagIcon, v), v, { multi: true, kind: 'tag' }) }),
       isOn('tasks.subtasks') && fld('task', 'subtasks', { type: 'custom', tab: 'steps', hint: true, build: (v) => subtaskEditor(v) }),
       fld('task', 'due', { type: 'date', tab: 'when', half: true }),
       isOn('tasks.timeblocks') && fld('task', 'at', { type: 'time', tab: 'when', half: true }),
@@ -94,8 +99,8 @@ export function editTask(item, rawPreset = {}) {
       fld('task', 'est', { type: 'number', tab: 'effort', half: true, hint: true }),
       fld('task', 'actual', { type: 'number', tab: 'effort', half: true, hint: true }),
       fld('task', 'energy', { type: 'custom', tab: 'effort', build: (v) => chipSet(Object.entries(text('forms.task.energies')).map(([key, label]) => [key, withIcon(focusIcon(key), label)]), v, { kind: 'focus' }) }),
-      fld('task', 'contexts', { type: 'custom', tab: 'effort', build: (v) => chipSet(iconed(meta.contexts, contextIcon), v, { multi: true, kind: 'place' }) }),
-      fld('task', 'places', { type: 'custom', tab: 'effort', build: (v) => chipSet(iconed(meta.places, placeIcon), v, { multi: true, kind: 'place' }) }),
+      fld('task', 'contexts', { type: 'custom', tab: 'effort', build: (v) => chipSet(iconed('contexts', contextIcon, v), v, { multi: true, kind: 'place' }) }),
+      fld('task', 'places', { type: 'custom', tab: 'effort', build: (v) => chipSet(iconed('places', placeIcon, v), v, { multi: true, kind: 'place' }) }),
       isOn('tasks.dependencies') && { name: 'blockedBy', tab: 'links', label: t('forms.task.labels.blocked_by'), hint: t('forms.task.hints.blocked_by'), type: 'custom', build: (v) => blockedEditor(v, item?.id) },
       fld('task', 'project', { type: 'custom', tab: 'links', build: (v) => projectPicker(v) }),
       ...formFields('task', values.custom).map((f) => ({ ...f, tab: 'links' })),

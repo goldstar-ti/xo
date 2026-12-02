@@ -11,13 +11,14 @@ import { isOn } from '../modules.js';
 import { inboxList } from './inbox.js';
 import { openPalette, setScreenKeys } from '../palette.js';
 import { attachContextMenu, rowMenu } from '../ctxmenu.js';
-import { allTasks, pickTask, quickTask, saveMeta, saveTask, setStatus, taskMeta, toggleTask } from '../taskdata.js';
+import { allTasks, pickTask, quickTask, saveMeta, saveTask, setStatus, taskMeta, taskMetaAll, toggleTask, META_LISTS } from '../taskdata.js';
 import { ENERGIES, PRIORITIES, STATUSES, compareTasks, isActionable, isBlocked, isStale, pace, parseQuick } from '../tasks.js';
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { micButton } from '../voice.js';
 import { icon, iconButton, setIcon } from '../icons.js';
 import { openIconPicker } from '../iconpicker.js';
+import { openLkpEditor } from '../lkpeditor.js';
 import { openPopover } from '../popover.js';
 import { tree } from '../tree.js';
 import { ALL_ICON, areaIcon, contextIcon, focusIcon, placeIcon, tagIcon, withIcon } from '../taskicons.js';
@@ -85,7 +86,7 @@ function matches(d, p, byId) {
 // Everything a draw needs, read once: normalised tasks, a lookup by id, categories and places, and the learnt pace.
 function gather() {
   const items = allTasks();
-  return { items, byId: new Map(items.map((i) => [i.id, i.data])), meta: taskMeta(), pace: pace(items.map((i) => i.data)).ratio };
+  return { items, byId: new Map(items.map((i) => [i.id, i.data])), meta: taskMeta(), all: taskMetaAll(), pace: pace(items.map((i) => i.data)).ratio };
 }
 
 const names = (list, ids) => ids.map((id) => list.find((x) => x.id === id)?.name).filter(Boolean);
@@ -108,10 +109,10 @@ function metaParts(d, ctx) {
   if (d.project) parts.push(d.project);
   if (d.due && open) parts.push(late ? t('lists.shared.overdue_since', { day: dueWith(d.due, fmtDay) }) : t('lists.tasks.due', { when: dueWith(d.due, relDay) }));
   if (d.est > 0 && open) parts.push(t('lists.shared.allow', { duration: fmtDuration(d.est * ctx.pace) }));
-  const tag = ctx.meta.tags.find((x) => x.id === d.tags[0]);
-  if (tag) parts.push(h('span', { class: 'meta-ico' }, icon(tagIcon(tag.id, ctx.meta.tags)), tag.name));
-  const place = ctx.meta.places.find((x) => x.id === d.places[0]);
-  if (place) parts.push(h('span', { class: 'meta-ico' }, icon(placeIcon(place.id, ctx.meta.places)), place.name));
+  const tag = ctx.all.tags.find((x) => x.id === d.tags[0]);
+  if (tag) parts.push(h('span', { class: 'meta-ico' }, icon(tagIcon(tag.id, ctx.all.tags)), tag.name));
+  const place = ctx.all.places.find((x) => x.id === d.places[0]);
+  if (place) parts.push(h('span', { class: 'meta-ico' }, icon(placeIcon(place.id, ctx.all.places)), place.name));
   if (d.notes) parts.push(t('lists.tasks.has_notes'));
   if (d.subtasks.length && isOn('tasks.subtasks')) parts.push(t('lists.tasks.subtasks', { done: d.subtasks.filter((s) => s.done).length, total: d.subtasks.length }));
   const waiting = (isOn('tasks.dependencies') ? d.blockedBy : []).map((id) => ctx.byId.get(id)).filter((o) => o && o.status !== 'done').map((o) => o.title);
@@ -411,7 +412,7 @@ const SORTS = {
   priority: (d) => PRIORITIES.indexOf(d.priority),
   status: (d) => STATUSES.indexOf(d.status),
   due: (d) => d.due || '9999-99-99',
-  tags: (d, ctx) => names(ctx.meta.tags, d.tags).join(' ').toLowerCase(),
+  tags: (d, ctx) => names(ctx.all.tags, d.tags).join(' ').toLowerCase(),
   energy: (d) => ENERGIES.indexOf(d.energy),
   est: (d) => d.est || 0,
   subtasks: (d) => d.subtasks.length,
@@ -452,7 +453,7 @@ function tableView(visible, ctx, redraw) {
     })));
   const body = rows.map((item) => {
     const d = item.data;
-    const tags = names(ctx.meta.tags, d.tags).join(', ');
+    const tags = names(ctx.all.tags, d.tags).join(', ');
     return h('tr', { 'data-task-id': item.id, tabindex: '-1' },
       h('td', {}, tickBox({ checked: d.done, label: t('lists.shared.done_aria', { title: d.title }), onchange: () => toggleTask(item).catch(fail) })),
       h('td', { title: d.title }, button([prioDot(d.priority), d.title], { variant: 'row', class: 'row-main', onclick: () => editTask(item) })),
@@ -599,7 +600,7 @@ function taskCard(task, { showPick = true, actions = [], ctx, tagChips = false }
       h('span', {}, prioDot(d.priority), d.title),
       !d.done && d.step && h('small', {}, t('lists.shared.start_with', { step: d.step })),
       meta.length > 0 && h('small', {}, metaLine(meta)),
-      tagChips && d.tags.length > 0 && h('span', { class: 'task-tags' }, names(ctx.meta.tags, d.tags).map((n) => h('span', { class: 'task-tag' }, n))),
+      tagChips && d.tags.length > 0 && h('span', { class: 'task-tags' }, names(ctx.all.tags, d.tags).map((n) => h('span', { class: 'task-tag' }, n))),
     ], { variant: 'row', class: 'row-main', onclick: () => editTask(item) }),
     showPick && isOn('tasks.three') && !d.done && iconButton('tabler/star', t('lists.tasks.pick_aria', { title: d.title }), {
       class: 'task-pick', 'aria-pressed': String(picked), onclick: () => pickTask(item, d.today === addDays(day, 1) ? d.today : day).catch(fail),
@@ -637,7 +638,7 @@ const skipped = new Set();
 
 // What the summary pill says: the place, the focus and Ready, for example "Home · Any focus · Ready".
 function summaryText(p, ctx) {
-  const where = names(ctx.meta.places, p.places);
+  const where = names(ctx.all.places, p.places);
   return [
     where.length ? where.join(', ') : t('lists.tasks.phone.summary_anywhere'),
     t(`lists.tasks.phone.summary_focus_${p.focus || 'any'}`),
@@ -693,10 +694,10 @@ function doNowLead(parts, ctx, redraw, day) {
   if (!task) return null;
   const d = ctx.byId.get(task.id) || task.data;
   const late = d.due && d.due < day;
-  const place = ctx.meta.places.find((x) => x.id === d.places[0]);
+  const place = ctx.all.places.find((x) => x.id === d.places[0]);
   const meta = [
     d.est > 0 && { icon: 'tabler/clock', text: fmtDuration(d.est * ctx.pace) },
-    place && { icon: placeIcon(place.id, ctx.meta.places), text: place.name },
+    place && { icon: placeIcon(place.id, ctx.all.places), text: place.name },
     d.created && { icon: 'tabler/calendar-plus', text: t('lists.tasks.phone.since', { when: relDay(d.created.slice(0, 10)) }) },
   ].filter(Boolean);
   const item = { ...task, data: d };
@@ -830,7 +831,9 @@ function manage() {
         if (name) commit({ ...meta, [key]: [...meta[key], { id: uid(), name }] }).catch(fail);
       },
     }, add, button(addLabel, { type: 'submit', class: 'small' }));
-    return h('section', {}, h('h3', {}, heading), h('ul', { class: 'tw:m-0 tw:p-0 tw:list-none' }, rows), form);
+    const edit = button(t('settings.lookups.edit_list'), { variant: 'ghost', class: 'small' });
+    edit.addEventListener('click', () => openLkpEditor(META_LISTS[key], edit, () => { meta = taskMeta(); draw(); }));
+    return h('section', {}, h('div', { class: 'tw:flex tw:items-center tw:justify-between tw:gap-2' }, h('h3', {}, heading), edit), h('ul', { class: 'tw:m-0 tw:p-0 tw:list-none' }, rows), form);
   };
   const draw = () => body.replaceChildren(
     h('p', { class: 'note' }, t('lists.tasks.manage_note')),

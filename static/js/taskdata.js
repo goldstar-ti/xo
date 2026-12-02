@@ -1,5 +1,6 @@
 // Store-bound task actions. Every task write goes through saveTask(), so touched, created and done stay right.
 import { isOn } from './modules.js';
+import * as lkp from './lkp.js';
 import * as store from './store.js';
 import { t, text } from './text.js';
 import { fmtDay, toast, today, uid } from './util.js';
@@ -7,24 +8,49 @@ import { isBlocked, nextRepeat, normaliseTask, pace, parseQuick } from './tasks.
 
 const nowIso = () => new Date().toISOString();
 
-/** The categories, places and project names: the saved `taskmeta` item, or the seed from defaults.yaml until it is first saved. */
-export function taskMeta() {
-  const saved = store.get('taskmeta')?.data;
-  const seed = (key) => text(key).map((name) => ({ id: name.toLowerCase(), name }));
-  if (saved) {
-    return {
-      tags: saved.tags || [], places: saved.places || [], projects: saved.projects || [],
-      contexts: saved.contexts || seed('defaults.task_contexts'), areas: saved.areas || seed('defaults.task_areas'),
-      projectAreas: saved.projectAreas || {},
-    };
-  }
-  return {
-    tags: seed('defaults.task_tags'), places: seed('defaults.task_places'), projects: [],
-    contexts: seed('defaults.task_contexts'), areas: seed('defaults.task_areas'), projectAreas: {},
-  };
+// The task lists: the key in the meta object, and the lookup list that holds it.
+export const META_LISTS = { tags: 'task_tag', places: 'task_place', contexts: 'task_context', areas: 'task_area', projects: 'task_project' };
+
+const toMeta = (name) => (r) => {
+  if (name === 'task_project') return r.name;
+  return r.icon ? { id: r.id, name: r.name, icon: r.icon } : { id: r.id, name: r.name };
+};
+
+function metaWith(all) {
+  const out = { projectAreas: store.get('taskmeta')?.data?.projectAreas || {} };
+  for (const [key, name] of Object.entries(META_LISTS)) out[key] = lkp.rows(name, { all }).map(toMeta(name));
+  return out;
 }
 
-export const saveMeta = (meta) => store.save('taskmeta', 'taskmeta', meta);
+/** The categories, places, contexts, areas and project names in use: lookup lists (`lkp`), with the older `taskmeta` item as the fallback. */
+export const taskMeta = () => metaWith(false);
+
+/** The same including hidden entries, for turning a stored id into a name. */
+export const taskMetaAll = () => metaWith(true);
+
+/** Saves the lists in `meta`. Hidden rows missing from it are kept; `projectAreas` stays in `taskmeta`. */
+export async function saveMeta(meta) {
+  for (const [key, name] of Object.entries(META_LISTS)) {
+    if (!Array.isArray(meta[key])) continue;
+    const old = lkp.rows(name, { all: true });
+    const byId = new Map(old.map((r) => [r.id, r]));
+    const next = meta[key].map((x) => {
+      // Projects are plain names, so match them by name.
+      const was = (typeof x === 'string' ? old.find((r) => r.name === x) : byId.get(x.id)) || {};
+      const id = was.id ?? (typeof x === 'string' ? x : x.id);
+      const row = { ...was, id, name: typeof x === 'string' ? x : x.name, active: was.active ?? true };
+      if (x.icon) row.icon = x.icon; else delete row.icon;
+      return row;
+    });
+    const kept = old.filter((r) => r.active === false && !next.some((n) => n.id === r.id));
+    const list = [...next, ...kept];
+    if (JSON.stringify(list) !== JSON.stringify(old)) await lkp.saveRows(name, list, { silent: false });
+  }
+  const saved = store.get('taskmeta')?.data || {};
+  if (meta.projectAreas && JSON.stringify(meta.projectAreas) !== JSON.stringify(saved.projectAreas || {})) {
+    await store.save('taskmeta', 'taskmeta', { ...saved, projectAreas: meta.projectAreas });
+  }
+}
 
 export const allTasks = () => store.byKind('task').map((i) => ({ ...i, data: normaliseTask(i.data) }));
 

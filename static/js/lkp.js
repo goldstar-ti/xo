@@ -4,6 +4,7 @@
 // Adding a list is one entry in LKP plus its wording under settings.lookups.lists.
 import * as store from './store.js';
 import { text } from './text.js';
+import { AREA_ICONS, CONTEXT_ICONS, PLACE_ICONS, TAG_ICONS } from './taskicons.js';
 import { uid } from './util.js';
 
 const ROUTINE_ICONS = {
@@ -33,6 +34,28 @@ const chipList = (key, source) => ({
   seed: () => chipSeed(source), legacy: chipLegacy(key), clearLegacy: chipClear(key), used: () => false,
 });
 
+// Task lists: the older place is the `taskmeta` item (tags, places, contexts, areas, projects).
+const taskSeed = (source) => () => (text(source) || []).map((n) => ({ id: String(n).toLowerCase(), name: String(n), active: true }));
+const taskLegacy = (key) => () => {
+  const list = store.get('taskmeta')?.data?.[key];
+  if (!Array.isArray(list)) return null;
+  return list.map((x) => (typeof x === 'string' ? { id: x, name: x, active: true } : { ...x, active: true }));
+};
+const taskClear = (key) => async () => {
+  const saved = store.get('taskmeta')?.data;
+  if (!saved || !(key in saved)) return;
+  const { [key]: _gone, ...rest } = saved;
+  await store.save('taskmeta', 'taskmeta', rest, { silent: true });
+};
+const taskUsed = (field) => (id) => store.byKind('task').some((r) => {
+  const v = r.data?.[field];
+  return Array.isArray(v) ? v.includes(id) : v === id;
+});
+const taskList = (name, key, source, icons, field, used = taskUsed(field)) => ({
+  name, source, value: 'id', icons: !!icons, grouped: false, defaultIcons: icons,
+  seed: source ? taskSeed(source) : () => [], legacy: taskLegacy(key), clearLegacy: taskClear(key), used,
+});
+
 /** The registry. value: 'id' stores the row id; 'name' stores the row's name. */
 export const LKP = [
   {
@@ -44,6 +67,13 @@ export const LKP = [
   chipList('did', 'checkin.day_chips'),
   chipList('body', 'checkin.body_chips'),
   chipList('sleep', 'checkin.sleep_chips'),
+  taskList('task_tag', 'tags', 'defaults.task_tags', TAG_ICONS, 'tags'),
+  taskList('task_place', 'places', 'defaults.task_places', PLACE_ICONS, 'places'),
+  taskList('task_context', 'contexts', 'defaults.task_contexts', CONTEXT_ICONS, 'contexts'),
+  taskList('task_area', 'areas', 'defaults.task_areas', AREA_ICONS, 'area',
+    (id) => Object.values(store.get('taskmeta')?.data?.projectAreas || {}).includes(id)),
+  // Tasks hold the project's name, so the name is the value.
+  { ...taskList('task_project', 'projects', null, null, 'project'), value: 'name' },
 ];
 
 export const entry = (name) => LKP.find((l) => l.name === name);

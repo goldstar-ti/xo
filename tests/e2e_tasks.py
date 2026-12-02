@@ -464,6 +464,51 @@ with sync_playwright() as p:
     expect(pg.locator(".list li", has_text="Plan the week").locator(".meta-ico .ico").first).to_have_attribute(
         "data-icon", re.compile("star$")
     )
+    # A tag hidden through its list: gone from the category chips, still named on a task that holds it.
+    hidden = W("defaults.task_tags.3")
+    pg.evaluate(
+        """async (id) => {
+          const store = await import('/js/store.js');
+          await store.save('task', 'e2e-hidden-tag', {
+            title: 'Hidden tag task', est: 30, done: false, status: 'todo', tags: [id],
+          });
+        }""",
+        hidden.lower(),
+    )
+    expect(pg.locator(".list li", has_text="Hidden tag task").locator(".meta-ico", has_text=hidden)).to_have_count(1)
+    pg.get_by_role("button", name=W("lists.tasks.screen_menu")).click()
+    pg.get_by_role("menuitem", name=W("lists.tasks.manage"), exact=True).evaluate("el => el.click()")
+    pg.get_by_role("button", name=W("settings.lookups.edit_list")).first.click()
+    editor = pg.locator(".lookup-table[data-lkp='task_tag']")
+    expect(editor).to_have_count(1)
+    editor.locator("tbody tr").nth(3).get_by_role("checkbox", name=W("settings.lookups.col_active")).uncheck()
+    for _ in range(40):
+        seen = pg.evaluate(
+            """async () => {
+              const d = await import('/js/taskdata.js');
+              return [d.taskMeta().tags.length, d.taskMetaAll().tags.length];
+            }"""
+        )
+        if seen[0] + 1 == seen[1]:
+            break
+        pg.wait_for_timeout(250)
+    assert seen[0] + 1 == seen[1], seen
+    for _ in range(4):
+        if not pg.locator("dialog[open]").count():
+            break
+        pg.locator("dialog[open]").last.get_by_role("button", name=W("common.close"), exact=True).click()
+        pg.wait_for_timeout(300)
+    expect(pg.locator("dialog[open]")).to_have_count(0)
+    expect(pg.locator(".list li", has_text="Hidden tag task").locator(".meta-ico", has_text=hidden)).to_have_count(1)
+    assert hidden not in pg.evaluate("async () => (await import('/js/taskdata.js')).taskMeta().tags.map((x) => x.name)")
+    pg.evaluate(
+        """async () => {
+          const store = await import('/js/store.js');
+          const lkp = await import('/js/lkp.js');
+          await lkp.saveRows('task_tag', lkp.rows('task_tag', { all: true }).map((r) => ({ ...r, active: true })));
+          await store.remove('e2e-hidden-tag');
+        }"""
+    )
     # Focus: Low hides a full-focus task.
     focus = pg.get_by_role("radiogroup", name=W("lists.tasks.filter.focus"))
     focus.get_by_role("radio", name=W("lists.tasks.filter.focus_low"), exact=True).click()
