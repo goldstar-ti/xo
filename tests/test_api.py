@@ -1,5 +1,6 @@
 """API tests. Need a real PostgreSQL: set DATABASE_URL before running pytest."""
 
+import asyncio
 import json
 import logging
 import os
@@ -476,3 +477,127 @@ async def test_share_target_redirects_to_inbox(client):
     assert r.headers["location"] == "/#/inbox?share=a%20b"
     r = await client.get("/share", params={"text": "x&y", "url": "https://example.com/?q=1"})
     assert r.headers["location"] == "/#/inbox?share=x%26y%20https%3A%2F%2Fexample.com%2F%3Fq%3D1"
+
+
+# --- Claude engine ---------------------------------------------------------------------------------
+
+PRICING_FIXTURE = os.path.join(os.path.dirname(__file__), "fixtures", "pricing.md")
+
+
+async def _set_ai(client, **ai):
+    r = await client.put("/api/items/settings", json={"kind": "settings", "payload": {"ai": ai}}, headers=H)
+    assert r.status_code == 200, r.text
+
+
+async def _log_call(model="claude-sonnet-5-5", effort="high", use="ask", cost=0.006, i=1000, o=100):
+    from app import main
+    from app.models import User
+
+    async with SessionLocal() as db:
+        user = (await db.execute(select(User))).scalar_one()
+        usage = {"model": model, "effort": effort, "input": i, "output": o, "cache_read": 0, "cache_write": 0}
+        await main.ai_log(db, user, use, "test", usage, {})
+        if cost is not None:
+            item = await db.get(Item, (user.id, "ai_log:" + main._month(main._local_now({}))))
+            payload = dict(item.payload)
+            payload["calls"][-1]["cost"] = cost
+            payload["spent"] = round(sum(c["cost"] for c in payload["calls"]), 4)
+            item.payload = payload
+            await db.commit()
+
+
+def test_parse_pricing_fixture():
+    from app import claude
+
+    prices = claude.parse_pricing(open(PRICING_FIXTURE, encoding="utf-8").read())
+    assert set(prices) <= set(claude.MODELS)
+    assert prices["claude-opus-5-5"]["input"] == 4
+    assert prices["claude-opus-5-5"]["output"] == 20
+    assert prices["claude-haiku-5-5"]["input"] == 0.10
+    assert prices["claude-sonnet-5-5"]["cache_read"] == 0.10
+    with pytest.raises(ValueError):
+        claude.parse_pricing("## Model pricing\n\nnothing here\n")
+
+
+def test_cost_table_estimate_then_measured():
+    from app import claude
+
+    prices = claude.BUILTIN_PRICES
+    rows = claude.cost_table(prices, [], None)
+    assert len(rows) == len(claude.MODELS) * len(claude.EFFORTS)
+    assert all(r["basis"] == "estimate" and r["sittings_left"] is None for r in rows)
+    calls = [
+        {"model": "claude-sonnet-5-5", "effort": "high", "use": "ask", "input": 2000, "output": 1000} for _ in range(3)
+    ]
+    rows = claude.cost_table(prices, calls, 10)
+    row = next(r for r in rows if r["model"] == "claude-sonnet-5-5" and r["effort"] == "high")
+    assert row["basis"] == "measured" and row["n"] == 3
+    assert row["ask"] == pytest.approx((2000 * 2 + 1000 * 10) / 1e6)
+    assert row["sittings_left"] == int(10 // row["sitting"])
+    other = next(r for r in rows if r["model"] == "claude-sonnet-5-5" and r["effort"] == "low")
+    assert other["basis"] == "estimate"
+
+
+async def test_ai_status_off_and_balance(client):
+    await register(client)
+    st = (await client.get("/api/ai/status")).json()
+    assert st["key"] is True and st["on"] is False and st["remaining"] is None
+    assert st["choice"]["ask"] == ["claude-opus-5-5", "high"]
+    today = datetime.now(ZoneInfo("Australia/Perth")).date().isoformat()
+    await _set_ai(client, on=True, balance=20, balanceAsOf=today)
+    await _log_call(cost=0.006)
+    st = (await client.get("/api/ai/status")).json()
+    assert st["on"] is True and st["balance"] == 20
+    assert st["remaining"] == pytest.approx(19.994)
+    assert st["spent"] == pytest.approx(0.006)
+
+
+async def test_ai_guard_cap(client):
+    await register(client)
+    ping = {"message": "hello"}
+    assert (await client.post("/api/ai/_ping", json=ping, headers=H)).status_code == 403
+    await _set_ai(client, on=True, monthlyCap=0.005)
+    r = await client.post("/api/ai/_ping", json=ping, headers=H)
+    assert r.status_code == 200
+    job = r.json()["job"]
+    for _ in range(50):
+        got = await client.get(f"/api/ai/jobs/{job}")
+        if got.json().get("status") != "pending":
+            break
+        await asyncio.sleep(0.05)
+    assert got.json()["status"] == "done" and got.json()["answer"] == "Fake answer"
+    assert (await client.get(f"/api/ai/jobs/{job}")).status_code == 404
+    spent = (await client.get("/api/ai/status")).json()["spent"]
+    assert spent > 0.005
+    over = await client.post("/api/ai/_ping", json=ping, headers=H)
+    assert over.status_code == 429
+    assert "0.01" in over.json()["detail"] or "0.00" in over.json()["detail"]
+
+
+async def test_ai_prices_refresh_and_fallback(client, monkeypatch):
+    from app import claude
+
+    await register(client)
+    calls = []
+
+    async def boom():
+        calls.append(1)
+        raise RuntimeError("down")
+
+    monkeypatch.setattr(claude, "fetch_pricing", boom)
+    r = (await client.get("/api/ai/prices")).json()
+    assert r["source"] == "builtin" and r["models"] == claude.BUILTIN_PRICES and r["error"]
+    assert len(r["table"]) == len(claude.MODELS) * len(claude.EFFORTS)
+    await client.get("/api/ai/prices")
+    assert len(calls) == 1
+    await client.get("/api/ai/prices?refresh=true")
+    assert len(calls) == 2
+
+
+def test_choice_falls_back():
+    from app import claude
+
+    assert claude.choice({}, "ask") == ("claude-opus-5-5", "high")
+    assert claude.choice({"askModel": "gpt", "askEffort": "turbo"}, "ask") == ("claude-opus-5-5", "high")
+    ai = {"writeModel": "claude-haiku-5-5", "writeEffort": "low"}
+    assert claude.choice(ai, "write") == ("claude-haiku-5-5", "low")

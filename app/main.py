@@ -23,8 +23,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from . import config, nobbie
-from .db import engine, get_db
+from . import claude, config, nobbie
+from .db import SessionLocal, engine, get_db
 from .logging_setup import setup_logging
 from .models import Base, Item, PushSub, Reminder, Session, User
 from .push import scheduler_loop, send_push
@@ -634,6 +634,257 @@ async def nobbie_tracker_item(item_id: int, user: User = Depends(current_user)):
         return await nobbie.reader().item(item_id)
     except nobbie.NobbieError as err:
         raise HTTPException(502, str(err)) from err
+
+
+def _ai_error(code: str, status: int, **fill: Any) -> HTTPException:
+    """Build an HTTP error whose detail is the wording for an ``ai.errors`` key."""
+    msg = str(load_text()["ai"]["errors"].get(code, code))
+    for key, value in fill.items():
+        msg = msg.replace("{" + key + "}", str(value))
+    return HTTPException(status, msg)
+
+
+def _local_now(settings: dict) -> datetime:
+    """Return now in the settings time zone, or Australia/Perth when it is missing or unknown."""
+    try:
+        tz = ZoneInfo(settings.get("tz") or "Australia/Perth")
+    except Exception:
+        tz = ZoneInfo("Australia/Perth")
+    return datetime.now(tz)
+
+
+def _month(now: datetime) -> str:
+    """Return ``YYYY-MM`` for a date."""
+    return f"{now.year:04d}-{now.month:02d}"
+
+
+async def _settings(db: AsyncSession, user: User) -> dict:
+    """Return the settings payload, or an empty dict."""
+    item = await db.get(Item, (user.id, "settings"))
+    if item is None or item.deleted or not isinstance(item.payload, dict):
+        return {}
+    return item.payload
+
+
+async def _put_payload(db: AsyncSession, user: User, item_id: str, kind: str, payload: dict) -> None:
+    """Create or replace an item's payload and commit."""
+    item = await db.get(Item, (user.id, item_id))
+    if item is None:
+        item = Item(user_id=user.id, id=item_id)
+        db.add(item)
+    item.kind, item.payload, item.deleted = kind, payload, False
+    item.updated_at = datetime.now(timezone.utc)
+    await db.commit()
+
+
+async def _log_calls(db: AsyncSession, user: User, month: str) -> list[dict]:
+    """Return the logged Claude calls for a month."""
+    item = await db.get(Item, (user.id, f"ai_log:{month}"))
+    if item is None or item.deleted or not isinstance(item.payload, dict):
+        return []
+    return list(item.payload.get("calls") or [])
+
+
+def _months_between(start: datetime, end: datetime) -> list[str]:
+    """Return ``YYYY-MM`` for each month from ``start`` to ``end`` inclusive."""
+    out, y, m = [], start.year, start.month
+    while (y, m) <= (end.year, end.month):
+        out.append(f"{y:04d}-{m:02d}")
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return out
+
+
+async def _prices(db: AsyncSession, user: User, refresh: bool = False) -> dict:
+    """Return the ``ai_prices`` payload, refetching the price page weekly.
+
+    A failed fetch keeps the previous prices (or the built-in ones), and is not retried for an hour
+    unless ``refresh`` is set.
+
+    Args:
+        db: The session.
+        user: The signed-in user.
+        refresh: Fetch now.
+
+    Returns:
+        ``{fetched, tried, models, source, error}``.
+    """
+    item = await db.get(Item, (user.id, "ai_prices"))
+    cur = item.payload if item is not None and not item.deleted and isinstance(item.payload, dict) else None
+    now = datetime.now(timezone.utc)
+
+    def age(key: str) -> timedelta | None:
+        try:
+            return now - datetime.fromisoformat(cur[key]) if cur and cur.get(key) else None
+        except ValueError:
+            return None
+
+    fetched_age, tried_age = age("fetched"), age("tried")
+    due = refresh or cur is None or fetched_age is None or fetched_age > timedelta(days=7)
+    failed_lately = bool(cur and cur.get("error")) and tried_age is not None and tried_age < timedelta(hours=1)
+    if not due or (failed_lately and not refresh):
+        return cur
+    try:
+        models = await claude.fetch_pricing()
+        payload = {
+            "fetched": now.isoformat(),
+            "tried": now.isoformat(),
+            "models": models,
+            "source": "live",
+            "error": None,
+        }
+    except Exception as err:  # noqa: BLE001
+        log.warning("pricing fetch failed", extra={"ai_error": type(err).__name__})
+        payload = {
+            "fetched": cur.get("fetched") if cur else None,
+            "tried": now.isoformat(),
+            "models": (cur or {}).get("models") or {k: dict(v) for k, v in claude.BUILTIN_PRICES.items()},
+            "source": (cur or {}).get("source") or "builtin",
+            "error": type(err).__name__,
+        }
+        if not cur:
+            payload["source"] = "builtin"
+    await _put_payload(db, user, "ai_prices", "ai_prices", payload)
+    return payload
+
+
+async def ai_guard(db: AsyncSession, user: User) -> dict:
+    """Check that Claude may be called, before every call.
+
+    Args:
+        db: The session.
+        user: The signed-in user.
+
+    Returns:
+        The ``ai`` dict from the settings payload.
+
+    Raises:
+        HTTPException: 503 with no key, 403 when Claude is off, 429 at the monthly cap.
+    """
+    if not claude.enabled():
+        raise _ai_error("no_key", 503)
+    settings = await _settings(db, user)
+    ai = settings.get("ai") if isinstance(settings.get("ai"), dict) else {}
+    if not ai.get("on"):
+        raise _ai_error("off", 403)
+    cap = float(ai.get("monthlyCap", 50) or 0)
+    calls = await _log_calls(db, user, _month(_local_now(settings)))
+    if sum(c.get("cost", 0) for c in calls) >= cap:
+        raise _ai_error("cap", 429, cap=f"{cap:.2f}")
+    return ai
+
+
+async def ai_log(db: AsyncSession, user: User, use: str, module: str, usage: dict, prices: dict) -> None:
+    """Add one call to this month's spend log.
+
+    Args:
+        db: The session. A background job opens its own with ``SessionLocal``.
+        user: The signed-in user.
+        use: ``ask`` or ``write``.
+        module: The part of XO that made the call.
+        usage: The usage dict from ``claude.call``.
+        prices: The parsed price table (``models`` of ``_prices``).
+    """
+    now = _local_now(await _settings(db, user))
+    item_id = f"ai_log:{_month(now)}"
+    calls = await _log_calls(db, user, _month(now))
+    calls.append(
+        {
+            "at": now.isoformat(timespec="seconds"),
+            "use": use,
+            "module": module,
+            **usage,
+            "cost": round(claude.cost(prices, usage["model"], usage), 6),
+        }
+    )
+    spent = round(sum(c.get("cost", 0) for c in calls), 4)
+    await _put_payload(db, user, item_id, "ai_log", {"calls": calls, "spent": spent})
+
+
+async def _remaining(db: AsyncSession, user: User, ai: dict, now: datetime) -> float | None:
+    """Return the balance less the cost of calls since it was set, or None with no balance."""
+    balance, as_of = ai.get("balance"), ai.get("balanceAsOf")
+    if balance is None or balance == "" or not as_of:
+        return None
+    try:
+        start = datetime.fromisoformat(str(as_of)[:10])
+    except ValueError:
+        return None
+    used = 0.0
+    for month in _months_between(start, now):
+        used += sum(c.get("cost", 0) for c in await _log_calls(db, user, month) if str(c.get("at", "")) >= str(as_of))
+    return round(float(balance) - used, 6)
+
+
+@app.get("/api/ai/status")
+async def ai_status(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Return whether Claude is set up and on, this month's spend, the balance and the model choices."""
+    settings = await _settings(db, user)
+    ai = settings.get("ai") if isinstance(settings.get("ai"), dict) else {}
+    now = _local_now(settings)
+    calls = await _log_calls(db, user, _month(now))
+    balance = ai.get("balance")
+    return {
+        "key": claude.enabled(),
+        "on": bool(ai.get("on")),
+        "spent": round(sum(c.get("cost", 0) for c in calls), 4),
+        "cap": float(ai.get("monthlyCap", 50) or 0),
+        "balance": balance if isinstance(balance, int | float) else None,
+        "balanceAsOf": ai.get("balanceAsOf") or None,
+        "remaining": await _remaining(db, user, ai, now),
+        "choice": {use: list(claude.choice(ai, use)) for use in claude.USES},
+    }
+
+
+@app.get("/api/ai/prices")
+async def ai_prices(refresh: bool = False, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Return the model prices (refreshed weekly) and the cost table per model and effort."""
+    settings = await _settings(db, user)
+    ai = settings.get("ai") if isinstance(settings.get("ai"), dict) else {}
+    now = _local_now(settings)
+    prices = await _prices(db, user, refresh=refresh)
+    last = now.replace(day=1) - timedelta(days=1)
+    calls = await _log_calls(db, user, _month(last)) + await _log_calls(db, user, _month(now))
+    remaining = await _remaining(db, user, ai, now)
+    return {**prices, "table": claude.cost_table(prices["models"], calls, remaining)}
+
+
+@app.get("/api/ai/jobs/{job_id}")
+async def ai_job(job_id: str, user: User = Depends(current_user)):
+    """Return a background Claude job: pending, done with its result, or its error."""
+    job = claude.take(user.id, job_id)
+    if job is None:
+        raise _ai_error("no_job", 404)
+    if job["status"] == "pending":
+        return {"status": "pending"}
+    if job["status"] == "error":
+        raise _ai_error(job["detail"], job["status_code"])
+    return {"status": "done", **job["result"]}
+
+
+if config.AI_FAKE:
+
+    class PingIn(BaseModel):
+        """Body of the test-only ping."""
+
+        message: str = "ping"
+
+    @app.post("/api/ai/_ping")
+    async def ai_ping(body: PingIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+        """Test only (exists while AI_FAKE is set): guard, then run a fake call as a job and log it."""
+        ai = await ai_guard(db, user)
+        model, effort = claude.choice(ai, "ask")
+        user_id = user.id
+
+        async def job() -> dict:
+            schema = {"properties": {"answer": {"type": "string"}, "urgent": {"type": "boolean"}}}
+            parsed, usage = await claude.call(model, effort, "test", body.message, schema, 1000)
+            async with SessionLocal() as own:
+                owner = await own.get(User, user_id)
+                prices = await _prices(own, owner)
+                await ai_log(own, owner, "ask", "ping", usage, prices["models"])
+            return parsed
+
+        return {"job": claude.start(user_id, job())}
 
 
 @app.get("/share")

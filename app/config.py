@@ -32,6 +32,10 @@ NOBBIE_USER = os.environ.get("NOBBIE_USER", "")
 NOBBIE_PASSWORD = os.environ.get("NOBBIE_PASSWORD", "")
 NOBBIE_CACHE_SECONDS = int(os.environ.get("NOBBIE_CACHE_SECONDS", "120"))
 
+# Claude API. Off unless the key is set. AI_FAKE swaps in a fake client for tests.
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+AI_FAKE = _flag("AI_FAKE", "false")
+
 # Root log level for the JSON logs: DEBUG, INFO, WARNING or ERROR.
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
 
