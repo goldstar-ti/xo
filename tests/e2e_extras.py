@@ -197,10 +197,14 @@ with sync_playwright() as p:
 
     add_field("task", "Cost", "number")
     add_field("task", "Who", "choice", "Me, Partner")
-    pg.wait_for_function(
-        "async () => ((await import('/js/store.js')).get('fields').data.task || [])"
-        ".some((d) => d.name === 'Who' && d.options.join() === 'Me,Partner')"
-    )
+    # An async predicate is not awaited by wait_for_function, so poll until the saved copy reaches the store.
+    for _ in range(50):
+        if pg.evaluate(
+            "async () => ((await import('/js/store.js')).get('fields').data.task || [])"
+            ".some((d) => d.name === 'Who' && d.options.join() === 'Me,Partner')"
+        ):
+            break
+        pg.wait_for_timeout(200)
     task_defs = pg.evaluate("async () => (await import('/js/store.js')).get('fields').data.task")
     assert next(d for d in task_defs if d["name"] == "Who")["options"] == ["Me", "Partner"], task_defs
     ids = {d["name"]: d["id"] for d in task_defs}
@@ -471,6 +475,31 @@ with sync_playwright() as p:
     assert body, puts
     fires = {r["kind"]: datetime.fromisoformat(r["fire_at"].replace("Z", "+00:00")) for r in body["reminders"]}
     assert (fires["routine_nudge"] - fires["routine"]).total_seconds() == 20 * 60, fires
+
+    # 4. The routine Type list is editable from the form: add Study, pick it, and it survives a reload.
+    pg.goto(f"{BASE}/#/routine")
+    pg.get_by_role("button", name=W("lists.routine.add")).first.click()
+    form = pg.locator("dialog[open]").first
+    form.locator("#f-label").fill("Study block")
+    form.locator("#f-type").select_option("__edit")
+    editor = pg.locator(".lkp-editor")
+    expect(editor).to_have_count(1)
+    editor.get_by_role("button", name=W("settings.lookups.add")).click()
+    with pg.expect_response(lambda r: r.url.endswith("/api/items/lkp_routine_type") and r.request.method == "PUT"):
+        editor.locator("tbody tr").last.locator("input").first.fill("Study")
+        pg.keyboard.press("Tab")
+    pg.evaluate("document.querySelector('.lkp-editor').closest('dialog').close()")
+    expect(form.locator("#f-type option", has_text="Study")).to_have_count(1)
+    form.locator("#f-type").select_option(label="Study")
+    form.get_by_role("button", name=W("common.save"), exact=True).click()
+    expect(pg.locator("dialog[open]")).to_have_count(0)
+    pg.goto(f"{BASE}/#/today")
+    expect(pg.locator("#view")).to_contain_text("Study block")
+    pg.reload()
+    pg.goto(f"{BASE}/#/routine")
+    pg.get_by_text("Study block").first.click()
+    expect(pg.locator("dialog[open] #f-type option:checked")).to_have_text("Study")
+    pg.keyboard.press("Escape")
 
     b.close()
 

@@ -4,7 +4,7 @@ import { t } from './text.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TITLE_KEYS = ['title', 'label', 'name', 'what'];
-const KIND_ORDER = ['appointment', 'task', 'routine', 'bill', 'obligation', 'note', 'report', 'checkin', 'plan', 'project', 'pm_item', 'tracker', 'taskmeta', 'fields', 'canvas', 'settings', 'tick'];
+const KIND_ORDER = ['appointment', 'task', 'routine', 'bill', 'obligation', 'note', 'report', 'checkin', 'plan', 'project', 'pm_item', 'tracker', 'taskmeta', 'fields', 'lkp', 'canvas', 'settings', 'tick'];
 
 const STYLE = `
 body{font:15px/1.5 system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem;color:#222;background:#fff}

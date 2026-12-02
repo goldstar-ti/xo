@@ -2,6 +2,7 @@
 import { attachContextMenu, rowMenu } from '../ctxmenu.js';
 import { customMeta } from '../customfields.js';
 import * as store from '../store.js';
+import * as lkp from '../lkp.js';
 import { calendarLink, editAppointment, editBill, editObligation, editReport, editRoutine, payBill } from '../forms.js';
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
@@ -241,11 +242,11 @@ export const diary = {
 const byTime = (a, b) => a.data.time.localeCompare(b.data.time);
 
 // One routine row: its time, a whole-row link that opens its editor, and the seven-day dots.
-function routineRow(r, days, tiled = false) {
+function routineRow(r, days, tiled = ribbonLayout()) {
   const meta = customMeta('routine', r.data.custom);
   const sub = [r.data.active === false && t('lists.routine.reminder_off'), ...meta].filter(Boolean).join(', ');
   // The row opens its editor; the href keeps it a real link.
-  const row = linkRow({ title: r.data.label, sub, href: '#/routine', ...(tiled ? { icon: screenIcon('routine'), tile: true } : {}) });
+  const row = linkRow({ title: r.data.label, sub, href: '#/routine', ...(tiled ? { icon: lkp.iconOf('routine_type', r.data.type) || screenIcon('routine'), tile: true } : {}) });
   row.addEventListener('click', (ev) => { ev.preventDefault(); editRoutine(r); });
   const li = h('li', { class: r.data.active === false ? 'off' : '' },
     h('span', { class: 't' }, fmtTime(r.data.time)),
@@ -256,7 +257,7 @@ function routineRow(r, days, tiled = false) {
 }
 
 const routineDays = () => [...Array(7)].map((_, i) => addDays(today(), i - 6));
-const routineList = (list, tiled = false) => h('ul', { class: 'list timed' }, list.map((r) => routineRow(r, routineDays(), tiled)));
+const routineList = (list, tiled = false) => h('ul', { class: 'list timed' }, list.map((r) => routineRow(r, routineDays(), tiled || ribbonLayout())));
 
 /** The routine list with its seven-day dots, or an empty note. Returns one node. */
 export function routinePart() {

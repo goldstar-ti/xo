@@ -1,11 +1,10 @@
 // The check-in choice lists (lookups). The original lists live in content/text/checkin.yaml. Once
-// the owner edits a list in Settings, their copy is kept in the settings item under
-// lookups[<key>] as [{ text, group }] rows, syncs like any other item, and replaces the original.
-import * as store from './store.js';
+// the owner edits a list it is kept as a lookup item (static/js/lkp.js, lkp_checkin_<key>), syncs like
+// any other item, and replaces the original. This module is the check-in view of those lists.
+import * as lkp from './lkp.js';
 import { text } from './text.js';
 
-// One entry per editable list. Adding a list is one entry here plus its defaults in checkin.yaml:
-// a YAML list for a flat list, or a map of group key to list for a grouped one.
+// One entry per editable check-in list; the lists themselves are registered in lkp.js.
 export const LOOKUPS = [
   { key: 'did', source: 'checkin.day_chips' },
   { key: 'body', source: 'checkin.body_chips' },
@@ -28,7 +27,7 @@ export function defaults(key) {
 }
 
 /** True when the owner has their own version of the list. */
-export const isOwn = (key) => Array.isArray(store.settings().lookups?.[key]);
+export const isOwn = (key) => lkp.isOwn(`checkin_${key}`);
 
-/** The rows in use: the owner's version if there is one, otherwise the original. */
-export const rows = (key) => (isOwn(key) ? store.settings().lookups[key] : defaults(key));
+/** The rows in use: [{ text, group }] from the owner's version if there is one, otherwise the original. */
+export const rows = (key) => lkp.rows(`checkin_${key}`).map((r) => ({ text: r.name, group: r.group || '' }));

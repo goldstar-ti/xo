@@ -6,7 +6,8 @@ import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { icon, iconButton } from '../icons.js';
 import { tree } from '../tree.js';
-import * as lookups from '../lookups.js';
+import * as lkp from '../lkp.js';
+import { lkpEditor } from '../lkpeditor.js';
 import { allTasks } from '../taskdata.js';
 import { pace } from '../tasks.js';
 import { actionLabel, actions, clashFor, comboOf, keyFor, keyLabel, resetKeys, saveKey, scopes } from '../keymap.js';
@@ -121,73 +122,18 @@ function switchRow(label, name, checked, onchange, hint) {
   return h('div', { class: 'opt' }, toggle(label, { id: `s-${name}`, checked, onchange }), hint && h('p', { class: 'hint' }, hint));
 }
 
-// The lookup table: pick a list, then edit its rows in place. Every change saves the whole list
-// as the owner's own version; "Go back to the original list" removes it.
+// The lists: pick a list, then edit its rows in place (static/js/lkpeditor.js). Every change saves the whole
+// list as the owner's own version; "Reset list" removes it.
 function lookupEditor(s, saveSettings) {
-  let key = lookups.LOOKUPS[0].key;
-  let rows = [];
-  const status = h('p', { class: 'note' });
-  const body = h('tbody');
-  const head = h('thead');
-  const table = h('table', { class: 'lookup-table' }, head, body);
-  const persist = async () => {
-    const clean = rows.map((r) => ({ text: r.text.trim(), group: r.group })).filter((r) => r.text);
-    await saveSettings({ lookups: { ...(s.lookups || {}), [key]: clean } });
-    status.textContent = t('settings.lookups.own');
-  };
-  const move = (i, by) => {
-    const j = i + by;
-    if (j < 0 || j >= rows.length) return;
-    [rows[i], rows[j]] = [rows[j], rows[i]];
-    draw();
-    persist();
-  };
-  const draw = () => {
-    const isGrouped = lookups.grouped(key);
-    const groups = Object.entries(lookups.groupNames());
-    head.replaceChildren(h('tr', {}, h('th', {}, t('settings.lookups.choice')), isGrouped && h('th', {}, t('settings.lookups.group')), h('th', {})));
-    body.replaceChildren(...rows.map((row, i) => h('tr', {},
-      h('td', { class: 'text' }, input({ value: row.text, 'aria-label': t('settings.lookups.choice'), onchange: (e) => { row.text = e.target.value; persist(); } })),
-      isGrouped && h('td', {}, select(groups, { value: row.group, 'aria-label': t('settings.lookups.group'), onchange: (e) => { row.group = e.target.value; persist(); } })),
-      h('td', { class: 'tools' },
-        iconButton('tabler/chevron-up', t('settings.lookups.move_up'), { class: 'lk-up', disabled: i === 0, onclick: () => move(i, -1) }),
-        iconButton('tabler/chevron-down', t('settings.lookups.move_down'), { class: 'lk-down', disabled: i === rows.length - 1, onclick: () => move(i, 1) }),
-        iconButton('tabler/cancel', t('settings.lookups.remove'), { class: 'lk-remove', onclick: () => { rows.splice(i, 1); draw(); persist(); } })))));
-  };
-  const load = () => {
-    rows = structuredClone(lookups.rows(key));
-    status.textContent = lookups.isOwn(key) ? t('settings.lookups.own') : t('settings.lookups.original');
-    draw();
-  };
-  const picker = select(lookups.LOOKUPS.map((l) => [l.key, t(`settings.lookups.lists.${l.key}`)]), { id: 's-lookup', value: key, onchange: (e) => { key = e.target.value; load(); } });
-  const add = button(t('settings.lookups.add'), { onclick: () => {
-    const groups = Object.keys(lookups.groupNames());
-    rows.push({ text: '', group: lookups.grouped(key) ? (rows.at(-1)?.group || groups[0] || '') : '' });
-    draw();
-    const last = body.lastElementChild?.querySelector('input, wa-input');
-    last?.setAttribute('placeholder', t('settings.lookups.new_choice'));
-    // A Web Awesome input renders its inner box a moment later; focus once it has.
-    if (last?.updateComplete) last.updateComplete.then(() => last.focus());
-    else last?.focus();
-  } });
-  const reset = button(t('settings.lookups.reset'), { variant: 'danger' });
-  let armed = false;
-  reset.addEventListener('click', async () => {
-    if (!armed) { armed = true; reset.textContent = t('settings.lookups.reset_confirm'); return; }
-    armed = false;
-    reset.textContent = t('settings.lookups.reset');
-    const next = { ...(s.lookups || {}) };
-    delete next[key];
-    await saveSettings({ lookups: next });
-    load();
-    toast(t('settings.lookups.reset_done'));
-  });
+  let name = lkp.LKP[0].name;
+  const holder = h('div', {});
+  const load = () => holder.replaceChildren(lkpEditor(name));
+  const picker = select(lkp.LKP.map((l) => [l.name, t(`settings.lookups.lists.${l.name}`)]), { id: 's-lookup', value: name, onchange: (e) => { name = e.target.value; load(); } });
   load();
   return h('section', {}, h('h2', {}, t('settings.lookups.heading')),
     h('p', { class: 'hint' }, t('settings.lookups.hint')),
     field(t('settings.lookups.list'), picker, null, { half: true }),
-    status, table,
-    h('div', { class: 'row' }, add, reset),
+    holder,
     switchRow(t('settings.lookups.headings'), 'groupHeadings', !!s.groupHeadings, (on) => saveSettings({ groupHeadings: on }), t('settings.lookups.headings_hint')));
 }
 

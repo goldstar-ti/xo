@@ -8,6 +8,8 @@ import { mdEditor, mdField } from './mdeditor.js';
 import { openTab, paneOn } from './pane.js';
 import { detailFits, openDetail } from './detail.js';
 import { notify } from './notices.js';
+import * as lkp from './lkp.js';
+import { openLkpEditor } from './lkpeditor.js';
 
 /** True when animation is off: the Motion setting says Reduce, or Follow device on a device that asks for less motion. */
 /** The query part of the address hash, such as `#/inbox?share=hi`. */
@@ -188,7 +190,23 @@ export function openForm({ title, fields, values = {}, saveLabel = t('common.sav
       inputs[f.name] = ed.node;
       return mdField(f.label, ed, f.hint, { half: f.half });
     }
-    if (f.type === 'select') control = select(f.options, { id, value: v ?? f.options[0][0] });
+    if (f.type === 'select' && f.lkp) {
+      // A list the owner edits: its options come from the lookup, with a last choice that opens its editor.
+      const build = () => [...lkp.options(f.lkp, control?.value || v), ['__edit', t('settings.lookups.edit_list')]];
+      control = select(build(), { id, value: v ?? lkp.options(f.lkp)[0]?.[0] });
+      let last = control.value;
+      const fill = (to) => {
+        control.replaceChildren(...build().map(([value, label]) => h(control.localName === 'wa-select' ? 'wa-option' : 'option', { value }, label)));
+        control.value = to;
+        last = to;
+      };
+      control.addEventListener('change', () => {
+        if (control.value !== '__edit') { last = control.value; return; }
+        const back = last;
+        control.value = back;
+        openLkpEditor(f.lkp, control, () => fill(back));
+      });
+    } else if (f.type === 'select') control = select(f.options, { id, value: v ?? f.options[0][0] });
     else if (f.type === 'checkbox') control = checkbox({ id, checked: !!v });
     else
       control = input({

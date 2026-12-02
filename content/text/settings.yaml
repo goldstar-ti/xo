@@ -149,14 +149,20 @@ settings:
     show: Show writing reminder
     show_hint: The line that appears beside free-text boxes in the plan and check-ins. Switch it off once you no longer need it.
   lookups:
-    heading: Check-in choices
-    hint: The chips offered in the check-ins. Edit the words, move a choice to another group, change the order or add your own. Changes save as you go.
+    heading: Lists
+    hint: The lists behind the choices in forms and check-ins, such as routine types and the check-in chips. Edit the words, move a choice to another group, change the order or add your own. Changes save as you go.
     list: List
     lists:
-      did: Today I…
-      body: What is your body doing right now
-      sleep: About how much sleep
+      routine_type: Routine types
+      checkin_did: Today I…
+      checkin_body: What is your body doing right now
+      checkin_sleep: About how much sleep
     choice: Choice
+    col_icon: Icon
+    col_name: Name
+    col_active: In use
+    delete_used: Untick In use to hide it. Entries already saved keep their name.
+    edit_list: Edit this list
     group: Group
     move_up: Move up
     move_down: Move down
@@ -217,6 +223,7 @@ settings:
       tracker: Tracker views
       taskmeta: Categories and places
       fields: Custom fields
+      lkp: Lists
       note: Notes
       ai_prices: Claude prices
       ai_log: Claude spending
@@ -258,6 +265,7 @@ settings:
       taskmeta: Categories and places
       ai_prices: Claude prices
       ai_log: Claude spending
+      lkp: Lists
   fields:
     heading: Custom fields
     hint: Add your own fields to any kind of record. They show in its form, and in its list when Show in lists is ticked.

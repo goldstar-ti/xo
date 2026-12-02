@@ -125,7 +125,7 @@ export function editRoutine(item) {
     fields: [
       fld('routine', 'label', { required: true, hint: true }),
       fld('routine', 'time', { type: 'time', required: true, half: true }),
-      fld('routine', 'type', { type: 'select', half: true, options: choices('forms.routine.types') }),
+      fld('routine', 'type', { type: 'select', half: true, lkp: 'routine_type' }),
       fld('routine', 'active', { type: 'checkbox' }),
       fld('routine', 'nudge', { type: 'select', half: true, options: choices('forms.routine.nudge_options') }),
       fld('routine', 'nudgeAfter', { type: 'number', half: true, hint: true }),

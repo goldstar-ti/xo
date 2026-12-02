@@ -392,8 +392,8 @@ with sync_playwright() as p:
     page.set_viewport_size({"width": 412, "height": 915})
 
     # --- check-in choices: grouped chips, then an edited list reaches the check-in, then back to the original
-    def settings_saved():
-        return page.expect_response(lambda r: r.url.endswith("/api/items/settings") and r.request.method == "PUT")
+    def lkp_saved():
+        return page.expect_response(lambda r: "/api/items/lkp_checkin_did" in r.url and r.request.method == "PUT")
 
     page.goto(f"{BASE}/#/checkin/evening")
     unstep(page)
@@ -418,11 +418,12 @@ with sync_playwright() as p:
     assert neg.evaluate(bg) != pos.evaluate(bg)
     page.goto(f"{BASE}/#/settings")
     settings_node(page, "checkins")
+    set_control(page.locator("#s-lookup"), "checkin_did")
     rows = page.locator(".lookup-table tbody tr")
-    with settings_saved():
+    with lkp_saved():
         rows.first.locator(".lk-remove").click()
     page.get_by_role("button", name=W("settings.lookups.add")).click()
-    with settings_saved():
+    with lkp_saved():
         set_control(rows.last.locator("input, wa-input").first, "fed the cat")
         page.keyboard.press("Tab")
     expect(page.locator("#view")).to_contain_text(W("settings.lookups.own"))
@@ -432,9 +433,9 @@ with sync_playwright() as p:
     expect(page.get_by_role("checkbox", name=WL("checkin.day_chips.positive.0"), exact=True)).to_have_count(0)
     page.goto(f"{BASE}/#/settings")
     settings_node(page, "lookups")
+    set_control(page.locator("#s-lookup"), "checkin_did")
     page.get_by_role("button", name=W("settings.lookups.reset")).click()
-    with settings_saved():
-        page.get_by_role("button", name=W("settings.lookups.reset_confirm")).click()
+    page.get_by_role("button", name=W("settings.lookups.reset_confirm")).click()
     expect(page.locator("#view")).to_contain_text(W("settings.lookups.original"))
 
     # --- appearance: a chip, a choice, a text box, then the quick Look panel
