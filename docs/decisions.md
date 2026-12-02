@@ -436,3 +436,8 @@ Notes carry `tags: []`, ids from the same `lkp_task_tag` list the tasks use, so 
 ## D-106 (2026-12-02): Side widgets live in the right split when no tab is open
 
 The right split shows the owner's side widgets (`static/js/dock.js`) whenever no tab is open: any canvas widget, placed on a 6-column grid, beside every screen and canvas. Opening a tab hides them; closing the last tab brings them back. With no tabs the split can be maximised to take the whole row; minimised it is the icon strip as before. The layout is one account-wide item (kind `dock`, id `dock`), so it syncs. The side widgets have their own look, separate from canvas widgets: a colour set (the app's, any theme or family theme), a background colour and a pattern; the colour set recolours only the widgets inside the split. Phones do not show them. Why: the owner asked for the blank right strip to become a modified canvas, beside every screen when no tabs are open, expandable, and styled on its own (2026-12-02).
+
+
+## D-108 (2026-12-02): The greeting name defaults to Peej
+
+The greeting name defaults to Peej. Devices with a blank name move to Peej once (look state version 4); after that, blank means no greeting. Why: the owner asked for Peej as the default and the example (2026-12-02). A personal name in code while rule 5 is paused: remove it before production.
