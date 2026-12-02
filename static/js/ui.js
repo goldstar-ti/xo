@@ -307,12 +307,44 @@ export const nativeField = (el) => el.shadowRoot?.querySelector('textarea, input
 
 // Focuses a control. A Web Awesome one is loaded lazily and draws its inner field a moment
 // later, so wait for that first.
-export async function focusControl(el) {
+// By default the page does not scroll to it, so a redraw keeps the reader's place; pass { preventScroll: false } to bring it into view.
+export async function focusControl(el, { preventScroll = true } = {}) {
   if (el.localName.startsWith('wa-')) {
     await customElements.whenDefined(el.localName);
     await el.updateComplete;
   }
-  el.focus();
+  el.focus({ preventScroll });
+}
+
+// Runs fn (which rebuilds part of the page inside container) and keeps the reader's place: the scroll of the container, the window
+// and every [data-keep-scroll] area, and the focused control (found again by its data-fk). Positions come back now, after layout and
+// once fonts load; a later pass is skipped if the reader has scrolled since the one before.
+export function keepView(container, fn) {
+  const doc = document.scrollingElement;
+  const isDoc = !container || container === doc || container === document.documentElement || container === document.body;
+  const scope = isDoc ? document : container;
+  const active = document.activeElement;
+  const fk = active && active !== document.body && (isDoc || container.contains(active)) ? active.dataset?.fk : null;
+  const top = isDoc ? 0 : container.scrollTop;
+  const y = window.scrollY;
+  const inner = [...scope.querySelectorAll('[data-keep-scroll]')].map((el, i) => [el.dataset.keepScroll || String(i), el.scrollTop]);
+  fn();
+  let set = null;
+  const restore = (first) => {
+    if (!first && set && (Math.abs(window.scrollY - set.y) > 2 || (!isDoc && Math.abs(container.scrollTop - set.top) > 2))) return; // the reader scrolled: leave it
+    if (!isDoc) container.scrollTop = top;
+    window.scrollTo(0, y);
+    inner.forEach(([key, t0]) => {
+      const el = scope.querySelector(`[data-keep-scroll="${CSS.escape(key)}"]`);
+      if (el && el.scrollTop !== t0) el.scrollTop = t0;
+    });
+    set = { y: window.scrollY, top: isDoc ? 0 : container.scrollTop };
+  };
+  restore(true);
+  const el = fk && scope.querySelector(`[data-fk="${CSS.escape(fk)}"]`);
+  if (el && el.getAttribute('role') !== 'combobox') focusControl(el).catch(() => {}); // a combobox opens its list on focus, so it is left
+  requestAnimationFrame(() => restore(false));
+  document.fonts?.ready?.then(() => restore(false));
 }
 
 // ---- Appearance components -------------------------------------------------------------

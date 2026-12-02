@@ -213,6 +213,85 @@ with sync_playwright() as p:
     expect(dock.locator("[data-widget='clock']")).to_have_count(0)
     expect(dock.locator(".empty")).to_be_visible()
 
+    # a look change keeps the reader's place: scroll and focus survive the rebuild
+    def place_check(q, scroller, label):
+        top_js = f"(() => {{ const s = {scroller}; return s ? s.scrollTop : window.scrollY; }})()"
+        fk_js = "document.activeElement?.closest?.('[data-fk]')?.dataset.fk || null"
+
+        def settle():
+            q.evaluate(
+                "new Promise((r) => requestAnimationFrame(() =>"
+                " requestAnimationFrame(() => document.fonts.ready.then(r))))"
+            )
+            q.wait_for_timeout(400)
+
+        def centre(sel):
+            q.locator(sel).evaluate("(e) => e.scrollIntoView({ block: 'center' })")
+            q.wait_for_timeout(200)
+
+        def held(top0, fk, what):
+            settle()
+            top1 = q.evaluate(top_js)
+            assert abs(top1 - top0) <= 4, (label, what, "scroll", top0, top1)
+            assert q.evaluate(fk_js) == fk, (label, what, "focus", q.evaluate(fk_js), fk)
+
+        call = q.locator('[data-fk="p-call"]')
+        original = call.input_value()
+        centre('[data-fk="p-call"]')
+        call.fill("Zed")
+        call.press("Tab")
+        fk = q.evaluate(fk_js)
+        assert fk and fk != "p-call", (label, "tab moved focus", fk)
+        top0 = q.evaluate(top_js)
+        held(top0, fk, "p-call then Tab")
+        q.locator('[data-fk="p-call"]').fill(original)
+        q.locator('[data-fk="p-call"]').press("Tab")
+        settle()
+        # the first switch below p-call (its fold opened first)
+        sw = q.evaluate(
+            "(() => { const c = document.querySelector('[data-fk=\"p-call\"]');"
+            " const all = [...document.querySelectorAll('input[role=switch], wa-switch')]"
+            ".filter((e) => c.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING);"
+            " const e = all[0]; const d = e.closest('details'); if (d) d.open = true;"
+            " return e.dataset.fk; })()"
+        )
+        assert sw, (label, "a switch below p-call has a focus key")
+        q.wait_for_timeout(300)
+        centre(f'[data-fk="{sw}"]')
+        top0 = q.evaluate(top_js)
+        q.locator(f'[data-fk="{sw}"]').click()
+        held(top0, sw, "switch")
+        q.locator(f'[data-fk="{sw}"]').click()
+        settle()
+        # a Spacing preset chip in Layout (Advanced view)
+        q.locator('[data-fk="view:advanced"]').click()
+        settle()
+        disc = q.locator("#acc-sections")
+        if disc.count() and disc.get_attribute("open") is None:
+            disc.locator("summary").click()
+        q.locator('[data-fk="tab-layout"]').click()
+        acc_sp = q.locator("#acc-spacing_size")
+        if acc_sp.get_attribute("open") is None:
+            acc_sp.locator("summary").click()
+        q.wait_for_timeout(300)
+        centre('[data-fk="d-space-preset-2"]')
+        top0 = q.evaluate(top_js)
+        q.locator('[data-fk="d-space-preset-2"]').click()
+        held(top0, "d-space-preset-2", "spacing preset")
+        q.locator('[data-fk="d-space-preset-1"]').click()
+        settle()
+        q.locator('[data-fk="view:standard"]').click()
+        settle()
+        print("place kept ok", label)
+
+    pg.goto(BASE + "/#/appearance")
+    pg.wait_for_selector('.pane-body:not([hidden]) .look-screen[data-fonts="ready"]')
+    disc = pg.locator("#acc-sections")
+    if disc.count() and disc.get_attribute("open") is None:
+        disc.locator("summary").click()
+    pg.locator('.pane-body:not([hidden]) [data-fk="tab-screens"]').click()
+    place_check(pg, "document.querySelector('.pane-body:not([hidden])')", "pane")
+
     # A phone-width window has no pane: Settings is a full screen
     pg.set_viewport_size({"width": 412, "height": 900})
     pg.reload()

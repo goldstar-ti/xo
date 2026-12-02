@@ -1841,8 +1841,8 @@ with sync_playwright() as p:
     print("detail column ok")
 
     # greeting name: a fresh device greets by the default name; a blank saved name is filled once, then stays blank
-    def signed_in(init=None):
-        c = b.new_context(viewport={"width": 412, "height": 880}, timezone_id="Australia/Perth", locale="en-AU")
+    def signed_in(init=None, vp=(412, 880)):
+        c = b.new_context(viewport={"width": vp[0], "height": vp[1]}, timezone_id="Australia/Perth", locale="en-AU")
         c.add_init_script("localStorage.setItem('xo-pane', JSON.stringify({ off: true }))")
         if init:
             c.add_init_script(init)
@@ -1887,13 +1887,92 @@ with sync_playwright() as p:
     assert q2.evaluate("JSON.parse(localStorage.getItem('xo-look')).v") == 4
     q2.locator('[data-fk="p-call"]').fill("")
     q2.locator('[data-fk="p-call"]').press("Tab")
-    assert q2.evaluate("JSON.parse(localStorage.getItem('xo-look')).prefs.callMe") == ""
+    q2.wait_for_function("JSON.parse(localStorage.getItem('xo-look')).prefs.callMe === ''")
     q2.reload()
     q2.wait_for_selector('.look-screen[data-fonts="ready"]')
     screens_tab(q2)
     expect(q2.locator('[data-fk="p-call"]')).to_have_value("")
     c2.close()
     print("greeting default ok")
+
+    # a look change keeps the reader's place: scroll and focus survive the rebuild
+    def place_check(q, scroller, label):
+        top_js = f"(() => {{ const s = {scroller}; return s ? s.scrollTop : window.scrollY; }})()"
+        fk_js = "document.activeElement?.closest?.('[data-fk]')?.dataset.fk || null"
+
+        def settle():
+            q.evaluate(
+                "new Promise((r) => requestAnimationFrame(() =>"
+                " requestAnimationFrame(() => document.fonts.ready.then(r))))"
+            )
+            q.wait_for_timeout(400)
+
+        def centre(sel):
+            q.locator(sel).evaluate("(e) => e.scrollIntoView({ block: 'center' })")
+            q.wait_for_timeout(200)
+
+        def held(top0, fk, what):
+            settle()
+            top1 = q.evaluate(top_js)
+            assert abs(top1 - top0) <= 4, (label, what, "scroll", top0, top1)
+            assert q.evaluate(fk_js) == fk, (label, what, "focus", q.evaluate(fk_js), fk)
+
+        call = q.locator('[data-fk="p-call"]')
+        original = call.input_value()
+        centre('[data-fk="p-call"]')
+        call.fill("Zed")
+        call.press("Tab")
+        fk = q.evaluate(fk_js)
+        assert fk and fk != "p-call", (label, "tab moved focus", fk)
+        top0 = q.evaluate(top_js)
+        held(top0, fk, "p-call then Tab")
+        q.locator('[data-fk="p-call"]').fill(original)
+        q.locator('[data-fk="p-call"]').press("Tab")
+        settle()
+        # the first switch below p-call (its fold opened first)
+        sw = q.evaluate(
+            "(() => { const c = document.querySelector('[data-fk=\"p-call\"]');"
+            " const all = [...document.querySelectorAll('input[role=switch], wa-switch')]"
+            ".filter((e) => c.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING);"
+            " const e = all[0]; const d = e.closest('details'); if (d) d.open = true;"
+            " return e.dataset.fk; })()"
+        )
+        assert sw, (label, "a switch below p-call has a focus key")
+        q.wait_for_timeout(300)
+        centre(f'[data-fk="{sw}"]')
+        top0 = q.evaluate(top_js)
+        q.locator(f'[data-fk="{sw}"]').click()
+        held(top0, sw, "switch")
+        q.locator(f'[data-fk="{sw}"]').click()
+        settle()
+        # a Spacing preset chip in Layout (Advanced view)
+        q.locator('[data-fk="view:advanced"]').click()
+        settle()
+        disc = q.locator("#acc-sections")
+        if disc.count() and disc.get_attribute("open") is None:
+            disc.locator("summary").click()
+        q.locator('[data-fk="tab-layout"]').click()
+        acc_sp = q.locator("#acc-spacing_size")
+        if acc_sp.get_attribute("open") is None:
+            acc_sp.locator("summary").click()
+        q.wait_for_timeout(300)
+        centre('[data-fk="d-space-preset-2"]')
+        top0 = q.evaluate(top_js)
+        q.locator('[data-fk="d-space-preset-2"]').click()
+        held(top0, "d-space-preset-2", "spacing preset")
+        q.locator('[data-fk="d-space-preset-1"]').click()
+        settle()
+        q.locator('[data-fk="view:standard"]').click()
+        settle()
+        print("place kept ok", label)
+
+    for vp in ((1280, 900), (390, 844)):
+        cp, qp = signed_in(vp=vp)
+        qp.goto(BASE + "/#/appearance")
+        qp.wait_for_selector('.look-screen[data-fonts="ready"]')
+        screens_tab(qp)
+        place_check(qp, "null", f"page {vp[0]}")
+        cp.close()
     b.close()
 print("errors:", errs or "none")
 assert not errs

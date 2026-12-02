@@ -2,7 +2,7 @@
 // All of it is stored on this device only (see boot.js).
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
-import { badge, button, callout, checkbox, chip, numStep, colourField, disclosure, field, focusControl, foldAllButton, fontPicker, input, kit, linkRow, notice, optionCards, menu, playRing, plainLink, progress, rangeDial, searchBox, segmented, select, sortList, stat, stepScale, tag, textarea, tickBox, toggle } from '../ui.js';
+import { badge, button, callout, checkbox, chip, numStep, colourField, disclosure, field, focusControl, foldAllButton, fontPicker, input, keepView, kit, linkRow, notice, optionCards, menu, playRing, plainLink, progress, rangeDial, searchBox, segmented, select, sortList, stat, stepScale, tag, textarea, tickBox, toggle } from '../ui.js';
 import { renderMarkdown } from '../markdown.js';
 import { tabStrip } from '../tabs.js';
 import { tree } from '../tree.js';
@@ -338,7 +338,7 @@ function loadCatalogue() {
   loadingCatalogue = true;
   // The axis ranges load first, so the one local redraw after the catalogue arrives already has them.
   const axes = fetch('/vendor/fonts/axes.json').then((r) => (r.ok ? r.json() : {})).then((a) => { axisInfo = a && typeof a === 'object' ? a : {}; }).catch(() => {});
-  axes.then(() => fetch('/vendor/fonts/catalogue.json')).then((r) => (r.ok ? r.json() : [])).then((list) => { catalogue = Array.isArray(list) ? list : []; for (const r of waitingRoots) if (r.isConnected) { r.replaceChildren(); render(r); } waitingRoots.clear(); }).catch(() => { catalogue = []; });
+  axes.then(() => fetch('/vendor/fonts/catalogue.json')).then((r) => (r.ok ? r.json() : [])).then((list) => { catalogue = Array.isArray(list) ? list : []; for (const r of waitingRoots) if (r.isConnected) keepView(r.closest('.pane-body') || document.scrollingElement, () => { r.replaceChildren(); render(r); }); waitingRoots.clear(); }).catch(() => { catalogue = []; });
 }
 const FONT_OK = (f) => /^[a-z0-9-]{1,60}$/.test(f.slug) && /^[A-Za-z0-9 ]{1,60}$/.test(f.family);
 // NOBBIE's weight hint: the variable range, or the static weights the font has (the slider uses the nearest).
@@ -437,7 +437,7 @@ function saveRow() {
   let device = guessDevice();
   const saveIt = () => {
     const n = name.value.trim().slice(0, 40);
-    if (!n) { toast(t(`${MY}.need_name`), 'bad'); focusControl(name); return; }
+    if (!n) { toast(t(`${MY}.need_name`), 'bad'); focusControl(name, { preventScroll: false }); return; }
     const id = uid().slice(0, 8);
     writeLook(`look:${id}`, { name: n, device, saved: new Date().toISOString(), ...L.snapshot() }, t(`${MY}.saved`, { name: n }), (lk) => { lk.theme = `my:${id}`; });
   };
@@ -1049,8 +1049,8 @@ function build(lk, d) {
     { value: p.clock24 ? '24' : '12', onchange: (v) => { setPrefs({ clock24: v === '24' }); kvSet('clock24', v === '24').catch(() => {}); } }), 'clock'), { changed: p.clock24 });
   reg('screens', null, t('appearance.behaviour.start'), h('div', { class: 'opt' }, fkAll(segmented(t('appearance.behaviour.start'), L.START_CHOICES.map((o) => [o, text('appearance.behaviour.start_choices')[o]]),
     { value: p.start, onchange: (v) => setPrefs({ start: v }) }), 'start'), h('p', { class: 'hint' }, t('appearance.behaviour.start_hint'))), { changed: p.start !== 'auto' });
-  reg('screens', null, t('appearance.behaviour.header_title'), field(t('appearance.behaviour.header_title'), input({ id: 'p-title', type: 'text', maxlength: 24, value: p.title, 'data-fk': 'p-title', onchange: (e) => setPrefs({ title: e.target.value }) }), null, { half: true }), { changed: p.title !== 'XO' });
-  reg('screens', null, t('appearance.behaviour.call_me'), field(t('appearance.behaviour.call_me'), input({ id: 'p-call', type: 'text', maxlength: 30, value: p.callMe, placeholder: t('appearance.behaviour.call_me_placeholder'), 'data-fk': 'p-call', onchange: (e) => setPrefs({ callMe: e.target.value }) }), t('appearance.behaviour.call_me_hint'), { half: true }), { changed: p.callMe !== 'Peej' });
+  reg('screens', null, t('appearance.behaviour.header_title'), field(t('appearance.behaviour.header_title'), input({ id: 'p-title', type: 'text', maxlength: 24, value: p.title, 'data-fk': 'p-title', onchange: later((v) => setPrefs({ title: v })) }), null, { half: true }), { changed: p.title !== 'XO' });
+  reg('screens', null, t('appearance.behaviour.call_me'), field(t('appearance.behaviour.call_me'), input({ id: 'p-call', type: 'text', maxlength: 30, value: p.callMe, placeholder: t('appearance.behaviour.call_me_placeholder'), 'data-fk': 'p-call', onchange: later((v) => setPrefs({ callMe: v })) }), t('appearance.behaviour.call_me_hint'), { half: true }), { changed: p.callMe !== 'Peej' });
   // Wordmark designer: the app name drawn in a shape. Font and weight stay in Text, App name.
   defAcc('wordmark', 'screens', A('wordmark'), { reset: () => L.change((s, l) => { l.mark = JSON.parse(JSON.stringify(d.mark)); }) });
   const mk = lk.mark;
@@ -1295,6 +1295,7 @@ function groupBody(g, view) {
   if (accs.length < 2) return [h('div', { class: 'look-acc' }, always), accs];
   const accordion = h('div', { class: 'xo-accordion' }, accs);
   const fold = foldAllButton(accordion);
+  fold.dataset.fk = `fold-all:${g}`;
   if (always.length) always.push(h('div', { class: 'fold-row' }, always.pop(), fold));
   return [h('div', { class: 'look-acc' }, always), !always.length && h('div', { class: 'fold-row' }, fold), accordion];
 }
@@ -1598,6 +1599,23 @@ function markToolbar(clear, canEdit) {
   return bar;
 }
 
+// A text field's change event fires as focus leaves it, before the next control has it: save on the next task so the rebuild can keep focus.
+const later = (fn) => (e) => { const v = e.target.value; setTimeout(() => fn(v), 0); };
+
+// Gives each control without a data-fk a stable one (auto:<nearest id above it>:<index under that id>), so focus can come back after a rebuild.
+const KEY_SEL = 'button, summary, a[href], input, select, textarea, [tabindex], wa-switch, wa-checkbox, wa-select, wa-input, wa-radio';
+function keyControls(scope) {
+  const seen = new Map();
+  scope.querySelectorAll(KEY_SEL).forEach((el) => {
+    if (el.dataset.fk && !el.dataset.fk.startsWith('auto:')) return;
+    if (el.getAttribute('role') === 'combobox') return; // focusing a combobox opens its list, so it is left unkeyed
+    const id = el.parentElement?.closest('[id]')?.id || 'root';
+    const n = seen.get(id) || 0;
+    seen.set(id, n + 1);
+    el.dataset.fk = `auto:${id}:${n}`;
+  });
+}
+
 export function render(root) {
   const a = L.active();
   const lk = a.look;
@@ -1608,7 +1626,7 @@ export function render(root) {
   if (!root.closest('.xo-w-body') && typeof ResizeObserver === 'function') {
     root.xoWatch = new ResizeObserver(() => {
       if (!root.isConnected || !root.querySelector('.look-screen')) { root.xoWatch.disconnect(); return; }
-      if (isWide(root) !== wide) { root.xoWatch.disconnect(); root.replaceChildren(); render(root); }
+      if (isWide(root) !== wide) { root.xoWatch.disconnect(); keepView(root.closest('.pane-body') || document.scrollingElement, () => { root.replaceChildren(); render(root); }); }
     });
     root.xoWatch.observe(root.parentElement || root);
   }
@@ -1679,6 +1697,7 @@ export function render(root) {
       });
     } else sections.filter('');
     panel.replaceChildren(...[q ? resultsBody(q) : groupBody(cur, view)].flat(Infinity).filter(Boolean));
+    if (panel.isConnected) keyControls(panel);
   }
   panel = h('div', { class: 'look-panel', id: 'look-panel', 'data-keep-scroll': 'look-panel', role: 'region', 'aria-label': t('appearance.heading') });
   const views = [['standard', t('appearance.view.standard')], ['advanced', advChanged > 0 ? t('appearance.view.advanced_changed', { n: advChanged }) : t('appearance.view.advanced')]];
@@ -1724,4 +1743,5 @@ export function render(root) {
     h('p', { class: 'hint' }, t('appearance.view.hint')),
     previewDisc,
     h('div', { class: wide ? `look-cols look-wide${pvDialog ? ' pv-out' : ''}` : 'look-cols' }, wide ? sections.el : narrowDisc, panel, wide && !pvDialog && h('aside', { class: 'look-preview', 'data-keep-scroll': 'look-preview', 'aria-label': t('appearance.preview_label') }, pvGrip(), h('h2', {}, t('appearance.preview_label')), previewBody(() => root.querySelector('.look-preview'), false, root)))));
+  keyControls(root);
 }

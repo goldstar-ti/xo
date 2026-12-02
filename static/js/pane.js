@@ -4,7 +4,7 @@
 // beside every screen. Phones (and narrow windows) keep dialogs and screens.
 // The pane's width is kept on this device (localStorage xo-pane), like the look.
 import { t } from './text.js';
-import { focusControl } from './ui.js';
+import { keepView } from './ui.js';
 import { icon, iconButton, setIcon, setLabel } from './icons.js';
 import { h } from './util.js';
 
@@ -236,13 +236,7 @@ export function openTab({ key, title, fill, kind = 'form', icon: iconValue }) {
   }
   tab.fill = fill;
   tab.redraw = () => {
-    const y = tab.body.scrollTop;
-    const focusKey = tab.body.contains(document.activeElement) && document.activeElement?.dataset?.fk;
-    tab.body.replaceChildren();
-    tab.fill(tab.body);
-    tab.body.scrollTop = y;
-    const el = focusKey && tab.body.querySelector(`[data-fk="${CSS.escape(focusKey)}"]`);
-    if (el) focusControl(el).catch(() => {});
+    keepView(tab.body, () => { tab.body.replaceChildren(); tab.fill(tab.body); });
   };
   tab.label.textContent = title;
   tab.button.title = title;

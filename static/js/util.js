@@ -295,7 +295,7 @@ export function openForm({ title, fields, values = {}, saveLabel = t('common.sav
         const key = tabs.some((x) => x[0] === empty.tab) ? empty.tab : tabs[0][0];
         showTab(key);
         error.textContent = t('forms.required', { name: empty.label });
-        focusControl(inputs[empty.name]);
+        focusControl(inputs[empty.name], { preventScroll: false });
         return;
       }
     }
@@ -319,7 +319,7 @@ export function openForm({ title, fields, values = {}, saveLabel = t('common.sav
     }
   });
   const firstField = fields.find((f) => !f.more && !['checkbox', 'select', 'custom', 'icon'].includes(f.type));
-  if (firstField && !values[fields[0].name]) focusControl(inputs[firstField.name]);
+  if (firstField && !values[fields[0].name]) focusControl(inputs[firstField.name], { preventScroll: false });
   return dlg;
 }
 
