@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.157.2 | 2026-12-02 | In the Ribbon kit, folds in a row keep a clear gap between them. |
 | 2.157.1 | 2026-12-02 | The right split goes back to its normal width when its last tab closes, and Escape closes an edit form open in the page wherever the focus is. |
 | 2.157.0 | 2026-12-02 | The right split shows side widgets beside every screen when no tab is open: add any widget, maximise the split, and give it its own colours, background and pattern (D-106). |
 | 2.156.0 | 2026-12-02 | Notes take tags from the shared task tag list, search matches tag names, and the Notes list filters by tag (D-105). |
