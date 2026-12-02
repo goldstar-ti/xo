@@ -272,7 +272,7 @@ appearance:
     title_heading: Title and greeting
     header_title: Header title
     call_me: What XO calls you
-    call_me_placeholder: Captain
+    call_me_placeholder: Peej
     call_me_hint: Blank for no greeting.
     pop: A small pop when I tick something
   presets:

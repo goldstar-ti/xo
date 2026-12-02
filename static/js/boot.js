@@ -186,7 +186,7 @@
   const BLOCKS = ['line', 'kpis', 'next', 'launch', 'three', 'day', 'coming', 'plan'];
   const LAUNCH = ['capture', 'task', 'appointment', 'checkin', 'plan', 'court', 'routine', 'bill', 'duty', 'report']; // The quick actions Today can show
   const LAUNCH_DEFAULT = ['capture', 'task', 'appointment', 'checkin', 'plan'];
-  const DEFAULT_PREFS = { clock24: false, tabs: ['today', 'diary', 'tasks', 'obligations'], blocks: BLOCKS.slice(), launch: LAUNCH_DEFAULT.slice(), hidden: [], title: 'XO', callMe: '', pop: true, view: 'standard', lookTab: 'theme', navIcons: true, kindIcons: true, conceptNav: true, tips: 'rich', tipGap: 16, tipDelay: 450, menuByUse: true, icons: {}, nav: { order: [], hidden: [] }, sideW: 240, pvW: null, side: 'open', start: 'auto', toastAt: 'bottom-center', dateLines: { today: '', diary: '', due: '', mark: '' } };
+  const DEFAULT_PREFS = { clock24: false, tabs: ['today', 'diary', 'tasks', 'obligations'], blocks: BLOCKS.slice(), launch: LAUNCH_DEFAULT.slice(), hidden: [], title: 'XO', callMe: 'Peej', pop: true, view: 'standard', lookTab: 'theme', navIcons: true, kindIcons: true, conceptNav: true, tips: 'rich', tipGap: 16, tipDelay: 450, menuByUse: true, icons: {}, nav: { order: [], hidden: [] }, sideW: 240, pvW: null, side: 'open', start: 'auto', toastAt: 'bottom-center', dateLines: { today: '', diary: '', due: '', mark: '' } };
   const TOAST_AT = ['top-left', 'top-center', 'top-right', 'middle-left', 'middle-center', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right']; // Where toasts sit (device only)
   const TOAST_KINDS = ['info', 'done', 'warn', 'bad']; // Toast kinds that take their own colours
   const TOAST_ICONS = ['saved', 'reminder', 'checkin', 'tasks', 'canvas', 'voice', 'sync', 'general', 'bad']; // Toast icon slots
@@ -417,7 +417,7 @@
       launch: Array.isArray(raw.launch) ? raw.launch.filter((b, i, a) => LAUNCH.includes(b) && a.indexOf(b) === i) : LAUNCH_DEFAULT.slice(),
       hidden: Array.isArray(raw.hidden) ? raw.hidden.filter((b) => BLOCKS.includes(b) && b !== 'line') : [],
       title: text(raw.title, 24, 'XO').trim() || 'XO',
-      callMe: text(raw.callMe, 30, '').trim(),
+      callMe: raw.callMe === undefined ? 'Peej' : text(raw.callMe, 30, '').trim(),
       pop: raw.pop !== false,
       view: raw.view === 'advanced' ? 'advanced' : 'standard',
       lookTab: LOOK_TABS.includes(raw.lookTab) ? raw.lookTab : 'theme',
@@ -452,7 +452,7 @@
     const tighten = (l) => (raw.base && from < 3 && l.space === 1 ? { ...l, space: 0.8 } : l);
     base = tighten(base);
     return {
-      v: 3,
+      v: 4,
       base,
       scheduled: (Array.isArray(raw.scheduled) ? raw.scheduled : []).filter((s) => s && isTime(s.from) && isTime(s.to)).slice(0, 8)
         .map((s) => ({ id: text(s.id, 40, String(Math.random()).slice(2)), name: text(s.name, 30, 'Scheduled').trim() || 'Scheduled', from: s.from, to: s.to, look: tighten(cleanLook(s.look)) })),
@@ -461,7 +461,8 @@
         const l = cleanLook({ c: t.c, strength: t.strength, colours: t.colours });
         return { id: text(t.id, 40, ''), name: text(t.name, 40, 'Mine').trim() || 'Mine', device: DEVICES.includes(t.device) ? t.device : 'other', c: l.c, strength: l.strength, colours: l.colours };
       }),
-      prefs: cleanPrefs(raw.prefs),
+      // Design 2 (F2) fills a blank greeting name with the new default once; after that, blank means no greeting.
+      prefs: (() => { const p = cleanPrefs(raw.prefs); if (raw.base && from < 4 && p.callMe === '') p.callMe = 'Peej'; return p; })(),
     };
   }
 
@@ -469,7 +470,7 @@
   try {
     const stored = JSON.parse(localStorage.getItem('xo-look') || '{}');
     state = cleanState(stored);
-    if (stored && stored.base && (stored.v || 1) < 3) save();
+    if (stored && stored.base && (stored.v || 1) < 4) save();
   } catch (e) { state = cleanState({}); }
   let editing = null; // id of a scheduled look being edited outside its hours
   const undoStack = [];

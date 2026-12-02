@@ -1664,7 +1664,7 @@ with sync_playwright() as p:
     pg.reload()
     pg.wait_for_selector(".dayline", state="attached")
     st = pg.evaluate("JSON.parse(localStorage.getItem('xo-look'))")
-    assert st["v"] == 3 and st["prefs"]["clock24"] is True and st["base"]["space"] == 0.8, st
+    assert st["v"] == 4 and st["prefs"]["clock24"] is True and st["base"]["space"] == 0.8, st
     assert st["base"]["theme"] == "ink" and st["base"]["body"] == "gsflex" and st["base"]["head"] == "intertight", st
     assert st["base"]["fluid"] == "off" and st["base"]["base"] is None, st
     assert pg.evaluate("document.documentElement.dataset.fluid") == "off"
@@ -1678,7 +1678,7 @@ with sync_playwright() as p:
         pg.reload()
         pg.wait_for_selector(".dayline", state="attached")
         st = pg.evaluate("JSON.parse(localStorage.getItem('xo-look'))")
-        assert st["v"] == 3 and st["base"]["space"] == want and st["base"]["theme"] == "foliage", st
+        assert st["v"] == 4 and st["base"]["space"] == want and st["base"]["theme"] == "foliage", st
         assert pg.evaluate("XOLook.active().look.space") == want
     # a look code with space 1 keeps it
     assert pg.evaluate("XOLook.decode(XOLook.encode({ ...XOLook.defaultLook(), space: 1 })).space") == 1
@@ -1839,6 +1839,61 @@ with sync_playwright() as p:
     expect(pg.locator("dialog.xo-pop[open]")).to_have_count(0)
     assert pg.evaluate("XOLook.decode(XOLook.encode(XOLook.active().look)).formAt") in ("page", "popover")
     print("detail column ok")
+
+    # greeting name: a fresh device greets by the default name; a blank saved name is filled once, then stays blank
+    def signed_in(init=None):
+        c = b.new_context(viewport={"width": 412, "height": 880}, timezone_id="Australia/Perth", locale="en-AU")
+        c.add_init_script("localStorage.setItem('xo-pane', JSON.stringify({ off: true }))")
+        if init:
+            c.add_init_script(init)
+        q = c.new_page()
+        q.on("pageerror", lambda e: errs.append(str(e)))
+        q.goto(BASE)
+        q.fill("#a-name", "tester")
+        q.fill("#a-pass", "orbit-walnut-ferry-linen-42")
+        q.get_by_role("button", name=W("common.sign_in")).click()
+        q.wait_for_selector(".dayline", timeout=20000)
+        return c, q
+
+    def screens_tab(q):
+        disc = q.locator("#acc-sections")
+        if disc.count() and disc.get_attribute("open") is None:
+            disc.locator("summary").click()
+        q.locator('[data-fk="tab-screens"]').click()
+
+    def greeting_of(q):
+        part = q.evaluate(
+            "(() => { const h = new Date().getHours();"
+            " return h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'; })()"
+        )
+        return W("today.greeting." + part, name=W("appearance.behaviour.call_me_placeholder"))
+
+    c1, q1 = signed_in()
+    expect(q1.locator("p.greet").first).to_have_text(greeting_of(q1))
+    q1.goto(BASE + "/#/appearance")
+    q1.wait_for_selector('.look-screen[data-fonts="ready"]')
+    screens_tab(q1)
+    expect(q1.locator('[data-fk="p-call"]')).to_have_value(W("appearance.behaviour.call_me_placeholder"))
+    c1.close()
+    seed = (
+        "if (!sessionStorage.getItem('xo-seeded')) { sessionStorage.setItem('xo-seeded', '1');"
+        " localStorage.setItem('xo-look', JSON.stringify({ v: 3, base: {}, prefs: { callMe: '' } })); }"
+    )
+    c2, q2 = signed_in(seed)
+    q2.goto(BASE + "/#/appearance")
+    q2.wait_for_selector('.look-screen[data-fonts="ready"]')
+    screens_tab(q2)
+    expect(q2.locator('[data-fk="p-call"]')).to_have_value(W("appearance.behaviour.call_me_placeholder"))
+    assert q2.evaluate("JSON.parse(localStorage.getItem('xo-look')).v") == 4
+    q2.locator('[data-fk="p-call"]').fill("")
+    q2.locator('[data-fk="p-call"]').press("Tab")
+    assert q2.evaluate("JSON.parse(localStorage.getItem('xo-look')).prefs.callMe") == ""
+    q2.reload()
+    q2.wait_for_selector('.look-screen[data-fonts="ready"]')
+    screens_tab(q2)
+    expect(q2.locator('[data-fk="p-call"]')).to_have_value("")
+    c2.close()
+    print("greeting default ok")
     b.close()
 print("errors:", errs or "none")
 assert not errs
