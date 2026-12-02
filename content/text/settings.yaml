@@ -218,6 +218,8 @@ settings:
       taskmeta: Categories and places
       fields: Custom fields
       note: Notes
+      ai_prices: Claude prices
+      ai_log: Claude spending
   cleanup:
     heading: Delete entries
     note: Pick the entries you no longer need and delete them. Deleted entries are removed from every screen and cannot be recovered, so download everything first if you might want them later.
@@ -254,6 +256,8 @@ settings:
       pm_item: Tracker items
       tracker: Tracker views
       taskmeta: Categories and places
+      ai_prices: Claude prices
+      ai_log: Claude spending
   fields:
     heading: Custom fields
     hint: Add your own fields to any kind of record. They show in its form, and in its list when Show in lists is ticked.
