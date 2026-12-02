@@ -493,10 +493,12 @@ with sync_playwright() as p:
     expect(pg.locator(".look-panel")).to_contain_text(W("appearance.search.none"))
     pg.locator("#look-search").press("Escape")
     expect(pg.locator(".look-panel")).not_to_contain_text(W("appearance.search.none"))
-    # colour overrides: one token, in its own accordion; the preview follows
+    # colour overrides: every colour is in one Colours panel; an unset one names the base colour it follows; the preview follows
     tab("theme")
     pg.locator('[data-fk="mode:light"]').click()
-    acc("colours-buttons")
+    acc("colours")
+    expect(pg.locator('[data-fk="col-c-primary-bg-light"] input.xo-hex')).to_have_attribute("placeholder", W("appearance.colours.tokens.leaf"))
+    expect(pg.locator('[data-fk="col-c-primary-bg-light-reset"]')).to_have_count(0)
     pg.locator('[data-fk="col-c-primary-bg-light"] input.xo-hex').fill("#aa0000")
     pg.locator('[data-fk="col-c-primary-bg-light"] input.xo-hex').press("Enter")
     assert pg.evaluate("XOLook.active().look.colours.light['c-primary-bg']") == "#aa0000"
@@ -512,13 +514,9 @@ with sync_playwright() as p:
     assert alpha == "#11223380", alpha
     bg = pg.evaluate("getComputedStyle(document.querySelector('.look-preview-body .primary')).backgroundColor")
     assert bg.replace(" ", "") in ("rgba(17,34,51,0.5)", "rgba(17,34,51,0.501961)"), bg
-    pg.get_by_role(
-        "button",
-        name=W(
-            "appearance.acc.reset_one",
-            name=W("appearance.acc.colours_prefix", group=W("appearance.colour_groups.buttons")),
-        ),
-    ).click()
+    expect(pg.locator('[data-fk="col-c-primary-bg-light-reset"]')).to_have_count(1)
+    expect(pg.locator("#acc-colours .look-card-head .badge, #acc-colours summary .badge").first).to_have_text(W("appearance.acc.changed", n=1))
+    pg.locator('[data-fk="colours-reset-light"]').click()
     assert pg.evaluate("XOLook.active().look.colours.light") == {}
     # my themes: save, export to a file, delete, import it back, then a bad paste
     acc("my_themes")

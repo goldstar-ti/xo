@@ -383,6 +383,7 @@ appearance:
     light: Light
     dark: Dark
     reset_one: Reset colour
+    follows: 'Follows {name}'
     reset_light: Reset light colours
     reset_dark: Reset dark colours
     hint: A colour set here replaces the theme's colour in that mode. Check that text stays readable.
@@ -718,7 +719,6 @@ appearance:
     families: Theme families
     fine_tune: Strength and fine-tune
     my_themes: My themes
-    colours_prefix: 'Colours: {group}'
     concepts: Module colours
     scheduled: Scheduled looks
     colourful: Colourful mode

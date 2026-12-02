@@ -494,18 +494,36 @@ function themeColours() {
   return out;
 }
 
+// One colour as a row: its name, then a cell for light and one for dark. A cell set by hand shows its hex in bold with a reset;
+// a cell that follows the theme leaves its hex box empty with the base colour it follows as grey placeholder text ("Accent"),
+// and fills the hex in when the box is focused or the picker opens, so typing and picking start from the colour on screen.
 function colourRow(token, lk, now, names) {
+  const base = L.COLOUR_FOLLOWS[token];
   const cell = (m) => {
     const set = lk.colours[m][token];
     const label = `${names[token]}, ${t(`appearance.colours.${m}`)}`;
     const pick = colourField({ value: set || now[m][token], label, onchange: (v) => L.change((s, l) => { l.colours[m][token] = v; }) });
     pick.dataset.fk = `col-${token}-${m}`;
-    const reset = iconButton('tabler/restore', `${t('appearance.colours.reset_one')}: ${label}`, { class: 'dial-btn', 'data-fk': `col-${token}-${m}-reset`,
-      onclick: () => L.change((s, l) => { delete l.colours[m][token]; }) });
-    reset.hidden = !set;
-    return h('span', { class: 'colour-cell' }, h('small', { class: 'colour-mode' }, t(`appearance.colours.${m}`)), pick, reset);
+    if (!set && base) {
+      const box = pick.querySelector('input.xo-hex');
+      const hex = box.value;
+      const follows = t('appearance.colours.follows', { name: names[base] });
+      box.value = '';
+      box.placeholder = names[base];
+      box.title = follows;
+      pick.title = follows;
+      pick.querySelector('.xo-colour-chip')?.addEventListener('click', () => { if (!box.value) box.value = hex; }, true);
+      box.addEventListener('focus', () => { if (!box.value) { box.value = hex; box.select(); } });
+      box.addEventListener('blur', () => { if (box.value === hex) box.value = ''; });
+    }
+    const reset = set
+      ? iconButton('tabler/restore', `${t('appearance.colours.reset_one')}: ${label}`, { class: 'dial-btn', 'data-fk': `col-${token}-${m}-reset`,
+        onclick: () => L.change((s, l) => { delete l.colours[m][token]; }) })
+      : h('span', { class: 'colour-reset-gap', 'aria-hidden': 'true' });
+    return h('span', { class: set ? 'colour-cell is-set' : 'colour-cell' }, pick, reset);
   };
-  return h('div', { class: 'colour-row' }, h('span', { class: 'colour-name' }, names[token]), cell('light'), cell('dark'));
+  const isSet = !!(lk.colours.light[token] || lk.colours.dark[token]);
+  return h('div', { class: isSet ? 'colour-row is-set' : 'colour-row' }, h('span', { class: 'colour-name' }, names[token]), cell('light'), cell('dark'));
 }
 
 function scheduled() {
@@ -699,12 +717,21 @@ function build(lk, d) {
   reg('theme', 'my_themes', t('appearance.my_themes.save'), saveRow());
   reg('theme', 'my_themes', t('appearance.my_themes.heading'), themeTools());
   const now = themeColours();
-  L.COLOUR_GROUPS.filter(([g]) => g !== 'modules').forEach(([g, tokens]) => {
-    const key = `colours:${g}`;
-    const title = text('appearance.acc').colours_prefix.replace('{group}', colourGroups[g]);
-    defAcc(key, 'theme', title, { reset: () => L.change((s, l) => { tokens.forEach((k) => { delete l.colours.light[k]; delete l.colours.dark[k]; }); }), resetName: title });
-    tokens.forEach((k) => reg('theme', key, names[k], colourRow(k, lk, now, names), { adv: true, changed: !!(lk.colours.light[k] || lk.colours.dark[k]) }));
-  });
+  // Every colour in one panel: each group a block of rows (name, light, dark), the blocks in columns as the width allows.
+  // Reset light colours and Reset dark colours clear every colour set by hand in that mode; each colour also has its own reset.
+  const colourSets = L.COLOUR_GROUPS.filter(([g]) => g !== 'modules');
+  const handSet = colourSets.flatMap(([, tokens]) => tokens).filter((k) => lk.colours.light[k] || lk.colours.dark[k]).length;
+  const clearMode = (m) => L.change((s, l) => { colourSets.forEach(([, tokens]) => tokens.forEach((k) => { delete l.colours[m][k]; })); });
+  defAcc('colours', 'theme', t('appearance.colours.heading'), { wide: true, count: handSet, actions: () => [
+    button(t('appearance.colours.reset_light'), { class: 'small', 'data-fk': 'colours-reset-light', onclick: () => clearMode('light') }),
+    button(t('appearance.colours.reset_dark'), { class: 'small', 'data-fk': 'colours-reset-dark', onclick: () => clearMode('dark') })] });
+  const colourBlock = h('div', { class: 'colour-groups' }, h('p', { class: 'hint' }, t('appearance.colours.hint')),
+    colourSets.map(([g, tokens]) => h('div', { class: 'colour-group', 'data-group': g },
+      h('div', { class: 'colour-row colour-head' }, h('h3', { class: 'look-sub' }, colourGroups[g]),
+        h('span', { 'aria-hidden': 'true' }, t('appearance.colours.light')), h('span', { 'aria-hidden': 'true' }, t('appearance.colours.dark'))),
+      tokens.map((k) => colourRow(k, lk, now, names)))));
+  reg('theme', 'colours', [t('appearance.colours.heading'), ...colourSets.flatMap(([g, tokens]) => [colourGroups[g], ...tokens.map((k) => names[k])])].join(' '),
+    colourBlock, { adv: true, changed: handSet > 0 });
   defAcc('scheduled', 'theme', A('scheduled'));
   reg('theme', 'scheduled', A('scheduled'), scheduled(), { adv: true, changed: L.state.scheduled.length > 0 });
 
@@ -1053,13 +1080,14 @@ function groupBody(g, view) {
   const keys = accKeys(g, view);
   const accs = keys.map((k) => {
     const def = ACCS[k];
-    const n = items.filter((i) => i.acc === k && i.changed).length;
+    const n = def.count ?? items.filter((i) => i.acc === k && i.changed).length;
     const body = [];
     let sub = null;
     mine.filter((i) => i.acc === k).forEach((i) => {
       if (i.sub && i.sub !== sub) { sub = i.sub; body.push(h('h3', { class: 'look-sub' }, i.sub)); }
       body.push(i.node);
     });
+    if (def.actions) body.push(h('div', { class: 'look-reset acc-reset' }, def.actions()));
     if (def.reset) body.push(h('div', { class: 'look-reset acc-reset' }, button(t('appearance.acc.reset_one', { name: def.title }), { class: 'small', 'data-fk': `reset-${k}`, onclick: def.reset })));
     return disclosure(def.title, h('div', { class: 'look-acc' }, body), { id: `acc-${k.replace(':', '-')}`, open: accOpen.get(k) === true,
       badge: n ? badge(t('appearance.acc.changed', { n }), 'accent') : null, onToggle: (o) => accOpen.set(k, o) });
@@ -1074,9 +1102,10 @@ function groupBody(g, view) {
 
 // A cluster as an open panel: its title, its count of changed settings and its reset in the head, then its settings.
 // The id is the accordion's, so a link or a test finds a cluster the same way at any width.
-function card(key, title, body, { n = 0, reset = null, wide = false } = {}) {
+function card(key, title, body, { n = 0, reset = null, wide = false, actions = null } = {}) {
   return h('section', { class: wide ? 'look-card wide' : 'look-card', id: `acc-${key.replace(':', '-')}`, 'aria-label': title },
     h('div', { class: 'look-card-head' }, h('h2', {}, title), n ? badge(t('appearance.acc.changed', { n }), 'accent') : null, h('span', { class: 'look-card-gap' }),
+      actions ? actions() : null,
       reset ? button(t('appearance.acc.reset_short'), { class: 'small', 'aria-label': t('appearance.acc.reset_one', { name: title }), 'data-fk': `reset-${key}`, onclick: reset }) : null),
     h('div', { class: 'look-acc' }, body));
 }
@@ -1098,7 +1127,7 @@ function wideBody(g, view) {
       if (i.sub && i.sub !== sub) { sub = i.sub; body.push(h('h3', { class: 'look-sub' }, i.sub)); }
       body.push(i.node);
     });
-    const el = card(k, def.title, body, { n: items.filter((i) => i.acc === k && i.changed).length, reset: def.reset, wide: !!def.wide });
+    const el = card(k, def.title, body, { n: def.count ?? items.filter((i) => i.acc === k && i.changed).length, reset: def.reset, wide: !!def.wide, actions: def.actions });
     (def.wide ? spans : cards).push(el);
   });
   return h('div', { class: 'look-cards' }, cards, spans);

@@ -491,7 +491,7 @@ Build one at a time, with tests, and keep each first version small. Each section
 
 ## Appearance conversion (approved, in progress)
 
-The Appearance screen laid out for wide displays: tabs in place of the tree, panels in columns, one row for every setting, and quieter dials, number cells and tiles. The plan, its steps and the five answers it needs are in `docs/appearance-conversion.md`. Approved 2026-12-02 (D-78). Steps 0 and 1 are built (2.99.2, 2.100.0): one row for every dial and choice, one spinner for every number, and `COLOUR_FOLLOWS`. Step 2 is built (2.101.0): tabs, open panels in columns, the whole window. Step 3 is built (2.102.0): the Text styles table on one line per kind.
+The Appearance screen laid out for wide displays: tabs in place of the tree, panels in columns, one row for every setting, and quieter dials, number cells and tiles. The plan, its steps and the five answers it needs are in `docs/appearance-conversion.md`. Approved 2026-12-02 (D-78). Steps 0 and 1 are built (2.99.2, 2.100.0): one row for every dial and choice, one spinner for every number, and `COLOUR_FOLLOWS`. Step 2 is built (2.101.0): tabs, open panels in columns, the whole window. Step 3 is built (2.102.0): the Text styles table on one line per kind. Step 4 is built (2.103.0): one Colours panel.
 
 ## Future Appearance options
 

@@ -1665,3 +1665,27 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
 .ts-wide .ts-cell .xo-num { width: 100%; }
 .ts-wide .ts-cell .xo-num-in { flex: 1 1 0; width: auto; min-width: 0; }
 .ts-wide .ts-all { max-width: 54rem; }
+
+/* Colours (D-78): one panel, each group a block of rows (name, light, dark), the blocks in columns. A colour that follows the
+   theme shows its base colour's name in grey; one set by hand shows its hex in bold with a reset. Narrow, a row stacks. */
+.colour-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--colour-min, 38rem)), 1fr)); gap: calc(1rem * var(--d, 0.8)) calc(2.5rem * var(--d, 0.8)); align-items: start; }
+.colour-groups > .hint { grid-column: 1 / -1; margin: 0; }
+.colour-group { container-type: inline-size; min-width: 0; }
+.colour-group .colour-row { grid-template-columns: minmax(8rem, 1fr) 13rem 13rem; gap: 0 calc(0.5rem * var(--d, 0.8)); padding: calc(0.1rem * var(--d, 0.8)) 0; border-bottom: var(--rule) solid var(--line); }
+.colour-group .colour-name { grid-column: auto; font-size: var(--fs-small-btn, 0.875rem); font-weight: 500; }
+.colour-group .colour-row.is-set .colour-name::before { content: ''; display: inline-block; width: 0.4rem; height: 0.4rem; margin-inline-end: 0.4rem; border-radius: 50%; background: var(--leaf); vertical-align: 0.15em; }
+.colour-head { align-items: end; color: var(--muted); font-size: var(--fs-small, 0.75rem); }
+.colour-head .look-sub { margin: 0; color: var(--ink); font-weight: 600; }
+.colour-group .colour-cell { flex-wrap: nowrap; gap: calc(0.25rem * var(--d, 0.8)); }
+.colour-group input.xo-hex { width: 7.5rem; border-color: transparent; background: transparent; box-shadow: none; }
+.colour-group input.xo-hex:hover { border-color: var(--line); }
+.colour-group input.xo-hex:focus { border-color: var(--c-field-focus); background: var(--surface); }
+.colour-cell:not(.is-set) input.xo-hex, .colour-cell:not(.is-set) input.xo-hex::placeholder { color: var(--muted); opacity: 1; }
+.colour-cell.is-set input.xo-hex { font-weight: 700; color: var(--ink); }
+.colour-reset-gap { flex: none; width: 2.25rem; }
+.colour-group input.xo-hex::placeholder { font-family: var(--font-body); font-size: var(--fs-small-btn, 0.875rem); }
+.colour-groups { --colour-min: 38rem; }
+@container (max-width: 30rem) {
+  .colour-group .colour-row { grid-template-columns: 1fr 1fr; }
+  .colour-group .colour-name, .colour-head .look-sub { grid-column: 1 / -1; }
+}
