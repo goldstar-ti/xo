@@ -412,3 +412,7 @@ In the Ribbon kit, Tasks on the phone follows design C3 (a Right now filter shee
 ## D-102 (2026-12-02): D-84 is reopened: the "Who"/"Partner" flake is not fixed
 
 D-84 queued saves per item, and the e2e_extras custom field check passed after it. The same check still failed on 2026-12-01 in two runs: the "Who" field saved with no options. The store held `Me,Partner` after `wait_for_function`, and the next read showed `[]`, so a later save or reload writes stale definitions. The per-item queue does not cover that path. D-84 is reopened until the stale write is found: check `fieldsEditor()` in `static/js/views/settings.js` and `store.load()` in `static/js/app.js`. The test stays as it is; the fix is a code change with its own decision entry.
+
+## D-103 (2026-12-02): Edit forms open in the page on wide windows
+
+On a desktop window whose main column is at least 90rem wide, an edit form opens in a detail column inside the page (`aside#detail`, `static/js/detail.js`), beside the screen, instead of a popover over it. A per-device look choice, Edit forms open (`formAt`: `page`, `popover`; default `page`), turns it off. A narrower window falls back to the popover, and phones keep the `openDialog` sheet. Opening a second form in the page closes the first without asking. Why: the owner asked for forms in the empty space before the right split on 1080p and wider screens (2026-12-02), with an option to keep the popover.

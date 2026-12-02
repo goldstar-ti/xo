@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.151.0 | 2026-12-02 | On a wide desktop window, edit forms open in the page beside the screen; Appearance, Layout, Edit forms open chooses In the page or In a popover (D-103). |
 | 2.150.0 | 2026-12-02 | Every text box, the Markdown editor included, can be resized both ways, and button rows and form fields keep a minimum gap at any density. |
 | 2.149.1 | 2026-12-02 | Day line labels on Today sit beside their tile instead of centred, and the Ribbon rail no longer leaves a gap above Appearance. |
 | 2.149.0 | 2026-12-02 | In the Ribbon kit on wide screens (from about 1300 px), the side bar becomes a narrow rail of icons with labels and widget title bars get an icon tile, with their tools shown on hover or focus. |
