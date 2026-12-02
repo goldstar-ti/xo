@@ -360,6 +360,10 @@ with sync_playwright() as p:
     # Desktop: the Notes screen uses the width, and the editor toolbar is compact with an icon-only mic.
     pg.set_viewport_size({"width": 1280, "height": 900})
     assert pg.locator(".EasyMDEContainer").bounding_box()["width"] > 600
+    assert pg.locator(".md-resize").first.evaluate("e => getComputedStyle(e).resize") == "both"
+    plain = "() => { const t = document.body.appendChild(document.createElement('textarea')); "
+    plain += "const r = getComputedStyle(t).resize; t.remove(); return r; }"
+    assert pg.evaluate(plain) == "both"
     mic = pg.locator(".EasyMDEContainer .editor-toolbar .voice button")
     expect(mic).to_have_attribute("aria-label", W("voice.start"))
     assert mic.inner_text().strip() == ""

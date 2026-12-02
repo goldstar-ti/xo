@@ -144,7 +144,7 @@ input[type="text"], input[type="password"], input[type="date"], input[type="time
   border: calc(var(--rule) + 0.5px) solid var(--c-field-border);
   border-radius: var(--radius);
 }
-textarea { resize: vertical; line-height: 1.45; field-sizing: content; min-height: 5.5rem; }
+textarea { resize: both; max-width: none; line-height: 1.45; field-sizing: content; min-height: 5.5rem; }
 input:focus, select:focus, textarea:focus { border-color: var(--c-field-focus); outline: none; box-shadow: 0 0 0 3px var(--leaf-soft); }
 input[type="checkbox"]:not(.tw\:toggle):not([role="switch"]) { width: 1.5rem; height: 1.5rem; accent-color: var(--c-check); flex: none; margin: 0; }
 
@@ -368,7 +368,7 @@ body[data-view="tasks"] #view:has(.tasks-board, .tasks-table) { max-width: none;
 
 /* ---- page parts ---- */
 .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(0.75rem * var(--d, 0.8)); }
-.page-head .actions { display: flex; flex-wrap: wrap; max-width: 100%; min-width: 0; align-items: center; gap: calc(0.75rem * var(--d, 0.8)); }
+.page-head .actions { display: flex; flex-wrap: wrap; max-width: 100%; min-width: 0; align-items: center; gap: max(0.75rem, calc(0.75rem * var(--d, 0.8))); }
 .page-head .meta { flex-basis: 100%; }
 .sec-head { display: flex; align-items: center; justify-content: space-between; gap: calc(0.75rem * var(--d, 0.8)); margin-bottom: calc(0.5rem * var(--d, 0.8)); }
 .sec-head a { font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-small, 400); line-height: var(--lh-small, 1.4); letter-spacing: var(--ls-small, 0em); }
@@ -411,7 +411,7 @@ progress.xo-progress::-moz-progress-bar { background: var(--leaf); border-radius
 .callout.neutral { background: var(--surface); box-shadow: inset 0 0 0 var(--rule) var(--line); }
 .callout > .ico { flex: none; color: var(--leaf); }
 .callout.warning > .ico { color: var(--ochre); }
-.link-row { display: flex; align-items: center; gap: calc(0.75rem * var(--d, 0.8)); min-height: 2.5rem; padding: calc(0.55rem * var(--d)) calc(0.25rem * var(--d, 0.8)); color: var(--ink); text-decoration: none; border-radius: var(--radius); }
+.link-row { display: flex; align-items: center; gap: calc(0.75rem * var(--d, 0.8)); min-height: 2.5rem; padding: max(0.5rem, calc(0.55rem * var(--d, 0.8))) calc(0.25rem * var(--d, 0.8)); color: var(--ink); text-decoration: none; border-radius: var(--radius); }
 .link-row:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
 .link-row-ico { flex: none; font-size: 1.65rem; color: var(--leaf); }
 .link-row-text { flex: 1; min-width: 0; display: grid; }
@@ -537,7 +537,7 @@ a.xo-icon-btn { text-decoration: none; }
 section > .quick { margin-bottom: calc(0.75rem * var(--d, 0.8)); }
 
 /* ---- forms and dialogs ---- */
-.fields { display: grid; grid-template-columns: 1fr 1fr; gap: calc(0.9rem * var(--d, 0.8)) calc(0.75rem * var(--d, 0.8)); }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: max(1rem, calc(0.9rem * var(--d, 0.8))) max(0.85rem, calc(0.75rem * var(--d, 0.8))); }
 .field { grid-column: 1 / -1; display: flex; flex-direction: column; gap: calc(0.3rem * var(--d, 0.8)); min-width: 0; }
 .field.half { grid-column: auto; }
 .field > label { font-size: var(--fs-label, 0.9375rem); font-weight: var(--fw-label, 600); line-height: var(--lh-label, 1.3); letter-spacing: var(--ls-label, 0em); }
@@ -545,7 +545,7 @@ section > .quick { margin-bottom: calc(0.75rem * var(--d, 0.8)); }
 .field.check small { flex-basis: 100%; }
 .form-error { color: var(--danger); font-weight: var(--fw-semibold); min-height: 1.2em; }
 .form-error:empty { display: none; }
-.form-actions { display: flex; justify-content: space-between; gap: calc(0.75rem * var(--d, 0.8)); margin-top: calc(1rem * var(--d, 0.8)); }
+.form-actions { display: flex; flex-wrap: wrap; row-gap: 0.75rem; justify-content: space-between; gap: max(0.75rem, calc(0.75rem * var(--d, 0.8))); margin-top: calc(1rem * var(--d, 0.8)); }
 .form-actions .primary { margin-left: auto; min-width: 8rem; }
 .form > * + * { margin-top: calc(0.9rem * var(--d, 0.8)); }
 .auth { max-width: 26rem; margin: 0 auto; padding: calc(3rem * var(--d, 0.8)) calc(1.25rem * var(--d, 0.8)); }
@@ -1047,6 +1047,8 @@ input.xo-hex { width: 6.5rem; min-height: 2.5rem; padding: calc(0.3rem * var(--d
 .md.compact h1, .md.compact h2, .md.compact h3, .md.compact h4 { font-size: inherit; }
 textarea.md-text { width: 100%; box-sizing: border-box; padding: calc(0.6rem * var(--d, 0.8)) calc(0.8rem * var(--d, 0.8)); border: var(--rule) solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; }
 .EasyMDEContainer { color: var(--ink); font-family: var(--font-body); }
+.md-resize { resize: both; overflow: hidden; min-width: 16rem; min-height: 8rem; max-width: none; }
+.md-resize .EasyMDEContainer { height: 100%; }
 .EasyMDEContainer .editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: calc(0.15rem * var(--d, 0.8)); padding: calc(0.3rem * var(--d, 0.8)); background: var(--paper); border: var(--rule) solid var(--line); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; opacity: 1; }
 .EasyMDEContainer .editor-toolbar::before, .EasyMDEContainer .editor-toolbar::after { content: none; }
 .EasyMDEContainer .editor-toolbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; height: 2.5rem; padding: 0; border: var(--rule) solid transparent; border-radius: var(--radius); color: var(--muted); }
@@ -1297,7 +1299,7 @@ wa-checkbox.xo-tick-wa { min-height: 2.5rem; --checked-icon-color: var(--paper);
 .task-table td:first-child { text-align: center; }
 
 /* Check-ins list: a play ring per check-in, then the last ten days as link rows. */
-.checkin-starts { gap: calc(0.5rem * var(--d)); }
+.checkin-starts { gap: max(0.5rem, calc(0.5rem * var(--d, 0.8))); }
 .checkin-start { display: flex; align-items: center; gap: calc(0.75rem * var(--d, 0.8)); font-weight: var(--fw-semibold); }
 .checkin-past { display: grid; gap: calc(0.75rem * var(--d)); max-width: 26rem; }
 .checkin-day h3 { margin: 0 0 calc(0.25rem * var(--d, 0.8)); font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-small, 400); line-height: var(--lh-small, 1.4); letter-spacing: var(--ls-small, 0em); color: var(--muted); }

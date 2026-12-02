@@ -95,7 +95,7 @@ export function mdEditor({ value = '', label = '', rows = 8, onInput, id } = {})
   const mic = micButton(target);
   const plainBar = h('div', { class: 'md-tools tw:flex tw:gap-1', role: 'toolbar', 'aria-label': t('notes.editor.tools_aria') }, mic);
   const note = h('p', { class: 'md-note', 'aria-live': 'polite', hidden: true });
-  const node = h('div', { class: 'md-editor tw:flex tw:flex-col tw:gap-2' }, mic ? plainBar : null, ta, note);
+  const node = h('div', { class: 'md-editor md-resize tw:flex tw:flex-col tw:gap-2' }, mic ? plainBar : null, ta, note);
   ta.addEventListener('input', () => onInput?.(ta.value));
 
   Object.defineProperty(node, 'value', {
@@ -137,7 +137,13 @@ export function mdEditor({ value = '', label = '', rows = 8, onInput, id } = {})
     if (mic) bar.append(mic);
     plainBar.remove();
     // CodeMirror measures its box, so it needs a refresh once the editor is on screen.
-    new ResizeObserver(() => cm.refresh()).observe(node);
+    const watch = new ResizeObserver(() => {
+      if (!node.isConnected) { watch.disconnect(); return; }
+      const tools = node.querySelector('.editor-toolbar');
+      if (node.style.height && tools) cm.setSize(null, Math.max(node.clientHeight - tools.offsetHeight, 0));
+      cm.refresh();
+    });
+    watch.observe(node);
     requestAnimationFrame(() => cm.refresh());
   }
 
