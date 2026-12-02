@@ -4,17 +4,19 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 ## Claude in XO, Phase A (2.153.0, D-107), 2026-12-02
 
-- State: built and committed: engine and API (596a29f), Settings section (85c3218), Data screen kind names (1980dd8). Claude is OFF. The key is in `.env`. No Anthropic API call has been made. Deploy: see orchestrator report.
+- State: built and committed: engine and API (596a29f), Settings section (85c3218), Data screen kind names (1980dd8). Claude is OFF. The key is in `.env`. No Anthropic API call has been made. Not deployed: the branch is a Stop and ask item for PJ (see Current state), and the wide-screens session (W5 onwards) has uncommitted work in the tree that `make up` would ship.
+- Tests on a clean checkout of 92bb54d's parent code (1980dd8): API 28 passed; lint passed; e2e 19 passed, 1 flaky (e2e_look.py, `.xo-tip.on` 300 ms tooltip wait at line 1737, passed on retry), e2e_ai passed. Settings, Claude was not viewed in a browser beyond e2e_ai (xo and ribbon kits, 1280 and 390 wide).
 - Plan: `/home/pj/.claude/plans/override-product-principle-mar-vectorized-nova-of-6958ff5f-6534-4ed6-9c4f-5d68775ee147.md`. Decision D-107. Phase B design is in `docs/ROADMAP.md` section 12c.
 - `/api/ai/_ping` exists only when `AI_FAKE` is set (test stack).
 
 ### PJ to-do
 
-1. Open Settings, Claude and check the line under the heading does not say "Claude is not set up".
-2. Enter the balance shown at https://console.anthropic.com/ and today's date in "Balance in dollars" and "Balance on".
-3. Look at "Cost by model and effort" and pick the model and effort for Questions and for Writing (default Opus 5.5, High).
-4. Turn on "Use Claude in XO" when ready. The chat buttons arrive with B1 (Tasks).
-5. Veto or keep the defaults below.
+1. When the wide-screens work is committed and you are ready to deploy the branch: `cd /home/pj/projects/xo && git status --short && make db-backup && make up && make health`. Then, signed in, open `https://xo.tifunction.com/api/ai/status` (expect `"key": true, "on": false`) and `https://xo.tifunction.com/api/ai/prices` (expect `"source": "live"`).
+2. Open Settings, Claude and check the line under the heading does not say "Claude is not set up".
+3. Enter the balance shown at https://console.anthropic.com/ and today's date in "Balance in dollars" and "Balance on".
+4. Look at "Cost by model and effort" and pick the model and effort for Questions and for Writing (default Opus 5.5, High).
+5. Turn on "Use Claude in XO" when ready. The chat buttons arrive with B1 (Tasks).
+6. Veto or keep the defaults below.
 
 ### Defaults worth vetoing
 
