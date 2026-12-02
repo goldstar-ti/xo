@@ -713,8 +713,8 @@ dialog.sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55%, t
 
 /* A setting row (settingRow() in ui.js): the name and its hint on the left, the control on the right. The control wraps under
    the name when the row is too narrow for both, so the same row works in the Look panel, the side pane and a wide window. */
-.set-row { display: flex; flex-wrap: wrap; align-items: center; gap: calc(0.35rem * var(--d, 0.8)) calc(1rem * var(--d, 0.8)); min-height: 2.75rem; }
-.set-head { flex: 0 1 13rem; min-width: 0; display: grid; gap: 0.15rem; }
+.set-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: calc(0.35rem * var(--d, 0.8)) calc(1rem * var(--d, 0.8)); min-height: 2.75rem; }
+.set-head { flex: 0 1 13rem; min-width: 0; min-height: 2.5rem; display: grid; align-content: center; gap: 0.15rem; }
 .set-label { font-size: var(--fs-label, 0.9375rem); font-weight: var(--fw-label, 600); line-height: var(--lh-label, 1.3); letter-spacing: var(--ls-label, 0em); }
 .set-row.is-set .set-label::before { content: ''; display: inline-block; width: 0.4rem; height: 0.4rem; margin-inline-end: 0.4rem; border-radius: 50%; background: var(--leaf); vertical-align: 0.15em; }
 .set-head .hint { margin: 0; }
@@ -1166,11 +1166,6 @@ wa-checkbox.xo-tick-wa { min-height: 2.5rem; --checked-icon-color: var(--paper);
 .xo-range .xo-icon-btn { flex: none; min-width: 2.5rem; min-height: 2.5rem; }
 .xo-range .xo-icon-btn:disabled { opacity: 0.4; cursor: default; }
 .xo-range-reset[data-default] { visibility: hidden; }
-.xo-range-num { flex: none; display: inline-flex; align-items: center; gap: 0.2rem; min-height: 2.5rem; padding: 0 calc(0.5rem * var(--d, 0.8)); border: var(--rule) solid var(--line); border-radius: var(--radius); background: var(--surface); }
-.xo-range-num:focus-within { border-color: var(--leaf); outline: 2px solid var(--c-focus); outline-offset: 1px; }
-.xo-range-num input { width: 4.5ch; min-height: 0; height: auto; padding: 0; border: 0; box-shadow: none; background: transparent; color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; text-align: right; appearance: textfield; -moz-appearance: textfield; outline: none; }
-.xo-range-num input::-webkit-inner-spin-button, .xo-range-num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.xo-range-unit { color: var(--muted); }
 
 .xo-scale-row { display: flex; align-items: center; gap: calc(0.75rem * var(--d, 0.8)); }
 .xo-scale { display: inline-flex; gap: calc(0.2rem * var(--d, 0.8)); border-radius: var(--radius); }
@@ -1321,13 +1316,18 @@ dialog.fab-sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55
 .checkin-step[hidden], .checkin-progress[hidden], .checkin-nav[hidden], .checkin-nav [hidden], .checkin .savebar[hidden] { display: none; }
 
 /* A number with minus and plus buttons (numStep in ui.js). Grey while the value follows a default. */
-.xo-num { display: inline-flex; align-items: center; gap: calc(0.2rem * var(--d, 0.8)); }
-.xo-num-btn { min-width: 2.5rem; min-height: 2.5rem; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--ink); border: var(--rule) solid var(--line); border-radius: var(--pill); cursor: pointer; font: inherit; }
-.xo-num-btn:disabled { opacity: 0.4; cursor: default; }
-.xo-num-btn:focus-visible, .xo-num-in:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 1px; }
-.xo-num-in { width: 4.6rem; min-width: calc(5ch + 0.5rem); min-height: 2.5rem; padding: 0 calc(0.2rem * var(--d, 0.8)); text-align: center; font: inherit; font-variant-numeric: tabular-nums; color: var(--ink); background: transparent; border: 0; border-bottom: var(--rule) solid var(--line); border-radius: 0; }
+/* The spinner (numStep() in ui.js): minus, the number and plus in one joined box, the same 2.5rem high as a slider and a button,
+   in every kit. The figures are a step smaller than body text so the box stays that height. Focus rings the whole box. */
+.xo-num { display: inline-flex; align-items: stretch; flex: none; height: 2.5rem; border: 0; box-shadow: inset 0 0 0 var(--rule) var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.xo-num:has(:focus-visible) { outline: 2px solid var(--c-focus); outline-offset: 1px; }
+.xo-num .xo-num-btn { min-width: 2.5rem; height: 100%; min-height: 0; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--ink); border: 0; border-radius: 0; box-shadow: none; cursor: pointer; font: inherit; }
+.xo-num .xo-num-btn:hover:not(:disabled) { background: color-mix(in oklab, var(--surface), var(--ink) 6%); }
+.xo-num .xo-num-btn:disabled, .xo-num .xo-num-btn[disabled] { opacity: 0.4; cursor: default; }
+.xo-num .xo-num-btn:focus-visible, .xo-num .xo-num-in:focus-visible { outline: none; }
+.xo-num .xo-num-in { width: calc(6ch + 0.5rem); min-width: 0; height: 100%; min-height: 0; margin: 0; padding: 0 calc(0.25rem * var(--d, 0.8)); text-align: center; font-family: var(--font-num, inherit); font-size: var(--fs-small-btn, 0.875rem); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); background: transparent; border: 0; border-inline: var(--rule) solid var(--line); border-radius: 0; box-shadow: none; }
+.xo-num-wa wa-button.xo-num-btn { min-width: 2.5rem; height: 100%; }
+.xo-num-wa wa-button.xo-num-btn::part(base) { height: 100%; min-height: 0; border: 0; border-radius: 0; background: transparent; }
 .xo-num.inherited .xo-num-in { color: var(--muted); }
-.xo-num-wa wa-button.xo-num-btn { min-width: 2.5rem; min-height: 2.5rem; }
 
 /* Text styles table (Appearance, Text): a row for each kind of text, its name on one line and four steppers under it, in columns that line up with the headings at the top. Under 36rem (the side pane and a phone) a row shows a summary and opens its steppers on a tap. */
 .type-styles { container-type: inline-size; display: grid; gap: calc(0.3rem * var(--d, 0.8)); }

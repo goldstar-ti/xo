@@ -3,7 +3,7 @@
 python tests/e2e_shots.py [base_url] [out_dir]
 
 Run through `make shots` on the throwaway test stack. It signs up a made-up account, adds a
-little made-up data, then for each kit (xo, daisy, wa) and each width (360x800, 1280x900, 1920x1080 and 5120x1440)
+little made-up data, then for each kit (xo, daisy, wa) and each of the owner's screen sizes (412x915 phone, 930x1240 and 1860x2480 Boox, 5084x2124 desktop)
 saves a full-page PNG of each screen as <out_dir>/<kit>-<screen>-<width>.png. The sign-in
 screen is taken once, in the xo kit, before the account exists. It fails on a console error.
 """
@@ -26,10 +26,12 @@ TZ = "Australia/Perth"
 now = datetime.now(ZoneInfo(TZ))
 tomorrow = (now + timedelta(days=1)).strftime("%Y-%m-%d")
 SIZES = {
-    "360": {"width": 360, "height": 800},
-    "1280": {"width": 1280, "height": 900},
-    "1920": {"width": 1920, "height": 1080},
-    "5120": {"width": 5120, "height": 1440},
+    # The owner's screens: the phone (1440 px across at about 3.5 device pixels to the CSS pixel), the Boox Air 6C
+    # at 200% and at 100%, and the 5120x2160 desktop less its 36 px taskbar and 36 px vertical tab strip.
+    "412": {"width": 412, "height": 915},
+    "930": {"width": 930, "height": 1240},
+    "1860": {"width": 1860, "height": 2480},
+    "5084": {"width": 5084, "height": 2124},
 }
 errors = []
 written = []
@@ -74,7 +76,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(
         executable_path=os.environ.get("XO_CHROME", "/usr/bin/google-chrome") or None, args=["--no-sandbox"]
     )
-    ctx = browser.new_context(viewport=SIZES["1280"], timezone_id=TZ, locale="en-AU", reduced_motion="reduce")
+    ctx = browser.new_context(viewport=SIZES["1860"], timezone_id=TZ, locale="en-AU", reduced_motion="reduce")
     # This test uses Settings and check-ins as full screens, so the right pane is off (see e2e_pane.py).
     ctx.add_init_script("localStorage.setItem('xo-pane', JSON.stringify({ off: true }))")
     page = ctx.new_page()
@@ -89,7 +91,7 @@ with sync_playwright() as p:
         shot(page, "xo", "signin", width)
 
     # --- one account and a little data
-    page.set_viewport_size(SIZES["1280"])
+    page.set_viewport_size(SIZES["1860"])
     set_control(page.locator("#a-name"), "shotsuser")
     set_control(page.locator("#a-pass"), PASS)
     set_control(page.locator("#a-again"), PASS)
@@ -156,7 +158,7 @@ with sync_playwright() as p:
     page.reload()
     page.goto(f"{BASE}/#/canvas")
     page.wait_for_selector(".xo-canvas .xo-board", timeout=20000)
-    page.set_viewport_size(SIZES["1920"])
+    page.set_viewport_size(SIZES["1860"])
     for wid in ("clock", "month", "dayline", "tasks-list", "bills-list", "plancard"):
         page.get_by_role("button", name=W("canvas.widgets_btn"), exact=True).click()
         page.locator("dialog.xo-pop[open]").get_by_role("button", name=W("common.expand_all")).click()
@@ -173,11 +175,11 @@ with sync_playwright() as p:
     page.get_by_role("menuitem", name=W("canvas.starter_bridge"), exact=True).click()
     page.wait_for_selector(".xo-board [data-widget='scratch']")
     page.wait_for_timeout(1500)
-    shot(page, "xo", "bridge", "5120")
+    shot(page, "xo", "bridge", "5084")
     page.wait_for_timeout(700)
 
     # --- the pane on (no xo-pane value), xo kit only, at the two widest sizes
-    pane_ctx = browser.new_context(viewport=SIZES["1920"], timezone_id=TZ, locale="en-AU", reduced_motion="reduce")
+    pane_ctx = browser.new_context(viewport=SIZES["1860"], timezone_id=TZ, locale="en-AU", reduced_motion="reduce")
     pane_page = pane_ctx.new_page()
     pane_page.on("console", lambda m: errors.append(m.text) if m.type == "error" and "401" not in m.text else None)
     pane_page.on("pageerror", lambda e: errors.append(str(e)))
@@ -186,7 +188,7 @@ with sync_playwright() as p:
     set_control(pane_page.locator("#a-pass"), PASS)
     pane_page.get_by_role("button", name=W("common.sign_in")).click()
     pane_page.locator(".dayline").wait_for(timeout=20000)
-    for width in ("1920", "5120"):
+    for width in ("1860", "5084"):
         pane_page.set_viewport_size(SIZES[width])
         for name in ("settings", "appearance"):
             pane_page.goto(f"{BASE}/#/today")
@@ -201,9 +203,9 @@ with sync_playwright() as p:
     pane_page.goto(f"{BASE}/#/appearance")
     pane_page.locator(".pane").wait_for(state="visible")
     pane_page.wait_for_timeout(1500)
-    shot(pane_page, "xo", "bridge-pane", "5120")
+    shot(pane_page, "xo", "bridge-pane", "5084")
 
-    # --- the theme pass: dark Ink and light Foliage, xo kit only, at 360 and 1920
+    # --- the theme pass: dark Ink and light Foliage, xo kit only, at 412 and 1860
     def set_look(pg, mode, theme):
         pg.evaluate(
             "([m, t]) => window.XOLook.change((s, look) => { look.mode = m; look.theme = t; })",
@@ -217,7 +219,7 @@ with sync_playwright() as p:
         set_look(page, mode, theme)
         set_look(pane_page, mode, theme)
         assert page.evaluate("document.documentElement.dataset.scheme") == mode
-        for width in ("360", "1920"):
+        for width in ("412", "1860"):
             page.set_viewport_size(SIZES[width])
             for name in ("today", "tasks", "canvas"):
                 page.goto(f"{BASE}/#/{name}")
@@ -227,12 +229,12 @@ with sync_playwright() as p:
                 else:
                     ready(page)
                 shot(page, "theme", f"{label}-{name}", width)
-        pane_page.set_viewport_size(SIZES["1920"])
+        pane_page.set_viewport_size(SIZES["1860"])
         pane_page.goto(f"{BASE}/#/today")
         ready(pane_page)
         pane_page.goto(f"{BASE}/#/appearance")
         pane_page.locator(".pane").wait_for(state="visible")
-        shot(pane_page, "theme", f"{label}-appearance", "1920")
+        shot(pane_page, "theme", f"{label}-appearance", "1860")
     # Put the look back so nothing after this pass is affected.
     set_look(page, *saved)
     set_look(pane_page, *saved)

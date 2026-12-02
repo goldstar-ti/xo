@@ -69,7 +69,7 @@ New in `ui.js`: `settingRow(label, control, { hint, changed, onReset, stacked })
 
 **Dial.** `rangeDial()` gains `compact`: slider and number box only. Minus and plus are removed (no test uses `-less` or `-more`); the number box already steps with the arrow keys because it is `type="number"`. Reset moves to the row and keeps its `data-fk="<id>-reset"`. The preset chips (Smaller, Standard, Larger, Largest) stay where they exist, on a second line. Appearance is the only caller of `rangeDial()`, so the old form can be deleted once every dial has moved.
 
-**Number cell.** New `numCell()` for the Text styles table: a bare text box in a table cell, tabular figures, grey when it follows the default, bold when set. Up and Down step it, Shift steps by ten, Enter commits. `numStep()` stays for the preview's sample stepper.
+**Number cell.** The Text styles cells keep `numStep()`, now the same joined 2.5rem spinner as the dials: grey when it follows the default, bold when set. Up and Down step it, Shift steps by ten, Enter commits.
 
 **Tiles and segments.** `optionCards()` gains `compact`: tiles in `repeat(auto-fill, minmax(7.25rem, 1fr))`, the drawn sample on top, the name under it, and the description in the tooltip (`tip.js`). Used for Pattern style, Chip style, Wordmark shape and Kit. Choices with no drawn sample and five options or fewer become `segmented()` with the chosen option's description as the row hint: Next-up block, Day line, Heading loudness, Daily line, Figures.
 
@@ -77,7 +77,7 @@ New in `ui.js`: `settingRow(label, control, { hint, changed, onReset, stacked })
 
 - On a wide screen all five groups are open and the 20 rows sit in two halves side by side, each with its own Size, Weight, Line, Letter header.
 - The "All text" row stays first.
-- A row is the name, four `numCell()`s and the row reset when changed: 4 controls instead of 12.
+- A row is the name, four compact `numStep()` spinners and the row reset when changed.
 - Below 36rem (the existing container query) the row keeps today's narrow form with its summary line and `ts-open-<role>` button.
 
 ### 6. Colours as one table
@@ -87,7 +87,7 @@ New in `ui.js`: `settingRow(label, control, { hint, changed, onReset, stacked })
 - Reset light colours and Reset dark colours sit in the panel head. Per-group reset goes; per-colour reset stays.
 - Module colours stay on the Modules tab and use the same cell.
 
-The canvas shows component colours named after the base colour they follow ("Accent", "Lines"). That needs a map from each `c-*` token to its default in `boot.js`, which does not exist. It is left out of this plan; the grey hex does the same job.
+A colour that is not set by hand is labelled with the base colour it follows ("Accent", "Lines"), from `COLOUR_FOLLOWS` in `boot.js`; one with a colour of its own shows its grey hex.
 
 ## Wording
 
@@ -102,7 +102,7 @@ Each step ships on its own, with a version row, and leaves the screen working.
 | 0 | 2.99.2 | Fix the doubled axis label in `axisDials()`. |
 | 1 | 2.100.0 | `settingRow()` and the compact dial. Every dial and plain setting moves to the row. Layout unchanged. |
 | 2 | 2.101.0 | Tabs replace the tree; panels in column stacks on wide screens; the one-line bar; the wider preview default. |
-| 3 | 2.102.0 | Text styles table with `numCell()`. |
+| 3 | 2.102.0 | Text styles table: every group open, two halves side by side, compact spinners. |
 | 4 | 2.103.0 | The single Colours panel and the new colour cell. |
 | 5 | 2.104.0 | Compact tiles and the segmented swaps. |
 | 6 | (docs) | `README.md`, `docs/ROADMAP.md`, `HANDOFF.md`, and one entry in `docs/decisions.md` for each answer below. |
@@ -143,12 +143,14 @@ New checks:
 
 ## Not in this plan
 
-New Appearance options, the look model, look codes, the Look panel, the Settings screen, and the "follows Accent" labels for component colours.
+New Appearance options, the look model, look codes, the Look panel and the Settings screen.
 
 ## Answers (owner, 2026-12-02, D-78)
 
-1. **Minus and plus on dials.** Removed everywhere. The slider and the number box step with the arrow keys; Shift steps by ten in the box.
+1. **Number controls.** Minus, plus and reset stay, as one spinner on every number control: the dials and the Text styles cells. The spinner is 2.5rem high like the slider and the buttons, with smaller figures. Minus, plus and reset use Tabler icons.
 2. **Tile descriptions.** Tooltip only.
-3. **Per-group colour reset.** Dropped. Reset light colours, Reset dark colours and the reset on each colour stay.
+3. **Per-group colour reset.** Removed. Reset light colours, Reset dark colours and the reset on each colour stay.
 4. **Tabs for seven groups.** Accepted. Search finds a cluster.
 5. **Step order.** As written: text styles, then colours, then tiles.
+
+Target screens: a phone 1440 px across (about 412 CSS px), the Boox Air 6C at 930 and 1860, and a 5120x2160 desktop at 100% scaling (5084x2124 after the 36 px taskbar and 36 px vertical tabs). 360 px is not a target; its screenshot check is removed.

@@ -110,6 +110,23 @@
     ['widgets', ['c-w-bg', 'c-w-title', 'c-w-border']],
   ];
   const COLOUR_TOKENS = COLOUR_GROUPS.flatMap(([, tokens]) => tokens);
+  // The base colour each component colour starts as (static/app.css, `:root, .themed`), or null when it has a colour of its
+  // own (the chip tints, priorities, the backdrop, the module colours and the mixes). Appearance labels a colour that is not set
+  // by hand with the base colour it follows. Keep in step with app.css; tests/e2e_look.py checks each entry against it.
+  const COLOUR_FOLLOWS = {
+    'faint': null, 'c-top-bg': 'paper', 'c-top-ink': 'ink', 'c-side-bg': 'paper', 'c-side-ink': 'ink', 'c-side-on': 'leaf',
+    'c-tabs-bg': 'surface', 'c-tabs-ink': 'muted', 'c-tabs-on': 'leaf', 'c-primary-bg': 'leaf', 'c-primary-ink': 'leaf-ink', 'c-ghost-ink': 'leaf',
+    'c-ghost-border': 'line', 'c-danger-ink': 'danger', 'c-chip-bg': null, 'c-chip-border': null, 'c-chip-on-bg': 'leaf', 'c-chip-on-ink': 'leaf-ink',
+    'c-tone-good': null, 'c-tone-good-on': null, 'c-tone-mid': null, 'c-tone-mid-on': null, 'c-tone-bad': null, 'c-tone-bad-on': null,
+    'c-tone-on-ink': null, 'c-tag': 'ochre', 'c-field-bg': 'surface', 'c-field-border': 'line', 'c-field-focus': 'leaf', 'c-check': 'leaf',
+    'c-sheet-bg': 'paper', 'c-backdrop': null, 'c-next-head': 'leaf', 'c-urgent': 'ochre', 'c-now': 'ochre', 'c-time': 'muted',
+    'c-done': 'muted', 'c-missed': 'ochre', 'c-appt': 'ink', 'c-row-link': 'leaf', 'c-row-line': 'line', 'c-late': 'ochre',
+    'c-prio-high': 'danger', 'c-prio-normal': null, 'c-prio-low': null, 'c-nudge-bg': 'leaf-soft', 'c-guard-bg': 'ochre-soft', 'c-guard-rule': 'ochre',
+    'c-reveal-bg': 'leaf-soft', 'c-banner-bg': 'ochre-soft', 'c-link': 'leaf', 'c-focus': 'ochre', 'concept-today': null, 'concept-diary': null,
+    'concept-tasks': null, 'concept-notes': null, 'concept-obligations': null, 'concept-routine': null, 'concept-bills': null, 'concept-checkin': null,
+    'concept-plan': null, 'concept-tracker': null, 'concept-canvas': null, 'concept-appearance': 'ink', 'concept-settings': 'ink', 'c-w-bg': 'surface',
+    'c-w-title': 'ink', 'c-w-border': 'line',
+  };
   const SIZE_PRESETS = {
     compact: { base: 12, space: 0.65, chrome: 0.9 }, regular: { base: 13, space: 0.8, chrome: 1 },
     comfortable: { base: 14, space: 1, chrome: 1 }, large: { base: 16, space: 1.2, chrome: 1.1 },
@@ -683,7 +700,7 @@
 
   window.XOLook = {
     THEMES, FONTS, CHOICES, CHIP_STYLES, MARK_SHAPES, MARK_SHADOWS, START_CHOICES, TOAST_AT, TOAST_KINDS, TOAST_ICONS, PATTERN_KINDS, SECTIONS, BLOCKS, COLOUR_RANGE, DEFAULT_LOOK,
-    TYPE_ROLES, TYPE_GROUPS, TYPE_RANGE, COLOUR_GROUPS, COLOUR_TOKENS, SIZE_PRESETS, presetOf, stackOf, ensureFont,
+    TYPE_ROLES, TYPE_GROUPS, TYPE_RANGE, COLOUR_GROUPS, COLOUR_TOKENS, COLOUR_FOLLOWS, SIZE_PRESETS, presetOf, stackOf, ensureFont,
     get state() { return state; },
     get prefs() { return state.prefs; },
     get canUndo() { return undoStack.length > 0; },

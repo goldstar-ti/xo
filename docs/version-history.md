@@ -4,7 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
-| 2.100.0 | 2026-12-02 | Appearance: every slider and every one-of-several choice is one row, name on the left and control on the right, with a dot when the value is not the default. Sliders lose their minus and plus buttons; the arrow keys step them, and the number box (Shift steps by ten). The reset icon shows only on a changed slider. |
+| 2.100.0 | 2026-12-02 | Appearance: every slider and every one-of-several choice is one row, name on the left and control on the right, with a dot when the value is not the default. Every slider's number is a spinner (minus, number, plus) 2.5rem high like the slider and buttons, with Tabler icons for minus, plus and reset; the arrow keys step it, Shift by ten. The reset shows only on a changed slider. `COLOUR_FOLLOWS` in boot.js maps each component colour to the base colour it starts as. |
 | 2.99.2 | 2026-12-02 | Appearance, Fonts: each font axis shows its name once. It was printed twice, once above the slider and once by the slider itself. |
 | 2.99.1 | 2026-11-30 | Shorter wording on Today, More, the canvas and the appointment form. Bills are Expenses in the side bar, More and the canvas Widgets list. The browser tests read their wording from the app (`tests/wording.py`). |
 | 2.99.0 | 2026-11-30 | Appearance, Chips: four chip styles (soft tag, dot tag, underline, small pill) and Colourful chips, which gives each kind of chip its own hue. A pressed chip shows a tick. |

@@ -377,11 +377,16 @@ with sync_playwright() as p:
         zoom = cmp.get_by_role("slider", name="Zoom")
         expect(zoom).to_have_attribute("aria-valuetext", "100%")
         expect(cmp.locator("[aria-label='Reset to the default']")).to_be_hidden()
-        # No minus or plus buttons (D-78): the number box steps with the arrow keys and commits at once.
-        expect(cmp.get_by_role("button", name=W("common.increase", label="Zoom"))).to_have_count(0)
+        cmp.locator(f"[aria-label='{W('common.increase', label='Zoom')}']").click()
+        assert page.evaluate("window.__range") == 105, "rangeDial plus"
         cmp.locator(".xo-range-num input").press("ArrowUp")
-        assert page.evaluate("window.__range") == 105, "rangeDial arrow key"
-        expect(zoom).to_have_attribute("aria-valuetext", "105%")
+        assert page.evaluate("window.__range") == 110, "rangeDial arrow key in the number"
+        cmp.locator(".xo-range-num input").press("Shift+ArrowDown")
+        assert page.evaluate("window.__range") == 60, "rangeDial Shift steps by ten"
+        h_spin = cmp.locator(".xo-range-num").evaluate("(e) => e.getBoundingClientRect().height")
+        h_reset = cmp.locator(".xo-range-reset").evaluate("(e) => e.getBoundingClientRect().height")
+        assert abs(h_spin - h_reset) <= 1, f"spinner {h_spin} and reset {h_reset} are one height"
+        expect(zoom).to_have_attribute("aria-valuetext", "60%")
         cmp.locator(".xo-range-num input").fill("70")
         cmp.locator(".xo-range-num input").blur()
         assert page.evaluate("window.__range") == 70, "rangeDial number box"

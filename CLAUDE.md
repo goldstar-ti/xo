@@ -47,7 +47,7 @@ static/js/boot.js          appearance engine (themes, fonts, look state, undo, l
 static/js/app.js           shell, sign-in, router, nav
 static/js/store.js         api(), save/load, ticks, reminder times
 static/js/util.js          h() element builder, put(), dates, toast, openDialog(), openForm(), IndexedDB flags for the service worker
-static/js/ui.js             kit-aware controls: button, input, textarea, select, combo, checkbox, chip, field, notice, tag, progress, callout, linkRow, colourField, rangeDial (slider, number box and reset; arrow keys step it; used by every numeric dial), settingRow (one setting on one line: name and hint left, control right, a dot when changed)
+static/js/ui.js             kit-aware controls: button, input, textarea, select, combo, checkbox, chip, field, notice, tag, progress, callout, linkRow, colourField, rangeDial (slider, numStep spinner and reset; used by every numeric dial), numStep (minus, number, plus in one 2.5rem box), settingRow (one setting on one line: name and hint left, control right, a dot when changed)
 static/js/colourpicker.js  attachColourPicker(input, opts): Pickr 1.10.3 (static/vendor/pickr) in every kit, with swatches and alpha (#rrggbbaa)
 static/js/clockface.js     the clock widget's analogue face, dial and hand styles, smooth second hand
 static/js/datecalc.js      the Date calculator widget: gaps between dates and dates a set time away
@@ -108,7 +108,7 @@ Conventions:
 - Layout variants are data attributes on `<html>`: `data-scheme`, `data-texture`, `data-hero`, `data-dayline`, `data-line`, `data-pop`.
 - A new appearance option needs: a default and a `CHOICES` entry (or a clamp) in `boot.js`, a line in `cleanLook()`, CSS, and a control in `views/appearance.js` placed in one of the six tabs (`GROUPS`: theme, text, layout, effects, screens, share) and an accordion. The look code is JSON (`XO2-`), so there is no slot to add. Mark the control Advanced with `adv()` unless it belongs in Standard, and add its default so the changed dot works.
   - A new kind of text is a role in `FS_ROLES` (`boot.js`) with a label in `appearance.yaml` under `text_sizes.roles`.
-  - A new colour token goes in its group in `COLOUR_GROUPS` (`boot.js`), with a label under `appearance.colours.tokens` (group labels are under `colour_groups`).
+  - A new colour token goes in its group in `COLOUR_GROUPS` (`boot.js`) and in `COLOUR_FOLLOWS` (the base colour it starts as, or null), with a label under `appearance.colours.tokens` (group labels are under `colour_groups`).
   - `make family-themes` regenerates `static/js/family-themes.js` from `static/vendor/swatches/swatch_palettes.json`.
 - Tailwind (`tailwind/src/tw.css`, v4.3.1 through Bun, built in the Dockerfile's `css` stage) is for new screens. Rules:
   - Every utility carries the `tw:` prefix (`tw:flex`, `tw:bg-paper`), so no existing class name in `static/` can turn into a utility, and Tailwind's own variables are `--tw-*`.

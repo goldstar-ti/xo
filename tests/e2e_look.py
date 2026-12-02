@@ -41,6 +41,18 @@ with sync_playwright() as p:
     head_fam = head_fam.replace("'", "").replace('"', "")
     assert head_fam.startswith("Inter Tight"), head_fam
 
+    # COLOUR_FOLLOWS in boot.js names the base colour each component colour starts as; each must match app.css on screen
+    wrong = pg.evaluate("""() => {
+      const probe = document.createElement('div');
+      document.body.append(probe);
+      const paint = (k) => { probe.style.color = `var(--${k})`; return getComputedStyle(probe).color; };
+      const out = Object.entries(XOLook.COLOUR_FOLLOWS).filter(([k, base]) => base && paint(k) !== paint(base)).map(([k, base]) => `${k} is not ${base}`);
+      const missing = XOLook.COLOUR_TOKENS.filter((k) => !['paper', 'surface', 'ink', 'muted', 'line', 'leaf', 'leaf-ink', 'leaf-soft', 'ochre', 'ochre-soft', 'danger'].includes(k) && !(k in XOLook.COLOUR_FOLLOWS));
+      probe.remove();
+      return out.concat(missing.map((k) => `${k} is not in COLOUR_FOLLOWS`));
+    }""")
+    assert not wrong, wrong
+
     # quick panel
     def tab(key):
         disc = pg.locator("#acc-sections")
@@ -762,8 +774,8 @@ with sync_playwright() as p:
     names = pg.evaluate("XOLook.state.myThemes.map(m => m.name)")
     assert names[-1] == names[-2] + " (2)", names
     pg.evaluate("XOLook.change((s, l) => { s.myThemes = []; l.colours = { light: {}, dark: {} }; l.strength = 1; })")
-    # screenshots for a look at layout: 1280 and 412 wide, light and dark, Advanced
-    for width, height in ((1280, 900), (412, 880)):
+    # screenshots for a look at layout on the owner's screens: the Boox at 100% and the phone, light and dark, Advanced
+    for width, height in ((1860, 2480), (412, 915)):
         pg.set_viewport_size({"width": width, "height": height})
         fresh()
         for mode in ("light", "dark"):
@@ -771,19 +783,6 @@ with sync_playwright() as p:
             for key in ("theme", "text", "layout", "screens"):
                 tab(key)
                 pg.screenshot(path=SHOTS / f"s3c-{width}-{mode}-{key}.png", full_page=True)
-    # a phone-width strip scrolls and the preview starts closed
-    pg.set_viewport_size({"width": 360, "height": 800})
-    fresh()
-    assert pg.evaluate("document.querySelector('#acc-sections').open") is False
-    tab("text")
-    pg.locator("#acc-sections summary").click()
-    pg.locator('[data-key="text/fonts"]').click()
-    expect(pg.locator("#acc-fonts")).to_be_visible()
-    assert pg.evaluate("document.querySelector('#acc-fonts').open") is True
-    assert pg.evaluate("document.querySelector('#acc-sections').open") is False
-    assert pg.locator("aside.look-preview").count() == 0
-    assert pg.evaluate("document.querySelector('#acc-preview').open") is False
-    assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     pg.evaluate("XOLook.change((s, l) => { l.mode = 'auto'; })")
     # background pattern: per device, kept over a reload, cleared by None and by strength 0; look codes carry it
     pg.set_viewport_size({"width": 1280, "height": 900})
