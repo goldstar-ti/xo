@@ -57,6 +57,8 @@ services:
     # `make test-text`, so unstaged edits to content/text never fail a test.
     volumes:
       - ./.scratch/test-text:/srv/xo/content/text:ro
+      # The fake pricing page that Refresh prices reads under AI_FAKE.
+      - ./tests/fixtures:/srv/xo/tests/fixtures:ro
     depends_on:
       db:
         condition: service_healthy

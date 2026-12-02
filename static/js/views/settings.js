@@ -1,7 +1,7 @@
 import * as store from '../store.js';
 import { fmtTime, h, kvSet, openDialog, toast, today, put, uid } from '../util.js';
 import { buildExportHtml } from '../exporthtml.js';
-import { button, callout, field, keyCaps, focusControl, input, menu, segmented, select, textarea, toggle } from '../ui.js';
+import { button, callout, field, keyCaps, focusControl, input, menu, segmented, select, tag, textarea, toggle } from '../ui.js';
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { icon, iconButton } from '../icons.js';
@@ -355,13 +355,115 @@ function voiceSection(s, saveSettings) {
     h('p', { class: 'hint' }, t('settings.voice.show_hint')));
 }
 
+const AI_DEFAULTS = { on: false, askModel: 'claude-opus-5-5', askEffort: 'high', writeModel: 'claude-opus-5-5', writeEffort: 'high', monthlyCap: 50, balance: null, balanceAsOf: '', voiceNote: '' };
+
+// Money in the cost table: three decimals below ten cents, two above.
+const aiMoney = (v) => `$${v < 0.1 ? v.toFixed(3) : v.toFixed(2)}`;
+
+// The Claude section: the switch, the model and effort for each use, the limit and balance, and the cost table.
+function claudeSection(s, saveSettings) {
+  const ai = { ...AI_DEFAULTS, ...(s.ai || {}) };
+  const saveAi = (patch) => {
+    Object.assign(ai, patch);
+    return saveSettings({ ai: { ...ai } });
+  };
+  const status = h('p', { class: 'meta', role: 'status' });
+  const tableBox = h('div', { class: 'ai-cost' });
+  const fromLine = h('p', { class: 'meta' });
+  const refreshBtn = button(t('settings.claude.refresh'), { onclick: () => drawTable(true) });
+  const warning = callout(t('settings.claude.slow_warning'), { kind: 'warning', icon: 'tabler/clock' });
+  const slow = () => ['xhigh', 'max'].includes(ai.askEffort) || ['xhigh', 'max'].includes(ai.writeEffort);
+  const syncWarning = () => { warning.hidden = !slow(); };
+  syncWarning();
+
+  async function drawStatus() {
+    try {
+      const st = await store.api('GET', '/api/ai/status');
+      if (!st.key) { status.textContent = t('settings.claude.no_key'); return; }
+      status.textContent = t('settings.claude.remaining', {
+        remaining: st.remaining == null ? '-' : Number(st.remaining).toFixed(2),
+        spent: Number(st.spent).toFixed(2),
+        cap: Number(st.cap).toFixed(2),
+      });
+    } catch (err) { status.textContent = err.message; }
+  }
+
+  async function drawTable(refresh = false) {
+    if (refresh) refreshBtn.disabled = true;
+    try {
+      const pr = await store.api('GET', `/api/ai/prices?refresh=${refresh ? 'true' : 'false'}`);
+      const models = text('settings.claude.models');
+      const efforts = text('settings.claude.efforts');
+      const inUse = (r) => (r.model === ai.askModel && r.effort === ai.askEffort) || (r.model === ai.writeModel && r.effort === ai.writeEffort);
+      let last = null;
+      const rows = pr.table.map((r) => {
+        const first = r.model !== last;
+        last = r.model;
+        const cur = inUse(r);
+        return h('tr', { class: cur ? 'current' : '', 'data-model': r.model, 'data-effort': r.effort },
+          h('td', {}, first ? (models[r.model] || r.model) : '', cur ? ' ' : null, cur ? tag(t('settings.claude.current')) : null),
+          h('td', {}, efforts[r.effort] || r.effort),
+          h('td', {}, aiMoney(r.ask)), h('td', {}, aiMoney(r.write)), h('td', {}, aiMoney(r.sitting)),
+          h('td', {}, r.sittings_left == null ? '-' : String(r.sittings_left)),
+          h('td', { class: 'basis' }, r.basis === 'measured' ? t('settings.claude.basis_measured', { n: r.n }) : t('settings.claude.basis_estimate')));
+      });
+      const head = ['col_model', 'col_effort', 'col_ask', 'col_write', 'col_sitting', 'col_left', 'col_basis'].map((k) => h('th', { scope: 'col' }, t(`settings.claude.${k}`)));
+      tableBox.replaceChildren(h('table', {}, h('thead', {}, h('tr', {}, ...head)), h('tbody', {}, ...rows)));
+      fromLine.textContent = pr.fetched
+        ? t('settings.claude.prices_from', { date: new Date(pr.fetched).toLocaleDateString('en-AU') })
+        : t('settings.claude.prices_builtin');
+    } catch (err) { fromLine.textContent = err.message; }
+    refreshBtn.disabled = false;
+  }
+
+  const choice = (use) => {
+    const U = use[0].toUpperCase() + use.slice(1);
+    const redraw = async () => { syncWarning(); await drawStatus(); await drawTable(); };
+    const label = t('ai.uses.' + use);
+    return h('div', { class: 'fields' },
+      field(t('settings.claude.use_model', { use: label }), select(Object.entries(text('settings.claude.models')), { id: `s-ai-${use}-model`, value: ai[use + 'Model'], onchange: async (e) => { await saveAi({ [use + 'Model']: e.target.value }); redraw(); } }), null, { half: true }),
+      field(t('settings.claude.use_effort', { use: label }), select(Object.entries(text('settings.claude.efforts')), { id: `s-ai-${use}-effort`, value: ai[use + 'Effort'], onchange: async (e) => { await saveAi({ [use + 'Effort']: e.target.value }); redraw(); } }), null, { half: true }));
+  };
+
+  const dateBox = input({ id: 's-ai-asof', type: 'date', value: ai.balanceAsOf || '', onchange: async (e) => { await saveAi({ balanceAsOf: e.target.value }); drawStatus(); } });
+  const cap = input({ id: 's-ai-cap', type: 'number', min: '1', max: '500', value: String(ai.monthlyCap), onchange: async (e) => {
+    const v = Math.min(500, Math.max(1, Number(e.target.value) || AI_DEFAULTS.monthlyCap));
+    e.target.value = String(v);
+    await saveAi({ monthlyCap: v });
+    drawStatus();
+  } });
+  const bal = input({ id: 's-ai-balance', type: 'number', min: '0', step: '0.01', value: ai.balance == null ? '' : String(ai.balance), onchange: async (e) => {
+    const raw = e.target.value;
+    const v = raw === '' ? null : Math.max(0, Number(raw) || 0);
+    const patch = { balance: v };
+    if (v != null && !ai.balanceAsOf) { patch.balanceAsOf = today(); dateBox.value = patch.balanceAsOf; }
+    await saveAi(patch);
+    drawStatus();
+  } });
+
+  drawStatus();
+  drawTable();
+  return h('section', {}, h('h2', {}, t('settings.claude.heading')), status,
+    h('div', { class: 'fields' }, h('div', { class: 'field half' }, switchRow(t('settings.claude.on'), 'aiOn', !!ai.on, (on) => saveAi({ on }).then(drawStatus), t('settings.claude.on_hint')))),
+    choice('ask'), choice('write'), warning,
+    h('div', { class: 'fields' },
+      field(t('settings.claude.cap'), cap, t('settings.claude.cap_hint'), { half: true }),
+      field(t('settings.claude.balance'), bal, t('settings.claude.balance_hint'), { half: true }),
+      field(t('settings.claude.balance_as_of'), dateBox, null, { half: true })),
+    h('p', {}, h('a', { href: 'https://console.anthropic.com/', target: '_blank', rel: 'noopener' }, t('settings.claude.console'))),
+    field(t('settings.claude.voice'), textarea({ id: 's-aiVoice', rows: 2, maxlength: '500', value: ai.voiceNote || '', onchange: (e) => saveAi({ voiceNote: e.target.value.slice(0, 500) }) }), t('settings.claude.voice_hint')),
+    h('p', { class: 'hint' }, t('settings.claude.learns')),
+    h('h3', {}, t('settings.claude.table_heading')), h('p', { class: 'hint' }, t('settings.claude.table_intro')),
+    tableBox, fromLine, h('div', { class: 'row' }, refreshBtn));
+}
+
 const SETTINGS_GROUPS = [
   ['daily', 'tabler/sun', ['times', 'tasks', 'evening']],
   ['checkins', 'tabler/checklist', ['lookups', 'guard', 'lines']],
   ['typing', 'tabler/keyboard', ['voice', 'keys']],
   ['records', 'tabler/forms', ['fields']],
 ];
-const SETTINGS_LEAF_ICONS = { data: 'tabler/database', notifications: 'tabler/bell' };
+const SETTINGS_LEAF_ICONS = { data: 'tabler/database', notifications: 'tabler/bell', claude: 'tabler/message-chatbot' };
 const SETTINGS_WIDE_REM = 40;
 const SETTINGS_NODE_KEY = 'xo-settings-node';
 
@@ -421,6 +523,7 @@ export function render(root) {
     notifications: h('section', {}, h('h2', {}, t('settings.notifications.heading')), pushLine, h('div', { class: 'row' }, pushBtn, testBtn),
       toggle('details', t('settings.notifications.details'), t('settings.notifications.details_hint'))),
     voice: voiceSection(s, saveSettings),
+    claude: claudeSection(s, saveSettings),
     times: h('section', {}, h('h2', {}, t('settings.times.heading')),
       h('div', { class: 'fields' }, time('morningAt', t('settings.times.morning')), time('eveningAt', t('settings.times.evening')),
         field(t('settings.times.weekly_day'), select(weekdays, { id: 's-weeklyDay', value: String(s.weeklyDay), onchange: (e) => saveSettings({ weeklyDay: Number(e.target.value) }) }), null, { half: true }),
@@ -466,9 +569,10 @@ export function render(root) {
   const nodes = [
     ...SETTINGS_GROUPS.map(([k, ico, kids]) => ({ key: k, label: label(k), icon: ico, open: true, children: kids.map((c) => ({ key: c, label: label(c) })) })),
     { key: 'data', label: label('data'), icon: SETTINGS_LEAF_ICONS.data },
+    { key: 'claude', label: label('claude'), icon: SETTINGS_LEAF_ICONS.claude },
     { key: 'notifications', label: label('notifications'), icon: SETTINGS_LEAF_ICONS.notifications },
   ];
-  // Leaves of a group sit under it in the list; data and notifications stand alone.
+  // Leaves of a group sit under it in the list; data, notifications and claude stand alone.
   const holder = h('div', { class: 'settings-body' });
   let nav = null;
   let picker = null;

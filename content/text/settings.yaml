@@ -40,6 +40,50 @@ settings:
     heading: Notifications
     details: Show titles in notifications
     details_hint: When off, appointment, task, bill and condition reminders use neutral wording on the lock screen. Routine reminders always show their own label. Check-in reminders are always neutral.
+  claude:
+    heading: Claude
+    'on': Use Claude in XO
+    on_hint: Adds a Talk it through button to each screen. What you send goes to Anthropic.
+    no_key: Claude is not set up. Add ANTHROPIC_API_KEY to .env and restart XO.
+    use_model: '{use}: model'
+    use_effort: '{use}: effort'
+    models:
+      claude-opus-5-5: Opus 5.5
+      claude-sonnet-5-5: Sonnet 5.5
+      claude-haiku-5-5: Haiku 5.5
+      claude-fable-5-2: Fable 5.2
+    efforts:
+      low: Low
+      medium: Medium
+      high: High
+      xhigh: Extra high
+      max: Max
+    slow_warning: At Extra high or Max, a reply can take one to three minutes. XO waits for it in the background, so the 100-second limit on the connection does not cut it off. Keep the page open while you wait.
+    cap: Monthly limit in dollars
+    cap_hint: Claude stops when this month reaches the limit, for example 50.
+    balance: Balance in dollars
+    balance_hint: The credit balance shown in the Anthropic Console today. XO subtracts what it spends from here.
+    balance_as_of: Balance on
+    remaining: 'Left: about ${remaining}. Spent this month: ${spent} of ${cap}.'
+    console: Check the balance in the Console
+    voice: How I write
+    voice_hint: 'Optional. A line or two in your own words, for example: short sentences, plain words.'
+    learns: Claude also picks up your voice from what you write yourself and your answers to its questions. Drafts you accept unedited are not used.
+    table_heading: Cost by model and effort
+    table_intro: Each row is one model at one effort. A sitting is ten questions and one piece of writing. Estimates turn into measured figures after three calls at that setting.
+    col_model: Model
+    col_effort: Effort
+    col_ask: A question
+    col_write: A piece of writing
+    col_sitting: A sitting
+    col_left: Sittings left
+    col_basis: Based on
+    basis_measured: '{n} calls'
+    basis_estimate: Estimate
+    current: In use
+    prices_from: 'Prices from the Anthropic pricing page, {date}.'
+    prices_builtin: Prices built into XO. The pricing page could not be read.
+    refresh: Refresh prices
   voice:
     heading: Dictation
     show: Show the microphone button

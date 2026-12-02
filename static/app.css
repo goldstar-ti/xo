@@ -1878,3 +1878,11 @@ body[data-view="plan"] #view > :is(.ribbon, .plan-card-fold) { margin-top: calc(
 @media (max-width: 59.99rem) {
   .detail-col { display: none; }
 }
+
+/* The Claude cost table in Settings. */
+.ai-cost { overflow-x: auto; }
+.ai-cost table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-family: var(--font-num); }
+.ai-cost th, .ai-cost td { padding: calc(.25rem * var(--d)) calc(.5rem * var(--d)); border-bottom: var(--rule) solid var(--line); text-align: right; white-space: nowrap; }
+.ai-cost th:nth-child(-n+2), .ai-cost td:nth-child(-n+2) { text-align: left; }
+.ai-cost tr.current td { font-weight: 600; background: var(--leaf-soft); }
+.callout[hidden] { display: none; }

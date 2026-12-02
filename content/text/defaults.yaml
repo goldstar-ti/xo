@@ -57,3 +57,14 @@ defaults:
       after: 20
     voice: true
     voiceLang: en-AU
+    ai:
+      on: false
+      askModel: claude-opus-5-5
+      askEffort: high
+      writeModel: claude-opus-5-5
+      writeEffort: high
+      monthlyCap: 50
+      balance: null
+      balanceAsOf: ''
+      voiceNote: ''
+      previewSeen: false

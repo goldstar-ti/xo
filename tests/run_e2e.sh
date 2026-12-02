@@ -48,7 +48,7 @@ done
 for f in e2e_look e2e_rail e2e_modules e2e_pane e2e_phone e2e_canvas e2e_tracker e2e_kits; do
   run "$f.py" account python "tests/$f.py" "$BASE"
 done
-for f in e2e_tasks e2e_extras e2e_checkin; do
+for f in e2e_tasks e2e_extras e2e_checkin e2e_ai; do
   run "$f.py" reset python "tests/$f.py" "$BASE"
 done
 for kit in xo daisy wa ribbon; do
