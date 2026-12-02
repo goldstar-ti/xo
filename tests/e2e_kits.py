@@ -567,6 +567,21 @@ with sync_playwright() as p:
     tile_gap = tile_box["x"] - (time_box["x"] + time_box["width"])
     assert tile_gap < 48, f"day line label is centred away from its time: {tile_gap}px"
     print("ribbon wide ok: rail gap", round(rail_gap), "tile gap", round(tile_gap))
+    wp.set_viewport_size({"width": 1280, "height": 900})
+    wp.goto(BASE + "/#/appearance")
+    wp.wait_for_selector(".xo-accordion details.xo-disc + details.xo-disc", timeout=20000)
+    fold = wp.evaluate("""() => {
+        const second = document.querySelector('.xo-accordion details.xo-disc + details.xo-disc');
+        const first = second.previousElementSibling;
+        return {
+            gap: second.getBoundingClientRect().top - first.getBoundingClientRect().bottom,
+            root: parseFloat(getComputedStyle(document.documentElement).fontSize),
+        };
+    }""")
+    assert fold["gap"] >= 0.9 * fold["root"], (
+        f"ribbon folds sit too close: gap {fold['gap']}px, root font {fold['root']}px"
+    )
+    print("ribbon fold gap ok:", round(fold["gap"]), "px, root", fold["root"])
     wide.close()
     browser.close()
 

@@ -56,6 +56,9 @@
   min-height: 2.875rem;
   padding: 0 0.625rem;
 }
+/* Folds in a row keep a clear gap, as on the boards (about 16 px at the default size). */
+:root[data-kit="ribbon"] details.xo-disc + details.xo-disc,
+:root[data-kit="ribbon"] wa-details.xo-disc + wa-details.xo-disc { margin-top: calc(1.25rem * var(--d, 0.8)); }
 
 :root[data-kit="ribbon"] button.primary,
 :root[data-kit="ribbon"] .primary {
