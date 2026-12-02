@@ -47,7 +47,7 @@ static/js/boot.js          appearance engine (themes, fonts, look state, undo, l
 static/js/app.js           shell, sign-in, router, nav
 static/js/store.js         api(), save/load, ticks, reminder times
 static/js/util.js          h() element builder, put(), dates, toast, openDialog(), openForm(), IndexedDB flags for the service worker
-static/js/ui.js             kit-aware controls: button, input, textarea, select, combo, checkbox, chip, field, notice, tag, progress, callout, linkRow, colourField, rangeDial (slider with reset, minus, plus and number box; used by every numeric dial)
+static/js/ui.js             kit-aware controls: button, input, textarea, select, combo, checkbox, chip, field, notice, tag, progress, callout, linkRow, colourField, rangeDial (slider, number box and reset; arrow keys step it; used by every numeric dial), settingRow (one setting on one line: name and hint left, control right, a dot when changed)
 static/js/colourpicker.js  attachColourPicker(input, opts): Pickr 1.10.3 (static/vendor/pickr) in every kit, with swatches and alpha (#rrggbbaa)
 static/js/clockface.js     the clock widget's analogue face, dial and hand styles, smooth second hand
 static/js/datecalc.js      the Date calculator widget: gaps between dates and dates a set time away

@@ -377,8 +377,10 @@ with sync_playwright() as p:
         zoom = cmp.get_by_role("slider", name="Zoom")
         expect(zoom).to_have_attribute("aria-valuetext", "100%")
         expect(cmp.locator("[aria-label='Reset to the default']")).to_be_hidden()
-        cmp.get_by_role("button", name=W("common.increase", label="Zoom")).click()
-        assert page.evaluate("window.__range") == 105, "rangeDial plus"
+        # No minus or plus buttons (D-78): the number box steps with the arrow keys and commits at once.
+        expect(cmp.get_by_role("button", name=W("common.increase", label="Zoom"))).to_have_count(0)
+        cmp.locator(".xo-range-num input").press("ArrowUp")
+        assert page.evaluate("window.__range") == 105, "rangeDial arrow key"
         expect(zoom).to_have_attribute("aria-valuetext", "105%")
         cmp.locator(".xo-range-num input").fill("70")
         cmp.locator(".xo-range-num input").blur()

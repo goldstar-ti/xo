@@ -2,7 +2,7 @@
 // All of it is stored on this device only (see boot.js).
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
-import { badge, button, callout, checkbox, chip, numStep, colourField, disclosure, field, focusControl, foldAllButton, fontPicker, input, kit, linkRow, notice, optionCards, menu, playRing, plainLink, progress, rangeDial, searchBox, segmented, select, sortList, stat, stepScale, tag, textarea, tickBox, toggle } from '../ui.js';
+import { badge, button, callout, checkbox, chip, numStep, colourField, disclosure, field, focusControl, foldAllButton, fontPicker, input, kit, linkRow, notice, optionCards, menu, playRing, plainLink, progress, rangeDial, searchBox, segmented, select, settingRow, sortList, stat, stepScale, tag, textarea, tickBox, toggle } from '../ui.js';
 import { renderMarkdown } from '../markdown.js';
 import { tabStrip } from '../tabs.js';
 import { tree } from '../tree.js';
@@ -31,10 +31,14 @@ function fkAll(el, prefix) {
   el.querySelectorAll('[data-value], wa-radio').forEach((b) => { b.dataset.fk = `${prefix}:${b.dataset.value ?? b.value ?? b.getAttribute('value')}`; });
   return el;
 }
-// One-of-several buttons for a look setting.
-function seg(label, key, labels = text(`appearance.choices.${key}`)) {
-  return fkAll(segmented(label, L.CHOICES[key].map((o) => [o, labels[o]]), { value: look()[key], onchange: (v) => setLook({ [key]: v }) }), key);
+// One-of-several buttons for a look setting, as a setting row. hint goes under the name.
+function seg(label, key, labels = text(`appearance.choices.${key}`), hint = null) {
+  const control = fkAll(segmented(label, L.CHOICES[key].map((o) => [o, labels[o]]), { bare: true, value: look()[key], onchange: (v) => setLook({ [key]: v }) }), key);
+  return settingRow(label, control, { hint, changed: look()[key] !== L.defaultLook()[key] });
 }
+// Any segmented choice as a setting row: the buttons carry data-fk="<fk>:<value>".
+const segRow = (label, options, { value, onchange, fk, hint = null, changed = false }) =>
+  settingRow(label, fkAll(segmented(label, options, { bare: true, value, onchange }), fk), { hint, changed });
 // Big choices with a one-line description (and a drawn sample when `sample(option)` is given).
 function cards(label, key, sample = null, labels = text(`appearance.choices.${key}`)) {
   const hints = text(`appearance.hints.${key}`);
@@ -42,26 +46,30 @@ function cards(label, key, sample = null, labels = text(`appearance.choices.${ke
     { value: look()[key], onchange: (v) => setLook({ [key]: v }) }), key);
 }
 
-// A numeric dial: slider, reset icon, minus, plus and a number box, and where the dial has them, preset chips (Smaller, Standard, Larger).
+// A numeric dial as a setting row: the name, a slider, a number box and a reset icon that shows once the value differs from the
+// default, and where the dial has them, preset chips (Smaller, Standard, Larger) under the slider.
 // `scale` and `unit` turn the stored value into what the number box shows (for example 0.05 -> 5%). Dragging applies the look without
-// rebuilding the screen, as one undo step; letting go, a button or a typed number rebuilds it so the changed marks and counts stay true.
-function dial(label, { id, min, max, step, value, def, scale = 1, unit = '', maxLabel = '', presets = null, apply }) {
+// rebuilding the screen, as one undo step; letting go, the reset, an arrow key or a typed number rebuilds it so the changed marks and
+// counts stay true. Focus returns to the slider or the number box, whichever had it.
+function dial(label, { id, min, max, step, value, def, scale = 1, unit = '', maxLabel = '', presets = null, hint = null, apply }) {
   const snap = (v) => Number(Math.min(max, Math.max(min, v)).toFixed(6));
   let dragging = false;
   const settle = () => {
-    const keep = document.activeElement && document.activeElement.id === id;
+    const el = document.activeElement;
+    const fk = el?.id === id ? null : el?.dataset?.fk === `${id}-num` ? `${id}-num` : undefined;
     redraw();
-    if (keep) document.getElementById(id)?.focus();
+    if (fk === null) document.getElementById(id)?.focus();
+    else if (fk) document.querySelector(`[data-fk="${fk}"]`)?.focus();
   };
   const range = rangeDial({
-    id, label, min, max, step, value, def, factor: scale, unit,
+    id, label, min, max, step, value, def, factor: scale, unit, bare: true,
     format: (v) => (maxLabel && v >= max ? maxLabel : `${Number((v * scale).toFixed(3))}${unit}`),
     onInput: (v) => { apply(snap(v), { quiet: true, sameStep: dragging }); dragging = true; },
     onChange: (v) => { apply(snap(v), { quiet: true, sameStep: dragging }); dragging = false; settle(); },
   });
   const chips = presets && h('div', { class: 'dial-presets' }, presets.map(([key, v], i) => chip(t(`appearance.presets_scale.${key}`), {
     pressed: Math.abs(value - v) < 1e-6, 'data-fk': `${id}-preset-${i}`, onclick: () => apply(snap(v), {}) })));
-  return h('div', { class: 'dial' }, range.node, chips);
+  return settingRow(label, [range.node, chips], { hint, changed: Math.abs(value - def) > 1e-9, class: 'dial' });
 }
 const colourDial = (label, key, scale, unit) => {
   const [min, max] = L.COLOUR_RANGE[key];
@@ -169,8 +177,8 @@ function sizePresets() {
   const names = text('appearance.display');
   const opts = Object.keys(L.SIZE_PRESETS).map((k) => [k, names[k]]);
   if (cur === 'custom') opts.push(['custom', names.custom]);
-  return h('div', { class: 'opt' }, fkAll(segmented(t('appearance.display.size'), opts, { value: cur, onchange: (v) => { if (v !== 'custom') setLook(L.SIZE_PRESETS[v]); } }), 'size'),
-    h('p', { class: 'hint' }, t('appearance.display.size_hint')));
+  return segRow(t('appearance.display.size'), opts, { value: cur, onchange: (v) => { if (v !== 'custom') setLook(L.SIZE_PRESETS[v]); }, fk: 'size',
+    hint: t('appearance.display.size_hint'), changed: cur !== 'regular' });
 }
 
 // ---- quick panel ----
@@ -690,7 +698,7 @@ function build(lk, d) {
 
   // 2. Text
   reg('text', null, t('appearance.display.size'), sizePresets(), { changed: L.presetOf(lk) !== 'regular' });
-  reg('text', null, t('appearance.fluid.label'), h('div', { class: 'opt' }, seg(t('appearance.fluid.label'), 'fluid'), h('p', { class: 'hint' }, t('appearance.fluid.hint'))), { changed: chg('fluid') });
+  reg('text', null, t('appearance.fluid.label'), seg(t('appearance.fluid.label'), 'fluid', undefined, t('appearance.fluid.hint')), { changed: chg('fluid') });
   reg('text', null, t('appearance.type.body'), fontItem(t('appearance.type.body'), 'body', false), { changed: chg('body') });
   defAcc('fonts', 'text', A('fonts'), { reset: () => L.change((s, l) => { ['head', 'sub', 'num', 'mono'].forEach((k) => { l[k] = d[k]; }); }) });
   [['headings', 'head', true], ['subheadings', 'sub', true], ['numerals', 'num', true], ['code', 'mono', false]].forEach(([k, key, allow]) => {
@@ -758,7 +766,7 @@ function build(lk, d) {
   reg('layout', 'canvas_widgets', t('appearance.widgets_look.chrome'), seg(t('appearance.widgets_look.chrome'), 'wChrome'), { changed: chg('wChrome') });
   reg('layout', 'canvas_widgets', t('appearance.widgets_look.head'), seg(t('appearance.widgets_look.head'), 'wHead'), { adv: true, changed: chg('wHead') });
   reg('layout', 'canvas_widgets', t('appearance.widgets_look.title_font'), seg(t('appearance.widgets_look.title_font'), 'wTitleFont'), { adv: true, changed: chg('wTitleFont') });
-  reg('layout', 'canvas_widgets', t('appearance.widgets_look.inner'), h('div', { class: 'opt' }, seg(t('appearance.widgets_look.inner'), 'wInner'), h('p', { class: 'hint' }, t('appearance.widgets_look.inner_hint'))), { adv: true, changed: chg('wInner') });
+  reg('layout', 'canvas_widgets', t('appearance.widgets_look.inner'), seg(t('appearance.widgets_look.inner'), 'wInner', undefined, t('appearance.widgets_look.inner_hint')), { adv: true, changed: chg('wInner') });
   reg('layout', 'canvas_widgets', t('appearance.widgets_look.scale'), dl(t('appearance.widgets_look.scale'), 'd-wscale', 'wScale', { min: 60, max: 150, step: 5, unit: '%', presets: [['smaller', 80], ['standard', 100], ['larger', 125], ['largest', 150]] }), { adv: true, changed: chg('wScale') });
   reg('layout', 'canvas_widgets', t('appearance.widgets_look.gap'), dl(t('appearance.widgets_look.gap'), 'd-wgap', 'wGap', { min: 0, max: 24, step: 1, unit: 'px' }), { adv: true, changed: chg('wGap') });
 
@@ -779,7 +787,7 @@ function build(lk, d) {
 
   // 4. Effects
   reg('effects', null, t('appearance.behaviour.pop'), toggle(t('appearance.behaviour.pop'), { checked: p.pop, 'data-fk': 'p-pop', onchange: (on) => setPrefs({ pop: on }) }), { changed: !p.pop });
-  reg('effects', null, t('appearance.motion.label'), h('div', { class: 'opt' }, seg(t('appearance.motion.label'), 'motion'), h('p', { class: 'hint' }, t('appearance.motion.hint'))), { changed: chg('motion') });
+  reg('effects', null, t('appearance.motion.label'), seg(t('appearance.motion.label'), 'motion', undefined, t('appearance.motion.hint')), { changed: chg('motion') });
   // Messages: nine places, size, colours, opacity and an icon for each kind of message.
   const tk = lk.toast;
   const setToast = (fn, o) => L.change((s, l) => { fn(l.toast); }, o);
@@ -829,10 +837,8 @@ function build(lk, d) {
       onpick: (v) => setToast((x) => { if (v) x.icons[cat] = v; else delete x.icons[cat]; }) }));
     reg('effects', 'messages', label, h('div', { class: 'toast-icon-row' }, h('span', {}, label), btn), { adv: true, changed: !!tk.icons[cat] });
   });
-  reg('effects', null, t('appearance.tips.label'), h('div', { class: 'opt' },
-    fkAll(segmented(t('appearance.tips.label'), [['rich', t('appearance.tips.rich')], ['plain', t('appearance.tips.plain')]],
-      { value: p.tips, onchange: (v) => setPrefs({ tips: v }) }), 'p-tips'),
-    h('p', { class: 'hint' }, t('appearance.tips.hint'))), { adv: true, changed: p.tips !== 'rich' });
+  reg('effects', null, t('appearance.tips.label'), segRow(t('appearance.tips.label'), [['rich', t('appearance.tips.rich')], ['plain', t('appearance.tips.plain')]],
+    { value: p.tips, onchange: (v) => setPrefs({ tips: v }), fk: 'p-tips', hint: t('appearance.tips.hint'), changed: p.tips !== 'rich' }), { adv: true, changed: p.tips !== 'rich' });
   defAcc('glass', 'effects', A('glass'), { reset: () => L.change((s, l) => { l.glassAlpha = d.glassAlpha; l.glassBlur = d.glassBlur; }) });
   const glassOn = lk.glassAlpha > 0;
   reg('effects', 'glass', t('appearance.glass_toggle'), h('div', { class: 'opt' }, toggle(t('appearance.glass_toggle'), { checked: glassOn, 'data-fk': 'glass-on', onchange: (on) => setLook({ glassAlpha: on ? 18 : 0 }) }), h('p', { class: 'hint' }, t('appearance.glass.hint'))), { adv: true, changed: glassOn || lk.glassBlur !== d.glassBlur });
@@ -883,8 +889,7 @@ function build(lk, d) {
   reg('effects', 'figures', t('appearance.figure.ink'), figColour('ink', 'ink'), { adv: true, changed: !!fg.ink });
   const figSeg = (key, options) => {
     const label = t(`appearance.figure.${key}`);
-    const el = segmented(label, options.map((o) => [o, text('appearance.figure.options')[key][o]]), { value: fg[key], onchange: (v) => figSet({ [key]: v }) });
-    return fkAll(el, `fig-${key}`);
+    return segRow(label, options.map((o) => [o, text('appearance.figure.options')[key][o]]), { value: fg[key], onchange: (v) => figSet({ [key]: v }), fk: `fig-${key}`, changed: fg[key] !== d.fig[key] });
   };
   reg('effects', 'figures', t('appearance.figure.align'), figSeg('align', ['start', 'center', 'end']), { adv: true, changed: fg.align !== d.fig.align });
   reg('effects', 'figures', t('appearance.figure.label_pos'), figSeg('label', ['below', 'above']), { adv: true, changed: fg.label !== d.fig.label });
@@ -914,10 +919,10 @@ function build(lk, d) {
   // 6. Screens
   const kitLabels = { xo: t('appearance.kit.xo'), daisy: t('appearance.kit.daisy'), wa: t('appearance.kit.wa') };
   reg('screens', null, t('appearance.kit.label'), h('div', { class: 'opt' }, cards(t('appearance.kit.label'), 'kit', null, kitLabels), h('p', { class: 'hint' }, t('appearance.kit.hint'))), { changed: chg('kit') });
-  reg('screens', null, t('appearance.behaviour.clock'), fkAll(segmented(t('appearance.behaviour.clock'), [['12', t('appearance.behaviour.clock_12')], ['24', t('appearance.behaviour.clock_24')]],
-    { value: p.clock24 ? '24' : '12', onchange: (v) => { setPrefs({ clock24: v === '24' }); kvSet('clock24', v === '24').catch(() => {}); } }), 'clock'), { changed: p.clock24 });
-  reg('screens', null, t('appearance.behaviour.start'), h('div', { class: 'opt' }, fkAll(segmented(t('appearance.behaviour.start'), L.START_CHOICES.map((o) => [o, text('appearance.behaviour.start_choices')[o]]),
-    { value: p.start, onchange: (v) => setPrefs({ start: v }) }), 'start'), h('p', { class: 'hint' }, t('appearance.behaviour.start_hint'))), { changed: p.start !== 'auto' });
+  reg('screens', null, t('appearance.behaviour.clock'), segRow(t('appearance.behaviour.clock'), [['12', t('appearance.behaviour.clock_12')], ['24', t('appearance.behaviour.clock_24')]],
+    { value: p.clock24 ? '24' : '12', onchange: (v) => { setPrefs({ clock24: v === '24' }); kvSet('clock24', v === '24').catch(() => {}); }, fk: 'clock', changed: p.clock24 }), { changed: p.clock24 });
+  reg('screens', null, t('appearance.behaviour.start'), segRow(t('appearance.behaviour.start'), L.START_CHOICES.map((o) => [o, text('appearance.behaviour.start_choices')[o]]),
+    { value: p.start, onchange: (v) => setPrefs({ start: v }), fk: 'start', hint: t('appearance.behaviour.start_hint'), changed: p.start !== 'auto' }), { changed: p.start !== 'auto' });
   reg('screens', null, t('appearance.behaviour.header_title'), field(t('appearance.behaviour.header_title'), input({ id: 'p-title', type: 'text', maxlength: 24, value: p.title, 'data-fk': 'p-title', onchange: (e) => setPrefs({ title: e.target.value }) }), null, { half: true }), { changed: p.title !== 'XO' });
   reg('screens', null, t('appearance.behaviour.call_me'), field(t('appearance.behaviour.call_me'), input({ id: 'p-call', type: 'text', maxlength: 30, value: p.callMe, placeholder: t('appearance.behaviour.call_me_placeholder'), 'data-fk': 'p-call', onchange: (e) => setPrefs({ callMe: e.target.value }) }), t('appearance.behaviour.call_me_hint'), { half: true }), { changed: p.callMe !== '' });
   // Wordmark designer: the app name drawn in a shape. Font and weight stay in Text, App name.
@@ -946,7 +951,7 @@ function build(lk, d) {
   reg('screens', 'wordmark', t('appearance.mark.outlineColour'), markColour('outlineColour', 'line'), { adv: true, changed: !!mk.outlineColour });
   reg('screens', 'wordmark', t('appearance.mark.shadowColour'), markColour('shadowColour', 'ink'), { adv: true, changed: !!mk.shadowColour });
   const shadowOpts = text('appearance.mark.shadows');
-  reg('screens', 'wordmark', t('appearance.mark.shadow'), fkAll(segmented(t('appearance.mark.shadow'), L.MARK_SHADOWS.map((o) => [o, shadowOpts[o]]), { value: mk.shadow, onchange: (v) => markSet({ shadow: v }) }), 'mark-shadow'), { adv: true, changed: mk.shadow !== d.mark.shadow });
+  reg('screens', 'wordmark', t('appearance.mark.shadow'), segRow(t('appearance.mark.shadow'), L.MARK_SHADOWS.map((o) => [o, shadowOpts[o]]), { value: mk.shadow, onchange: (v) => markSet({ shadow: v }), fk: 'mark-shadow', changed: mk.shadow !== d.mark.shadow }), { adv: true, changed: mk.shadow !== d.mark.shadow });
   reg('screens', 'wordmark', t('appearance.mark.inner'), toggle(t('appearance.mark.inner'), { checked: mk.inner, 'data-fk': 'mark-inner', onchange: (on) => markSet({ inner: on }) }), { adv: true, changed: mk.inner !== d.mark.inner });
   reg('screens', 'wordmark', t('appearance.mark.hint'), h('p', { class: 'hint' }, t('appearance.mark.hint')), {});
   const sections = text('app.nav');

@@ -1,6 +1,6 @@
 # Appearance conversion plan
 
-Status: waiting for the owner's approval. Nothing here is built.
+Status: approved 2026-12-02 with the recommended answers (D-78). Step 0 shipped in 2.99.2 and step 1 in 2.100.0; steps 2 to 6 are next.
 
 Design: the canvas "XO Appearance redesign" (three screens at 2560 wide: Text, Theme and colours, Layout).
 Scope: `static/js/views/appearance.js`, three controls in `static/js/ui.js`, the Appearance rules in `static/app.css`, wording in `content/text/appearance.yaml`, and `tests/e2e_look.py`.
@@ -145,10 +145,10 @@ New checks:
 
 New Appearance options, the look model, look codes, the Look panel, the Settings screen, and the "follows Accent" labels for component colours.
 
-## Answers needed before work starts
+## Answers (owner, 2026-12-02, D-78)
 
-1. **Minus and plus on dials.** Remove everywhere (recommended), or keep them below 56rem for touch?
-2. **Tile descriptions.** Tooltip only (recommended), or also printed under the chosen tile?
-3. **Per-group colour reset.** Drop it for light, dark and per-colour reset (recommended), or keep one reset per group heading?
-4. **Tabs for seven groups.** The tree let you jump to a cluster. With panels all open, search does that job. Is losing the cluster links acceptable?
-5. **Step order.** Steps 3 to 5 in the order written, or colours first?
+1. **Minus and plus on dials.** Removed everywhere. The slider and the number box step with the arrow keys; Shift steps by ten in the box.
+2. **Tile descriptions.** Tooltip only.
+3. **Per-group colour reset.** Dropped. Reset light colours, Reset dark colours and the reset on each colour stay.
+4. **Tabs for seven groups.** Accepted. Search finds a cluster.
+5. **Step order.** As written: text styles, then colours, then tiles.

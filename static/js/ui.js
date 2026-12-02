@@ -307,6 +307,15 @@ const uid = (() => { let n = 0; return (p) => `${p}${++n}`; })();
 // A labelled wrapper for the kits that have no label of their own (xo, daisy).
 const labelled = (label, control) => h('div', { class: 'xo-ctl' }, label ? h('span', { class: 'xo-ctl-label' }, label) : null, control);
 
+// One setting on one line: its name, with an optional hint under it, on the left and the control on the right. A row whose
+// value differs from the default (changed) gets a dot before its name. stacked puts a wide control under the name; a row
+// too narrow for both sides stacks by itself. control may be a node or a list. The control keeps its own accessible name.
+export function settingRow(label, control, { hint = null, changed = false, stacked = false, ...attrs } = {}) {
+  return h('div', { ...attrs, class: join('set-row', stacked && 'stacked', changed && 'is-set', attrs.class) },
+    h('div', { class: 'set-head' }, h('span', { class: 'set-label' }, label), hint ? h('p', { class: 'hint' }, hint) : null),
+    h('div', { class: 'set-ctl' }, control));
+}
+
 // A radio group built from buttons: one tab stop, arrow keys move and choose.
 // make(item, on) returns the button's content and extra attrs. Returns { group, set, get }.
 function radioButtons({ label, items, value, onchange, groupClass, btnClass }) {
@@ -734,11 +743,12 @@ export function stepScale({ label, steps, value, onchange, ...attrs } = {}) {
   return withValue(el, { get: () => (at >= 0 ? list[at].value : null), set: (v) => { at = list.findIndex((s) => s.value === v); paint(); } });
 }
 
-// A numeric slider row: a range, a reset icon (kept in layout, hidden at the default), minus and plus buttons and a number box.
+// A numeric slider: a range, a number box and a reset icon (kept in layout, hidden at the default).
 // value, min, max and step are stored units; factor turns them into what is shown (0.05 -> 5 with factor 100) and unit follows
-// the number box. format(v) gives the spoken value text. onInput fires while dragging, onChange on release, a button or a typed
-// number. A blank or non-numeric box reverts. Returns { node, set(v) } (set draws without firing).
-export function rangeDial({ id, label, min, max, step = 1, value, def, unit = '', factor = 1, format, onInput, onChange, ...attrs } = {}) {
+// the number box. format(v) gives the spoken value text. onInput fires while dragging, onChange on release, the reset or a typed
+// number. The arrow keys step the slider, and the number box when it is focused. A blank or non-numeric box reverts.
+// bare: no visible label (settingRow() draws it). Returns { node, range, set(v) } (set draws without firing).
+export function rangeDial({ id, label, min, max, step = 1, value, def, unit = '', factor = 1, format, onInput, onChange, bare = false, ...attrs } = {}) {
   const k = kit();
   const dec = (String(step).split('.')[1] || '').length;
   const snap = (v) => Number(Math.min(max, Math.max(min, min + Math.round((v - min) / step) * step)).toFixed(dec + 2));
@@ -748,8 +758,6 @@ export function rangeDial({ id, label, min, max, step = 1, value, def, unit = ''
   const range = h('input', { ...attrs, type: 'range', id, class: join('xo-range-in', k === 'daisy' && 'tw:range tw:range-xs'), min: String(min), max: String(max), step: String(step), 'aria-label': label });
   const box = h('input', { type: 'number', inputmode: 'decimal', min: String(shown(min)), max: String(shown(max)), step: String(shown(step)), 'aria-label': t('appearance.slider.value', { name: label }), autocomplete: 'off', 'data-fk': id ? `${id}-num` : null });
   const reset = iconButton('arrow-counter-clockwise', t('appearance.slider.reset'), { class: 'xo-range-reset', 'data-fk': id ? `${id}-reset` : null });
-  const less = iconButton('tabler/minus', t('appearance.slider.decrease', { name: label }), { class: 'xo-range-step', 'data-fk': id ? `${id}-less` : null });
-  const more = iconButton('tabler/plus', t('appearance.slider.increase', { name: label }), { class: 'xo-range-step', 'data-fk': id ? `${id}-more` : null });
   const numWrap = h('span', { class: 'xo-range-num' }, box, unit ? h('span', { class: 'xo-range-unit', 'aria-hidden': 'true' }, unit) : null);
   function paint() {
     range.value = String(cur);
@@ -757,8 +765,6 @@ export function rangeDial({ id, label, min, max, step = 1, value, def, unit = ''
     if (document.activeElement !== box) box.value = String(shown(cur));
     reset.toggleAttribute('data-default', Math.abs(cur - def) < 1e-9);
     reset.tabIndex = Math.abs(cur - def) < 1e-9 ? -1 : 0;
-    less.disabled = cur <= min;
-    more.disabled = cur >= max;
   }
   function commit(v) {
     cur = snap(v);
@@ -769,15 +775,21 @@ export function rangeDial({ id, label, min, max, step = 1, value, def, unit = ''
   range.addEventListener('input', () => { cur = snap(Number(range.value)); paint(); onInput?.(cur); });
   range.addEventListener('change', () => { onChange?.(cur); });
   reset.addEventListener('click', () => commit(def));
-  less.addEventListener('click', () => commit(cur - step));
-  more.addEventListener('click', () => commit(cur + step));
   box.addEventListener('change', () => {
     const n = box.value.trim() === '' ? NaN : Number(box.value);
     if (Number.isFinite(n)) commit(n / factor); else box.value = String(shown(cur));
   });
-  box.addEventListener('keydown', (e) => { if (e.key === 'Enter') box.blur(); });
+  box.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { box.blur(); return; }
+    const dir = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+    if (!dir) return;
+    e.preventDefault();
+    commit(cur + dir * step * (e.shiftKey ? 10 : 1));
+    box.value = String(shown(cur));
+  });
   paint();
-  const node = labelled(label, h('div', { class: 'xo-range' }, range, reset, less, more, numWrap));
+  const strip = h('div', { class: 'xo-range' }, range, numWrap, reset);
+  const node = bare ? strip : labelled(label, strip);
   return { node, range, set: (v) => { cur = snap(v); paint(); } };
 }
 

@@ -711,11 +711,20 @@ dialog.sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55%, t
 .hue.auto.on { box-shadow: 0 0 0 3px var(--ink); }
 .hue.auto { height: calc(2.5rem - 6px); margin-block: 3px; border: 0; background: var(--surface); box-shadow: 0 0 0 1.5px var(--line); font-size: var(--fs-tiny, 0.6875rem); font-weight: var(--fw-tiny, 600); line-height: var(--lh-tiny, 1.4); letter-spacing: var(--ls-tiny, 0em); color: var(--ink); width: auto; padding: 0 calc(0.7rem * var(--d, 0.8)); border-radius: var(--pill); }
 
-.dial { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: calc(0.5rem * var(--d, 0.8)) calc(0.75rem * var(--d, 0.8)); min-height: 2.75rem; }
-.dial .xo-ctl { min-width: 0; }
-.dial [hidden] { display: none; }
-.dial-presets { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: calc(0.4rem * var(--d, 0.8)); }
-.dial > .xo-ctl { grid-column: 1 / -1; grid-row: 1; }
+/* A setting row (settingRow() in ui.js): the name and its hint on the left, the control on the right. The control wraps under
+   the name when the row is too narrow for both, so the same row works in the Look panel, the side pane and a wide window. */
+.set-row { display: flex; flex-wrap: wrap; align-items: center; gap: calc(0.35rem * var(--d, 0.8)) calc(1rem * var(--d, 0.8)); min-height: 2.75rem; }
+.set-head { flex: 0 1 13rem; min-width: 0; display: grid; gap: 0.15rem; }
+.set-label { font-size: var(--fs-label, 0.9375rem); font-weight: var(--fw-label, 600); line-height: var(--lh-label, 1.3); letter-spacing: var(--ls-label, 0em); }
+.set-row.is-set .set-label::before { content: ''; display: inline-block; width: 0.4rem; height: 0.4rem; margin-inline-end: 0.4rem; border-radius: 50%; background: var(--leaf); vertical-align: 0.15em; }
+.set-head .hint { margin: 0; }
+.set-ctl { flex: 999 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(0.4rem * var(--d, 0.8)); }
+.set-row.stacked > .set-head, .set-row.stacked > .set-ctl { flex-basis: 100%; }
+.set-ctl > * { max-width: 100%; }
+.set-ctl > .xo-range { align-self: stretch; max-width: 34rem; }
+.set-row + .set-row, .opt + .set-row, .set-row + .opt { margin-top: calc(0.25rem * var(--d, 0.8)); }
+.dial-presets { display: flex; flex-wrap: wrap; gap: calc(0.4rem * var(--d, 0.8)); }
+.axes { display: grid; gap: calc(0.25rem * var(--d, 0.8)); }
 .acc-reset { display: flex; justify-content: flex-end; }
 .colour-cell > .dial-btn { margin-inline-start: auto; }
 .dial-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 2.25rem; min-height: 2.25rem; padding: 0; border: var(--rule) solid var(--line); border-radius: var(--pill); background: transparent; color: var(--ink); font-size: var(--fs-body, 1rem); line-height: 1; }

@@ -263,8 +263,6 @@ appearance:
   slider:
     reset: Reset to the default
     reset_label: Reset {label}
-    decrease: 'Decrease {name}'
-    increase: 'Increase {name}'
     value: '{name} value'
   type:
     heading: Type
