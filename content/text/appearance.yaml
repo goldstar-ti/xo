@@ -743,6 +743,7 @@ appearance:
     blocks: Today blocks
     ident: Widget and tab colours
     reset_one: 'Reset {name}'
+    reset_short: Reset
     changed: '{n} changed'
   preview_label: Preview
   reset_all_confirm: Reset every appearance setting on this device? Undo can bring it back.

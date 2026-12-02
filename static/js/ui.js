@@ -798,13 +798,20 @@ export function menu({ label = t('common.more_actions'), items = [], icon: ic = 
     if (!list) return;
     document.removeEventListener('pointerdown', outside, true);
     window.removeEventListener('resize', shut);
-    window.removeEventListener('scroll', shut, true);
+    window.removeEventListener('scroll', moved, true);
     list.remove();
     list = null;
     btn.setAttribute('aria-expanded', 'false');
     if (refocus) btn.focus();
   }
+  let at0 = null; // where the button was when the menu opened
   const shut = () => close(false);
+  // A scroll closes the menu only once it has moved the button, so a scroll that was already on its way when the menu
+  // opened (scrolling the button into view, then pressing it) leaves it open.
+  const moved = () => {
+    const r = btn.getBoundingClientRect();
+    if (!at0 || Math.abs(r.top - at0.top) > 1 || Math.abs(r.left - at0.left) > 1) close(false);
+  };
   function outside(e) { if (list && !list.contains(e.target) && !btn.contains(e.target)) close(false); }
   function place() {
     const a = btn.getBoundingClientRect();
@@ -837,10 +844,11 @@ export function menu({ label = t('common.more_actions'), items = [], icon: ic = 
     (btn.closest('dialog[open]') || document.body).append(list);
     btn.setAttribute('aria-expanded', 'true');
     place();
-    rows().find((r) => !r.disabled)?.focus();
+    at0 = btn.getBoundingClientRect();
+    rows().find((r) => !r.disabled)?.focus({ preventScroll: true });
     document.addEventListener('pointerdown', outside, true);
     window.addEventListener('resize', shut);
-    window.addEventListener('scroll', shut, true);
+    window.addEventListener('scroll', moved, true);
   }
   btn.addEventListener('click', () => (list ? close(true) : open()));
   btn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); open(); } });

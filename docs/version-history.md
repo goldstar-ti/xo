@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.101.0 | 2026-12-02 | Appearance on a wide screen: the groups are tabs with a count of changed settings, every cluster is an open panel with its own Reset, and the panels flow into as many columns as the window holds (nine on a 5120 desktop). The title, search, View and Undo share one line, the screen uses the whole window, and the preview widens with it. Phone width keeps the accordions, with the same tabs. A menu no longer closes when the scroll that brought its button into view lands after it opens. |
 | 2.100.0 | 2026-12-02 | Appearance: every slider and every one-of-several choice is one row, name on the left and control on the right, with a dot when the value is not the default. Every slider's number is a spinner (minus, number, plus) 2.5rem high like the slider and buttons, with Tabler icons for minus, plus and reset; the arrow keys step it, Shift by ten. The reset shows only on a changed slider. `COLOUR_FOLLOWS` in boot.js maps each component colour to the base colour it starts as. |
 | 2.99.2 | 2026-12-02 | Appearance, Fonts: each font axis shows its name once. It was printed twice, once above the slider and once by the slider itself. |
 | 2.99.1 | 2026-11-30 | Shorter wording on Today, More, the canvas and the appointment form. Bills are Expenses in the side bar, More and the canvas Widgets list. The browser tests read their wording from the app (`tests/wording.py`). |

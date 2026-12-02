@@ -61,10 +61,10 @@ with sync_playwright() as p:
         pg.locator(f'[data-fk="tab-{key}"]').click()
 
     def acc(key):
-        """Open an accordion (xo kit) if it is closed."""
+        """Open a cluster: an accordion opens if it is closed; on a wide screen it is an open panel already."""
         box = pg.locator(f"#acc-{key}")
         expect(box).to_be_visible()
-        if box.get_attribute("open") is None:
+        if box.evaluate("e => e.matches('details, wa-details')") and box.get_attribute("open") is None:
             box.locator("summary").first.click()
 
     def fresh():
@@ -365,7 +365,7 @@ with sync_playwright() as p:
         ),
     ).click()
     assert pg.evaluate("XOLook.active().look.fs.section.size") > 1.125
-    expect(pg.locator('[data-key="text"] > .tree-row .badge')).to_have_text("1")
+    expect(pg.locator('[data-fk="tab-text"] .badge')).to_have_text("1")
     # Weight: Labels at 600, then a computed weight on a .xo-ctl-label
     open_row("label")
     pg.locator("#ts-label").get_by_role(
@@ -411,7 +411,7 @@ with sync_playwright() as p:
     pg.locator('[data-fk="view:advanced"]').click()
     pg.get_by_role("button", name=W("appearance.acc.reset_one", name=W("appearance.acc.type"))).click()
     assert pg.evaluate("XOLook.active().look.fs") == {}
-    expect(pg.locator('[data-key="text"] > .tree-row .badge')).to_have_count(0)
+    expect(pg.locator('[data-fk="tab-text"] .badge')).to_have_count(0)
     # All text: Size 15 px makes body 15 px, and a heading scales by the same ratio
     h1 = "parseFloat(getComputedStyle(document.querySelector('h1')).fontSize)"
     before_h1 = pg.evaluate(h1)
@@ -502,7 +502,7 @@ with sync_playwright() as p:
         pg.evaluate("getComputedStyle(document.querySelector('.look-preview-body .primary')).backgroundColor")
         == "rgb(170, 0, 0)"
     )
-    expect(pg.locator('[data-key="theme"] > .tree-row .badge')).to_have_text("2")  # Mode (light) and the colour
+    expect(pg.locator('[data-fk="tab-theme"] .badge')).to_have_text("2")  # Mode (light) and the colour
     pg.locator('[data-fk="col-c-primary-bg-light"] input.xo-hex').fill("#11223380")
     pg.locator('[data-fk="col-c-primary-bg-light"] input.xo-hex').press("Enter")
     assert pg.evaluate("XOLook.active().look.colours.light['c-primary-bg']") == "#11223380"
@@ -544,28 +544,37 @@ with sync_playwright() as p:
     expect(pg.locator("#toasts .xo-toast").last).to_contain_text(W("appearance.my_themes.import_bad"))
     expect(pg.locator(".theme-list li")).to_have_count(1)
     pg.evaluate("XOLook.change((s, l) => { s.myThemes = []; })")
-    # desktop width: three columns, with the preview beside the settings
+    # desktop width: tabs over the settings, the preview beside them
     pg.set_viewport_size({"width": 1280, "height": 900})
     fresh()
-    expect(pg.locator(".look-cols > .xo-tree")).to_be_visible()
+    expect(pg.locator(".look-tabs [role=tablist]")).to_be_visible()
     expect(pg.locator("aside.look-preview")).to_be_visible()
     cols = pg.evaluate("getComputedStyle(document.querySelector('.look-cols')).gridTemplateColumns.split(' ').length")
-    assert cols == 3, cols
-    # tree: a group's child opens its accordion and a changed setting badges both rows
+    assert cols == 2, cols
+    # panels: every cluster of a group is open at once, and a changed setting badges its tab and its panel
     pg.locator('[data-fk="view:advanced"]').click()
     tab("effects")
-    pg.locator('[data-key="effects/glass"]').click()
-    expect(pg.locator("#acc-glass")).to_be_visible()
-    assert pg.evaluate("document.querySelector('#acc-glass').open") is True
+    expect(pg.locator("section#acc-glass")).to_be_visible()
+    expect(pg.locator("section#acc-messages")).to_be_visible()
     assert pg.evaluate("XOLook.prefs.lookTab") == "effects"
     pg.evaluate("XOLook.change((s, lk) => { lk.glassAlpha = 30; })")
     fresh()
     tab("effects")
-    expect(pg.locator('[data-key="effects"] > .tree-row .look-tree-n')).not_to_be_empty()
-    expect(pg.locator('[data-key="effects/glass"] .look-tree-n')).not_to_be_empty()
+    expect(pg.locator('[data-fk="tab-effects"] .badge')).not_to_be_empty()
+    expect(pg.locator("#acc-glass .look-card-head .badge")).not_to_be_empty()
     pg.evaluate("XOLook.change((s, lk) => { lk.glassAlpha = 0; })")
+    # the panels flow into more columns on a wider screen: the owner's Boox at 100% and the desktop
+    pg.set_viewport_size({"width": 5084, "height": 2124})
+    fresh()
+    tab("layout")
+    lefts = pg.evaluate("[...new Set([...document.querySelectorAll('.look-card:not(.wide)')].map((e) => Math.round(e.getBoundingClientRect().left)))].length")
+    assert lefts >= 4, lefts
+    assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    fresh()
     tab("theme")
-    # accordion: every cluster starts closed, and the fold button sits in the Accent row and opens them all
+    # accordion (phone width): every cluster starts closed, and the fold button sits in the Accent row and opens them all
+    pg.set_viewport_size({"width": 412, "height": 915})
     pg.reload()
     pg.wait_for_selector(".look-screen")
     tab("theme")
@@ -579,6 +588,9 @@ with sync_playwright() as p:
     assert pg.evaluate("[...document.querySelectorAll('.xo-accordion > .xo-disc')].every((d) => d.open)")
     fold.click()
     assert pg.evaluate("[...document.querySelectorAll('.xo-accordion > .xo-disc')].every((d) => !d.open)")
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    pg.reload()
+    pg.wait_for_selector(".look-screen")
     # preview tabs: one tab per section, only the chosen section shows, the choice is remembered
     tools = pg.locator("aside.look-preview .pv-tools")
     expect(tools.locator('[role="tablist"]')).to_have_attribute("aria-label", W("appearance.preview.tabs_aria"))
@@ -628,7 +640,8 @@ with sync_playwright() as p:
     assert 90 <= w1 - w0 <= 110, (w0, w1)
     assert abs(pg.evaluate("XOLook.prefs.pvW") - w1) <= 2
     pg.reload()
-    pg.wait_for_selector("aside.look-preview .pv-grip")
+    # the font list loads after a reload and redraws the screen, so measure once it has
+    pg.wait_for_selector('.look-screen[data-fonts="ready"] aside.look-preview .pv-grip')
     w2 = pg.locator("aside.look-preview").bounding_box()["width"]
     assert abs(w2 - w1) <= 2, (w1, w2)
     pg.locator("aside.look-preview .pv-grip").dblclick()
@@ -639,7 +652,7 @@ with sync_playwright() as p:
     expect(pop.locator(".look-preview-body")).to_have_count(1)
     expect(pg.locator("aside.look-preview")).to_have_count(0)
     cols2 = pg.evaluate("getComputedStyle(document.querySelector('.look-cols')).gridTemplateColumns.split(' ').length")
-    assert cols2 == 2, cols2
+    assert cols2 == 1, cols2
     pbtn = "document.querySelector('dialog.xo-pop .pv-sec[data-pv=controls] button')"
     before = pg.evaluate(f"getComputedStyle({pbtn}).backgroundColor")
     pg.evaluate("XOLook.change((s, l) => { l.c = { ...l.c, ah: (l.c.ah + 120) % 360 }; })")

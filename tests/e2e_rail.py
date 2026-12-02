@@ -145,7 +145,7 @@ with sync_playwright() as p:
     pg.wait_for_selector(".look-screen")
     pg.locator('[data-key="screens"]').click()
     acc = pg.locator("#acc-icons")
-    if acc.get_attribute("open") is None:
+    if acc.evaluate("e => e.matches('details, wa-details')") and acc.get_attribute("open") is None:
         acc.locator("summary").first.click()
     pg.locator('[data-fk="icon-today"]').click()
     pop = pg.locator(".icon-pop")

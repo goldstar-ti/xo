@@ -1,6 +1,6 @@
 # Appearance conversion plan
 
-Status: approved 2026-12-02 with the recommended answers (D-78). Step 0 shipped in 2.99.2 and step 1 in 2.100.0; steps 2 to 6 are next.
+Status: approved 2026-12-02 with the recommended answers (D-78). Step 0 shipped in 2.99.2, step 1 in 2.100.0 and step 2 in 2.101.0; steps 3 to 6 are next.
 
 Design: the canvas "XO Appearance redesign" (three screens at 2560 wide: Text, Theme and colours, Layout).
 Scope: `static/js/views/appearance.js`, three controls in `static/js/ui.js`, the Appearance rules in `static/app.css`, wording in `content/text/appearance.yaml`, and `tests/e2e_look.py`.
@@ -43,7 +43,7 @@ The wide and narrow switch stays where it is (`isWide()`, 56rem, with the `Resiz
 
 ### 2. Panels in columns
 
-Each cluster in `ACCS` gains two layout hints: `col` (which stack it sits in) and `wide` (takes the full row). A tab's stacks are flex columns in a wrapping flex row, so the reading and Tab order inside a stack match the screen, and stacks drop under each other as the window narrows. No masonry script and no `grid-auto-flow: dense`.
+As built (2.101.0): the panels flow down CSS columns at least 26rem wide (`.look-cards`), so the count follows the window with no per-cluster placement, and reading and Tab order run down each column. A cluster marked `wide` in `ACCS` (Text styles, Widget and tab colours) spans every column. The stack table below was the first idea and is kept for reference.
 
 | Tab | Stack 1 | Stack 2 | Stack 3 | Full row |
 |---|---|---|---|---|

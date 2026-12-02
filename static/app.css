@@ -891,6 +891,8 @@ input.xo-hex { width: 6.5rem; min-height: 2.5rem; padding: calc(0.3rem * var(--d
 
 /* ---- Appearance screen: six groups, accordions, search and a preview ---- */
 #view:has(> .look-screen) { max-width: 90rem; min-width: 0; }
+/* A wide Appearance screen uses the whole window: its panels flow into as many columns as fit. */
+#view:has(> .look-screen-wide) { max-width: none; }
 .main:has(> #view > .look-screen) { min-width: 0; }
 .look-screen > * + * { margin-top: calc(1rem * var(--d, 0.8)); }
 .look-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: calc(0.75rem * var(--d, 0.8)) calc(1rem * var(--d, 0.8)); }
@@ -914,7 +916,7 @@ input.xo-hex { width: 6.5rem; min-height: 2.5rem; padding: calc(0.3rem * var(--d
 .look-preview-body > * + * { margin-top: calc(0.9rem * var(--d, 0.8)); }
 .look-w { min-height: 5.5rem; }
 /* The wide layout is chosen in appearance.js from the screen's own width (56rem), so it fits the side pane. */
-.look-wide { grid-template-columns: minmax(12rem, 13rem) minmax(0, 1fr) var(--pv-w, 20rem); align-items: start; gap: calc(1.5rem * var(--d, 0.8)); }
+.look-wide { grid-template-columns: minmax(0, 1fr) var(--pv-w, clamp(20rem, 24vw, 36rem)); align-items: start; gap: calc(1.5rem * var(--d, 0.8)); }
 .look-wide .look-preview { position: sticky; top: 1.5rem; max-height: calc(100vh - 3rem); overflow: auto; }
 @media (max-width: 40rem) { .look-acc { grid-template-columns: 1fr; } .look-acc > .field.half { grid-column: 1 / -1; } }
 .colour-row { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: calc(0.5rem * var(--d, 0.8)) calc(0.9rem * var(--d, 0.8)); padding: calc(0.35rem * var(--d, 0.8)) 0; border-bottom: 1px solid var(--line); }
@@ -1380,7 +1382,7 @@ dialog.fab-sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55
 :root.pv-dragging { cursor: col-resize; user-select: none; }
 .pv-tools { align-items: center; }
 .pv-tools .pv-out-btn { margin-left: auto; }
-.look-cols.look-wide.pv-out { grid-template-columns: minmax(12rem, 13rem) minmax(0, 1fr); }
+.look-cols.look-wide.pv-out { grid-template-columns: minmax(0, 1fr); }
 .xo-accordion > .xo-disc, .xo-accordion > wa-details.xo-disc { border-radius: 0; margin-top: 0; }
 .xo-accordion > .xo-disc + .xo-disc, .xo-accordion > wa-details.xo-disc + wa-details.xo-disc { border-top: 0; }
 .xo-accordion > .xo-disc:first-child { border-radius: var(--radius) var(--radius) 0 0; }
@@ -1634,3 +1636,20 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
 /* Colour field: a chip with a checkerboard behind it so alpha shows, then the hex box (Pickr opens from the chip). */
 .xo-colour-chip { width: 2.5rem; height: 2.5rem; padding: 0; border: 1px solid var(--line); border-radius: var(--radius, 0.5rem); cursor: pointer; background-image: linear-gradient(var(--chip, #000), var(--chip, #000)), conic-gradient(var(--line) 25%, var(--surface) 0 50%, var(--line) 0 75%, var(--surface) 0); background-size: auto, 0.75rem 0.75rem; }
 .pcr-app { z-index: 10000; }
+
+/* Appearance header, tabs and panels (D-78). The title, search, View and Undo share one line; the groups are tabs; on a wide
+   screen every cluster is an open panel and the panels flow down columns at least 26rem wide. */
+.look-head { align-items: center; row-gap: calc(0.5rem * var(--d, 0.8)); }
+.look-head h1 { margin: 0; }
+.look-head .look-bar { flex: 1 1 32rem; justify-content: flex-end; align-items: center; }
+.look-view { display: inline-flex; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); }
+.look-view-label { color: var(--muted); font-size: var(--fs-small, 0.75rem); }
+.look-tabs { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0 calc(1.5rem * var(--d, 0.8)); margin: calc(0.75rem * var(--d, 0.8)) 0 calc(1.25rem * var(--d, 0.8)); border-bottom: var(--rule) solid var(--line); }
+.look-tabs > .xo-tabs { min-width: 0; max-width: 100%; overflow-x: auto; }
+.look-tabs > .note { margin: 0; padding-bottom: calc(0.5rem * var(--d, 0.8)); }
+.look-cards { columns: 26rem; column-gap: calc(1.5rem * var(--d, 0.8)); }
+.look-card { break-inside: avoid; display: block; margin: 0 0 calc(1.5rem * var(--d, 0.8)); padding: calc(0.5rem * var(--d, 0.8)) calc(1.25rem * var(--d, 0.8)) calc(1rem * var(--d, 0.8)); background: var(--surface); border: var(--rule) solid var(--line); border-radius: var(--radius); }
+.look-card.wide { column-span: all; }
+.look-card-head { display: flex; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); min-height: 2.75rem; margin-bottom: calc(0.75rem * var(--d, 0.8)); border-bottom: var(--rule) solid var(--line); }
+.look-card-head h2 { margin: 0; font-size: var(--fs-section, 1.125rem); font-weight: var(--fw-section, 600); line-height: var(--lh-section, 1.3); }
+.look-card-gap { flex: 1 1 auto; }

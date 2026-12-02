@@ -5,7 +5,6 @@ import { t, text } from '../text.js';
 import { badge, button, callout, checkbox, chip, numStep, colourField, disclosure, field, focusControl, foldAllButton, fontPicker, input, kit, linkRow, notice, optionCards, menu, playRing, plainLink, progress, rangeDial, searchBox, segmented, select, settingRow, sortList, stat, stepScale, tag, textarea, tickBox, toggle } from '../ui.js';
 import { renderMarkdown } from '../markdown.js';
 import { tabStrip } from '../tabs.js';
-import { tree } from '../tree.js';
 import * as store from '../store.js';
 import { MODULES, functionsOf, isOn, setSwitch } from '../modules.js';
 import { WIDGETS } from '../widgets.js';
@@ -705,7 +704,7 @@ function build(lk, d) {
     reg('text', 'fonts', t(`appearance.type.${k}`), fontItem(t(`appearance.type.${k}`), key, allow, key === 'sub' ? t('appearance.type.subheadings_hint') : null), { adv: true, changed: chg(key) });
   });
   const typeChanged = Object.keys(lk.fs).length > 0 || lk.wShift !== d.wShift || lk.lhMul !== d.lhMul || lk.lsShift !== d.lsShift;
-  defAcc('type', 'text', A('type'), { reset: () => L.change((s, l) => { l.fs = {}; l.wShift = d.wShift; l.lhMul = d.lhMul; l.lsShift = d.lsShift; }) });
+  defAcc('type', 'text', A('type'), { wide: true, reset: () => L.change((s, l) => { l.fs = {}; l.wShift = d.wShift; l.lhMul = d.lhMul; l.lsShift = d.lsShift; }) });
   reg('text', 'type', t('appearance.text_styles.heading'), typeStyles(lk, d), { adv: true, changed: typeChanged });
 
   // 3. Layout
@@ -997,7 +996,7 @@ function build(lk, d) {
         : toggle(blockNames[k], { checked: isOn(`today.${k}`) && !p.hidden.includes(k), disabled: !isOn(`today.${k}`) || null, 'data-fk': `blk:${k}`, onchange: (on) => L.change((s) => { s.prefs.hidden = on ? s.prefs.hidden.filter((x) => x !== k) : [...s.prefs.hidden, k]; }) })),
       onmove: (from, to, list) => L.change((s) => { s.prefs.blocks = list; }) })),
   { adv: true, changed: !same(p.blocks, L.BLOCKS) || p.hidden.length > 0 });
-  defAcc('ident', 'screens', A('ident'), { reset: () => L.change((s, l) => { l.ident = { widgets: {}, tabs: {} }; }) });
+  defAcc('ident', 'screens', A('ident'), { wide: true, reset: () => L.change((s, l) => { l.ident = { widgets: {}, tabs: {} }; }) });
   reg('screens', 'ident', A('ident'), identBody(lk), { adv: true, changed: Object.keys(lk.ident.widgets).length + Object.keys(lk.ident.tabs).length > 0 });
 
   // 7. Share and reset
@@ -1058,6 +1057,38 @@ function groupBody(g, view) {
   const fold = foldAllButton(accordion);
   if (always.length) always.push(h('div', { class: 'fold-row' }, always.pop(), fold));
   return [h('div', { class: 'look-acc' }, always), !always.length && h('div', { class: 'fold-row' }, fold), accordion];
+}
+
+// A cluster as an open panel: its title, its count of changed settings and its reset in the head, then its settings.
+// The id is the accordion's, so a link or a test finds a cluster the same way at any width.
+function card(key, title, body, { n = 0, reset = null, wide = false } = {}) {
+  return h('section', { class: wide ? 'look-card wide' : 'look-card', id: `acc-${key.replace(':', '-')}`, 'aria-label': title },
+    h('div', { class: 'look-card-head' }, h('h2', {}, title), n ? badge(t('appearance.acc.changed', { n }), 'accent') : null, h('span', { class: 'look-card-gap' }),
+      reset ? button(t('appearance.acc.reset_short'), { class: 'small', 'aria-label': t('appearance.acc.reset_one', { name: title }), 'data-fk': `reset-${key}`, onclick: reset }) : null),
+    h('div', { class: 'look-acc' }, body));
+}
+
+// A group on a wide screen: every cluster open as a panel, the panels flowing down as many columns as the width holds.
+// The settings that belong to no cluster form the first panel, under the group's name. A wide cluster spans every column.
+function wideBody(g, view) {
+  const shown = (i) => view === 'advanced' || !i.adv || i.changed;
+  const mine = items.filter((i) => i.group === g && shown(i));
+  const loose = mine.filter((i) => !i.acc);
+  const cards = [];
+  if (loose.length) cards.push(card(`${g}-main`, text('appearance.groups')[g], loose.map((i) => i.node), { n: loose.filter((i) => i.changed).length }));
+  const spans = [];
+  accKeys(g, view).forEach((k) => {
+    const def = ACCS[k];
+    const body = [];
+    let sub = null;
+    mine.filter((i) => i.acc === k).forEach((i) => {
+      if (i.sub && i.sub !== sub) { sub = i.sub; body.push(h('h3', { class: 'look-sub' }, i.sub)); }
+      body.push(i.node);
+    });
+    const el = card(k, def.title, body, { n: items.filter((i) => i.acc === k && i.changed).length, reset: def.reset, wide: !!def.wide });
+    (def.wide ? spans : cards).push(el);
+  });
+  return h('div', { class: 'look-cards' }, cards, spans);
 }
 
 function resultsBody(q) {
@@ -1210,78 +1241,43 @@ export function render(root) {
   const names = text('appearance.groups');
   const changedIn = (g) => items.filter((i) => i.group === g && i.changed).length;
   let panel = null;
-  const accChanged = (k) => items.filter((i) => i.acc === k && i.changed).length;
-  const readOpen = () => { try { const v = JSON.parse(localStorage.getItem('xo-look-tree')); return Array.isArray(v) ? v : null; } catch { return null; } };
-  const saveOpen = (keys) => { try { localStorage.setItem('xo-look-tree', JSON.stringify(keys)); } catch { /* storage unavailable */ } };
-  const openAtStart = readOpen() || [L.prefs.lookTab];
-  const nodeBadge = () => h('span', { class: 'look-tree-n' });
-  const nodes = GROUPS.map((g) => {
-    const kids = accKeys(g, view).map((k) => ({ key: `${g}/${k}`, label: ACCS[k].title, extra: nodeBadge() }));
-    return { key: g, label: names[g], extra: nodeBadge(), open: openAtStart.includes(g), children: kids.length ? kids : undefined };
-  });
-  const sectionsBody = h('div', {});
-  const narrowDisc = wide ? null : disclosure(t('appearance.tree.sections'), sectionsBody, { id: 'acc-sections' });
-  function pick(key) {
-    const [g, k] = key.split('/');
-    if (!k && g === L.prefs.lookTab && !query.trim() && sections.openKeys().includes(g)) { sections.expand(g, false); return; }
-    sections.expand(g, true);
-    if (k) accOpen.set(k, true);
+  // The seven groups as a row of tabs, each with its count of changed settings. No tab is chosen while a search shows results.
+  const strip = tabStrip({ label: t('appearance.tree.label'), panelId: 'look-panel', onSelect: (g) => pick(g) });
+  const drawTabs = () => {
+    strip.set(GROUPS.map((g) => ({ key: g, label: names[g], badge: changedIn(g) || null })), query.trim() ? null : L.prefs.lookTab);
+    for (const g of GROUPS) strip.el.querySelector(`[role=tab][data-key="${g}"]`)?.setAttribute('data-fk', `tab-${g}`);
+  };
+  function pick(g) {
     L.change((s) => { s.prefs.lookTab = g; }, { quiet: true, sameStep: true });
     query = '';
     search.value = '';
     paint();
     if (wide && PV_FOR_TAB[g]) { const pb = root.querySelector('.look-preview .look-preview-body'); if (pb) pvSelect(pb, PV_FOR_TAB[g]); }
-    if (k) {
-      const el = panel.querySelector(`#acc-${k.replace(':', '-')}`);
-      if (el) { el.scrollIntoView({ block: 'nearest' }); (el.querySelector('summary') || el).focus?.(); }
-    }
-    if (narrowDisc) narrowDisc.open = false;
   }
-  const sections = tree({ label: t('appearance.tree.label'), nodes, selected: null, selectParents: true, onSelect: pick });
-  sections.onChange(() => saveOpen(sections.openKeys()));
-  for (const g of GROUPS) sections.el.querySelector(`li[data-key="${g}"] > .tree-row`)?.setAttribute('data-fk', `tab-${g}`);
-  sectionsBody.append(sections.el);
   const search = searchBox({ placeholder: t('appearance.search.placeholder'), label: t('appearance.search.label'), value: query, id: 'look-search',
     oninput: (v) => { query = v; paint(); } });
   search.addEventListener('keydown', (e) => { if (e.key === 'Escape' && query) { e.preventDefault(); query = ''; search.value = ''; paint(); } });
-  const setN = (li, n) => {
-    const slot = li?.querySelector(':scope > .tree-row .look-tree-n');
-    if (!slot) return;
-    slot.replaceChildren(...(n ? [badge(String(n), 'accent')] : []));
-    slot.title = n ? t('appearance.acc.changed', { n }) : '';
-  };
   function paint() {
     const q = query.trim().toLowerCase();
-    const cur = L.prefs.lookTab;
-    for (const g of GROUPS) {
-      const li = sections.el.querySelector(`li[data-key="${g}"]`);
-      li?.setAttribute('aria-selected', String(!q && g === cur));
-      setN(li, changedIn(g));
-      for (const k of accKeys(g, view)) setN(sections.el.querySelector(`li[data-key="${g}/${k}"]`), accChanged(k));
-    }
-    if (q) {
-      sections.filter((node) => {
-        const [g, k] = node.key.split('/');
-        return items.some((i) => i.group === g && (!k || i.acc === k) && i.node.dataset.search.includes(q));
-      });
-    } else sections.filter('');
-    panel.replaceChildren(...[q ? resultsBody(q) : groupBody(cur, view)].flat(Infinity).filter(Boolean));
+    drawTabs();
+    const body = q ? resultsBody(q) : wide ? wideBody(L.prefs.lookTab, view) : groupBody(L.prefs.lookTab, view);
+    panel.replaceChildren(...[body].flat(Infinity).filter(Boolean));
   }
-  panel = h('div', { class: 'look-panel', id: 'look-panel', role: 'region', 'aria-label': t('appearance.heading') });
+  panel = h('div', { class: 'look-panel', id: 'look-panel', role: 'tabpanel', 'aria-label': t('appearance.heading') });
   const views = [['standard', t('appearance.view.standard')], ['advanced', advChanged > 0 ? t('appearance.view.advanced_changed', { n: advChanged }) : t('appearance.view.advanced')]];
-  const viewSeg = fkAll(segmented(t('appearance.view.label'), views, { value: view, onchange: (v) => setPrefs({ view: v }) }), 'view');
+  const viewSeg = fkAll(segmented(t('appearance.view.label'), views, { bare: true, value: view, onchange: (v) => setPrefs({ view: v }) }), 'view');
+  viewSeg.title = t('appearance.view.hint');
   const undo = iconButton('tabler/arrow-back-up', t('appearance.quick.undo'), { disabled: !L.canUndo, 'data-fk': 'undo', onclick: () => L.undo() });
   paint();
   const previewKey = 'preview';
   const previewDisc = wide ? null : pvDialog ? h('p', { class: 'hint' }, t('appearance.preview.popped')) : disclosure(t('appearance.preview_label'), previewBody(), { id: 'acc-preview', open: accOpen.get(previewKey) === true, onToggle: (o) => accOpen.set(previewKey, o) });
-  put(root, h('div', { class: 'look-screen', 'data-fonts': catalogue ? 'ready' : 'loading' },
-    h('header', { class: 'page-head' }, h('h1', {}, screenName('appearance'))),
+  put(root, h('div', { class: wide ? 'look-screen look-screen-wide' : 'look-screen', 'data-fonts': catalogue ? 'ready' : 'loading' },
+    h('header', { class: 'page-head look-head' }, h('h1', {}, screenName('appearance')),
+      h('div', { class: 'look-bar' }, search, h('span', { class: 'look-view' }, h('span', { class: 'look-view-label' }, t('appearance.view.label')), viewSeg), undo)),
     a.item && h('div', { class: 'banner' },
       h('span', {}, t('appearance.banner', { name: a.item.name, from: fmtTime(a.item.from), to: fmtTime(a.item.to) })),
       L.editing && button(t('appearance.stop_editing'), { class: 'small', onclick: () => L.setEditing(null) })),
-    h('p', { class: 'note' }, t('appearance.device_only')),
-    h('div', { class: 'look-bar' }, viewSeg, search, undo),
-    h('p', { class: 'hint' }, t('appearance.view.hint')),
+    h('div', { class: 'look-tabs' }, strip.el, h('p', { class: 'note' }, t('appearance.device_only'))),
     previewDisc,
-    h('div', { class: wide ? `look-cols look-wide${pvDialog ? ' pv-out' : ''}` : 'look-cols' }, wide ? sections.el : narrowDisc, panel, wide && !pvDialog && h('aside', { class: 'look-preview', 'aria-label': t('appearance.preview_label') }, pvGrip(), h('h2', {}, t('appearance.preview_label')), previewBody(() => root.querySelector('.look-preview'), false, root)))));
+    h('div', { class: wide ? `look-cols look-wide${pvDialog ? ' pv-out' : ''}` : 'look-cols' }, panel, wide && !pvDialog && h('aside', { class: 'look-preview', 'aria-label': t('appearance.preview_label') }, pvGrip(), h('h2', {}, t('appearance.preview_label')), previewBody(() => root.querySelector('.look-preview'), false, root)))));
 }
