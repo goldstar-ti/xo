@@ -6,7 +6,8 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 - Live: 2.95.0, service worker CACHE `xo-v78`, deployed 2026-11-30 with `make up` after the backup `backups/xo-20261130_034230.dump`. Health is green directly and through the tunnel. Version in the tree: 2.99.1, not deployed.
 - `main` is pushed to 75f0fe6. After it, not pushed or deployed: 377ee0a (2.95.1, the wording load retries once), 37c8c85 (2.95.2, clock facts in a full-width two-column row, default height 10), 0e21c63 (tests use the staged wording), bdb2d2a (lint clean), a96fc54 (2.95.3, CACHE `xo-v81`, tracker saves queued per item).
-- Decisions are logged to D-77. The next one is D-78.
+- Decisions are logged to D-78. The next one is D-79.
+- Branch `cow/great-heisenberg-742udl`, PR goldstar-ti/xo#3, not merged or deployed: the Appearance conversion (`docs/appearance-conversion.md`, D-78), 2.99.2 to 2.104.0. Tabs replace the Sections tree; on a wide window every cluster is an open panel in CSS columns (`.look-cards`); `settingRow()` and the `numStep()` spinner in `ui.js`; one Colours panel using `COLOUR_FOLLOWS` (boot.js); compact `optionCards()` tiles; menus close on scroll only when their button moves. Target screens: phone about 412 CSS px, Boox Air 6C at 930 and 1860, desktop 5084x2124. 360 px is not a target.
 - 7699b62 (2.96.0, D-76): chips have one soft look in every kit, and check-in chips take their group's hue.
 - 2026-11-30, `main` merged with `origin/design-handoff-5k` (9672e8e, docs only). Local `main` is 22 or more commits ahead of `origin/main`, not pushed. New since 2.96.0: 2.97.0 clock hands animate (d9dc835), 2.98.0 shortcuts for the side split tabs, theme and canvas layout (792b48a), 2.99.0 chip styles and Colourful chips (bb6ad5d, D-77), 2.99.1 shorter wording, Bills renamed to Expenses, tests read wording from the app. A `make up` now ships all of it.
 - `origin/bridge-and-large-screens` is superseded by the Canvas screen (its day line and Web Awesome fixes are already on `main`); do not merge it. `origin/design-port` and `origin/ui-text-cleanup` are fully merged and can be deleted.
@@ -30,6 +31,8 @@ The handoff as it stood before this tidy, with the full detail of every batch an
   4. `make shots` once showed "missing text" for every key. Since 377ee0a, `loadText()` retries once after 500 ms.
 
 ## Known issues
+
+0. From the 2026-12-02 session (Docker was not available; the stack ran on a local Postgres): `tests/e2e_pane.py` fails at `pane width > 1200` on `main` and on the branch alike there, so check it under `make test-e2e`. At 360 px the Theme families picker overflows on `main` too (360 is no longer a target).
 
 1. Clock facts (37c8c85): a new clock fits them; a clock already placed keeps its old height and still cuts them off until resized. Not seen at desktop width in a screenshot.
 2. Narrow starter-layout cards at 1280 px are cramped (may be older than batch 5).
@@ -71,7 +74,7 @@ Checked only by Playwright asserts and screenshots:
 
 1. Reload XO twice on each device so the service worker `xo-v78` takes over.
 2. Commit or drop your wording edits in `content/text/app.yaml` and `content/text/forms.yaml`.
-3. Appearance, desktop and phone: the Sections tree, a colour with Pickr (alpha), a slider, the Wordmark, Messages positions with Show sample messages, and body text against Notepad at 5K.
+3. Appearance on the 5120 desktop, the Boox and the phone: the tabs and panels, a colour with Pickr (alpha) and its "Follows" placeholder, a slider's spinner, the Text styles table, the tiles' tooltips, the Wordmark, Messages positions with Show sample messages, and body text against Notepad at 5K.
 4. Canvas: add the Date calculator; edit Shortcuts; edit the clock's lines; say whether the Clock card needs more height; change a look setting with two canvases open and say whether the screen jumps to another canvas.
 5. Side split on a desktop: press the backtick key, then a; open Settings from the strip.
 6. Messages: save a setting twice and watch the toast count go to x2; open Messages from the bell; try Snooze and "Mute messages like this" in the Messages widget.
