@@ -224,6 +224,12 @@ checkin:
     evening: Evening check-in
     weekly: Weekly review
     last_10: Last 10 days
+    this_week: This week
+    last_week: Last week
+    week_of: Week of {date}
+    show_more: Show more
+    start: Start
+    done_today: Done today
     missed: missed
     day: Day
     col_morning: Morning

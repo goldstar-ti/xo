@@ -345,6 +345,40 @@ const startRow = (type, extra) => h('div', { class: 'checkin-start' },
   playRing({ label: t(`today.tick.start_${type}`), onclick: () => { location.hash = `#/checkin/${type}`; } }),
   kindIcon(`checkin_${type}`), h('span', {}, t(`checkin.landing.${type}`)), extra);
 
+// A big start card: the check-in's icon, name and whether today's is saved.
+const startCard = (type, day) => h('a', { class: 'checkin-card', href: `#/checkin/${type}`, 'data-type': type },
+  kindIcon(`checkin_${type}`),
+  h('strong', {}, t(`checkin.landing.${type}`)),
+  h('span', { class: 'checkin-card-sub' }, store.get(checkinId(type, day)) ? t('checkin.landing.done_today') : t('checkin.landing.start')));
+
+// The Monday on or before a day.
+function mondayOf(d) {
+  const wd = (toDate(d).getDay() + 6) % 7;
+  return addDays(d, -wd);
+}
+
+// Every day in a card, grouped by week (This week, Last week, then older weeks): the desktop landing's history.
+// Show more adds two weeks and redraws in place.
+function weekHistory(day, weeks = 2) {
+  const wrap = h('div', { class: 'checkin-past checkin-weeks' });
+  const past = (type, d) => {
+    const saved = !!store.get(checkinId(type, d));
+    return linkRow({ icon: kindIconValue(`checkin_${type}`) || null, title: t(`checkin.landing.${type}`), sub: saved ? t('checkin.landing.done') : d < day ? t('checkin.landing.missed') : '', href: `#/checkin/${type}/${d}` });
+  };
+  const monday = mondayOf(day);
+  const sections = [...Array(weeks)].map((_, w) => {
+    const start = addDays(monday, -7 * w);
+    const days = [...Array(7)].map((__, i) => addDays(start, 6 - i)).filter((d) => d <= day);
+    const heading = w === 0 ? t('checkin.landing.this_week') : w === 1 ? t('checkin.landing.last_week') : t('checkin.landing.week_of', { date: fmtDay(start) });
+    return h('section', { class: 'checkin-week' }, h('h2', {}, heading),
+      h('div', { class: 'checkin-days' }, days.map((d) => h('section', { class: 'checkin-daycard' },
+        h('h3', {}, fmtDay(d)), past('morning', d), past('evening', d),
+        store.get(checkinId('weekly', d)) && past('weekly', d)))));
+  });
+  put(wrap, sections, button(t('checkin.landing.show_more'), { variant: 'ghost', onclick: () => wrap.replaceWith(weekHistory(day, weeks + 2)) }));
+  return wrap;
+}
+
 // The last ten days: a saved check-in says "done", an earlier day with none says "missed", and every row opens that check-in.
 function historyBody(day) {
   const days = [...Array(10)].map((_, i) => addDays(day, -i));
@@ -473,9 +507,8 @@ function landing(root) {
   }
   put(root, 
     h('header', { class: 'page-head' }, h('h1', {}, screenName('checkin'))),
-    h('div', { class: 'stack checkin-starts' }, startRow('morning'), startRow('evening'), startRow('weekly')),
-    h('h2', {}, t('checkin.landing.last_10')),
-    Object.assign(historyBody(day), { className: 'checkin-past flow' }),
+    h('div', { class: 'checkin-cards' }, startCard('morning', day), startCard('evening', day), startCard('weekly', day)),
+    weekHistory(day),
   );
 }
 

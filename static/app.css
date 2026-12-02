@@ -1309,6 +1309,17 @@ wa-checkbox.xo-tick-wa { min-height: 2.5rem; --checked-icon-color: var(--paper);
 .checkin-starts { gap: max(0.5rem, calc(0.5rem * var(--d, 0.8))); }
 .checkin-start { display: flex; align-items: center; gap: calc(0.75rem * var(--d, 0.8)); font-weight: var(--fw-semibold); }
 .checkin-past { display: grid; gap: calc(0.75rem * var(--d)); max-width: 26rem; }
+.checkin-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: calc(1rem * var(--d, 0.8)); }
+.checkin-card { display: flex; flex-direction: column; justify-content: center; gap: calc(0.5rem * var(--d, 0.8)); min-height: 7rem; padding: 1.25rem; border: var(--rule) solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); text-decoration: none; }
+.checkin-card > :is(svg, .icon, i, span:first-child) { font-size: 1.75rem; width: 1.75rem; height: 1.75rem; }
+.checkin-card strong { font-size: 1.35rem; font-weight: 700; font-family: var(--font-head); }
+.checkin-card-sub { color: var(--muted); }
+.checkin-card:hover, .checkin-card:focus-visible { background: var(--leaf-soft); }
+.checkin-weeks { max-width: none; gap: calc(1.25rem * var(--d, 0.8)); }
+.checkin-weeks .checkin-week > h2 { margin: 0 0 calc(0.5rem * var(--d, 0.8)); }
+.checkin-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: calc(0.75rem * var(--d, 0.8)); }
+.checkin-daycard { padding: calc(0.75rem * var(--d, 0.8)) 1rem; border: var(--rule) solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.checkin-weeks > .xo-btn, .checkin-weeks > button { justify-self: start; }
 .checkin-day h3 { margin: 0 0 calc(0.25rem * var(--d, 0.8)); font-size: var(--fs-small, 0.75rem); font-weight: var(--fw-small, 400); line-height: var(--lh-small, 1.4); letter-spacing: var(--ls-small, 0em); color: var(--muted); }
 
 /* ---- Phone pattern C (design handoff section 7): FAB, bottom sheet, chip ribbon, fold-ups ---- */

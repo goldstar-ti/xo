@@ -365,7 +365,17 @@ with sync_playwright() as p:
     )
     assert review and review["inbox"] is True, review
 
-    # 9. No console errors.
+    # 9. The desktop landing: three start cards, day cards by week, Show more adds two weeks.
+    pg.set_viewport_size({"width": 1400, "height": 900})
+    pg.goto(f"{BASE}/#/checkin")
+    expect(pg.locator(".checkin-card")).to_have_count(3)
+    expect(pg.get_by_role("heading", name=W("checkin.landing.this_week"))).to_be_visible()
+    expect(pg.get_by_role("heading", name=W("checkin.landing.last_week"))).to_be_visible()
+    before = pg.locator(".checkin-daycard").count()
+    pg.get_by_role("button", name=W("checkin.landing.show_more")).click()
+    expect(pg.locator(".checkin-daycard")).to_have_count(before + 14)
+
+    # 10. No console errors.
     assert not errors, errors
     b.close()
 

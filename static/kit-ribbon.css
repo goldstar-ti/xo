@@ -171,3 +171,4 @@
 @media (prefers-reduced-motion: reduce) {
   :root[data-kit="ribbon"] .xo-w-head .xo-w-btn { transition: none; }
 }
+:root[data-kit="ribbon"] :is(.checkin-card, .checkin-daycard) { border-radius: var(--rb-r-lg); }
