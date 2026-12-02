@@ -10,6 +10,7 @@ Installs as a PWA on Android and desktop. The name: the executive officer runs t
 
 - Backend: FastAPI, SQLAlchemy 2.0 async, PostgreSQL (asyncpg), argon2, pywebpush. One uvicorn worker.
 - Front end: plain ES modules in `static/`, no framework, no JavaScript build step. One classic script, `static/js/boot.js`, loads in `<head>`. CSS: hand-written `static/app.css`, plus Tailwind v4 compiled at image build time into `static/tw.css`.
+- Claude API calls run on the server in `app/claude.py` (`anthropic` SDK), as background jobs polled by the browser; off unless `ANTHROPIC_API_KEY` is set.
 - Deploy: gs-sv-008, Docker Compose project `xo` (`xo-app`, `xo-db`), app published only on `172.17.0.1:8010`, behind NOBBIE's nginx container and the gs-sv-008 Cloudflare tunnel at `https://xo.tifunction.com`. See `docs/RUNBOOK.md` and `docs/ARCHITECTURE-NOTES.md`.
 
 ## Rules
@@ -28,7 +29,7 @@ Security is the owner's responsibility, handled outside this codebase (owner's d
 ## How the data works
 
 - One generic table, `items`: `(user_id, id, kind, day, payload, deleted)`. `payload` is a JSONB value (object, array, string or number; null for ticks).
-- Kinds in use: `appointment`, `task`, `routine`, `tick`, `bill`, `obligation` (shown as Duties), `report`, `checkin`, `plan`, `settings`, `canvas`, `layout`, `project`, `pm_item`, `tracker`, `taskmeta`, `fields`, `note`, `inbox`, `swatches`.
+- Kinds in use: `appointment`, `task`, `routine`, `tick`, `bill`, `obligation` (shown as Duties), `report`, `checkin`, `plan`, `settings`, `canvas`, `layout`, `project`, `pm_item`, `tracker`, `taskmeta`, `fields`, `note`, `inbox`, `swatches`, `ai_log`, `ai_prices`.
 - Task payload fields are listed in `normaliseTask()` in `static/js/tasks.js`; every task write goes through `saveTask()` in `static/js/taskdata.js`.
 - The tracker (`static/js/tracker/model.js` documents its shapes): `project:<uuid>` holds a project and its own pick lists, `pm:<uuid>` an item with its comments, checklist, links and history. NOBBIE's tracker joins it read-only through `app/nobbie.py` (GET only, `NOBBIE_*` in `.env`).
 - A saved canvas layout is `layout:<uid>` with payload `{ name, saved, canvas }`: the whole canvas (name, icon and look included, no `order`), loaded through `cleanLayout()` in `static/js/canvas.js`.
@@ -102,7 +103,7 @@ Conventions:
 
 ## Text and prose
 
-- All user-facing wording lives in YAML files in `content/text/` (`common.yaml`, `plan.yaml`, `checkin.yaml`, `today.yaml`, `lists.yaml`, `forms.yaml`, `defaults.yaml`, `keys.yaml`, `fields.yaml`, `notes.yaml`, `voice.yaml`, `tips.yaml`, `appearance.yaml`, `app.yaml`, `canvas.yaml`, `icons.yaml`, `modules.yaml`, `palette.yaml`, `pane.yaml`, `settings.yaml`, `tracker.yaml`). The top-level key of a file is its name, so `plan.yaml` holds `plan:` and keys read `plan.guard`.
+- All user-facing wording lives in YAML files in `content/text/` (`common.yaml`, `plan.yaml`, `checkin.yaml`, `today.yaml`, `lists.yaml`, `forms.yaml`, `defaults.yaml`, `keys.yaml`, `fields.yaml`, `notes.yaml`, `voice.yaml`, `tips.yaml`, `appearance.yaml`, `app.yaml`, `canvas.yaml`, `icons.yaml`, `modules.yaml`, `palette.yaml`, `pane.yaml`, `settings.yaml`, `tracker.yaml`, `ai.yaml`). The top-level key of a file is its name, so `plan.yaml` holds `plan:` and keys read `plan.guard`.
 - `app/text.py` loads every file with `yaml.safe_load`, caches each by modification time and keeps a file's last good version if an edit breaks it. `GET /api/text` serves the merged object, no sign-in. The folder is bind-mounted read-only into `xo-app`, so a saved edit shows on the next page load with no rebuild or restart.
 - In the browser, `static/js/text.js` loads it once at boot. `t('common.save')` returns a string; `t('x.y', { name })` fills `{name}` placeholders. `text('plan.services')` returns a list or map as written. A missing key returns the key and logs `missing text: <key>` to the console once, so the browser tests fail on it.
 - Rule, from now on: a user-facing string goes in YAML, never inline in a view or template. A new screen adds its keys to a file (or a new file named after its top-level key) in the same commit.
@@ -153,7 +154,7 @@ JavaScript keeps what is already there: single quotes, ES modules, `h()` and `pu
 - Concrete choices before free text. Offer chips for body, behaviour and facts; keep text boxes optional where possible.
 - Time is always shown with a buffer and in order. Sequence is information.
 - Configuration is welcome. The owner likes options, dense settings and pun names. Add the dial, give it a sensible default.
-- The app holds the user's own words. It does not write the plan, score the user, or interpret answers.
+- The app holds the user's own words. It does not score the user. Claude may draft, polish and file, and nothing is the user's until accepted (D-107).
 
 ## Copy style for anything the user reads
 

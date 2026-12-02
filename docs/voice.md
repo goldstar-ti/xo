@@ -8,7 +8,7 @@ These win over anything below.
 
 1. Australian English. Sentence case everywhere.
 2. No emojis. No exclamation marks.
-3. The app holds the user's own words. It does not write the plan, score the user, or interpret answers. No praise, no verdicts, no streak language.
+3. The app holds the user's own words. It does not score the user, or interpret answers. No praise, no verdicts, no streak language. Claude may draft, polish and file for the owner, and nothing is the owner's until accepted (D-107).
 4. Notifications stay discreet. The default wording is neutral (`NEUTRAL` in `static/sw.js`). Nothing on a lock screen names a person, a place, a case or a condition.
 5. Buttons say what they do: `Save check-in`, `Mark paid`, `Add task`. Not `OK`, `Submit` or `Yes`.
 6. Errors say what happened and what to do next. Never blame the user.

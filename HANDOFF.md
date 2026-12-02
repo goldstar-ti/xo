@@ -2,6 +2,39 @@
 
 The handoff as it stood before this tidy, with the full detail of every batch and its defaults worth vetoing, is `git show 75f0fe6:HANDOFF.md`. Decisions are in `docs/decisions.md` and each version is in `docs/version-history.md`.
 
+## Claude in XO, Phase A (2.153.0, D-107), 2026-12-02
+
+- State: built and committed: engine and API (596a29f), Settings section (85c3218), Data screen kind names (1980dd8). Claude is OFF. The key is in `.env`. No Anthropic API call has been made. Deploy: see orchestrator report.
+- Plan: `/home/pj/.claude/plans/override-product-principle-mar-vectorized-nova-of-6958ff5f-6534-4ed6-9c4f-5d68775ee147.md`. Decision D-107. Phase B design is in `docs/ROADMAP.md` section 12c.
+- `/api/ai/_ping` exists only when `AI_FAKE` is set (test stack).
+
+### PJ to-do
+
+1. Open Settings, Claude and check the line under the heading does not say "Claude is not set up".
+2. Enter the balance shown at https://console.anthropic.com/ and today's date in "Balance in dollars" and "Balance on".
+3. Look at "Cost by model and effort" and pick the model and effort for Questions and for Writing (default Opus 5.5, High).
+4. Turn on "Use Claude in XO" when ready. The chat buttons arrive with B1 (Tasks).
+5. Veto or keep the defaults below.
+
+### Defaults worth vetoing
+
+- Both uses default to Opus 5.5 at High.
+- Monthly limit $50.
+- Balance typed by hand (no balance endpoint for a standard key).
+- Prices refetched when the copy is over 7 days old, from the public pricing page, with built-in prices as the fallback.
+- The Claude leaf sits before Notifications in the Settings list (a test expects Notifications last).
+- D-107 and the version are renumbered because the wide-screens session took D-103 and 2.151.0 and 2.152.0.
+
+### Phase B order
+
+1. B1: `talk.js` and the talk API, plus Tasks.
+2. B2: Good things for Christabel.
+3. B3: Life story, with the minimal `life` kind.
+4. B4: Inbox, Notes and Diary.
+5. W: the workbook in XO from glm, with My plan replaced by the RP section, and the GLM exchange. This waits for the GLM session's reply.
+6. B5: Goals and the 11 needs.
+7. Money, last.
+
 ## Current state
 
 ### Ribbon kit (2026-12-02, 2.140.0 to 2.149.0)

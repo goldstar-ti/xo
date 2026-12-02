@@ -416,3 +416,11 @@ D-84 queued saves per item, and the e2e_extras custom field check passed after i
 ## D-103 (2026-12-02): Edit forms open in the page on wide windows
 
 On a desktop window whose main column is at least 90rem wide, an edit form opens in a detail column inside the page (`aside#detail`, `static/js/detail.js`), beside the screen, instead of a popover over it. A per-device look choice, Edit forms open (`formAt`: `page`, `popover`; default `page`), turns it off. A narrower window falls back to the popover, and phones keep the `openDialog` sheet. Opening a second form in the page closes the first without asking. Why: the owner asked for forms in the empty space before the right split on 1080p and wider screens (2026-12-02), with an option to keep the popover.
+
+## D-107 (2026-12-02): Claude in XO, with model, effort and cost chosen by the owner
+
+The owner overrides the principle that the app does not write the owner's words, for Claude's drafts and polish only: nothing is the owner's until accepted, and the record that it began as a draft is kept. Calls run on the server with the key in `.env`, as background jobs, so the roughly 100-second proxy limits never cut a reply. Settings holds the model and effort for questions and for writing (Opus 5.5 at high by default), a monthly limit ($50), the Console balance and its date, and a cost table per model and effort. The table is estimated until three calls at a setting are logged, then measured. Prices are fetched from the Anthropic pricing page when the copy is over 7 days old, with built-in prices as the fallback. Every call is logged in `ai_log:<YYYY-MM>`. Phase B adds a chat to each module, which files results and off-topic notes as marked drafts. The Relapse Prevention Plan moves to the GLM app, and XO's My plan will be replaced by its RP section (Phase W).
+
+Why: the owner wants Claude's help across XO and wants to choose the model and effort with the cost in view.
+
+Commits 596a29f and the Phase A plan say D-103 for this decision; D-103 is the wide-window edit form entry, and those references mean this entry.

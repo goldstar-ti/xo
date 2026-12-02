@@ -160,6 +160,8 @@ Each is specced from decisions already made. Build one at a time, with tests, an
 
 **Goal.** Complete the whole workbook inside the app, a small piece each day.
 
+**Note.** The workbook will be built from the glm content model (Phase W), not the .docx.
+
 **Already done**
 
 - `scripts/build_workbook.py` converts the .docx into `content/workbook.json`.
@@ -500,6 +502,8 @@ Each is specced from decisions already made. Build one at a time, with tests, an
 
 **Tests.** Unit test that nothing is sent while a switch is off. Browser test with a stubbed API: the dialog shows the text and cancel sends nothing.
 
+Built (2.153.0): Claude engine and settings (D-107).
+
 ### 12b. Agent (D-23)
 
 **Goal.** A Claude agent that keeps notes about the owner, finds patterns across XO and prompts the owner, once the owner switches it on (D-23).
@@ -569,6 +573,51 @@ Each is specced from decisions already made. Build one at a time, with tests, an
 5. Agent text appears only on Insights, Chat and in nudges, never on Today or the check-ins.
 
 ---
+
+### 12c. Chat in every module
+
+**One component for every screen.** `static/js/talk.js` exports `talkButton(module, contextFn)`, an `iconButton('tabler/message-chatbot', t('talk.button'))` in each screen's header. It opens `openPopover` (a sheet on a phone) with the conversation. The server side is `POST /api/ai/talk { talk, module, text }`, run as a job like Phase A.
+
+**A Claude turn** returns structured JSON:
+```
+{ reply,          // one clarifying question, or a short summary when done
+  ready,          // enough to file
+  urgent,
+  filings: [ { module, op: "create" | "append" | "update", target, fields, reason } ] }
+```
+The server checks each filing against the module's allowed targets and fields, then writes it as a **marked draft**:
+- A new item, or a change held beside an existing one, carries `draft: { by: "claude", talk, at }`. It shows the tag "Drafted with help" with Accept and Remove.
+- Accept clears `draft` and sets `origin: "claude"`. An edit after accepting sets `origin: "claude-edited"`.
+- A drafted task fires no reminder and is left out of exports and outputs until accepted.
+
+**Off-topic.** Every module's instructions list the other modules' targets, so a stray mention files where it belongs, for example a task mentioned while working on the life story.
+
+**Conversations** are stored as `talk:<uuid>`: `{ module, title, messages: [{ role, text, at }], filings: [ids] }`, and can be reopened.
+
+**Voice samples** are PJ's own text and replies only, never unedited accepted drafts, plus the "How I write" note.
+
+| Module | PJ does | Claude does | Files into |
+|---|---|---|---|
+| **Tasks (first)** | Lists everything on their mind, roughly. Says what feels too much. | Asks GTD clarifying questions one at a time: is it actionable, what done looks like, the next physical action, where, energy, by when, who it waits on. Then proposes an organised plan: projects, next actions, waiting for, someday, and today's three. In "Overwhelmed" mode it narrows to the next three actions only. Weekly review chat. | Tasks (title, project, contexts, places, energy, due, someday, waiting, subtasks), projects in `taskMeta`, Today's three |
+| **Good things this year** (for Christabel) | Talks month by month, December 2025 to November 2026. | Asks what happened each month, then polishes it into a list of good and positive things in PJ's voice, in PJ's words. Adds only what PJ said or what XO records (tasks done, routines kept, check-ins since XO began in late November 2026). | A `note` titled "Good things this year", marked draft. Off-topic items go to life story or tasks. Exported by PJ through the existing print and export. |
+| **Life story** | Rough memories, any order. | Asks about time, place and the people involved, then polishes each into a timeline entry. | `life` entries (roadmap section 3). People are free text until section 7 People exists. |
+| **Inbox** | Nothing new. | Clarifies each item, GTD style. | Tasks, notes, diary appointments |
+| **Notes** | Rough note. | Polishes it and splits out stray parts. | The note, plus tasks and life story |
+| **Diary** | "Dentist Tuesday after lunch". | Asks for missing time, place and buffer. | Appointments |
+| **Goals and the 11 needs** | Talks about a need or a goal. | Questions drawn from Planning My Future. | Goals (roadmap section 9) and workbook prompts, after Phase W |
+| **Check-ins** | Writes the check-in as now. | Optional follow-up questions after saving. It never rewrites the answers. | Notes and tasks only |
+| **Duties, Bills** | Later | Later | Their own kinds |
+| **Money** | Lowest priority: PJ does not use expenses yet. | Not planned. | none |
+| **Workbook and RP** | In the GLM app. XO's copy after Phase W. | The GLM app's assistant | GLM sync exchange |
+
+**Order after Phase A**, each with its own planning session:
+1. B1: `talk.js` and the talk API, plus Tasks.
+2. B2: Good things for Christabel.
+3. B3: Life story, with the minimal `life` kind.
+4. B4: Inbox, Notes and Diary.
+5. W: the workbook in XO from glm, with My plan replaced by the RP section, and the GLM exchange. This waits for the GLM session's reply.
+6. B5: Goals and the 11 needs.
+7. Money, last.
 
 ## Smaller items
 

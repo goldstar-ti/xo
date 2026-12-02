@@ -129,6 +129,8 @@ python scripts/build_workbook.py path/to/workbook.docx
 
 It contains the workbook's full text, so keep this repository private.
 
+Claude: choose model and effort in Settings, with a cost table (needs `ANTHROPIC_API_KEY`).
+
 ## Editing text
 
 The app's wording sits in YAML files in `content/text/` (`common.yaml`, `plan.yaml`, `checkin.yaml`,

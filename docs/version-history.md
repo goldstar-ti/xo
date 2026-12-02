@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.153.0 | 2026-12-02 | Claude engine and Settings: model, effort, balance, weekly prices, cost table (D-107). |
 | 2.152.0 | 2026-12-02 | Check-ins on a wide screen: the three check-ins as large cards, and each day as a card in This week, Last week and earlier weeks with Show more. |
 | 2.151.0 | 2026-12-02 | On a wide desktop window, edit forms open in the page beside the screen; Appearance, Layout, Edit forms open chooses In the page or In a popover (D-103). |
 | 2.150.0 | 2026-12-02 | Every text box, the Markdown editor included, can be resized both ways, and button rows and form fields keep a minimum gap at any density. |
