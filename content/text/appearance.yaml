@@ -25,6 +25,9 @@ appearance:
     show: Show
     hide: Hide
     hint: Automatic hides it in the Ribbon kit. Messages and Look are on More.
+  form_at:
+    label: Edit forms open
+    hint: In the page uses the space beside the screen when the window is wide. A narrow window always uses a popover.
   layout2:
     label: Ribbon layout in other kits
     'on': 'On'
@@ -145,6 +148,7 @@ appearance:
     hint: Tick the actions to show and drag to reorder.
   choices:
     mode: {auto: Auto, light: Light, dark: Dark}
+    formAt: {page: In the page, popover: In a popover}
     corners: {square: Square, soft: Soft, round: Round, pill: Pill}
     density: {compact: Compact, regular: Regular, roomy: Roomy}
     rule: {fine: Fine, medium: Medium, heavy: Heavy}

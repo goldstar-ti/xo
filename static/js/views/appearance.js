@@ -785,6 +785,7 @@ function build(lk, d) {
   }
 
   // 3. Layout
+  reg('layout', null, t('appearance.form_at.label'), h('div', { class: 'opt' }, seg(t('appearance.form_at.label'), 'formAt'), h('p', { class: 'hint' }, t('appearance.form_at.hint'))), { changed: chg('formAt') });
   reg('layout', null, t('appearance.phone_top.label'), h('div', { class: 'opt' }, cards(t('appearance.phone_top.label'), 'phoneTop', null, { auto: t('appearance.phone_top.auto'), show: t('appearance.phone_top.show'), hide: t('appearance.phone_top.hide') }), h('p', { class: 'hint' }, t('appearance.phone_top.hint'))), { changed: chg('phoneTop') });
   reg('layout', null, t('appearance.shape.corners'), cards(t('appearance.shape.corners'), 'corners', cornerSample), { changed: chg('corners') });
   defAcc('spacing_size', 'layout', A('spacing_size'), { reset: () => L.change((s, l) => { ['space', 'chrome', 'zoom', 'base'].forEach((k) => { l[k] = d[k]; }); }) });

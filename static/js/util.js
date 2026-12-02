@@ -6,6 +6,7 @@ import { icon, paintIcon, parseIcon } from './icons.js';
 import { openIconPicker } from './iconpicker.js';
 import { mdEditor, mdField } from './mdeditor.js';
 import { openTab, paneOn } from './pane.js';
+import { detailFits, openDetail } from './detail.js';
 import { notify } from './notices.js';
 
 /** True when animation is off: the Motion setting says Reduce, or Follow device on a device that asks for less motion. */
@@ -122,7 +123,7 @@ export function openDialog(title, body, { wide = false, form = false, pane = fal
   return dlg;
 }
 // A modal dialog or an open form popover counts; a non-form popover (Widgets) does not.
-export const dialogOpen = () => !!document.querySelector('dialog[open]:modal, dialog.xo-pop[open][data-form]');
+export const dialogOpen = () => !!document.querySelector('dialog[open]:modal, dialog.xo-pop[open][data-form], dialog.xo-detail[open]');
 
 // The button that was last pressed, so a form opened from it can sit beside it.
 let lastPress = null;
@@ -144,8 +145,9 @@ const formAnchor = () => {
  */
 export function openForm({ title, fields, values = {}, saveLabel = t('common.save'), onSave, onDelete, note, anchor, tabs }) {
   const modalOpen = !!document.querySelector('dialog:modal');
-  // A phone keeps the full-screen form sheet; a desktop form is a popover.
-  const usePop = !modalOpen && !window.matchMedia('(max-width: 39.99rem)').matches;
+  // A phone keeps the full-screen form sheet; a wide window opens the form in the page; otherwise a desktop form is a popover.
+  const usePage = !modalOpen && detailFits();
+  const usePop = !usePage && !modalOpen && !window.matchMedia('(max-width: 39.99rem)').matches;
   if (anchor === undefined) anchor = usePop ? formAnchor() : null;
   const inputs = {};
   const rowOf = (f) => {
@@ -254,10 +256,10 @@ export function openForm({ title, fields, values = {}, saveLabel = t('common.sav
   const error = h('p', { class: 'form-error', role: 'alert' });
   const del = onDelete && button(t('common.delete'), { variant: 'danger' });
   const save = button(saveLabel, { variant: 'primary', type: 'submit', class: 'tw:ml-auto' });
-  const cancel = usePop && button(t('common.cancel'), { variant: 'ghost', onclick: () => dlg.close() });
+  const cancel = (usePop || usePage) && button(t('common.cancel'), { variant: 'ghost', onclick: () => dlg.close() });
   const form = h('form', { class: 'form', noValidate: tabs?.length ? true : null }, note && h('p', { class: 'note' }, note), ...body, error,
     h('div', { class: 'form-actions' }, del, cancel, save));
-  const dlg = usePop ? openPopover({ title, body: form, anchor, form: true }) : openDialog(title, form, { form: true });
+  const dlg = usePage ? openDetail({ title, body: form }) : usePop ? openPopover({ title, body: form, anchor, form: true }) : openDialog(title, form, { form: true });
   if (del) {
     let armed = false;
     del.addEventListener('click', async () => {

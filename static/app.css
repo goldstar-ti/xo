@@ -239,6 +239,13 @@ button:disabled { opacity: 0.55; cursor: default; }
   :root:not(.side-dragging) #app { transition: grid-template-columns 200ms ease; }
   .top, .tabs { display: none; }
   .main { container: main / inline-size; }
+  :root[data-detail] .main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(24rem, 34rem); align-items: start; }
+  :root[data-detail] .main > .top { grid-column: 1 / -1; }
+  .detail-col:empty { display: none; }
+  .detail-col { position: sticky; top: 0; max-height: 100dvh; overflow: auto; border-left: var(--rule) solid var(--line); background: var(--surface); }
+  .xo-detail { position: static; display: block; width: auto; max-width: none; max-height: none; height: auto; margin: 0; border: 0; padding: calc(1.25rem * var(--d, 0.8)); background: transparent; color: var(--ink); overflow: visible; }
+  .xo-detail-head { display: flex; align-items: center; justify-content: space-between; gap: calc(0.75rem * var(--d, 0.8)); margin-bottom: calc(0.9rem * var(--d, 0.8)); }
+  .xo-detail-head h2 { margin: 0; }
   .side {
     display: flex; flex-direction: column; gap: calc(1.5rem * var(--d, 0.8));
     position: sticky; top: 0; height: 100dvh; padding: calc(2rem * var(--chrome)) calc(1.25rem * var(--chrome));
@@ -1854,4 +1861,9 @@ body[data-view="plan"] #view > :is(.ribbon, .plan-card-fold) { margin-top: calc(
     display: inline-flex; position: fixed; z-index: 30; top: calc(env(safe-area-inset-top, 0px) + 0.5rem); right: 0.75rem;
     min-width: 2.5rem; min-height: 2.5rem; background: var(--surface); color: var(--ink); border: var(--rule) solid var(--line); border-radius: var(--pill);
   }
+}
+
+/* The detail column (edit forms in the page) exists only in a wide window. */
+@media (max-width: 59.99rem) {
+  .detail-col { display: none; }
 }

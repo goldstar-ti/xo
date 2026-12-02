@@ -28,6 +28,7 @@ common:
   colour_saved: Saved to my swatches
   cancel: Cancel
   close: Close
+  details: Details
   sheet:
     tabs: Sheet sections
   pin: Pin

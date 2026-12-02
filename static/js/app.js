@@ -28,6 +28,7 @@ import { markAllRead, noticeList, subscribe as onNotices, unreadCount } from './
 import { openPopover } from './popover.js';
 import { captureText, openCapture } from './views/inbox.js';
 import { strftime } from './strftime.js';
+import { detailElement } from './detail.js';
 import { openTab, paneElement, paneOn, redrawPages, setLauncher } from './pane.js';
 
 const NAV = Object.entries(text('app.nav')); // [key, label] in the order the sidebar lists them
@@ -345,7 +346,8 @@ function shell() {
     h('aside', { class: 'side' }, h('div', { class: 'side-head' }, brand()), h('nav', { 'aria-label': t('app.sections_aria'), 'data-mods': visibleNav().join(',') }, visibleNav().map((k) => navLink(k))), h('div', { class: 'side-foot' }, toggleSide, captureBtn(), bellBtn(), lookBtn(), planBtn()), sideGrip()),
     h('div', { class: 'main' },
       h('header', { class: 'top' }, brand(), actions()),
-      h('main', { id: 'view', tabindex: '-1' })),
+      h('main', { id: 'view', tabindex: '-1' }),
+      detailElement()),
     paneElement(),
     planFloat,
     h('nav', { class: 'tabs', 'aria-label': t('app.sections_aria'), 'data-tabs': tabs().join(',') }, tabs().map(navLink), navLink('more')),

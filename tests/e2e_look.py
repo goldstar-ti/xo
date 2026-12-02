@@ -1803,6 +1803,42 @@ with sync_playwright() as p:
     pg.evaluate("XOLook.change((s) => { s.prefs.dateLines = { today: '', diary: '', due: '', mark: '' }; })")
     expect(pg.locator(".page-head h1").first).not_to_have_text(re.compile(r"^\d{4}-\d{2}-\d{2}$"))
     print("date lines ok")
+    # edit forms open in the page on a wide window, and in a popover when the look says so or the window is narrower
+    probe = """async () => {
+      const u = await import('/js/util.js');
+      u.openForm({ title: 'Detail probe', fields: [{ name: 'a', label: 'Probe field', type: 'text' }], onSave() {} });
+    }"""
+    pg.set_viewport_size({"width": 1920, "height": 1080})
+    pg.goto(BASE + "/#/tasks")
+    pg.wait_for_selector("h1")
+    pg.evaluate(probe)
+    expect(pg.locator("#detail dialog.xo-detail[open]")).to_be_visible()
+    expect(pg.locator("dialog.xo-pop[open]")).to_have_count(0)
+    assert pg.evaluate("document.documentElement.dataset.detail !== undefined")
+    pg.locator("#detail").get_by_role("button", name=W("common.cancel")).click()
+    expect(pg.locator("#detail dialog")).to_have_count(0)
+    assert pg.evaluate("document.documentElement.dataset.detail === undefined")
+    pg.goto(BASE + "/#/appearance")
+    pg.wait_for_selector('.look-screen[data-fonts="ready"]')
+    tab("layout")
+    pg.locator('[data-fk="formAt:popover"]').click()
+    assert pg.evaluate("XOLook.active().look.formAt") == "popover"
+    pg.goto(BASE + "/#/tasks")
+    pg.wait_for_selector("h1")
+    pg.evaluate(probe)
+    expect(pg.locator("dialog.xo-pop[open]")).to_have_count(1)
+    expect(pg.locator("#detail dialog")).to_have_count(0)
+    pg.keyboard.press("Escape")
+    expect(pg.locator("dialog.xo-pop[open]")).to_have_count(0)
+    pg.evaluate("XOLook.change((s, l) => { l.formAt = 'page'; })")
+    pg.set_viewport_size({"width": 1100, "height": 900})
+    pg.evaluate(probe)
+    expect(pg.locator("dialog.xo-pop[open]")).to_have_count(1)
+    expect(pg.locator("#detail dialog")).to_have_count(0)
+    pg.keyboard.press("Escape")
+    expect(pg.locator("dialog.xo-pop[open]")).to_have_count(0)
+    assert pg.evaluate("XOLook.decode(XOLook.encode(XOLook.active().look)).formAt") in ("page", "popover")
+    print("detail column ok")
     b.close()
 print("errors:", errs or "none")
 assert not errs

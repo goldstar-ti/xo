@@ -66,6 +66,7 @@
     line: ['plain', 'quote', 'hidden'],
     kit: ['xo', 'daisy', 'wa', 'ribbon'],
     phoneTop: ['auto', 'show', 'hide'], // The top bar below 40rem: Automatic hides it in the Ribbon kit only
+    formAt: ['page', 'popover'], // Where an edit form opens on a wide window: in the page beside the screen, or in a popover
     layout2: ['on', 'off'], // The Ribbon layout (icons, counts, lead cards) in the xo, daisy and wa kits; the Ribbon kit always has it
     figure: ['plain', 'tint', 'accent', 'inset'],
     motion: ['system', 'reduce', 'full'], // Follow device, Reduce, Full
@@ -166,7 +167,7 @@
     glassAlpha: 0, glassBlur: 14, pop: { bg: '', ink: '', op: 100, blur: 0 }, dlg: { op: 100, blur: 0 }, toast: { w: 100, fs: 100, op: 100, pad: 100, shadow: 'shadow', lift: 12, shadowColour: '', kinds: {}, icons: {} }, figure: 'plain', fig: { radius: null, pad: 100, bg: '', ink: '', border: 0, align: 'start', label: 'below', size: 100 }, ident: { widgets: {}, tabs: {} },
     mark: { shape: 'none', size: 100, pad: 100, bg: '', ink: '', shadow: 'none', shadowColour: '', inner: false, draw: MARK_DRAW },
     corners: 'round', density: 'regular', rule: 'fine', texture: 'none',
-    hero: 'plain', dayline: 'line', loud: 'regular', line: 'plain', kit: 'xo', layout2: 'on', phoneTop: 'auto', axes: {}, motion: 'system', fluid: 'off', todayColour: 'module',
+    hero: 'plain', dayline: 'line', loud: 'regular', line: 'plain', kit: 'xo', formAt: 'page', layout2: 'on', phoneTop: 'auto', axes: {}, motion: 'system', fluid: 'off', todayColour: 'module',
     wChrome: 'card', wHead: 'full', wTitleFont: 'head', wInner: 'hide', cvNav: 'helm', wScale: 100, wGap: 8, icoStroke: 1.75,
     // Colourful mode: parts of the screen take their module's colour. mix is how much colour, op how solid.
     colourful: false,
@@ -621,6 +622,7 @@
     root.dataset.dayline = look.dayline;
     root.dataset.line = look.line;
     root.dataset.kit = look.kit;
+    root.dataset.formAt = look.formAt;
     root.dataset.layout2 = look.layout2;
     root.dataset.phoneTop = look.phoneTop;
     root.dataset.figure = look.figure;

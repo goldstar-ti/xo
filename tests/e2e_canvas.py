@@ -65,7 +65,7 @@ def more(pg, wid, item):
 
 def pop(pg):
     """The open popover."""
-    return pg.locator("dialog.xo-pop[open]")
+    return pg.locator("dialog.xo-pop[open], dialog.xo-detail[open]")
 
 
 def leaf(pg, name):
@@ -399,7 +399,7 @@ with sync_playwright() as p:
     for vw, vh in ((1280, 900), (390, 844)):
         pg.set_viewport_size({"width": vw, "height": vh})
         pg.get_by_role("button", name=W("canvas.new")).click()
-        form = pg.locator("dialog.xo-pop[open], dialog.form-sheet[open]")
+        form = pg.locator("dialog.xo-pop[open], dialog.xo-detail[open], dialog.form-sheet[open]")
         expect(form).to_have_count(1)
         form.get_by_role(
             "button",
@@ -629,7 +629,7 @@ with sync_playwright() as p:
         expect(pop(pg)).to_have_count(0)
 
     def layout_form():
-        return pg.locator("dialog.xo-pop[open]", has=pg.locator("#f-name"))
+        return pg.locator("dialog.xo-pop[open], dialog.xo-detail[open]", has=pg.locator("#f-name"))
 
     def layout_menu(lay, name, item):
         lay.get_by_role("button", name=W("canvas.layout_menu", name=name)).click()
