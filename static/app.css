@@ -1689,3 +1689,11 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
   .colour-group .colour-row { grid-template-columns: 1fr 1fr; }
   .colour-group .colour-name, .colour-head .look-sub { grid-column: 1 / -1; }
 }
+
+/* Compact tiles (optionCards({ compact: true })): the drawn sample over the name, the description in the tooltip (D-78). */
+.xo-opts.compact { grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr)); gap: calc(0.4rem * var(--d, 0.8)); }
+.xo-opts.compact .xo-opt { gap: calc(0.25rem * var(--d, 0.8)); padding: calc(0.35rem * var(--d, 0.8)); }
+.xo-opts.compact .xo-opt-title { font-size: var(--fs-small-btn, 0.875rem); font-weight: 600; line-height: 1.25; }
+.xo-opts.compact .xo-opt-sample { min-height: 1.75rem; }
+.look-acc > .xo-ctl:has(> .xo-opts), .opt > .xo-ctl:has(> .xo-opts), .fig-opts > .xo-ctl { justify-self: stretch; align-self: stretch; width: 100%; }
+.xo-ctl > .xo-opts { align-self: stretch; width: 100%; }

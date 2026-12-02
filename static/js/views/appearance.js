@@ -38,11 +38,14 @@ function seg(label, key, labels = text(`appearance.choices.${key}`), hint = null
 // Any segmented choice as a setting row: the buttons carry data-fk="<fk>:<value>".
 const segRow = (label, options, { value, onchange, fk, hint = null, changed = false }) =>
   settingRow(label, fkAll(segmented(label, options, { bare: true, value, onchange }), fk), { hint, changed });
-// Big choices with a one-line description (and a drawn sample when `sample(option)` is given).
+// A choice drawn as small tiles when it has a drawn sample (corners, texture, figures): the sample over the name, the
+// description in the tile's tooltip. Without a sample it is one-of-several buttons, with the chosen option's description as
+// the row's hint.
 function cards(label, key, sample = null, labels = text(`appearance.choices.${key}`)) {
   const hints = text(`appearance.hints.${key}`);
-  return fkAll(optionCards(label, L.CHOICES[key].map((o) => ({ value: o, title: labels[o], hint: hints[o], sample: sample ? sample(o) : null })),
-    { value: look()[key], onchange: (v) => setLook({ [key]: v }) }), key);
+  if (!sample) return seg(label, key, labels, hints[look()[key]]);
+  return fkAll(optionCards(label, L.CHOICES[key].map((o) => ({ value: o, title: labels[o], hint: hints[o], sample: sample(o) })),
+    { compact: true, value: look()[key], onchange: (v) => setLook({ [key]: v }) }), key);
 }
 
 // A numeric dial as a setting row: the name, a slider, a number box and a reset icon that shows once the value differs from the
@@ -774,7 +777,7 @@ function build(lk, d) {
   defAcc('pattern', 'layout', A('pattern'), { reset: () => L.change((s, l) => { l.pattern = { ...d.pattern }; }) });
   reg('layout', 'pattern', t('appearance.pattern.kind'), h('div', { class: 'opt' },
     fkAll(optionCards(t('appearance.pattern.kind'), L.PATTERN_KINDS.map((o) => ({ value: o, title: kindLabels[o], sample: patSample(o) })),
-      { value: pat.kind, onchange: (v) => setPattern({ kind: v, seed: pat.seed || newSeed() }) }), 'pattern'),
+      { compact: true, value: pat.kind, onchange: (v) => setPattern({ kind: v, seed: pat.seed || newSeed() }) }), 'pattern'),
     h('p', { class: 'hint' }, t('appearance.pattern.hint'))), { changed: pat.kind !== 'none' });
   if (pat.kind !== 'none') {
     const sw = h('button', { type: 'button', class: 'ident-swatch', 'data-fk': `pattern-swatch-${pat.swatch || 'accent'}`, 'aria-label': t('appearance.pattern.pick'),
@@ -791,7 +794,7 @@ function build(lk, d) {
     [['tag', true], ['place', false], ['focus', false]].map(([kind, on]) => h('span', { class: `chip${on ? ' on' : ''}`, 'data-cs': style, 'data-chip-kind': kind, 'aria-pressed': String(on) },
       on && icon('tabler/check', 'chip-tick'), t(`appearance.chips.sample_${kind}`))));
   const chipCards = fkAll(optionCards(t('appearance.chips.style'), L.CHIP_STYLES.map((o) => ({ value: o, title: t(`appearance.chips.style_${o}`), hint: t(`appearance.chips.hint_${o}`), sample: chipSample(o) })),
-    { value: lk.chips.style, onchange: (v) => setLook({ chips: { ...look().chips, style: v } }) }), 'chip-style');
+    { compact: true, value: lk.chips.style, onchange: (v) => setLook({ chips: { ...look().chips, style: v } }) }), 'chip-style');
   reg('layout', 'chips', t('appearance.chips.style'), h('div', { class: 'fig-opts' }, chipCards), { changed: lk.chips.style !== d.chips.style });
   reg('layout', 'chips', t('appearance.chips.colour'), h('div', { class: 'opt' },
     toggle(t('appearance.chips.colour'), { checked: lk.chips.colour, 'data-fk': 'chip-colour', onchange: (on) => setLook({ chips: { ...look().chips, colour: on } }) }),
@@ -957,7 +960,7 @@ function build(lk, d) {
 
   // 6. Screens
   const kitLabels = { xo: t('appearance.kit.xo'), daisy: t('appearance.kit.daisy'), wa: t('appearance.kit.wa') };
-  reg('screens', null, t('appearance.kit.label'), h('div', { class: 'opt' }, cards(t('appearance.kit.label'), 'kit', null, kitLabels), h('p', { class: 'hint' }, t('appearance.kit.hint'))), { changed: chg('kit') });
+  reg('screens', null, t('appearance.kit.label'), seg(t('appearance.kit.label'), 'kit', kitLabels, t('appearance.kit.hint')), { changed: chg('kit') });
   reg('screens', null, t('appearance.behaviour.clock'), segRow(t('appearance.behaviour.clock'), [['12', t('appearance.behaviour.clock_12')], ['24', t('appearance.behaviour.clock_24')]],
     { value: p.clock24 ? '24' : '12', onchange: (v) => { setPrefs({ clock24: v === '24' }); kvSet('clock24', v === '24').catch(() => {}); }, fk: 'clock', changed: p.clock24 }), { changed: p.clock24 });
   reg('screens', null, t('appearance.behaviour.start'), segRow(t('appearance.behaviour.start'), L.START_CHOICES.map((o) => [o, text('appearance.behaviour.start_choices')[o]]),
@@ -971,7 +974,7 @@ function build(lk, d) {
   const markLabels = text('appearance.mark.shapes');
   reg('screens', 'wordmark', t('appearance.mark.sample'), h('div', { class: 'mark-sample' }, h('p', { class: 'brand' }, h('span', { class: 'brand-mark' }, h('span', { class: 'brand-text' }, p.title)))), {});
   reg('screens', 'wordmark', t('appearance.mark.shape'), h('div', { class: 'fig-opts' }, fkAll(optionCards(t('appearance.mark.shape'),
-    L.MARK_SHAPES.map((o) => ({ value: o, title: markLabels[o], sample: drawn('mark-card', o) })), { value: mk.shape, onchange: (v) => markSet({ shape: v }) }), 'mark-shape')), { changed: mk.shape !== d.mark.shape });
+    L.MARK_SHAPES.map((o) => ({ value: o, title: markLabels[o], sample: drawn('mark-card', o) })), { compact: true, value: mk.shape, onchange: (v) => markSet({ shape: v }) }), 'mark-shape')), { changed: mk.shape !== d.mark.shape });
   reg('screens', 'wordmark', t('appearance.mark.size'), dial(t('appearance.mark.size'), { id: 'd-marksize', min: 60, max: 300, step: 5, value: mk.size, def: d.mark.size, unit: '%', apply: (v, o) => markSet({ size: v }, o) }), { changed: mk.size !== d.mark.size });
   reg('screens', 'wordmark', t('appearance.mark.pad'), dial(t('appearance.mark.pad'), { id: 'd-markpad', min: 0, max: 200, step: 5, value: mk.pad, def: d.mark.pad, unit: '%', apply: (v, o) => markSet({ pad: v }, o) }), { adv: true, changed: mk.pad !== d.mark.pad });
   reg('screens', 'wordmark', t('appearance.mark.outline'), dial(t('appearance.mark.outline'), { id: 'd-markoutline', min: 0, max: 6, step: 1, value: mk.outline, def: d.mark.outline, unit: 'px', apply: (v, o) => markSet({ outline: v }, o) }), { adv: true, changed: mk.outline !== d.mark.outline });

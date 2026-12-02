@@ -322,7 +322,7 @@ function radioButtons({ label, items, value, onchange, groupClass, btnClass }) {
   let cur = value;
   const group = h('div', { class: groupClass, role: 'radiogroup', 'aria-label': label });
   const btns = items.map((it) => {
-    const b = h('button', { type: 'button', role: 'radio', 'data-value': it.value, onclick: () => pick(it.value) }, it.content);
+    const b = h('button', { type: 'button', role: 'radio', 'data-value': it.value, title: it.title || null, onclick: () => pick(it.value) }, it.content);
     group.append(b);
     return b;
   });
@@ -432,21 +432,22 @@ export function disclosure(title, body, { open = false, badge: tag = null, id, o
 // A row of big choices, each with a title, one line of help and a small drawn sample.
 // cards: [{ value, title, hint, sample }]. sample is optional: a node, or a function (card) that returns
 // a node, which draws the corner of the look for a picture option.
-export function optionCards(label, cards, { value, onchange, ...attrs } = {}) {
+// compact: small tiles, the sample over the title, and the hint in the tile's tooltip instead of on it.
+export function optionCards(label, cards, { value, onchange, compact = false, ...attrs } = {}) {
   const k = kit();
   const daisy = k === 'daisy';
   const inner = (c) => {
     const sample = typeof c.sample === 'function' ? c.sample(c) : c.sample;
     const body = [sample ? h('span', { class: 'xo-opt-sample', 'aria-hidden': 'true' }, sample) : null,
-      h('span', { class: 'xo-opt-title' }, c.title), c.hint ? h('span', { class: 'xo-opt-hint' }, c.hint) : null];
+      h('span', { class: 'xo-opt-title' }, c.title), c.hint && !compact ? h('span', { class: 'xo-opt-hint' }, c.hint) : null];
     return k === 'wa' ? h('wa-card', { class: 'xo-opt-card' }, body) : body;
   };
   const r = radioButtons({
     label,
-    items: cards.map((c) => ({ value: c.value, content: inner(c) })),
+    items: cards.map((c) => ({ value: c.value, content: inner(c), title: compact && c.hint ? c.hint : null })),
     value,
     onchange,
-    groupClass: join('xo-opts', attrs.class),
+    groupClass: join('xo-opts', compact && 'compact', attrs.class),
     btnClass: (on) => join('xo-opt', on && 'on', daisy && 'tw:card tw:border', daisy && (on ? 'tw:border-primary' : 'tw:border-base-300')),
   });
   return withValue(labelled(label, r.group), r);

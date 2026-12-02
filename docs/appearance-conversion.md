@@ -1,6 +1,6 @@
 # Appearance conversion plan
 
-Status: approved 2026-12-02 with the recommended answers (D-78). Step 0 shipped in 2.99.2, step 1 in 2.100.0, step 2 in 2.101.0, step 3 in 2.102.0 and step 4 in 2.103.0; steps 5 and 6 are next.
+Status: approved 2026-12-02 with the recommended answers (D-78). Step 0 shipped in 2.99.2, step 1 in 2.100.0, step 2 in 2.101.0, step 3 in 2.102.0, step 4 in 2.103.0 and step 5 in 2.104.0. Step 6 (docs) is done with it.
 
 Design: the canvas "XO Appearance redesign" (three screens at 2560 wide: Text, Theme and colours, Layout).
 Scope: `static/js/views/appearance.js`, three controls in `static/js/ui.js`, the Appearance rules in `static/app.css`, wording in `content/text/appearance.yaml`, and `tests/e2e_look.py`.

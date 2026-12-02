@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.104.0 | 2026-12-02 | Appearance: pictured choices (corners, texture, figures, background pattern, chip style, wordmark shape) are small tiles, the picture over the name, with the description in the tooltip. Choices without a picture (next-up block, day line, heading loudness, daily line, kit) are one-of-several buttons with the chosen option's description under the name. |
 | 2.103.0 | 2026-12-02 | Appearance, Colours: one panel instead of twelve, each group a block of rows (name, light, dark) and the blocks in columns. A colour that follows the theme names the colour it follows in grey ("Accent"); one set by hand shows its hex in bold with its own reset. Reset light colours and Reset dark colours sit in the panel head; the per-group resets are gone. |
 | 2.102.0 | 2026-12-02 | Appearance, Text styles on a wide screen: every group open, each kind of text on one line with its four spinners under the column heads, and the groups side by side as the width allows (all 20 in one band on a 5120 desktop). |
 | 2.101.0 | 2026-12-02 | Appearance on a wide screen: the groups are tabs with a count of changed settings, every cluster is an open panel with its own Reset, and the panels flow into as many columns as the window holds (nine on a 5120 desktop). The title, search, View and Undo share one line, the screen uses the whole window, and the preview widens with it. Phone width keeps the accordions, with the same tabs. A menu no longer closes when the scroll that brought its button into view lands after it opens. |
