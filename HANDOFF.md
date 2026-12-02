@@ -2,6 +2,36 @@
 
 The handoff as it stood before this tidy, with the full detail of every batch and its defaults worth vetoing, is `git show 75f0fe6:HANDOFF.md`. Decisions are in `docs/decisions.md` and each version is in `docs/version-history.md`.
 
+## Wide screens, Lists, note tags, check-in cards (2.149.1 to 2.157.1, D-103 to D-106), 2026-12-02
+
+- State: W1 to W9 built and committed on `ink-bridge-build`, interleaved with the Claude Phase A commits. Not deployed (Stop and ask).
+- Plan: `/home/pj/.claude/plans/please-fix-the-alignment-moonlit-llama-of-6668a3ce-9680-463f-b5f1-f218cbd0fbc9.md`.
+- Commits: W1 01fa29a, W2 50097dc, W3 c951aff (D-103), W4 7914a25, W5 2662226 (D-104), W6 58475f0, W7 95aafc0 (D-105), W8 1ececa3 (D-106), docs df06874 and dcaab95, fixes 3506a67. Each followed by a version bump commit.
+- What it adds: edit forms in an in-page detail column on wide windows (`formAt`, `detail.js`); check-in start cards and day cards by week; owner lists as `lkp_<name>` items edited in Settings, Lists (`lkp.js`, `lkpeditor.js`), first routine types, check-in chips and the task lists; note tags from `lkp_task_tag`; side widgets in the right split when no tab is open (`dock.js`, kind `dock`); left-aligned day line; text boxes resize both ways.
+- Tests at ca97b53 (lane xo-test-wide): API 28 passed; lint passed; e2e 20 passed, 0 flaky, 0 failed; shots passed (at 3506a67).
+- Flaky seen during steps: `e2e.py` bills check (`.list li` Phone monthly, line ~253) failed once in W7 and once in W8, then passed twice on rerun. The D-102 "Who" options race: W5 changed that wait in `e2e_extras.py` to a Python polling loop (`wait_for_function` does not await an async predicate); D-102 may be the same cause, not yet confirmed.
+- Not seen in a browser by eye: the detail column, check-in cards, Lists editor, note tag chips and filter, side widgets and their Style form, drag-resizing a text box; light and dark; phone width beyond the tests. `make shots` output is in `./.scratch/shots`.
+- Uncommitted in the tree and not ours: `content/text/appearance.yaml` (greeting placeholder) and `static/kit-ribbon.css` (closed folds rule). They were built into the test images.
+
+### Defaults worth vetoing
+
+1. Page mode needs the main column at least 90rem (about 1170 px); narrower windows use a popover. Opening a second form closes the first without asking.
+2. The side widgets are account-wide, 6 columns, shown only when no tab is open, never on phones. Closing the last tab un-maximises the split.
+3. Deleting a list entry that is in use is blocked; untick In use to hide it. A hidden tag still shows on tasks and notes that hold it.
+4. Projects in `lkp_task_project` are stored by name (tasks already hold the name), the other task lists by id.
+5. A routine of type Other shows the repeat icon on Today and Routine, not your Routine screen icon override.
+6. Check-in weeks start Monday, days after today are left out, Show more adds two weeks. The phone History view is unchanged (`weekHistory()` is separate from `historyBody()`).
+7. Note tags: chips only, no typing a new tag in the note (use Edit tags). The tag filter bar hides when no note has a tag.
+8. `tests/e2e_canvas.py` starts with the split minimised, because the side widgets narrow the canvas at 1400 wide.
+9. Escape in a popover still needs focus inside it (the detail column now listens on the document).
+
+### PJ to-do
+
+1. Deploy when ready (with Phase A, PJ to-do 1 below): `cd /home/pj/projects/xo && git status --short && make db-backup && make up && make health`.
+2. At 1920 wide, open a task: the form shows beside the list. Appearance, Layout, Edit forms open switches it to a popover.
+3. Settings, Lists: check each list and its icons; then Routine, edit a routine, Type, Edit this list.
+4. With no tab open in the right split, add a widget and try Style.
+
 ## Claude in XO, Phase A (2.153.0, D-107), 2026-12-02
 
 - State: built and committed: engine and API (596a29f), Settings section (85c3218), Data screen kind names (1980dd8). Claude is OFF. The key is in `.env`. No Anthropic API call has been made. Not deployed: the branch is a Stop and ask item for PJ (see Current state), and the wide-screens session (W5 onwards) has uncommitted work in the tree that `make up` would ship.
