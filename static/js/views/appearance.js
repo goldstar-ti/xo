@@ -583,6 +583,7 @@ const cornerSample = (o) => { const el = drawn('corner-sample', o); el.style.bor
 
 // ---- Text styles: one table, a row for each kind of text, four steppers each ----
 const typeGroupOpen = new Map([['body', true]]); // group -> open, kept across redraws
+let wideNow = false; // whether this draw is the wide layout (render() sets it before build())
 let typeRowOpen = null; // the row open in the narrow form (one at a time)
 const r2 = (n) => Number(n.toFixed(2));
 const signed = (n, dp = 0) => (n === 0 ? '0' : n > 0 ? `+${n.toFixed(dp)}` : n.toFixed(dp));
@@ -630,6 +631,18 @@ function typeStyles(lk, d) {
     const summary = t('appearance.text_styles.summary', { size: px(eff.size), weight: eff.weight, line: fmtLh(eff.lh), letter: fmtLs(eff.ls) });
     return rowEl(k, name, k, cells, summary, !!lk.fs[k], () => L.change((s, l) => { delete l.fs[k]; }));
   };
+  // Wide: every group open, each a block with its own column heads, the blocks side by side as the width allows, and
+  // each kind of text on one line (name, four spinners, reset).
+  if (wideNow) {
+    const wideHead = () => h('div', { class: 'ts-head', 'aria-hidden': 'true' }, h('span'), ['size', 'weight', 'line', 'letter'].map((c) => h('span', {}, T.cols[c])), h('span'));
+    root.classList.add('ts-wide');
+    put(root, h('div', { class: 'ts-block ts-all' }, wideHead(), allRow));
+    L.TYPE_GROUPS.forEach(([g, roles]) => {
+      const n = roles.filter((k) => lk.fs[k]).length;
+      root.append(h('div', { class: 'ts-block', 'data-group': g }, h('h3', { class: 'look-sub' }, T.groups[g], n > 0 && ` (${n})`), wideHead(), roles.map(kindRow)));
+    });
+    return h('div', { class: 'opt' }, h('p', { class: 'hint' }, T.hint), root);
+  }
   const head = h('div', { class: 'ts-head', 'aria-hidden': 'true' }, ['size', 'weight', 'line', 'letter'].map((c) => h('span', {}, T.cols[c])), h('span'));
   put(root, head, allRow);
   L.TYPE_GROUPS.forEach(([g, roles]) => {
@@ -1236,6 +1249,7 @@ export function render(root) {
     root.xoWatch.observe(root.parentElement || root);
   }
   loadCatalogue();
+  wideNow = wide;
   build(lk, d);
   root.dataset.view = view;
   const names = text('appearance.groups');

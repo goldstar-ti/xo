@@ -345,7 +345,9 @@ with sync_playwright() as p:
     pg.locator('[data-fk="view:advanced"]').click()
     pg.wait_for_selector('.look-screen[data-fonts="ready"]')
     acc("type")
-    pg.locator('[data-fk="ts-group-headings"]').click()
+    # the narrow form folds the groups; the wide form shows every group open
+    if pg.locator('[data-fk="ts-group-headings"]').count():
+        pg.locator('[data-fk="ts-group-headings"]').click()
 
     def open_row(rid):
         """In the narrow form (side pane, phone) a row's steppers show after a tap on its name."""
@@ -570,6 +572,16 @@ with sync_playwright() as p:
     lefts = pg.evaluate("[...new Set([...document.querySelectorAll('.look-card:not(.wide)')].map((e) => Math.round(e.getBoundingClientRect().left)))].length")
     assert lefts >= 4, lefts
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    # Text styles, wide: every group open and every kind of text on one line, its spinners under the column heads
+    tab("text")
+    rows = pg.locator("#acc-type .ts-wide .ts-row")
+    expect(rows).to_have_count(21)
+    tall = pg.evaluate("Math.max(...[...document.querySelectorAll('#acc-type .ts-wide .ts-row')].map((r) => r.getBoundingClientRect().height))")
+    assert tall < 4 * 13, tall
+    off = pg.evaluate("""() => { const b = document.querySelector('#acc-type .ts-block[data-group=body]');
+      const head = b.querySelectorAll('.ts-head > span')[1].getBoundingClientRect(); const cell = b.querySelector('.ts-row .ts-cell').getBoundingClientRect();
+      return Math.abs((head.left + head.width / 2) - (cell.left + cell.width / 2)); }""")
+    assert off < 2, off
     pg.set_viewport_size({"width": 1280, "height": 900})
     fresh()
     tab("theme")
