@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.152.0 | 2026-12-02 | Check-ins on a wide screen: the three check-ins as large cards, and each day as a card in This week, Last week and earlier weeks with Show more. |
 | 2.151.0 | 2026-12-02 | On a wide desktop window, edit forms open in the page beside the screen; Appearance, Layout, Edit forms open chooses In the page or In a popover (D-103). |
 | 2.150.0 | 2026-12-02 | Every text box, the Markdown editor included, can be resized both ways, and button rows and form fields keep a minimum gap at any density. |
 | 2.149.1 | 2026-12-02 | Day line labels on Today sit beside their tile instead of centred, and the Ribbon rail no longer leaves a gap above Appearance. |
