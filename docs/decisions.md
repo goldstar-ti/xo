@@ -441,3 +441,7 @@ The right split shows the owner's side widgets (`static/js/dock.js`) whenever no
 ## D-108 (2026-12-02): The greeting name defaults to Peej
 
 The greeting name defaults to Peej. Devices with a blank name move to Peej once (look state version 4); after that, blank means no greeting. Why: the owner asked for Peej as the default and the example (2026-12-02). A personal name in code while rule 5 is paused: remove it before production.
+
+## D-109 (2026-12-02): A redraw keeps the reader's place
+
+A redraw keeps the reader's place: the pane, the page and inner scrollers keep their scroll, and focus returns to the same control without scrolling (`keepView()` in `static/js/ui.js`). Appearance gives every control a stable focus key, and its text boxes save one task later so Tab has moved focus before the rebuild. Comboboxes are not refocused, since focusing one opens its list. Why: the owner reported that an Appearance change sent focus and the view to the top of the page (2026-12-02).
