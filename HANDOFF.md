@@ -2,6 +2,41 @@
 
 The handoff as it stood before this tidy, with the full detail of every batch and its defaults worth vetoing, is `git show 75f0fe6:HANDOFF.md`. Decisions are in `docs/decisions.md` and each version is in `docs/version-history.md`.
 
+## Appearance batch: fold gap, greeting default, kept place, button dials (2.157.2 to 2.158.0, D-108 to D-110), 2026-12-02
+
+- Fold gap (2.157.2, 259609f and d8fca8a): in the Ribbon kit, folds in a row keep a gap of `calc(1.25rem * var(--d))`, 13 px at the default size.
+- Greeting default (2.157.3, D-108, b7333f9 and f8080a5): "What XO calls you" defaults to Peej. Devices with a blank name take Peej once (look state version 4); after that, blank means no greeting.
+- Kept place (2.157.4, D-109, c116c1b and b587456): an Appearance change keeps the scroll position and focus (`keepView()` in `static/js/ui.js`, used by pane tabs and the Appearance width watcher). Every Appearance control has a stable `data-fk` focus key. Text boxes save one task later so Tab lands first. Comboboxes are not refocused.
+- Button dials (2.158.0, D-110, 5e756e6 and 2d5f5c5): Appearance, Layout, Spacing and size has Button padding, Button height and Space between buttons (look keys `btnPad`, `btnH`, `btnGap`; CSS `--bp`, `--bh`, `--bgap`, `--btn-h`). Text keeps its size. On a mouse the height can go to 1.75rem; on touch it stays at least 2.5rem.
+
+### Tests
+
+- Focused runs on lane xo-test-pj passed per step: xo and ribbon for each step; F3 and F4 also wa.
+- One flake seen in F3: `e2e_look.py` (~l.991) `aside.look-preview` bounding box None after reload. It passed on re-run.
+- Full `make test-e2e` not run yet, because another session had uncommitted files in the tree.
+
+### Defaults worth vetoing
+
+1. Fold gap is 1.25rem x Spacing (13 px at the default).
+2. Button height range is 1.75 to 3rem; padding 40 to 150 percent; gap 25 to 200 percent.
+3. The button dials are Standard, not Advanced.
+4. Primary and ghost buttons keep their 0.25rem extra height over the dial (default unchanged). On a mouse they drop under 2.5rem only below a 2.25rem dial.
+5. Ticks never grow above their old 2.1rem.
+6. Unkeyed Appearance controls get positional focus keys.
+7. Comboboxes are not refocused after a redraw.
+8. The once-only move to Peej runs only on devices with a saved look.
+
+### Not verified by eye in a browser
+
+- Fold gap, greeting, kept place and button dials in xo, Ribbon and wa, at 1280 and 390 wide, in light and dark. Checked with Playwright only.
+
+### PJ to-do
+
+1. Rule 5: the default greeting name Peej is in `static/js/boot.js`. Remove it before production.
+2. Once the other session's files are committed, run the full suite: `cd /home/pj/projects/xo && make lint && make test-api && make test-e2e`.
+3. In the app: change a dial, a switch and the greeting in the pane and on the phone. Check that focus and place stay.
+4. Deploy when happy: `make up`, then `make health`.
+
 ## Wide screens, Lists, note tags, check-in cards (2.149.1 to 2.157.1, D-103 to D-106), 2026-12-02
 
 - State: W1 to W9 built and committed on `ink-bridge-build`, interleaved with the Claude Phase A commits. Not deployed (Stop and ask).
