@@ -543,6 +543,31 @@ with sync_playwright() as p:
         dp.locator("dialog.xo-pop[open] .xo-helm-cards").wait_for(state="detached")
         print("helm ok:", kit)
     desk.close()
+    # --- Ribbon at 1920 x 1080: no gap in the rail, day line labels sit beside their time.
+    wide = browser.new_context(viewport={"width": 1920, "height": 1080}, timezone_id="Australia/Perth", locale="en-AU")
+    wide.add_init_script("localStorage.setItem('xo-pane', JSON.stringify({ off: true }))")
+    wp = wide.new_page()
+    wp.on("pageerror", lambda e: errors.append(str(e)))
+    wp.goto(BASE)
+    wp.fill("#a-name", "tester")
+    wp.fill("#a-pass", "orbit-walnut-ferry-linen-42")
+    wp.get_by_role("button", name=W("common.sign_in")).click()
+    wp.wait_for_selector(".dayline", timeout=20000)
+    wp.evaluate("() => window.XOLook.change((s, look) => { look.kit = 'ribbon'; }, { quiet: true })")
+    wp.goto(BASE + "/#/today")
+    wp.reload()
+    wp.wait_for_selector(".dayline li.has-tile", timeout=20000)
+    appearance = wp.locator('.side nav a[data-nav="appearance"]').bounding_box()
+    prev = wp.locator('.side nav a[data-nav="appearance"]').locator("xpath=preceding-sibling::a[1]").bounding_box()
+    rail_gap = appearance["y"] - (prev["y"] + prev["height"])
+    assert rail_gap < 24, f"ribbon rail has a gap before Appearance: {rail_gap}px"
+    tile = wp.locator(".dayline li.has-tile").first
+    time_box = tile.locator(".t").bounding_box()
+    tile_box = tile.locator(".entry-tile").bounding_box()
+    tile_gap = tile_box["x"] - (time_box["x"] + time_box["width"])
+    assert tile_gap < 48, f"day line label is centred away from its time: {tile_gap}px"
+    print("ribbon wide ok: rail gap", round(rail_gap), "tile gap", round(tile_gap))
+    wide.close()
     browser.close()
 
 print("kits:", result)

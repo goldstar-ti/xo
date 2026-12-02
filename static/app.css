@@ -1777,7 +1777,7 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
 
 /* Today on the phone: icon tiles on the day's rows and the daily line under the lead card. */
 .entry-tile { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.125rem; height: 2.125rem; border-radius: 0.625rem; background: var(--m-soft, var(--leaf-soft)); color: var(--m, var(--leaf)); font-size: 1.25rem; }
-.dayline .what:has(> .entry-tile) { flex-direction: row; align-items: center; gap: calc(0.6rem * var(--d, 0.8)); }
+.dayline .what:has(> .entry-tile) { flex-direction: row; justify-content: flex-start; align-items: center; gap: calc(0.6rem * var(--d, 0.8)); }
 .entry-text { display: flex; flex-direction: column; min-width: 0; }
 .today-line { display: flex; align-items: center; gap: 0.5rem; font-style: italic; color: var(--muted); }
 
