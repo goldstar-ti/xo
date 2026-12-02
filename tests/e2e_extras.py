@@ -377,6 +377,28 @@ with sync_playwright() as p:
     expect(pg.locator(".xo-tree li[role=treeitem]", has_text="Shopping").locator(".tree-ico")).to_have_count(1)
     expect(pg.locator("p.hint[role=status]")).to_have_text(W("notes.saved"))
 
+    # Note tags: the shared tag list. Tag Shopping, add an untagged note, filter by the tag.
+    detail = pg.locator(f'section[aria-label="{W("notes.detail_aria")}"]')
+    detail.get_by_role("button", name=W("defaults.task_tags.2"), exact=True).click()
+    expect(pg.locator("p.hint[role=status]")).to_have_text(W("notes.saved"))
+    pg.get_by_role("button", name=W("notes.new"), exact=True).click()
+    set_control(pg.locator('[data-focus="note-title"]'), "Plain")
+    expect(pg.locator("p.hint[role=status]")).to_have_text(W("notes.saved"))
+    items = pg.locator(".xo-tree li[role=treeitem]")
+    expect(items).to_have_count(2)
+    bar = pg.get_by_role("group", name=W("notes.filter_aria"))
+    bar.get_by_role("button", name=W("defaults.task_tags.2")).click()
+    expect(items).to_have_count(1)
+    expect(items.first).to_contain_text("Shopping")
+    bar.get_by_role("button", name=W("notes.filter_all"), exact=True).click()
+    expect(items).to_have_count(2)
+    items.filter(has_text="Plain").locator(".tree-row").click()
+    pg.get_by_role("button", name=W("notes.delete")).click()
+    pg.get_by_role("button", name=W("notes.delete_confirm")).click()
+    expect(items).to_have_count(1)
+    items.filter(has_text="Shopping").locator(".tree-row").click()
+    expect(pg.locator('[data-focus="note-title"]')).to_have_value("Shopping")
+
     # The list shows the first line without Markdown marks.
     md_preview(pg, False)
     set_md(pg, "# Title\n- eggs")

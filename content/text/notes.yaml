@@ -18,6 +18,10 @@ notes:
   list_aria: Notes
   detail_aria: Open note
   search: Search notes
+  tags: Tags
+  edit_tags: Edit tags
+  filter_aria: Filter by tag
+  filter_all: All
   empty: No notes yet. Choose New note to start one.
   no_match: No notes match that search.
   pinned: Pinned

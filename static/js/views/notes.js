@@ -1,7 +1,8 @@
 // The Notes screen: notes written in Markdown, with a search box and pinning. #/notes lists them; #/notes/<id> opens one.
 //
 // Layout: a page head (New note), then the list beside the open note on a wide screen, or the note instead of the list on a
-// phone (the tracker's layout). A note is the item note:<uuid>: { title, body, pinned, folder, custom, created, updated }.
+// phone (the tracker's layout). A note is the item note:<uuid>: { title, body, pinned, folder, tags, custom, created, updated }.
+// tags is a list of ids from the shared tag list (lookup task_tag), the same list tasks use.
 // folder is '' (no folder) or a path with / for nesting, such as Court/Questions. The list is a tree: folders first, then
 // the notes that have no folder.
 //
@@ -16,7 +17,11 @@ import { setScreenKeys } from '../palette.js';
 import { screenName } from '../names.js';
 import { t } from '../text.js';
 import { iconButton } from '../icons.js';
-import { button, combo, focusControl, foldAllButton, input, menu } from '../ui.js';
+import { button, chip, combo, field, focusControl, foldAllButton, input, menu } from '../ui.js';
+import * as lkp from '../lkp.js';
+import { openLkpEditor } from '../lkpeditor.js';
+import { chipSet } from '../taskfields.js';
+import { tagIcon, withIcon } from '../taskicons.js';
 import { tree } from '../tree.js';
 import { h, openForm, uid } from '../util.js';
 
@@ -29,7 +34,7 @@ const SEARCH_MS = 250;
 /** Every note as { id, ...data }, pinned first, then the most recently changed. */
 export function allNotes() {
   return store.byKind(KIND)
-    .map((i) => ({ id: i.id, title: '', body: '', pinned: false, folder: '', custom: {}, created: '', updated: '', ...i.data }))
+    .map((i) => ({ id: i.id, title: '', body: '', pinned: false, folder: '', tags: [], custom: {}, created: '', updated: '', ...i.data }))
     .sort((a, b) => (b.pinned - a.pinned) || String(b.updated).localeCompare(String(a.updated)));
 }
 
@@ -37,7 +42,7 @@ export function allNotes() {
 export async function createNote(folder = '') {
   const id = `${KIND}:${uid()}`;
   const now = new Date().toISOString();
-  await store.save(KIND, id, { title: '', body: '', pinned: false, folder, custom: {}, created: now, updated: now });
+  await store.save(KIND, id, { title: '', body: '', pinned: false, folder, tags: [], custom: {}, created: now, updated: now });
   return id;
 }
 
@@ -52,6 +57,12 @@ const folderPaths = (notes) => {
   }
   return [...set].sort((a, b) => a.localeCompare(b));
 };
+
+const TAGS = 'task_tag';
+const TAGS_KEY = 'xo-notes-tags';
+const tagName = (id) => lkp.label(TAGS, id);
+const loadTags = () => { try { const v = JSON.parse(localStorage.getItem(TAGS_KEY) || '[]'); return new Set(Array.isArray(v) ? v : []); } catch { return new Set(); } };
+const saveTags = (set) => { try { localStorage.setItem(TAGS_KEY, JSON.stringify([...set])); } catch { /* storage unavailable */ } };
 
 const firstLine = (body) => (plainText(body).split('\n').find((l) => l.trim()) || '').trim().slice(0, 120);
 
@@ -71,7 +82,7 @@ export function leave() {
 
 // Draws the screen into root. Returns { stop, keys }. embedded: inside a canvas widget, where opening a note must not change the address.
 export function mount(root, refParam, { embedded = false } = {}) {
-  const ui = { selected: refParam ? decodeURIComponent(refParam) : null, q: '', open: new Set() };
+  const ui = { selected: refParam ? decodeURIComponent(refParam) : null, q: '', open: new Set(), tags: loadTags() };
   let api = null; // the list's tree, rebuilt on every draw
   const foldListeners = [];
   let editor = null; // { id, flush, stop } for the open note
@@ -87,7 +98,8 @@ export function mount(root, refParam, { embedded = false } = {}) {
     onChange: (cb) => { foldListeners.push(cb); },
   };
   const rowsEl = h('div', {});
-  const listEl = h('div', { class: 'tw:min-w-0 tw:flex tw:flex-col tw:gap-3' }, h('div', { class: 'fold-row' }, search, foldAllButton(foldProxy)), rowsEl);
+  const tagsEl = h('div', { class: 'chips', role: 'group', 'aria-label': t('notes.filter_aria') });
+  const listEl = h('div', { class: 'tw:min-w-0 tw:flex tw:flex-col tw:gap-3' }, h('div', { class: 'fold-row' }, search, foldAllButton(foldProxy)), tagsEl, rowsEl);
   const detailEl = h('section', { class: 'tw:min-w-0', 'aria-label': t('notes.detail_aria') });
   const split = h('div', {}, listEl, detailEl);
   const head = h('header', { class: 'page-head' },
@@ -157,7 +169,7 @@ export function mount(root, refParam, { embedded = false } = {}) {
   function nodesFor(notes) {
     const leaf = (n) => ({
       key: n.id, label: n.title || t('notes.untitled'), icon: n.pinned ? 'tabler/pin' : null,
-      attrs: { draggable: 'true' }, hay: `${n.title}\n${plainText(n.body)}`.toLowerCase(),
+      attrs: { draggable: 'true' }, hay: `${n.title}\n${plainText(n.body)}\n${(n.tags || []).map(tagName).join(' ')}`.toLowerCase(),
     });
     const level = (prefix) => {
       const here = notes.filter((n) => cleanFolder(n.folder) === prefix);
@@ -184,14 +196,30 @@ export function mount(root, refParam, { embedded = false } = {}) {
     return level('');
   }
 
+  // The tag filter: All, then one chip per active tag that a note uses, with its count. Any chosen tag matches.
+  function drawTags(all) {
+    const counts = new Map();
+    for (const n of all) for (const id of n.tags || []) counts.set(id, (counts.get(id) || 0) + 1);
+    const used = lkp.rows(TAGS).filter((r) => counts.has(r.id));
+    for (const id of [...ui.tags]) if (!used.some((r) => r.id === id)) ui.tags.delete(id);
+    const toggle = (id) => { if (ui.tags.has(id)) ui.tags.delete(id); else ui.tags.add(id); saveTags(ui.tags); drawList(); };
+    tagsEl.hidden = !used.length;
+    tagsEl.replaceChildren(
+      chip(t('notes.filter_all'), { kind: 'tag', pressed: !ui.tags.size, onclick: () => { ui.tags.clear(); saveTags(ui.tags); drawList(); } }),
+      ...used.map((r) => chip(r.name, { kind: 'tag', pressed: ui.tags.has(r.id), icon: tagIcon(r.id, lkp.rows(TAGS, { all: true })), count: counts.get(r.id), onclick: () => toggle(r.id) })));
+  }
+
   function drawList(reveal = false) {
     if (api) ui.open = new Set(api.openKeys());
-    const all = allNotes();
+    const every = allNotes();
+    drawTags(every);
+    const all = ui.tags.size ? every.filter((n) => (n.tags || []).some((id) => ui.tags.has(id))) : every;
     if (reveal && ui.selected) {
       const f = cleanFolder(all.find((n) => n.id === ui.selected)?.folder).split('/').filter(Boolean);
       f.forEach((_, i) => ui.open.add(`${FOLDER}${f.slice(0, i + 1).join('/')}`));
     }
-    if (!all.length) { api = null; rowsEl.replaceChildren(h('p', { class: 'empty' }, t('notes.empty'))); foldListeners.forEach((f) => f()); return; }
+    if (!every.length) { api = null; rowsEl.replaceChildren(h('p', { class: 'empty' }, t('notes.empty'))); foldListeners.forEach((f) => f()); return; }
+    if (!all.length) { api = null; rowsEl.replaceChildren(h('p', { class: 'empty' }, t('notes.no_match'))); foldListeners.forEach((f) => f()); return; }
     api = tree({ label: t('notes.list_aria'), nodes: nodesFor(all), selected: ui.selected, onSelect: (id) => select(id, { focus: false }) });
     api.onChange(() => foldListeners.forEach((f) => f()));
     api.el.addEventListener('dragstart', (e) => {
@@ -266,7 +294,7 @@ export function mount(root, refParam, { embedded = false } = {}) {
 
 // The open note: title, folder, Markdown body, pin, custom fields, status and delete. Saves itself. Returns { flush, stop }.
 function buildEditor(root, id, { back, after, folders }) {
-  const note = { title: '', body: '', pinned: false, folder: '', custom: {}, created: '', updated: '', ...store.get(id).data };
+  const note = { title: '', body: '', pinned: false, folder: '', tags: [], custom: {}, created: '', updated: '', ...store.get(id).data };
   let timer = null;
   let dirty = false;
   let gone = false;
@@ -303,6 +331,19 @@ function buildEditor(root, id, { back, after, folders }) {
     onNew: () => true, onchange: (v) => { note.folder = cleanFolder(v); changed(); },
   });
 
+  // The shared tag list: held tags stay shown even when hidden in the list, as in the task form.
+  const tagSlot = h('div', {});
+  const drawTagChips = () => {
+    const held = note.tags || [];
+    const everything = lkp.rows(TAGS, { all: true });
+    const list = everything.filter((r) => r.active !== false || held.includes(r.id));
+    const set = chipSet(list.map((r) => [r.id, withIcon(tagIcon(r.id, everything), r.name)]), held, { multi: true, kind: 'tag', onchange: (v) => { note.tags = v; changed(); } });
+    tagSlot.replaceChildren(set.node);
+  };
+  drawTagChips();
+  const editTags = button(t('notes.edit_tags'), { variant: 'ghost', class: 'small' });
+  editTags.addEventListener('click', () => openLkpEditor(TAGS, editTags, drawTagChips));
+
   const pin = () => iconButton(note.pinned ? 'tabler/pinned-off' : 'tabler/pin', t(note.pinned ? 'notes.unpin' : 'notes.pin'), {
     'aria-pressed': String(note.pinned),
     onclick: () => { note.pinned = !note.pinned; pinSlot.replaceChildren(pin()); changed(); },
@@ -330,6 +371,7 @@ function buildEditor(root, id, { back, after, folders }) {
       pinSlot),
     title,
     h('div', { class: 'field' }, h('label', { for: 'note-folder' }, t('notes.folder')), folderBox.node),
+    field(t('notes.tags'), h('div', {}, tagSlot, editTags)),
     body.node,
     custom,
     status,
