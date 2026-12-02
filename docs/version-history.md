@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.154.0 | 2026-12-02 | Settings, Lists edits the owner's lists in one place (routine types and the check-in chips first), with icons, order, In use and Reset; the routine Type field offers Edit this list, and routine rows show the type's icon (D-104). |
 | 2.153.0 | 2026-12-02 | Claude engine and Settings: model, effort, balance, weekly prices, cost table (D-107). |
 | 2.152.0 | 2026-12-02 | Check-ins on a wide screen: the three check-ins as large cards, and each day as a card in This week, Last week and earlier weeks with Show more. |
 | 2.151.0 | 2026-12-02 | On a wide desktop window, edit forms open in the page beside the screen; Appearance, Layout, Edit forms open chooses In the page or In a popover (D-103). |

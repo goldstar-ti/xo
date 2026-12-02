@@ -424,3 +424,7 @@ The owner overrides the principle that the app does not write the owner's words,
 Why: the owner wants Claude's help across XO and wants to choose the model and effort with the cost in view.
 
 Commits 596a29f and the Phase A plan say D-103 for this decision; D-103 is the wide-window edit form entry, and those references mean this entry.
+
+## D-104 (2026-12-02): The owner's lists are lookup items
+
+Any list of the owner's values that the code does not branch on (a select, combo or chip set) is one item of kind `lkp`, id `lkp_<name>`, payload `{ rows: [{ id, name, icon, group, active }] }` in screen order, with an entry in `LKP` in `static/js/lkp.js`. Settings, Lists edits every list in one place (`lkpEditor()` in `static/js/lkpeditor.js`), and a select field with `lkp: '<name>'` offers Edit this list. The first lists are routine types and the three check-in chip lists; the YAML lists stay as the seed and older `settings.lookups` rows as a read fallback. An entry in use cannot be deleted; unticking In use hides it and saved entries keep their name. Lists the code branches on (repeats, priority, energy, nudges, schedules) stay fixed in YAML. Routine rows take their icon from the routine type. Why: the owner asked for every combobox or list to live in an editable lookup table, starting with `lkp_routine_type` (2026-12-02).
