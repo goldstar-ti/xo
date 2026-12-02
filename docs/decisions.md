@@ -408,3 +408,7 @@ More is a card grid with a live status line per screen in every kit, grouped Eve
 ## D-101 (2026-12-02): Tasks C3 in the Ribbon kit only
 
 In the Ribbon kit, Tasks on the phone follows design C3 (a Right now filter sheet with a summary pill, a Do this now lead, three slots for today). The other kits keep design B (D-65). The lead is the first Doing task, else the first Ready one.
+
+## D-102 (2026-12-02): D-84 is reopened: the "Who"/"Partner" flake is not fixed
+
+D-84 queued saves per item, and the e2e_extras custom field check passed after it. The same check still failed on 2026-12-01 in two runs: the "Who" field saved with no options. The store held `Me,Partner` after `wait_for_function`, and the next read showed `[]`, so a later save or reload writes stale definitions. The per-item queue does not cover that path. D-84 is reopened until the stale write is found: check `fieldsEditor()` in `static/js/views/settings.js` and `store.load()` in `static/js/app.js`. The test stays as it is; the fix is a code change with its own decision entry.
