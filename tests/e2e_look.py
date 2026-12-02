@@ -3,6 +3,7 @@
 python tests/e2e_look.py [base_url] [screenshot_dir]
 """
 
+import json
 import os
 import re
 import sys
@@ -1973,6 +1974,61 @@ with sync_playwright() as p:
         screens_tab(qp)
         place_check(qp, "null", f"page {vp[0]}")
         cp.close()
+    # Button dials: height and padding change the button, not its text size; touch keeps at least 2.5rem
+    probe_js = """() => {
+        document.querySelectorAll('.btn-probe').forEach((e) => e.remove());
+        const out = {};
+        for (const cls of ['primary', 'small']) {
+            const el = document.createElement('button');
+            el.className = cls + ' btn-probe'; el.textContent = 'Probe';
+            document.body.appendChild(el);
+            const cs = getComputedStyle(el);
+            out[cls] = { h: el.getBoundingClientRect().height, pad: parseFloat(cs.paddingLeft), fs: cs.fontSize };
+        }
+        out.root = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        document.querySelectorAll('.btn-probe').forEach((e) => e.remove());
+        return out;
+    }"""
+    fresh()
+    tab("layout")
+    acc("spacing_size")
+    before = pg.evaluate(probe_js)
+    step_to("#d-btnh", 2)
+    pg.wait_for_function("XOLook.active().look.btnH === 2")
+    after = pg.evaluate(probe_js)
+    assert abs(after["small"]["h"] - 2 * after["root"]) <= 1, after
+    assert after["primary"]["h"] <= before["primary"]["h"] and after["primary"]["h"] >= 2.25 * after["root"] - 1, after
+    assert after["small"]["fs"] == before["small"]["fs"] and after["primary"]["fs"] == before["primary"]["fs"]
+    step_to("#d-btnpad", 50)
+    pg.wait_for_function("XOLook.active().look.btnPad === 0.5")
+    half = pg.evaluate(probe_js)
+    assert abs(half["primary"]["pad"] - before["primary"]["pad"] / 2) <= 1, (before, half)
+    assert abs(half["small"]["pad"] - before["small"]["pad"] / 2) <= 1, (before, half)
+    saved_look = pg.evaluate("localStorage.getItem('xo-look')")
+    tc = b.new_context(
+        viewport={"width": 412, "height": 880},
+        has_touch=True,
+        is_mobile=True,
+        timezone_id="Australia/Perth",
+        locale="en-AU",
+    )
+    tc.add_init_script("localStorage.setItem('xo-pane', JSON.stringify({ off: true }))")
+    tc.add_init_script(f"localStorage.setItem('xo-look', {json.dumps(saved_look)})")
+    tp = tc.new_page()
+    tp.on("pageerror", lambda e: errs.append(str(e)))
+    tp.goto(BASE)
+    tp.fill("#a-name", "tester")
+    tp.fill("#a-pass", "orbit-walnut-ferry-linen-42")
+    tp.get_by_role("button", name=W("common.sign_in")).click()
+    tp.wait_for_selector(".dayline", timeout=20000)
+    assert tp.evaluate("XOLook.active().look.btnH") == 2
+    touch = tp.evaluate(probe_js)
+    assert touch["small"]["h"] >= 2.5 * touch["root"] - 0.5, touch
+    assert touch["primary"]["h"] >= 2.5 * touch["root"] - 0.5, touch
+    tc.close()
+    pg.evaluate("XOLook.change((s, l) => { Object.assign(l, { btnPad: 1, btnH: 2.5, btnGap: 1 }); })")
+    pg.wait_for_function("XOLook.active().look.btnH === 2.5")
+    print("button dials ok")
     b.close()
 print("errors:", errs or "none")
 assert not errs

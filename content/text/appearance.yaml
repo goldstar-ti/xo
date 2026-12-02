@@ -379,6 +379,12 @@ appearance:
     advanced_changed: 'Advanced ({n} changed)'
     changed_tip: Advanced setting, changed
     hint: Standard shows the everyday options. Advanced shows every setting.
+  buttons:
+    heading: Buttons
+    pad: Button padding
+    height: Button height
+    gap: Space between buttons
+    hint: Button text keeps its size. With a mouse, buttons can go below 2.5rem; on a touch screen they stay at least 2.5rem tall.
   display:
     heading: Display
     size: Size

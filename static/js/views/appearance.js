@@ -31,7 +31,7 @@ const inPlaceLook = () => window.dispatchEvent(new CustomEvent('xo:look-inplace'
 // Dials whose value no other control shows (no preset chips, no switch or label that depends on it): letting go updates the
 // changed marks and counts in place. Every other dial still rebuilds the screen on release.
 const IN_PLACE_DIALS = new Set(['d-strength', 'd-wgap', 'd-icostroke', 'd-tipgap', 'd-tipdelay', 'd-toastlift', 'd-popop', 'd-popblur', 'd-dlgop', 'd-dlgblur',
-  'd-figradius', 'd-marksize', 'd-markpad', 'd-glassblur', 'd-patpct']);
+  'd-figradius', 'd-marksize', 'd-markpad', 'd-glassblur', 'd-patpct', 'd-btnpad', 'd-btnh', 'd-btngap']);
 const HUES = [25, 50, 80, 110, 140, 165, 195, 225, 255, 285, 315, 345];
 
 // The segmented and option-card components carry no data-fk of their own; this puts one on each choice.
@@ -788,8 +788,13 @@ function build(lk, d) {
   reg('layout', null, t('appearance.form_at.label'), h('div', { class: 'opt' }, seg(t('appearance.form_at.label'), 'formAt'), h('p', { class: 'hint' }, t('appearance.form_at.hint'))), { changed: chg('formAt') });
   reg('layout', null, t('appearance.phone_top.label'), h('div', { class: 'opt' }, cards(t('appearance.phone_top.label'), 'phoneTop', null, { auto: t('appearance.phone_top.auto'), show: t('appearance.phone_top.show'), hide: t('appearance.phone_top.hide') }), h('p', { class: 'hint' }, t('appearance.phone_top.hint'))), { changed: chg('phoneTop') });
   reg('layout', null, t('appearance.shape.corners'), cards(t('appearance.shape.corners'), 'corners', cornerSample), { changed: chg('corners') });
-  defAcc('spacing_size', 'layout', A('spacing_size'), { reset: () => L.change((s, l) => { ['space', 'chrome', 'zoom', 'base'].forEach((k) => { l[k] = d[k]; }); }) });
+  defAcc('spacing_size', 'layout', A('spacing_size'), { reset: () => L.change((s, l) => { ['space', 'chrome', 'zoom', 'base', 'btnPad', 'btnH', 'btnGap'].forEach((k) => { l[k] = d[k]; }); }) });
   reg('layout', 'spacing_size', t('appearance.display.spacing'), pct(t('appearance.display.spacing'), 'd-space', 'space', 0.5, 6.4, 0.05), { adv: true, changed: chg('space') });
+  reg('layout', 'spacing_size', t('appearance.buttons.heading'), h('p', { class: 'label' }, t('appearance.buttons.heading')));
+  reg('layout', 'spacing_size', t('appearance.buttons.pad'), pct(t('appearance.buttons.pad'), 'd-btnpad', 'btnPad', 0.4, 1.5, 0.05), { changed: chg('btnPad') });
+  reg('layout', 'spacing_size', t('appearance.buttons.height'), dl(t('appearance.buttons.height'), 'd-btnh', 'btnH', { min: 1.75, max: 3, step: 0.125, unit: 'rem' }), { changed: chg('btnH') });
+  reg('layout', 'spacing_size', t('appearance.buttons.gap'), pct(t('appearance.buttons.gap'), 'd-btngap', 'btnGap', 0.25, 2, 0.05), { changed: chg('btnGap') });
+  reg('layout', 'spacing_size', t('appearance.buttons.hint'), h('p', { class: 'hint' }, t('appearance.buttons.hint')));
   reg('layout', 'spacing_size', t('appearance.display.chrome'), pct(t('appearance.display.chrome'), 'd-chrome', 'chrome', 0.5, 6, 0.05), { adv: true, changed: chg('chrome') });
   reg('layout', 'spacing_size', t('appearance.display.zoom'), pct(t('appearance.display.zoom'), 'd-zoom', 'zoom', 25, 700, 5), { adv: true, changed: chg('zoom') });
   reg('layout', 'spacing_size', t('appearance.type.size'), sizeDial(), { adv: true, changed: chg('base') });

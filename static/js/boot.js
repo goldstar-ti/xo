@@ -162,7 +162,7 @@
   const DEFAULT_LOOK = {
     mode: 'auto', theme: 'ink', c: colourOf('ink'), strength: 1,
     body: 'gsflex', head: 'intertight', sub: 'same', num: 'same', base: null, wShift: 0, lhMul: 1, lsShift: 0,
-    space: 0.8, chrome: 1, zoom: 100, mono: 'mono',
+    space: 0.8, chrome: 1, zoom: 100, btnPad: 1, btnH: 2.5, btnGap: 1, mono: 'mono',
     fs: {}, colours: { light: {}, dark: {} }, rCard: null, rPill: null, rDialog: null,
     glassAlpha: 0, glassBlur: 14, pop: { bg: '', ink: '', op: 100, blur: 0 }, dlg: { op: 100, blur: 0 }, toast: { w: 100, fs: 100, op: 100, pad: 100, shadow: 'shadow', lift: 12, shadowColour: '', kinds: {}, icons: {} }, figure: 'plain', fig: { radius: null, pad: 100, bg: '', ink: '', border: 0, align: 'start', label: 'below', size: 100 }, ident: { widgets: {}, tabs: {} },
     mark: { shape: 'none', size: 100, pad: 100, bg: '', ink: '', shadow: 'none', shadowColour: '', inner: false, draw: MARK_DRAW },
@@ -328,6 +328,9 @@
     out.space = clamp(raw.space !== undefined ? raw.space : DENSITY[raw.density], 0.5, 6.4, 0.8);
     out.chrome = clamp(raw.chrome, 0.5, 6, 1);
     out.zoom = clamp(raw.zoom, 25, 700, 100);
+    out.btnPad = snap(raw.btnPad, [0.4, 1.5, 0.05], 1);
+    out.btnH = snap(raw.btnH, [1.75, 3, 0.125], 2.5);
+    out.btnGap = snap(raw.btnGap, [0.25, 2, 0.05], 1);
     out.wScale = Math.round(clamp(raw.wScale, 60, 600, 100));
     out.wGap = Math.round(clamp(raw.wGap, 0, 96, 8));
     out.icoStroke = Math.round(clamp(raw.icoStroke, 1, 10, 1.75) * 4) / 4;
@@ -569,6 +572,7 @@
     if (look.rPill !== null) set('--pill', look.rPill >= 160 ? '999px' : look.rPill + 'px');
     set('--radius-dialog', look.rDialog !== null ? look.rDialog + 'px' : DIALOG_RADIUS[look.corners]);
     set('--d', look.space); set('--chrome', look.chrome); set('--zoom', look.zoom / 100);
+    set('--bp', look.btnPad); set('--bh', look.btnH + 'rem'); set('--bgap', look.btnGap);
     set('--ico-stroke', look.icoStroke);
     set('--glass-alpha', look.glassAlpha / 100); set('--glass-blur', look.glassBlur + 'px');
     set('--pop-bg', look.pop.bg || 'var(--paper)'); set('--pop-ink', look.pop.ink || 'var(--ink)'); set('--pop-op', look.pop.op); set('--pop-blur', look.pop.blur + 'px');
