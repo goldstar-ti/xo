@@ -362,8 +362,7 @@ function axisDials(key, current, lk) {
     const label = names[tag] || tag;
     const value = (lk.axes[slug] || {})[tag] ?? def;
     const step = max - min > 20 ? 1 : 0.1;
-    return h('div', { class: 'opt' }, h('span', {}, label),
-      dial(label, { id: `ax-${key}-${tag}`, min, max, step, value, def, apply: (v, op) => set(tag, v, def, op) }));
+    return dial(label, { id: `ax-${key}-${tag}`, min, max, step, value, def, apply: (v, op) => set(tag, v, def, op) });
   }));
 }
 // Built-in fonts first, then the catalogue by group. Code takes only monospaced fonts; the others only the rest.
