@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.149.1 | 2026-12-02 | Day line labels on Today sit beside their tile instead of centred, and the Ribbon rail no longer leaves a gap above Appearance. |
 | 2.149.0 | 2026-12-02 | In the Ribbon kit on wide screens (from about 1300 px), the side bar becomes a narrow rail of icons with labels and widget title bars get an icon tile, with their tools shown on hover or focus. |
 | 2.148.0 | 2026-12-02 | In the Ribbon kit, Tasks on the phone follows design C3: a Right now filter sheet with a summary pill, a Do this now lead and three slots for today. |
 | 2.147.1 | 2026-12-02 | When the phone top bar is hidden, a plan card button stays on every screen, and More gains Plan card and Capture cards. |
