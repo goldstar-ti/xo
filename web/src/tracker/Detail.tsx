@@ -6,6 +6,7 @@ import { MdEditor } from '../editor/MdEditor';
 import { Markdown } from '../editor/Markdown';
 import { CustomFields } from '../lists/CustomFields';
 import { Button, Checkbox, Chip, Field, IconButton, Input, Select, Textarea, notify, type InputProps } from '../ui';
+import { notifyUndo, tracked } from '../xo/undo';
 import { t } from '../xo/text';
 import type { Ctx } from './state';
 
@@ -373,10 +374,12 @@ export function Detail({ id, ctx }: { id: string; ctx: Ctx }) {
   const p = M.project(it.project);
   const remove = async () => {
     if (!armed) { setArmed(true); return; }
-    const r = M.ref(it);
+    const label = t('tracker.r.deleted', { ref: M.ref(it) });
+    // Items that link to this one lose the link, so they are part of the step.
+    const linked = M.items().filter((o) => !o.readOnly && o.id !== id && (o.links || []).some((l) => l.to === id)).map((o) => o.id);
     try {
-      await M.deleteItem(id);
-      notify(t('tracker.r.deleted', { ref: r }));
+      await tracked('tracker', label, [id, ...linked], () => M.deleteItem(id));
+      notifyUndo('tracker', label);
       ctx.select(null);
     } catch (err) { fail(err as Error); }
   };
@@ -403,7 +406,7 @@ export function Detail({ id, ctx }: { id: string; ctx: Ctx }) {
       <Comments it={it} />
       <HistoryList it={it} />
       <div>
-        <Button variant="danger" className="small" onClick={() => { void remove(); }}>
+        <Button variant="danger" className="small" data-fk="tr-delete" onClick={() => { void remove(); }}>
           {armed ? t('common.delete_confirm') : t('tracker.detail.delete')}
         </Button>
       </div>

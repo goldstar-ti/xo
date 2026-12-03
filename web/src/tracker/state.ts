@@ -37,12 +37,19 @@ export interface TrackerUi {
   order: string[];
 }
 
+/** A dialog the Tracker can have open: New project, New item or Project settings. */
+export type Ask = { kind: 'project' } | { kind: 'item'; project: string } | { kind: 'settings'; project: string };
+
 /** What the views call. */
 export interface Ctx {
   ui: TrackerUi;
   /** Changes whenever the store or NOBBIE's copy changes, so memos can depend on it. */
   rev: number;
   embedded: boolean;
+  /** The dialog that is open, if any. */
+  dialog: Ask | null;
+  /** Opens a dialog (or closes it with null). */
+  ask: (d: Ask | null) => void;
   select: (id: string | null, opts?: { focus?: boolean }) => void;
   newItem: () => void;
   setTab: (tab: Tab) => void;
@@ -51,11 +58,12 @@ export interface Ctx {
   setSort: (s: Sort) => void;
   setChecked: (next: Set<string>) => void;
   setOrder: (ids: string[]) => void;
+  /** The open item's id right now, even before the next render (a key pressed straight after another sees it). */
+  current: () => string | null;
   /** Redraws from the store (state is already live, so this only bumps the revision). */
   redraw: () => void;
 }
 
-const fail = (err: Error) => notify(err.message, { kind: 'bad' });
 // LATER: R8h replaces this with useEmbedded().embedded from web/src/canvas/embed.ts.
 const embedded = false;
 
@@ -77,8 +85,10 @@ export function useTracker(refParam: string | undefined): Ctx {
   const [sort, setSortState] = useState<Sort>(saved.sort || DEFAULT_SORT);
   const [checked, setCheckedState] = useState<Set<string>>(() => new Set());
   const [local, setLocal] = useState<string | null>(null);
+  const [dialog, ask] = useState<Ask | null>(null);
   const [, bump] = useState(0);
   const orderRef = useRef<string[]>([]);
+  const selRef = useRef<string | null>(null);
 
   const opened = useMemo(() => {
     let id: string | null = null;
@@ -86,6 +96,7 @@ export function useTracker(refParam: string | undefined): Ctx {
     else if (refParam) id = M.byRef(decodeURIComponent(refParam))?.id ?? null;
     return id;
   }, [refParam, local, rev]); // eslint-disable-line react-hooks/exhaustive-deps
+  selRef.current = opened;
   const openedProject = opened ? M.item(opened)?.project : undefined;
 
   // The project shown follows an opened item, and falls back to All when the project is gone.
@@ -110,6 +121,7 @@ export function useTracker(refParam: string | undefined): Ctx {
   const setProject = useCallback((id: string) => { setProjectState(id); setCheckedState(new Set()); }, []);
   const select = useCallback((id: string | null, opts?: { focus?: boolean }) => {
     const it = id ? M.item(id) : null;
+    selRef.current = it ? it.id : null;
     if (embedded) setLocal(it ? it.id : null);
     else {
       const target = it ? `#/tracker/${M.ref(it)}` : '#/tracker';
@@ -121,18 +133,18 @@ export function useTracker(refParam: string | undefined): Ctx {
     const own = M.projects().filter((p) => !p.readOnly);
     const projectId = own.some((p) => p.id === shown) ? shown : own[0]?.id;
     if (!projectId) { notify(t('tracker.no_projects')); return; }
-    // LATER: R8g opens the New item dialog here.
-    M.createItem(projectId, { title: t('tracker.new_item') }).then((id) => select(id, { focus: true })).catch(fail);
-  }, [shown, select]);
+    ask({ kind: 'item', project: projectId });
+  }, [shown]);
 
   return {
-    ui, rev, embedded, select, newItem,
+    ui, rev, embedded, dialog, ask, select, newItem,
     setTab: setTabState,
     setProject,
     setFilters: setFiltersState,
     setSort: setSortState,
     setChecked: setCheckedState,
     setOrder: (ids) => { orderRef.current = ids; },
+    current: () => selRef.current,
     redraw: () => bump((n) => n + 1),
   };
 }

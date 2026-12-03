@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState, type ReactElement } from 'react';
 import { screenName } from '/js/names.js';
 import * as M from '/js/tracker/model.js';
 import { NOBBIE_ID } from '/js/tracker/nobbie.js';
@@ -6,13 +6,18 @@ import { Button, TabStrip, Tree, type TreeNode } from '../ui';
 import { BoardView } from '../tracker/BoardView';
 import { Detail } from '../tracker/Detail';
 import { ListView } from '../tracker/ListView';
+import { KeysHelp, useTrackerKeys } from '../tracker/keys';
+import { NewItem, NewProject, ProjectSettings } from '../tracker/Projects';
+import { Activity, Handover, History, NeedsTest, Pivot } from '../tracker/Reports';
 import { NobbieBanner } from '../tracker/Nobbie';
 import { TABS, useTracker, type Tab } from '../tracker/state';
 import { t } from '../xo/text';
 
-/** The Tracker screen in XOR (/r/#/tracker, /r/#/tracker/<REF>): projects, a list with no cap, the board and an item's details. */
+/** The Tracker screen in XOR (/r/#/tracker, /r/#/tracker/<REF>): projects, a list with no cap, the board, reports, project dialogs, keys and an item's details. */
 export default function Tracker({ params }: { params: string[] }) {
   const ctx = useTracker(params[0]);
+  const [help, setHelp] = useState(false);
+  useTrackerKeys(ctx, () => setHelp(true));
   const { ui } = ctx;
   const all = M.projects();
   const projectItems = [{ key: 'all', label: t('tracker.all_projects') }, ...all.map((p) => ({ key: p.id, label: p.name }))];
@@ -25,7 +30,17 @@ export default function Tracker({ params }: { params: string[] }) {
   }, [ctx.rev]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = !!ui.selected;
   const own = all.filter((p) => !p.readOnly);
-  const view = ui.tab === 'list' ? <ListView ctx={ctx} /> : ui.tab === 'board' ? <BoardView ctx={ctx} /> : <p className="empty">{t('tracker.r.soon')}</p>;
+  const views: Record<Tab, ReactElement> = {
+    list: <ListView ctx={ctx} />,
+    board: <BoardView ctx={ctx} />,
+    'needs-test': <NeedsTest ctx={ctx} />,
+    handover: <Handover ctx={ctx} />,
+    pivot: <Pivot ctx={ctx} />,
+    history: <History ctx={ctx} />,
+    activity: <Activity ctx={ctx} />,
+  };
+  const view = views[ui.tab];
+  const close = () => ctx.ask(null);
 
   return (
     <div className="tr tw:flex tw:flex-col tw:gap-4">
@@ -33,9 +48,10 @@ export default function Tracker({ params }: { params: string[] }) {
         <h1>{screenName('tracker')}</h1>
         <div className="actions">
           <Button variant="primary" disabled={!own.length} onClick={ctx.newItem}>{t('tracker.new_item')}</Button>
-          {/* LATER: R8g adds the New project and Project settings dialogs. */}
-          <Button disabled>{t('tracker.new_project')}</Button>
-          {ui.project !== 'all' && ui.project !== NOBBIE_ID ? <Button disabled>{t('tracker.project_settings')}</Button> : null}
+          <Button data-fk="tr-new-project" onClick={() => ctx.ask({ kind: 'project' })}>{t('tracker.new_project')}</Button>
+          {ui.project !== 'all' && ui.project !== NOBBIE_ID ? (
+            <Button data-fk="tr-project-settings" onClick={() => ctx.ask({ kind: 'settings', project: ui.project })}>{t('tracker.project_settings')}</Button>
+          ) : null}
         </div>
       </header>
       <TabStrip className="tr-strip" label={t('tracker.projects_aria')} items={projectItems} active={ui.project} onSelect={ctx.setProject} />
@@ -61,6 +77,10 @@ export default function Tracker({ params }: { params: string[] }) {
           </div>
         </div>
       </div>
+      {ctx.dialog?.kind === 'project' ? <NewProject onClose={close} done={(id) => ctx.setProject(id)} /> : null}
+      {ctx.dialog?.kind === 'item' ? <NewItem key={ctx.dialog.project} project={ctx.dialog.project} onClose={close} done={(id) => ctx.select(id, { focus: true })} /> : null}
+      {ctx.dialog?.kind === 'settings' ? <ProjectSettings key={ctx.dialog.project} id={ctx.dialog.project} onClose={close} /> : null}
+      {help ? <KeysHelp onClose={() => setHelp(false)} /> : null}
     </div>
   );
 }

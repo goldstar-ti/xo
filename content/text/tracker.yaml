@@ -269,7 +269,6 @@ tracker:
 
   # XOR only (the React rebuild at /r).
   r:
-    soon: This view arrives in the next step.
     changed_many: '{n} items changed.'
     deleted: 'Deleted {ref}.'
     add_label: 'Add {name} to the label list'

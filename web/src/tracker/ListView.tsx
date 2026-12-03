@@ -4,6 +4,7 @@ import { fmtDay, uid } from '/js/core.js';
 import { Button, Checkbox, Dialog, Field, IconButton, Input, Select, notify, useVirtualRows } from '../ui';
 import { notifyUndo, tracked } from '../xo/undo';
 import { t } from '../xo/text';
+import { useItemMenu } from './menu';
 import type { Ctx, Sort, TrackerUi } from './state';
 
 const fail = (err: Error) => notify(err.message, { kind: 'bad' });
@@ -227,6 +228,7 @@ function BulkBar({ ctx, rows }: { ctx: Ctx; rows: M.PmItem[] }) {
 /** The List view: search, filters, saved views, a sortable table drawn through useVirtualRows with no cap, and bulk changes to ticked rows. */
 export function ListView({ ctx }: { ctx: Ctx }) {
   const { ui } = ctx;
+  const menu = useItemMenu(ctx);
   const rows = useMemo(() => visible(ui), [ui.project, ui.filters, ui.sort, ctx.rev]); // eslint-disable-line react-hooks/exhaustive-deps
   const box = useRef<HTMLDivElement>(null);
   const v = useVirtualRows(rows.length, box, 44);
@@ -281,6 +283,7 @@ export function ListView({ ctx }: { ctx: Ctx }) {
                     data-id={it.id}
                     data-index={vi.index}
                     ref={v.measure}
+                    {...menu.on(it.id)}
                     aria-selected={sel}
                     className={`tw:border-t tw:border-line ${sel ? 'tw:bg-leaf-soft' : ''} ${closed ? 'tw:text-muted' : ''}`}
                   >
@@ -326,6 +329,7 @@ export function ListView({ ctx }: { ctx: Ctx }) {
           </table>
         </div>
       ) : null}
+      {menu.node}
     </>
   );
 }

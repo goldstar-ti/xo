@@ -18,6 +18,7 @@ import { fmtDay, motionStill } from '/js/core.js';
 import { notify } from '../ui';
 import { t } from '../xo/text';
 import { visible } from './ListView';
+import { useItemMenu, type RowHandlers } from './menu';
 import type { Ctx } from './state';
 
 const fail = (err: Error) => notify(err.message, { kind: 'bad' });
@@ -47,10 +48,11 @@ export function CardFace({ it }: { it: M.PmItem }) {
   );
 }
 
-const CARD_CLASS = 'tw:flex tw:w-full tw:flex-col tw:gap-1 tw:rounded-xo tw:border-rule tw:border-line tw:bg-paper tw:p-2 tw:text-left tw:cursor-pointer';
+/** The classes of a card on the board and in the Handover view. */
+export const CARD_CLASS = 'tw:flex tw:w-full tw:flex-col tw:gap-1 tw:rounded-xo tw:border-rule tw:border-line tw:bg-paper tw:p-2 tw:text-left tw:cursor-pointer';
 
 /** A card that opens its item on a click and moves to another column by drag, touch or keyboard. */
-export function Card({ it, ctx, draggable = true }: { it: M.PmItem; ctx: Ctx; draggable?: boolean }) {
+export function Card({ it, ctx, draggable = true, menu }: { it: M.PmItem; ctx: Ctx; draggable?: boolean; menu?: RowHandlers }) {
   const can = draggable && !it.readOnly;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: it.id, disabled: !can });
   return (
@@ -62,15 +64,17 @@ export function Card({ it, ctx, draggable = true }: { it: M.PmItem; ctx: Ctx; dr
       data-dragging={isDragging ? '' : undefined}
       style={isDragging ? { opacity: 0.4 } : undefined}
       onClick={() => ctx.select(it.id)}
+      {...menu}
       {...(can ? attributes : {})}
       {...(can ? listeners : {})}
+      onTouchStart={(e) => { menu?.onTouchStart(e); (listeners as Record<string, ((ev: React.TouchEvent) => void) | undefined> | undefined)?.onTouchStart?.(e); }}
     >
       <CardFace it={it} />
     </button>
   );
 }
 
-function Column({ status, rows, ctx }: { status: string; rows: M.PmItem[]; ctx: Ctx }) {
+function Column({ status, rows, ctx, menu }: { status: string; rows: M.PmItem[]; ctx: Ctx; menu: (id: string) => RowHandlers }) {
   const { setNodeRef, isOver } = useDroppable({ id: `col:${status}` });
   return (
     <section
@@ -85,7 +89,7 @@ function Column({ status, rows, ctx }: { status: string; rows: M.PmItem[]; ctx: 
         <span>{status}</span>
         <span className="tw:text-muted">{rows.length}</span>
       </h3>
-      {rows.map((it) => <Card key={it.id} it={it} ctx={ctx} />)}
+      {rows.map((it) => <Card key={it.id} it={it} ctx={ctx} menu={menu(it.id)} />)}
     </section>
   );
 }
@@ -93,6 +97,7 @@ function Column({ status, rows, ctx }: { status: string; rows: M.PmItem[]; ctx: 
 /** The Board view: one column per status. Drag a card to another column to change its status, or focus a card and press Alt with the left or right arrow. */
 export function BoardView({ ctx }: { ctx: Ctx }) {
   const { ui } = ctx;
+  const menu = useItemMenu(ctx);
   const [dragId, setDragId] = useState<string | null>(null);
   // The board shows open and closed items alike, but keeps the other list filters.
   const rows = useMemo(
@@ -146,12 +151,13 @@ export function BoardView({ ctx }: { ctx: Ctx }) {
         accessibility={{ announcements, screenReaderInstructions: { draggable: t('lists.tasks.r.drag_help') } }}
       >
         <div className="tw:flex tw:gap-3 tw:overflow-x-auto tw:pb-2" role="list" aria-label={t('tracker.board.aria')} onKeyDown={onKeyDown}>
-          {cols.map((status) => <Column key={status} status={status} rows={rows.filter((r) => r.status === status)} ctx={ctx} />)}
+          {cols.map((status) => <Column key={status} status={status} rows={rows.filter((r) => r.status === status)} ctx={ctx} menu={menu.on} />)}
         </div>
         <DragOverlay dropAnimation={motionStill() ? null : undefined}>
           {dragged ? <div className={CARD_CLASS}><CardFace it={dragged} /></div> : null}
         </DragOverlay>
       </DndContext>
+      {menu.node}
     </>
   );
 }

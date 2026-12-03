@@ -124,6 +124,61 @@ with sync_playwright() as p:
     expect(pg.locator(".tr-main [data-id]").first).to_be_hidden()
     pg.set_viewport_size({"width": 1280, "height": 900})
 
+    # R8g: reports, a new project, keys and delete with undo.
+    pg.evaluate(CLEAN)
+    pid = pg.evaluate(MAKE, [3])
+    pg.goto(BASE + "/r/#/tracker")
+    pg.locator("nav.tr-side [role=treeitem]", has_text="R8 project").click()
+    pg.get_by_role("tab", name=W("tracker.tabs.history")).click()
+    expect(pg.locator("[data-vlist] li").first).to_be_visible()
+
+    # Needs test: Pass moves the item to a closed status.
+    pg.evaluate(
+        "async () => { const M = await import('/js/tracker/model.js'); "
+        "await M.updateItem(M.byRef('REE-2').id, { status: 'needs test' }); }"
+    )
+    pg.get_by_role("tab", name=W("tracker.tabs.needs-test")).click()
+    pg.locator('[data-fk="tr-pass"]').click()
+    until(pg, "async () => (await import('/js/tracker/model.js')).byRef('REE-2').status !== 'needs test'")
+    for tab in ("handover", "pivot", "activity"):
+        pg.get_by_role("tab", name=W(f"tracker.tabs.{tab}")).click()
+        expect(pg.locator(".tr-main .note")).to_be_visible()
+
+    # Project settings: rename the project.
+    pg.locator('[data-fk="tr-project-settings"]').click()
+    dlg = pg.get_by_role("dialog")
+    dlg.locator("#tr-p-name").fill("R8 renamed")
+    dlg.locator('[data-fk="tr-p-save"]').click()
+    until(pg, "async (n) => (await import('/js/tracker/model.js')).project(n).name === 'R8 renamed'", pid)
+
+    # New project.
+    pg.locator('[data-fk="tr-new-project"]').click()
+    dlg = pg.get_by_role("dialog")
+    dlg.locator("#tr-np-name").fill("R8 second")
+    dlg.locator("#tr-np-key").fill("REF")
+    dlg.get_by_role("button", name=W("tracker.project.create")).click()
+    until(pg, "async () => (await import('/js/tracker/model.js')).projects().some((p) => p.key === 'REF')")
+
+    # Keys: j twice opens an item, Escape goes back.
+    pg.get_by_role("tab", name=W("tracker.tabs.list")).click()
+    pg.locator("nav.tr-side [role=treeitem]", has_text="R8 renamed").click()
+    pg.locator(".tr h1").click()
+    pg.keyboard.press("j")
+    pg.keyboard.press("j")
+    pg.keyboard.press("Enter")
+    until(pg, "() => /^#\\/tracker\\/RE[EF]-\\d+$/.test(location.hash)")
+    pg.keyboard.press("Escape")
+    until(pg, "() => location.hash === '#/tracker'")
+
+    # Delete with undo.
+    pg.goto(BASE + "/r/#/tracker/REE-3")
+    delete = pg.locator('[data-fk="tr-delete"]')
+    delete.click()
+    delete.click()
+    until(pg, "async () => !(await import('/js/tracker/model.js')).byRef('REE-3')")
+    pg.locator(".xo-toast .xo-toast-action").click()
+    until(pg, "async () => !!(await import('/js/tracker/model.js')).byRef('REE-3')")
+
     pg.evaluate(CLEAN)
     b.close()
 
