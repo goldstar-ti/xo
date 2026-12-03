@@ -107,7 +107,9 @@ export function UpNextCard({ queue, now, onSnooze }: UpNextCardProps) {
       : e.mod === 'diary'
         ? '#/diary'
         : e.mod === 'tasks'
-          ? '#/tasks'
+          ? e.item?.id
+            ? `#/tasks/edit/${e.item.id}`
+            : '#/tasks'
           : e.mod === 'checkin' && e.checkinType
             ? `#/checkin/${e.checkinType}`
             : '#/today');

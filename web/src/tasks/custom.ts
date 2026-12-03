@@ -1,0 +1,59 @@
+// The data half of static/js/customfields.js for tasks: definitions, value text and the form values.
+import { fmtDay } from '/js/core.js';
+import * as store from '/js/store.js';
+
+/** One custom field the owner has added to tasks. */
+export interface FieldDef {
+  id: string;
+  name: string;
+  type: 'text' | 'long' | 'number' | 'date' | 'choice' | 'choices' | 'yesno';
+  options?: string[];
+  show?: boolean;
+}
+
+const isEmpty = (v: unknown) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
+
+/** The owner's custom fields for tasks, in order (item `fields`, key `task`). */
+export function taskDefs(): FieldDef[] {
+  const list = store.get('fields')?.data?.task;
+  return Array.isArray(list) ? list.filter((d: FieldDef) => d && d.id) : [];
+}
+
+/** The text for one value, or '' when it has none. A number of 0 counts as not set. */
+export function valueText(def: FieldDef, v: unknown): string {
+  if (isEmpty(v) || v === false) return '';
+  if (def.type === 'number' && !Number(v)) return '';
+  if (def.type === 'choices') return (Array.isArray(v) ? v : []).join(', ');
+  if (def.type === 'date') return fmtDay(String(v));
+  if (def.type === 'yesno') return v === true ? def.name : '';
+  const s = String(v);
+  return def.type === 'long' ? s.replace(/[*_`#>]/g, '').trim() : s;
+}
+
+/** "Name: value" for each shown field with a value (a yes shows the name alone). */
+export function customMeta(custom: Record<string, unknown> | undefined): string[] {
+  return taskDefs()
+    .filter((d) => d.show !== false)
+    .map((d) => {
+      const text = valueText(d, custom?.[d.id]);
+      if (!text) return '';
+      return d.type === 'yesno' ? text : `${d.name}: ${text}`;
+    })
+    .filter(Boolean);
+}
+
+/** The form values for the fields: { cf_<id>: value }. */
+export function customValues(custom: Record<string, unknown> | undefined): Record<string, unknown> {
+  return Object.fromEntries(taskDefs().map((d) => [`cf_${d.id}`, custom?.[d.id]]));
+}
+
+/** Takes the cf_ keys out of out and returns them as { id: value }. */
+export function readCustom(out: Record<string, unknown>): Record<string, unknown> {
+  const custom: Record<string, unknown> = {};
+  for (const key of Object.keys(out)) {
+    if (!key.startsWith('cf_')) continue;
+    custom[key.slice(3)] = out[key];
+    delete out[key];
+  }
+  return custom;
+}

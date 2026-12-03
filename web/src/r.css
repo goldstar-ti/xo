@@ -214,3 +214,34 @@
 .routine-screen > .note, .routine-screen > .empty { margin: 0; }
 .routine-screen .xo-disc-body > .list.timed { margin: 0; padding: 0; list-style: none; }
 .routine-screen .list.timed li.off .link-row-title { color: var(--muted); }
+
+/* Tasks: stack groups inside the filter groups size to their content. */
+.tf-group .xo-stack-group { width: auto; }
+
+/* Tasks Board: the drag handle, the dragged card and the column under it. */
+.task-card-head { display: flex; align-items: center; gap: calc(0.25rem * var(--d, 0.8)); }
+.task-drag { touch-action: none; cursor: grab; flex: none; }
+.task-card-dragging { opacity: 0.4; }
+.task-card-ghost { box-shadow: 0 0.5rem 1.5rem color-mix(in oklch, var(--ink) 20%, transparent); cursor: grabbing; }
+.task-board section[data-over] { background: var(--leaf-soft); }
+
+/* Tasks table (TanStack). */
+.task-table[data-r] { table-layout: fixed; }
+.task-table[data-r] th { position: relative; }
+/* The grip sits inside its cell: .task-table cells hide overflow, so a grip past the edge is cut in half. */
+.col-resize { position: absolute; inset-block: 0; inset-inline-end: 0; width: 0.5rem; cursor: col-resize; touch-action: none; }
+@media (pointer: coarse) { .col-resize { width: 1.25rem; } }
+.col-resize:hover, .col-resize:focus-visible { background: var(--leaf-soft); }
+.table-tools { display: flex; flex-wrap: wrap; align-items: end; gap: calc(0.75rem * var(--d, 0.8)); margin-block-end: calc(0.75rem * var(--d, 0.8)); }
+.task-table tr.group-row td { background: var(--surface); font-weight: var(--fw-semibold); }
+
+/* And/or rule filter (react-querybuilder markup). */
+.queryBuilder { margin-block: calc(0.5rem * var(--d, 0.8)); }
+.ruleGroup { display: grid; gap: calc(0.5rem * var(--d, 0.8)); padding: calc(0.5rem * var(--d, 0.8)); border: var(--rule, 1px) solid var(--line); border-radius: var(--radius); }
+.ruleGroup .ruleGroup { background: var(--surface); }
+.ruleGroup-header, .rule { display: flex; flex-wrap: wrap; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); }
+.ruleGroup-body { display: grid; gap: calc(0.5rem * var(--d, 0.8)); }
+
+/* Tasks on a phone (R5i): the Do this now pill turns ochre when the task is overdue, and the stack groups fill the row. */
+:root[data-kit="ribbon"] .do-now[data-late] .xo-lead-pill { background: var(--ochre-soft); color: var(--ink); }
+.tf-phone-row .xo-stack-group { width: 100%; }

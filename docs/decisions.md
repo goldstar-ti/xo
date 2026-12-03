@@ -498,3 +498,17 @@ A routine item gains `rule`: `do` (or missing), `cue`, `limit` or `cutoff`. Each
 | `cutoff` | `time`, `soon` (heads-up minutes, 0 to 180) | `cutoff`, and `cutoff_soon` when `soon` is above 0 |
 
 A Limit's taps are count ticks `tick:<id>:<YYYY-MM-DD>:<n>` (payload null): adding takes the highest `n` plus 1, taking one off deletes the highest (`countOf`, `addCount`, `dropCount` in `store.js`). The new function `routine.limits` ("Limits") covers Limit and Cut-off; the routine module's `remind` gains `cue`. With Limits off, those rows and reminders stop, the form offers them only to an item that already has one, and Routine still lists them. Notifications for the new kinds open `/r/#/today` (a `navigate` path in `sw.js`) and have no Done button, only "In 15 min". The XOR Form (`web/src/ui/Form.tsx`) shows a field by `showIf`, a JsonLogic rule over the form's values (json-logic-js 2.0.5, local type declaration); hidden fields are dropped on save. The current app skips the new rules on Today and in counts, lists them by name on Routine, and its form keeps their rule. Why: Plan T section 9 and Plan T PJ decisions 4 to 7; one `rule` field keeps one routine kind and one table.
+
+## D-121 (2026-12-04): Tasks in XOR (Batch R5)
+
+XOR has the whole Tasks screen at `/r/#/tasks` (routes `#/tasks`, `#/tasks/<view>`, `#/tasks/new`, `#/tasks/edit/<id>`): list in rows or cards, Board, Table, Projects, Inbox, Waiting for, Someday, filters, the stale review, quick add and the full task form. Libraries, bundled by Bun: dnd-kit (`@dnd-kit/core` 6.3.1, `@dnd-kit/sortable` 10.0.0, `@dnd-kit/utilities` 3.2.2) for the Board; TanStack Table 8.21.3, not 9.x, whose API changed; react-querybuilder 8.29.0 for and/or rules, evaluated with json-logic-js.
+
+- **Task `rank`:** a number, optional, the hand-picked place on the Board in To do and Doing. Smaller comes first; ranked cards come before unranked ones, which keep `compareTasks` order. Ranks are spaced 1024 apart and halved on insert (`rankMoves()` in `web/src/tasks/model.ts`). Done ignores it (newest first). XOR's Duplicate drops it. No guard step: `normaliseTask()` keeps unknown keys and every write spreads the payload, so the current app keeps `rank`.
+- **Saved views:** kind `taskview`, id `taskview:<uid>`, payload `{ name, saved, filters, table }`. `filters` holds tags, focus, places, readyOnly, deferred, custom and the rule; `table` holds hidden columns, sizing, sorting and grouping.
+- **XOR prefs:** `localStorage` `xo-tasks-r`, seeded once from `xo-tasks`; the current app rewrites only its own keys, so the two stay separate.
+- **Rules:** a react-querybuilder query, run as JsonLogic over the normalised task.
+- **Port of `taskdata.js`:** `web/src/tasks/actions.ts` in TypeScript, since `taskdata.js` imports `util.js`. Today's tick uses it, so a repeat adds the next task. `web/src/xo/js/tasks.d.ts` was corrected to match `tasks.js`.
+- **Form:** types `date`, `textarea` and `custom` and tabs, with custom fields read from the `fields` item.
+- **Left for R8:** keyboard shortcuts and the command palette. The Markdown editor and dictation wait for R7.
+
+Why: Plan T section 9 (R5 row and the parked stack buttons item) and the orchestrator's R5 scope.

@@ -50,3 +50,7 @@ gallery:
     form_timed: Timed
     form_time: Time
     form_saved: 'Saved: {value}'
+    form_tab_one: First part
+    form_tab_two: Second part
+    form_date: Date
+    form_notes: Notes

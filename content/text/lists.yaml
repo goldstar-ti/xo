@@ -170,6 +170,56 @@ lists:
     screen_menu: More for tasks
     manage_note: Removing one takes its label off every task.
     manage_icon: 'Icon for {name}'
+    r:
+      add: Add task
+      delete_title: Delete this task
+      delete_body: '{title} and its subtasks will be deleted. This cannot be undone.'
+      drag: 'Move {title}'
+      drag_help: 'To move a task, press Space on its handle, move it with the arrow keys, then press Space again. Escape puts it back.'
+      drag_start: 'Picked up {title}.'
+      drag_over: '{title} is over {column}.'
+      drag_drop: '{title} is now in {column}.'
+      drag_cancel: '{title} is back where it was.'
+      table:
+        columns: Columns
+        columns_title: Columns to show
+        project: Project
+        group_by: Group by
+        group_none: No grouping
+        group: '{name} ({count})'
+        resize: 'Resize {column}'
+        views: Saved views
+        view_none: Not saved
+        save_view: Save view
+        view_name: Name of this view
+        view_saved: 'View saved: {name}'
+        delete_view: Delete this view
+        delete_view_body: 'The view {name} will be deleted. Your tasks stay as they are.'
+        view_deleted: View deleted
+      rules:
+        title: More filters
+        note: Shows only the tasks that match these rules.
+        all: All of these
+        any: Any of these
+        add_rule: Add rule
+        add_group: Add group
+        remove_rule: Remove rule
+        remove_group: Remove group
+        field: Field
+        test: Test
+        value: Value
+        clear: Clear rules
+        ops:
+          is: is
+          is_not: is not
+          contains: contains
+          not_contains: does not contain
+          before: before
+          after: after
+          'on': 'on'
+          less: less than
+          more: more than
+          equals: equals
   routine:
     heading: Routine
     add: Add item

@@ -28,7 +28,7 @@ import {
 
 const LAUNCH_META: Record<string, { icon: string; mod: string; href: string }> = {
   capture: { icon: 'tabler/inbox', mod: 'tasks', href: '#/inbox' },
-  task: { icon: 'tabler/checkbox', mod: 'tasks', href: '#/tasks' },
+  task: { icon: 'tabler/checkbox', mod: 'tasks', href: '#/tasks/new' },
   appointment: { icon: 'tabler/calendar-plus', mod: 'diary', href: '#/diary' },
   checkin: { icon: 'tabler/sun', mod: 'checkin', href: '#/checkin' },
   plan: { icon: 'tabler/map', mod: 'plan', href: '#/plan' },
@@ -187,7 +187,7 @@ export default function Today() {
                         toggleTaskItem(task).catch((err: Error) => notify(err.message, { kind: 'bad' }))
                       }
                     />
-                    <a className="row-main" href="#/tasks">
+                    <a className="row-main" href={`#/tasks/edit/${task.id}`}>
                       <span>{task.data.title}</span>
                     </a>
                     {task.data.done || task.data.est > 0 ? (

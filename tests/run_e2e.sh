@@ -45,7 +45,7 @@ for kit in xo daisy wa ribbon; do
   run "e2e.py ($kit)" reset env XO_KIT="$kit" python tests/e2e.py "$BASE"
 done
 # These follow the wa run of e2e.py above and use its account.
-for f in e2e_look e2e_rail e2e_modules e2e_pane e2e_phone e2e_canvas e2e_tracker e2e_kits e2e_r; do
+for f in e2e_look e2e_rail e2e_modules e2e_pane e2e_phone e2e_canvas e2e_tracker e2e_kits e2e_r e2e_r_tasks; do
   run "$f.py" account python "tests/$f.py" "$BASE"
 done
 for f in e2e_tasks e2e_extras e2e_checkin e2e_ai; do

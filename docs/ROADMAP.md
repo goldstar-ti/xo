@@ -674,7 +674,7 @@ XOR is built beside XO at `/r` (D-113 to D-116) and moves screens over in batche
 3. **R2:** Appearance in XOR (first screen), using the mixer for Colourful mode, Popovers/dialogs/Glass, Messages, Figures, Colours and Day line glyphs.
 4. **R3:** Today in XOR to the Ribbon 2 boards (animated interactive Up next card, day folds with `Sx` glyphs/tiles, stack action buttons).
 5. **R4 (built, 2.165.0, D-120):** Routine, Limits and the Cue (`rule`: do, cue, limit, cutoff; form with show-if).
-6. **R5:** Tasks (touch drag on board, TanStack Table, filters).
+6. **R5 (built, 2.166.0, D-121):** Tasks (touch drag on board, TanStack Table, and/or filters).
 7. **R6:** Diary, Duties, Bills (hour-grid week, drag to move appointment).
 8. **R7:** Notes, Check-ins, My plan, workbook (Markdown editor, multi-step sittings, charts).
 9. **R8:** Canvas, Tracker, Settings, shell, then cut-over to `/`.

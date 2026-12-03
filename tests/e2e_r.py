@@ -111,12 +111,12 @@ with sync_playwright() as p:
     pg.evaluate("XOLook.change((s, l) => { l.mode = 'auto'; l.kit = 'xo'; })")
 
     # A screen not rebuilt yet points back to the current app.
-    pg.goto(BASE + "/r/#/tasks")
-    expect(pg.locator("#view h1")).to_have_text(W("app.r.not_built_title", name=W("app.nav.tasks")))
-    expect(pg.get_by_role("link", name=W("app.r.open_current", name=W("app.nav.tasks")))).to_have_attribute(
-        "href", "/#/tasks"
+    pg.goto(BASE + "/r/#/diary")
+    expect(pg.locator("#view h1")).to_have_text(W("app.r.not_built_title", name=W("app.nav.diary")))
+    expect(pg.get_by_role("link", name=W("app.r.open_current", name=W("app.nav.diary")))).to_have_attribute(
+        "href", "/#/diary"
     )
-    assert pg.evaluate("document.body.dataset.view") == "tasks"
+    assert pg.evaluate("document.body.dataset.view") == "diary"
 
     # Phone: the bottom bar.
     pg.set_viewport_size({"width": 390, "height": 844})
@@ -655,6 +655,22 @@ with sync_playwright() as p:
     expect(fx.locator("#gf-time")).to_be_visible()
     fx.locator('[data-fk="gal-form-kind:plain"]').click()
     expect(fx.locator('[data-field="time"]')).to_have_count(0)
+
+    # R5b: Form tabs, a date, a text box and a custom field in the gallery.
+    ft = pg.locator('[data-gal-example="form-tabs"]')
+    expect(ft.locator("#gt-panel-two")).to_be_hidden()
+    ft.locator('[data-fk="form-save"]').click()
+    expect(ft.locator(".form-error")).to_have_text(W("forms.required", name=W("gallery.samples.form_name")))
+    expect(ft.locator('[data-tab="one"]')).to_have_attribute("aria-selected", "true")
+    ft.locator("#gt-name").fill("Tab test")
+    ft.locator('[data-fk="gt-where:home"]').click()
+    expect(ft.locator('[data-fk="gt-where:home"]')).to_have_attribute("aria-pressed", "true")
+    ft.locator('[data-tab="two"]').click()
+    expect(ft.locator("#gt-date")).to_be_visible()
+    ft.locator("#gt-date").fill("2026-12-25")
+    ft.locator("#gt-notes").fill("Line")
+    ft.locator('[data-fk="form-save"]').click()
+    expect(ft.locator('[data-fk="gal-tabs-out"]')).to_contain_text("2026-12-25")
 
     # R4d: Routine screen and its form.
     pg.evaluate(
