@@ -88,6 +88,7 @@ common:
   mixer:
     stage: Sample
     targets: What to style
+    groups: Group
     parts: Part
     attrs: What to change
     changed_name: '{name}, changed'

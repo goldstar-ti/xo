@@ -477,3 +477,11 @@ The xo markup only, styled for xo and Ribbon (built to the Ribbon 2 boards); dai
 ## D-117 (2026-12-03): The sx engine and the mixer
 
 `look.sx` holds style overrides for small graphics registered in `SX_FAMILIES` and `SX_KINDS` in `boot.js`. Resolution runs base, family default, kind default, family override, then kind override; `cleanSx()` prunes any value that matches what it inherits, and `sxStyle()` writes `--sx-*` custom properties into `#xo-sx`. `<Sx>` draws the SVG shape, icon and effects, and `<Mixer>` provides a clickable live stage with target/part/attribute chips and one value editor (starting with `GlyphMixer`, and replacing Colourful mode, Popovers/dialogs/Glass, Messages, Figures and the Colours accordions in R2). Why: one description of a small graphic, edited by one control and drawn anywhere.
+
+## D-118 (2026-12-03): Appearance in XOR (Batch R2)
+
+Appearance is the first rebuilt screen in XOR (`/r/#/appearance`). It shares `window.XOLook` and the stored look shape verbatim with XO, updates in place through `useLook()`, shows only the `xo` and `ribbon` kits (D-115), extends `<Mixer>` with an optional part-group chip row for the 66 colour tokens, extracts pure `static/js/widget-meta.js` so XOR reads widget ids and default icons without importing vanilla views, and uses a styled mock widget card in the Preview `Widgets` tab until canvas widgets move over in R6. Why: keeps both apps compatible on one look format while replacing five verbose control clusters with interactive clickable mixers.
+
+## D-119 (2026-12-03): Today in XOR to the Ribbon 2 boards (Batch R3)
+
+Today (`/r/#/today`) uses `motion` (`motion/react` wrapped in `MotionConfig` under `look.motion`) for the Up next card slide and swipe, a theme-token gradient whose angle turns through the day, a device-only 15-minute "Later" snooze in `localStorage` (`xo-later`), day entries as cards in two folds ("The day, N left" and "Earlier today, N done") with `<Sx>` glyphs and tiles tinted by routine type colour, and module-coloured `<StackButton>` quick actions with live counts. Why: brings the Ribbon 2 Today layout into XOR while staying on the shared store and look engine.

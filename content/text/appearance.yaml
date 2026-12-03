@@ -15,6 +15,7 @@ appearance:
     title: Kit
     label: Kit
     hint: Each kit draws the same buttons, fields and lists in its own style. XO is the original, daisyUI and Web Awesome are two libraries, and Ribbon follows the Bridge design.
+    hint_xor: Each kit draws the same buttons, fields and lists in its own style. XO is the original and Ribbon follows the Bridge design.
     xo: XO
     daisy: daisyUI
     wa: Web Awesome
@@ -972,3 +973,19 @@ appearance:
     show: {none: None, kind: Kind icon, own: Its own icon}
     dash: {solid: Solid, dashed: Dashed, dotted: Dotted}
     fx: {none: None, glow: Glow, drop: Drop shadow, inner: Inner shadow, halo: Halo, pulse: Pulse}
+  mixers:
+    colours_heading: Colours
+    pg_popover: Popover
+    pg_dialog: Dialog
+    pg_glass: Glass
+    msg_all: All messages
+    part_box: Box
+    part_colours: Colours
+    part_icon: Icon
+    part_text: Text
+  font:
+    all: All
+    search: Search fonts
+    category: Font category
+    loading: Loading fonts…
+    cats: {sans: Sans, serif: Serif, mono: Mono, display: Display}
