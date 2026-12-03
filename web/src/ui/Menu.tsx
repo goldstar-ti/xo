@@ -59,13 +59,30 @@ export function MenuList({
       if (list && !list.contains(target) && !(ignore && ignore.contains(target))) onClose(false);
     };
     const shut = () => onClose(false);
+    // A scroll right after opening (the page settling) must not close the menu, so only real movement over 8 px does.
+    const home = { x: window.scrollX, y: window.scrollY };
+    const seen = new WeakMap<Element, { x: number; y: number }>();
+    const onScroll = (e: Event) => {
+      const el = e.target;
+      if (el instanceof Node && listRef.current?.contains(el)) return;
+      if (el instanceof Element) {
+        const was = seen.get(el);
+        if (!was) {
+          seen.set(el, { x: el.scrollLeft, y: el.scrollTop });
+          return;
+        }
+        if (Math.hypot(el.scrollLeft - was.x, el.scrollTop - was.y) > 8) shut();
+        return;
+      }
+      if (Math.hypot(window.scrollX - home.x, window.scrollY - home.y) > 8) shut();
+    };
     document.addEventListener('pointerdown', outside, true);
     window.addEventListener('resize', shut);
-    window.addEventListener('scroll', shut, true);
+    window.addEventListener('scroll', onScroll, true);
     return () => {
       document.removeEventListener('pointerdown', outside, true);
       window.removeEventListener('resize', shut);
-      window.removeEventListener('scroll', shut, true);
+      window.removeEventListener('scroll', onScroll, true);
     };
   }, [ignore, onClose]);
 

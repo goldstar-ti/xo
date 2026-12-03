@@ -57,7 +57,6 @@ export function taskMenu(task: Task, askDelete: (task: Task) => void): MenuItem[
 /** Right-click and press-and-hold menu handlers, and the menu to render. */
 export function useRowMenu(items: () => MenuItem[]) {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
-  const openedAt = useRef(0);
   const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
   const cancel = () => {
     if (hold.current) window.clearTimeout(hold.current.timer);
@@ -66,7 +65,6 @@ export function useRowMenu(items: () => MenuItem[]) {
   const handlers = {
     onContextMenu: (e: React.MouseEvent) => {
       e.preventDefault();
-      openedAt.current = Date.now();
       setAt({ x: e.clientX, y: e.clientY });
     },
     onTouchStart: (e: React.TouchEvent) => {
@@ -78,7 +76,6 @@ export function useRowMenu(items: () => MenuItem[]) {
         x,
         y,
         timer: window.setTimeout(() => {
-          openedAt.current = Date.now();
           setAt({ x, y });
         }, 550),
       };
@@ -93,11 +90,7 @@ export function useRowMenu(items: () => MenuItem[]) {
   };
   const menu = at
     ? createPortal(
-        <MenuList items={items()} label={t('common.more_actions')} x={at.x} y={at.y} onClose={(refocus) => {
-            // Opening the menu makes the page fire one scroll event; only a later scroll or click closes it.
-            if (!refocus && Date.now() - openedAt.current < 400) return;
-            setAt(null);
-          }} />,
+        <MenuList items={items()} label={t('common.more_actions')} x={at.x} y={at.y} onClose={() => setAt(null)} />,
         document.body,
       )
     : null;

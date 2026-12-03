@@ -198,18 +198,8 @@ with sync_playwright() as p:
     pg.get_by_role("dialog").get_by_role("button", name=W("common.delete")).click()
     until(pg, "async () => !(await import('/js/store.js')).get('r5-c')")
     pg.locator('details[data-part="stale"] summary').click()
-    # Settle any scroll first: a late scroll event closes a menu that has just opened.
-    row("r5-old").scroll_into_view_if_needed()
-    pg.wait_for_timeout(400)
-    for _ in range(4):
-        row("r5-old").locator('[data-fk="task-review"]').click()
-        try:
-            pg.get_by_role("menuitem", name=W("lists.tasks.archive")).click(timeout=3000)
-            break
-        except Exception:
-            pg.wait_for_timeout(400)
-    else:
-        raise AssertionError("the review menu would not stay open")
+    row("r5-old").locator('[data-fk="task-review"]').click()
+    pg.get_by_role("menuitem", name=W("lists.tasks.archive")).click()
     until(pg, "async () => !!(await import('/js/store.js')).get('r5-old')?.data.archived")
     pg.click('[data-fk="tasks-style:cards"]')
     expect(pg.locator('article.task-card[data-task-id="r5-a"]')).to_be_visible()
@@ -240,7 +230,6 @@ with sync_playwright() as p:
     assert shown == 1, shown
     pg.goto(BASE + "/r/#/tasks/list")
     pg.wait_for_selector(".tasks-screen", timeout=20000)
-    pg.wait_for_timeout(400)
     pg.click('[data-fk="tasks-menu"]')
     pg.get_by_role("menuitem", name=W("lists.tasks.manage")).click()
     add = pg.locator('[data-fk="manage-add-places"] input')
@@ -251,15 +240,8 @@ with sync_playwright() as p:
         "async () => (await import('/js/lkp.js')).rows('task_place').some((r) => r.name === 'R5 place')",
     )
     entry = pg.locator('section[data-manage="places"] li[data-name="R5 place"]')
-    for _ in range(4):
-        entry.get_by_role("button", name=W("lists.tasks.row_menu", title="R5 place")).click()
-        try:
-            pg.get_by_role("menuitem", name=W("lists.tasks.manage_remove")).click(timeout=3000)
-            break
-        except Exception:
-            pg.wait_for_timeout(400)
-    else:
-        raise AssertionError("the row menu would not stay open")
+    entry.get_by_role("button", name=W("lists.tasks.row_menu", title="R5 place")).click()
+    pg.get_by_role("menuitem", name=W("lists.tasks.manage_remove")).click()
     until(
         pg,
         "async () => !(await import('/js/lkp.js')).rows('task_place').some((r) => r.name === 'R5 place')",
