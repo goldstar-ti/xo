@@ -308,3 +308,18 @@
 .ci-tip { padding: 0.25rem 0.5rem; background: var(--paper); color: var(--ink); border: var(--rule, 1px) solid var(--line); border-radius: var(--radius); font-size: var(--fs-small, 0.75rem); }
 .ci-table { border-collapse: collapse; color: var(--ink); }
 .ci-table th, .ci-table td { text-align: start; padding: 0.125rem 0.5rem; border-block-end: var(--rule, 1px) solid var(--line); }
+
+/* The workbook (R7g). */
+.wb-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; color: var(--muted); font-size: var(--fs-small, 0.75rem); }
+.wb-crumb { display: inline-flex; align-items: center; gap: 0.25rem; }
+.wb-prompt { margin-top: calc(1rem * var(--d, 0.8)); }
+.wb-q { font-weight: var(--fw-semibold, 600); margin: 0 0 calc(0.25rem * var(--d, 0.8)); }
+.wb-prompt-foot { display: flex; align-items: center; gap: 0.5rem; margin-top: calc(0.25rem * var(--d, 0.8)); }
+.wb-lead { font-size: var(--fs-lead, 1.125rem); }
+.wb-stem { font-weight: var(--fw-semibold, 600); }
+.wb-list, .wb-checklist { padding-left: calc(1.5rem * var(--d, 0.8)); }
+.wb-checklist { list-style: none; padding-left: 0; }
+.wb-checklist li { display: flex; gap: 0.5rem; }
+.wb-eg { padding: calc(0.5rem * var(--d, 0.8)) calc(0.75rem * var(--d, 0.8)); border-inline-start: 0.25rem solid var(--line); background: var(--surface); }
+.wb-eg-label { font-weight: var(--fw-semibold, 600); margin: 0; }
+.wb-checks-final { margin-top: calc(1.25rem * var(--d, 0.8)); }

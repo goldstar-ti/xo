@@ -35,6 +35,16 @@ export default function More() {
             </a>
           </li>
         ))}
+        <li data-more="workbook">
+          <a className="link-row" href="#/workbook">
+            <Icon value="tabler/book" cls="link-row-ico" />
+            <span className="link-row-text">
+              <span className="link-row-title">{t('workbook.title')}</span>
+              <span className="link-row-sub">{t('workbook.more_sub')}</span>
+            </span>
+            <Icon value="tabler/chevron-right" cls="link-row-go" />
+          </a>
+        </li>
       </ul>
     </>
   );

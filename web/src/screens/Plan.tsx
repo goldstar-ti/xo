@@ -7,7 +7,7 @@ import { PlanDesktop } from '../plan/PlanBoxes';
 import { PlanPhoneCard, PlanPhoneEdit } from '../plan/PlanPhone';
 import { boxesOf, readView, savedView, sectionsOf, written } from '../plan/model';
 import { usePhone } from '../tasks/PhoneList';
-import { Button, notify } from '../ui';
+import { Button, PlainLink, notify } from '../ui';
 import { ribbonLayout, useLook } from '../xo/look';
 import { useStore } from '../xo/store';
 import { t } from '../xo/text';
@@ -76,6 +76,11 @@ export default function Plan({ params }: { params: string[] }) {
   return (
     <>
       {body}
+      <p>
+        <PlainLink href="#/workbook" data-fk="plan-workbook">
+          {t('plan.r.workbook')}
+        </PlainLink>
+      </p>
       {card}
     </>
   );

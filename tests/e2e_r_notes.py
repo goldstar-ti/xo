@@ -450,6 +450,71 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.removeItem('xo-plan-view')")
     pg.evaluate(CLEAN)
 
+    # R7g: the workbook: sittings, autosave, skip, final check, plan sharing.
+    unit = pg.evaluate(
+        "async () => (await (await fetch('/api/workbook')).json()).units.find((u) => u.id === 'B13') || null"
+    )
+    kinds = [b["t"] for b in unit["blocks"]] if unit else []
+    assert unit and kinds.count("prompt") == 4 and kinds.count("h") == 4, (
+        "workbook.json changed: pick another unit for this test"
+    )
+    pg.evaluate(SAVE, ["settings", "settings", {**(settings0 or {}), "wbSize": "small"}])  # wording-ok
+    pg.goto(BASE + "/r/#/workbook")
+    expect(pg.locator('li[data-unit="B13"]')).to_be_attached()
+    pg.goto(BASE + "/r/#/workbook/B13/1")
+    expect(pg.locator("nav.wb-crumbs")).to_contain_text(W("workbook.crumb_sitting", n=1, total=2))
+    expect(pg.locator(".wb-prompt")).to_have_count(2)
+    pg.locator("#wb-0").click()
+    pg.keyboard.type("R7 answer one")
+    expect(pg.locator(".savebar [role=status]")).to_have_text(W("workbook.saved"), timeout=10000)
+    until(
+        pg,
+        "async () => String((await import('/js/store.js')).get('wb:B13')?.data?.answers?.['B.13.1.1'] || '')"
+        ".includes('R7 answer one')",
+    )
+    pg.locator(".wb-prompt").nth(1).locator('[data-fk="wb-skip"]').click()
+    until(
+        pg,
+        "async () => ((await import('/js/store.js')).get('wb:B13')?.data?.skipped || []).includes('B.13.2.1')",
+    )
+    pg.locator('[data-fk="wb-next"]').click()
+    until(pg, "() => location.hash === '#/workbook/B13/2'")
+    expect(pg.locator(".wb-prompt")).to_have_count(2)
+    expect(pg.locator(".wb-checks-final input[type=checkbox]")).to_have_count(len(unit["checks"]))
+    pg.locator(".wb-checks-final label.xo-tick").first.click()
+    until(pg, "async () => ((await import('/js/store.js')).get('wb:B13')?.data?.checks || []).includes(0)")
+    pg.locator('[data-fk="wb-done"]').click()
+    until(pg, "() => location.hash === '#/workbook'")
+    expect(pg.locator('details#wb-skipped a[href="#/workbook/B13/1"]')).to_be_attached()
+    pg.goto(BASE + "/r/#/workbook/B13/1")
+    expect(pg.locator("#wb-0")).to_contain_text("R7 answer one")
+
+    pg.evaluate(SAVE, ["settings", "settings", {**(settings0 or {}), "wbSize": "medium"}])  # wording-ok
+    pg.goto(BASE + "/r/#/workbook/B13/1")
+    expect(pg.locator("nav.wb-crumbs")).to_contain_text(W("workbook.crumb_sitting", n=1, total=1))
+    expect(pg.locator(".wb-prompt")).to_have_count(4)
+
+    pg.evaluate(SAVE, ["plan", "plan", {**(plan0 or {}), "variant": "online", "answers": {}}])  # wording-ok
+    pg.goto(BASE + "/r/#/workbook/D3/1")
+    pg.locator('[data-prompt="D.3.1.1"] .ProseMirror').click()
+    pg.keyboard.type("R7 shared")
+    until(
+        pg,
+        "async () => String((await import('/js/store.js')).plan().answers.good_matters || '').includes('R7 shared')",
+    )
+    assert "D.3.1.1" not in ((pg.evaluate(GET, "wb:D3") or {}).get("answers") or {})
+    pg.goto(BASE + "/r/#/workbook")
+    expect(pg.locator('[data-fk="wb-continue"]')).to_be_enabled()
+    keep = "Object.keys(localStorage).filter((k) => (localStorage.getItem(k) || '').includes('B.13.1.1'))"
+    assert pg.evaluate(keep) == []
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.goto(BASE + "/r/#/more")
+    expect(pg.locator('[data-more="workbook"]')).to_be_visible()
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    pg.evaluate(SAVE, ["plan", "plan", plan0 or {"variant": "", "answers": {}}])
+    pg.evaluate(SAVE, ["settings", "settings", settings0 or {}])
+    pg.evaluate(CLEAN)
+
     pg.evaluate(SAVE, ["plan", "plan", plan0 or {"variant": "", "answers": {}}])
     pg.evaluate(SAVE, ["settings", "settings", settings0 or {}])
     pg.evaluate(CLEAN)
