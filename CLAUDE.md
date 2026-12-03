@@ -37,6 +37,7 @@ Security is the owner's responsibility, handled outside this codebase (owner's d
 - Singletons use fixed ids: `plan`, `settings`. Ticks use `tick:<ref>:<YYYY-MM-DD>` with a null payload. Check-ins use `checkin:<type>:<day>`.
 - A routine item's `rule` is `do` (missing), `cue`, `limit` or `cutoff` (`ruleOf()` in `store.js`); a Limit's taps are ticks `tick:<id>:<YYYY-MM-DD>:<n>` (`countOf`, `addCount`, `dropCount`).
 - Reminders are rows (`fire_at`, `repeat`, `kind`, `item_id`). The browser computes them in `REMINDERS` in `static/js/store.js` and sends them with the item; the server replaces that item's reminders on every save.
+- An appointment's `mins` is its length in minutes (60 when missing) and `remind: false` stops its reminders; the current app's form keeps both.
 - To add a kind: pick a name matching `^[a-z_]{1,20}$`, add a `REMINDERS` entry if it needs reminders, add wording for any new reminder kind to `NEUTRAL` and `detailed()` in `static/sw.js`.
 - Tables are created with `create_all` on startup. There is no migration tool yet; adding a column to an existing table needs a manual `ALTER TABLE` or Alembic.
 
@@ -143,6 +144,7 @@ XOR is the React and TypeScript rebuild of XO served at `/r` (`web/`). Rules:
 
 - Import shared logic from `/js/*` (`store.js`, `text.js`, `core.js`, `tasks.js`, `strftime.js`, `icons.js`, `taskicons.js`, `lkp.js`, `modules.js`, `names.js`, `colourpicker.js`). Never import `ui.js`, `util.js` or `views/`.
 - Tasks logic for XOR is in `web/src/tasks/` (`actions.ts` ports `taskdata.js`; `model.ts` holds filters, list parts and board order).
+- Diary, Duties and Bills logic for XOR is in `web/src/diary/`, `web/src/duties/` and `web/src/bills/` (`model.ts` in each; `diary/week.ts` holds the week grid geometry); rows, chips and the delete dialog they share are in `web/src/lists/shared.tsx`.
 - Emit the same markup and class names as the xo kit so `static/app.css` and `static/kit-ribbon.css` style it unchanged.
 - Put styles for XOR-only components in `web/src/r.css` using tokens and dials only.
 - Read all user-facing wording through `t()` from `content/text/`.
