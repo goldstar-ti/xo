@@ -250,12 +250,12 @@
 .wk { --hour-h: calc(3.75rem * var(--d, 0.8)); --m: var(--concept-diary); --m-soft: color-mix(in oklab, var(--m) 16%, var(--paper)); }
 .wk-nav { display: flex; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); margin-block-end: calc(0.5rem * var(--d, 0.8)); }
 .wk-range { margin: 0; font-size: var(--fs-body, 1rem); }
-.wk-scroll { overflow-x: auto; }
+.wk-scroll { overflow-x: auto; scroll-snap-type: x proximity; }
 .wk-head, .wk-body { display: grid; grid-template-columns: 3.5rem repeat(7, minmax(6rem, 1fr)); min-width: 45.5rem; }
 .wk-day { padding: 0.25rem; font-size: var(--fs-small, 0.75rem); color: var(--muted); text-align: center; }
 .wk-day[data-today] { color: var(--ink); font-weight: var(--fw-semibold, 600); }
 .wk-gutter .wk-hour { height: var(--hour-h); font-size: var(--fs-small, 0.75rem); color: var(--muted); text-align: end; padding-inline-end: 0.25rem; transform: translateY(-0.5em); }
-.wk-col { position: relative; height: calc(var(--hours) * var(--hour-h)); border-inline-start: var(--rule, 1px) solid var(--line);
+.wk-col { scroll-snap-align: start; position: relative; height: calc(var(--hours) * var(--hour-h)); border-inline-start: var(--rule, 1px) solid var(--line);
   background-image: repeating-linear-gradient(to bottom, var(--line) 0 var(--rule, 1px), transparent var(--rule, 1px) var(--hour-h)); }
 .wk-col[data-today] { background-color: var(--m-soft); }
 .wk-block { position: absolute; top: calc(var(--top) * var(--hour-h)); height: calc(var(--len) * var(--hour-h));

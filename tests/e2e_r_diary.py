@@ -231,6 +231,26 @@ with sync_playwright() as p:
     expect(pg.locator(".wk")).to_have_attribute("data-week", "2030-01-14")
     pg.evaluate(CLEAN)
 
+    # R6d: the Diary on the phone, tiled and plain.
+    pg.evaluate(SAVE, ["appointment", "r6-p1", {"title": "R6 p1", "date": "2031-03-03", "time": "09:00"}])
+    pg.evaluate(SAVE, ["appointment", "r6-p2", {"title": "R6 p2", "date": "2031-03-04", "time": "09:00"}])
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.goto(BASE + "/r/#/diary/agenda")
+    expect(pg.locator(".diary-screen nav.ribbon")).to_be_visible()
+    expect(pg.locator(".diary-strip")).to_be_visible()
+    expect(pg.locator("#diary-lead")).to_be_visible()
+    expect(pg.locator('details#diary-day-2031-03-04 li[data-appt-id="r6-p2"]')).to_be_attached()
+    pg.evaluate("XOLook.change((s, l) => { l.layout2 = 'off'; })")
+    expect(pg.locator("section.diary-lead")).to_be_visible()
+    expect(pg.locator(".diary-strip")).to_have_count(0)
+    pg.evaluate("XOLook.change((s, l) => { l.layout2 = 'on'; })")
+    pg.locator('[data-fk="diary-view:week"]').click()
+    expect(pg.locator(".wk")).to_be_visible()
+    wide = "(() => { const s = document.querySelector('.wk-scroll'); return s.scrollWidth > s.clientWidth; })()"
+    assert pg.evaluate(wide)
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    pg.evaluate(CLEAN)
+
     b.close()
 
 assert not errors, errors

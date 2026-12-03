@@ -3,12 +3,14 @@ import { hashQuery, today } from '/js/core.js';
 import { screenName } from '/js/names.js';
 import * as store from '/js/store.js';
 import { Agenda } from '../diary/Agenda';
+import { PhoneAgenda } from '../diary/PhoneAgenda';
 import { AppointmentForm } from '../diary/AppointmentForm';
 import { WeekGrid } from '../diary/WeekGrid';
 import { isDay, readDiaryView, weekOf, writeDiaryView, type DiaryView } from '../diary/model';
 import { ListScreen, useDeleteConfirm } from '../lists/shared';
-import { Button, FoldAllButton, Segmented, notify } from '../ui';
-import { useLook } from '../xo/look';
+import { usePhone } from '../tasks/PhoneList';
+import { Button, FoldAllButton, Segmented, StackGroup, notify } from '../ui';
+import { ribbonLayout, useLook } from '../xo/look';
 import { useStore } from '../xo/store';
 import { t } from '../xo/text';
 
@@ -18,6 +20,8 @@ let lastWeek = '';
 export default function Diary({ params }: { params: string[] }) {
   useStore((s) => s.version(), []);
   useLook();
+  const phone = usePhone();
+  const tiled = ribbonLayout();
   const actionsRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const { askDelete, dialog } = useDeleteConfirm();
@@ -58,18 +62,34 @@ export default function Diary({ params }: { params: string[] }) {
         <header className="page-head" data-diary="">
           <h1>{screenName('diary')}</h1>
           <div className="actions" ref={actionsRef}>
-            <Segmented
-              label={t('lists.diary.phone.view_aria')}
-              options={[
-                ['agenda', t('lists.diary.phone.agenda')],
-                ['week', t('lists.diary.phone.week')],
-              ]}
-              value={view}
-              fk="diary-view"
-              onChange={(v) => {
-                location.hash = v === 'week' ? `#/diary/week/${week}` : '#/diary/agenda';
-              }}
-            />
+            {phone ? (
+              <StackGroup
+                size="sm"
+                label={t('lists.diary.phone.view_aria')}
+                fk="diary-view"
+                options={[
+                  { value: 'agenda', label: t('lists.diary.phone.agenda'), icon: 'tabler/list-details' },
+                  { value: 'week', label: t('lists.diary.phone.week'), icon: 'tabler/calendar-week' },
+                ]}
+                value={view}
+                onChange={(v) => {
+                  location.hash = v === 'week' ? `#/diary/week/${week}` : '#/diary/agenda';
+                }}
+              />
+            ) : (
+              <Segmented
+                label={t('lists.diary.phone.view_aria')}
+                options={[
+                  ['agenda', t('lists.diary.phone.agenda')],
+                  ['week', t('lists.diary.phone.week')],
+                ]}
+                value={view}
+                fk="diary-view"
+                onChange={(v) => {
+                  location.hash = v === 'week' ? `#/diary/week/${week}` : '#/diary/agenda';
+                }}
+              />
+            )}
             {view === 'agenda' ? <FoldAllButton scopeRef={bodyRef} /> : null}
             <Button
               variant="primary"
@@ -91,7 +111,7 @@ export default function Diary({ params }: { params: string[] }) {
               }}
             />
           ) : (
-            <Agenda />
+            phone ? <PhoneAgenda tiled={tiled} /> : <Agenda />
           )}
         </div>
         {sub === 'new' ? <AppointmentForm key="new" preset={preset} anchorRef={actionsRef} onClose={close} /> : null}
