@@ -1,7 +1,7 @@
 import * as store from '../store.js';
 import { fmtTime, h, kvSet, openDialog, toast, today, put, uid } from '../util.js';
 import { buildExportHtml } from '../exporthtml.js';
-import { button, callout, field, keyCaps, focusControl, input, menu, segmented, select, tag, textarea, toggle } from '../ui.js';
+import { button, callout, field, keyCaps, focusControl, input, menu, plainLink, segmented, select, tag, textarea, toggle } from '../ui.js';
 import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { icon, iconButton } from '../icons.js';
@@ -504,7 +504,8 @@ export function render(root) {
           { label: t('settings.data.review'), icon: 'tabler/trash', run: () => openCleanup({ download: exportAll }) },
           { label: t('settings.data.sign_out'), icon: 'tabler/logout', run: () => window.dispatchEvent(new Event('xo:sign-out')) }] })),
       h('p', { class: 'hint' }, t('settings.data.hint')),
-      h('p', { class: 'hint' }, t('settings.data.download_hint'))),
+      h('p', { class: 'hint' }, t('settings.data.download_hint')),
+      h('p', {}, plainLink(t('app.r.open'), { href: '/r/', 'data-r-open': '' }))),
   };
 
   const groupKids = Object.fromEntries(SETTINGS_GROUPS.map(([k, , kids]) => [k, kids]));

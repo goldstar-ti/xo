@@ -601,3 +601,10 @@ def test_choice_falls_back():
     assert claude.choice({"askModel": "gpt", "askEffort": "turbo"}, "ask") == ("claude-opus-5-5", "high")
     ai = {"writeModel": "claude-haiku-5-5", "writeEffort": "low"}
     assert claude.choice(ai, "write") == ("claude-haiku-5-5", "low")
+
+
+async def test_react_app_is_served_at_r(client):
+    r = await client.get("/r/")
+    assert r.status_code == 200 and 'data-app="r"' in r.text and "/r/assets/main.js" in r.text
+    assert (await client.get("/r")).status_code in (301, 307, 308)
+    assert (await client.get("/r/assets/main.js")).status_code == 200
