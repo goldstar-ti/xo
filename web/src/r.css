@@ -335,3 +335,7 @@
 /* Delete entries (R8e): the table scrolls in its own box and draws only the rows near the view. */
 .cleanup-scroll { overscroll-behavior: contain; }
 .cleanup-table td.text { overflow-wrap: anywhere; }
+
+/* Tracker (R8f): the list scrolls in its own box and draws only the rows near the view. */
+.tr-scroll { overscroll-behavior: contain; }
+.tr-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }

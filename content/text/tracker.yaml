@@ -267,6 +267,13 @@ tracker:
     fetched: Fetched from NOBBIE at {time}.
     refresh: Fetch again
 
+  # XOR only (the React rebuild at /r).
+  r:
+    soon: This view arrives in the next step.
+    changed_many: '{n} items changed.'
+    deleted: 'Deleted {ref}.'
+    add_label: 'Add {name} to the label list'
+
   widgets:
     due_empty: No open tracker items have a due date.
     summary_aria: Tracker summary

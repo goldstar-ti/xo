@@ -110,12 +110,12 @@ with sync_playwright() as p:
     pg.evaluate("XOLook.change((s, l) => { l.mode = 'auto'; l.kit = 'xo'; })")
 
     # A screen not rebuilt yet points back to the current app.
-    pg.goto(BASE + "/r/#/tracker")
-    expect(pg.locator("#view h1")).to_have_text(W("app.r.not_built_title", name=W("app.nav.tracker")))
-    expect(pg.get_by_role("link", name=W("app.r.open_current", name=W("app.nav.tracker")))).to_have_attribute(
-        "href", "/#/tracker"
+    pg.goto(BASE + "/r/#/canvas")
+    expect(pg.locator("#view h1")).to_have_text(W("app.r.not_built_title", name=W("app.nav.canvas")))
+    expect(pg.get_by_role("link", name=W("app.r.open_current", name=W("app.nav.canvas")))).to_have_attribute(
+        "href", "/#/canvas"
     )
-    assert pg.evaluate("document.body.dataset.view") == "tracker"
+    assert pg.evaluate("document.body.dataset.view") == "canvas"
 
     # Phone: the bottom bar.
     pg.set_viewport_size({"width": 390, "height": 844})
