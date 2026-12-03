@@ -335,6 +335,35 @@ with sync_playwright() as p:
     until(pg, "async () => !(await import('/js/store.js')).byKind('taskview').some((i) => i.data.name === 'R5 view')")
     pg.evaluate(CLEAN)
 
+    # R5h: and/or rules filter the list.
+    pg.evaluate(SAVE, ["r5-a", {"title": "R5 a", "status": "todo", "priority": "high"}])  # wording-ok
+    pg.evaluate(SAVE, ["r5-b", {"title": "R5 b", "status": "todo", "priority": "normal"}])  # wording-ok
+    pg.goto(BASE + "/r/#/tasks/list")
+    pg.wait_for_selector('li[data-task-id="r5-a"]', timeout=20000)
+    pg.click("#tasks-rules > summary")
+    pg.click("#tasks-rules .ruleGroup-addRule")
+    rule = pg.locator("#tasks-rules .rule").first
+    rule.locator(".rule-fields").select_option("priority")  # wording-ok
+    rule.locator(".rule-operators").select_option("=")
+    rule.locator(".rule-value").select_option("high")  # wording-ok
+    expect(pg.locator('li[data-task-id="r5-a"]')).to_be_visible()
+    expect(pg.locator('li[data-task-id="r5-b"]')).to_have_count(0)
+    pg.click("#tasks-rules .ruleGroup-addRule")
+    rule = pg.locator("#tasks-rules .rule").nth(1)
+    rule.locator(".rule-fields").select_option("title")  # wording-ok
+    rule.locator(".rule-operators").select_option("contains")  # wording-ok
+    rule.locator(".rule-value").fill("R5 b")
+    expect(pg.locator('li[data-task-id="r5-a"]')).to_have_count(0)
+    expect(pg.locator('li[data-task-id="r5-b"]')).to_have_count(0)
+    pg.select_option("#tasks-rules .ruleGroup-combinators", "or")  # wording-ok
+    expect(pg.locator('li[data-task-id="r5-a"]')).to_be_visible()
+    expect(pg.locator('li[data-task-id="r5-b"]')).to_be_visible()
+    until(pg, "() => JSON.parse(localStorage.getItem('xo-tasks-r')).rule.combinator === 'or'")
+    pg.click('[data-fk="rules-clear"]')
+    expect(pg.locator('li[data-task-id="r5-a"]')).to_be_visible()
+    expect(pg.locator('li[data-task-id="r5-b"]')).to_be_visible()
+    pg.evaluate(CLEAN)
+
     b.close()
 
 assert not errors, errors

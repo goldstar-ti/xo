@@ -196,6 +196,30 @@ lists:
         delete_view: Delete this view
         delete_view_body: 'The view {name} will be deleted. Your tasks stay as they are.'
         view_deleted: View deleted
+      rules:
+        title: More filters
+        note: Shows only the tasks that match these rules.
+        all: All of these
+        any: Any of these
+        add_rule: Add rule
+        add_group: Add group
+        remove_rule: Remove rule
+        remove_group: Remove group
+        field: Field
+        test: Test
+        value: Value
+        clear: Clear rules
+        ops:
+          is: is
+          is_not: is not
+          contains: contains
+          not_contains: does not contain
+          before: before
+          after: after
+          'on': 'on'
+          less: less than
+          more: more than
+          equals: equals
   routine:
     heading: Routine
     add: Add item

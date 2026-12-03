@@ -5,6 +5,7 @@ import { Chip, IconButton, StackGroup, Toggle } from '../ui';
 import { t } from '../xo/text';
 import { categoryCounts, anyFilter, EMPTY_FILTERS, type Ctx, type Filters } from './model';
 import { taskDefs } from './custom';
+import { RuleFilter } from './RuleFilter';
 
 const WHERE_MAX = 5;
 const FOCUS: ['' | 'low' | 'medium' | 'high', string][] = [
@@ -173,6 +174,7 @@ export function FilterBar({ p, ctx, set }: FilterBarProps) {
         </div>
       </div>
       <CustomRows p={p} set={set} />
+      <RuleFilter p={p} ctx={ctx} set={set} />
     </div>
   );
 }

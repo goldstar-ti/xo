@@ -9,6 +9,7 @@ import { fmtWith } from '/js/strftime.js';
 import { compareTasks, isActionable, isBlocked, isStale, pace } from '/js/tasks.js';
 import { placeIcon, tagIcon } from '/js/taskicons.js';
 import { t } from '../xo/text';
+import { ruleFilter } from './rules';
 import { allTasks, taskMeta, taskMetaAll, type MetaRow, type Task, type TaskMeta } from './actions';
 import { customMeta, taskDefs } from './custom';
 
@@ -158,8 +159,8 @@ export interface Ctx {
   ruleFn: ((d: any) => boolean) | null;
 }
 
-/** Reads the tasks, lookups and learnt pace once. The filters are used by the rule filter (R5h). */
-export function gather(_p: Filters): Ctx {
+/** Reads the tasks, lookups and learnt pace once. The rules in the filters become a test. */
+export function gather(p: Filters): Ctx {
   const items = allTasks();
   return {
     items,
@@ -167,7 +168,7 @@ export function gather(_p: Filters): Ctx {
     meta: taskMeta(),
     all: taskMetaAll(),
     pace: pace(items.map((i) => i.data)).ratio,
-    ruleFn: null,
+    ruleFn: ruleFilter(p.rule),
   };
 }
 

@@ -234,3 +234,10 @@
 .col-resize:hover, .col-resize:focus-visible { background: var(--leaf-soft); }
 .table-tools { display: flex; flex-wrap: wrap; align-items: end; gap: calc(0.75rem * var(--d, 0.8)); margin-block-end: calc(0.75rem * var(--d, 0.8)); }
 .task-table tr.group-row td { background: var(--surface); font-weight: var(--fw-semibold); }
+
+/* And/or rule filter (react-querybuilder markup). */
+.queryBuilder { margin-block: calc(0.5rem * var(--d, 0.8)); }
+.ruleGroup { display: grid; gap: calc(0.5rem * var(--d, 0.8)); padding: calc(0.5rem * var(--d, 0.8)); border: var(--rule, 1px) solid var(--line); border-radius: var(--radius); }
+.ruleGroup .ruleGroup { background: var(--surface); }
+.ruleGroup-header, .rule { display: flex; flex-wrap: wrap; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); }
+.ruleGroup-body { display: grid; gap: calc(0.5rem * var(--d, 0.8)); }
