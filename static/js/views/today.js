@@ -9,7 +9,7 @@ import * as lkp from '../lkp.js';
 import { icon, kindIcon, kindIconValue, screenIcon, SECTION_ICONS } from '../icons.js';
 import { plainText } from '../markdown.js';
 import { isOn } from '../modules.js';
-import { button, callout, chip, disclosure, foldAllButton, leadCard, linkRow, playRing, plainLink, ribbonLayout, tag, tickBox } from '../ui.js';
+import { button, callout, chip, disclosure, foldAllButton, leadCard, linkRow, playRing, plainLink, ribbonLayout, tag, tickBox, tint } from '../ui.js';
 import { dropFab, fabSheet } from '../sheet.js';
 import { enablePush } from './settings.js';
 import { LAUNCH_ACTIONS } from '../bridgewidgets.js';
@@ -55,7 +55,7 @@ export function dayEntries(day = today()) {
   const out = [];
   for (const r of isOn('routine') ? store.byKind('routine') : []) {
     if (r.data.active === false) continue;
-    out.push({ time: r.data.time, label: r.data.label, kind: 'tick', mod: 'routine', ref: r.id, ico: lkp.iconOf('routine_type', r.data.type), done: store.isTicked(r.id, day) });
+    out.push({ time: r.data.time, label: r.data.label, kind: 'tick', mod: 'routine', ref: r.id, ico: lkp.iconOf('routine_type', r.data.type), colour: lkp.colourOf('routine_type', r.data.type), done: store.isTicked(r.id, day) });
   }
   for (const o of isOn('obligations') ? store.byKind('obligation') : []) {
     const d = o.data;
@@ -202,7 +202,7 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
     rows.push(h('li', { 'data-module': e.mod, class: `entry k-${e.kind}${tiled ? ' has-tile' : ''}${e.done ? ' done' : ''}${past ? ' past' : ''}${missed ? ' missed' : ''}${e.ref && e.ref === popped ? ' pop' : ''}` },
       h('span', { class: 't' }, fmtTime(e.time)),
       tiled
-        ? h('span', { class: 'what' }, h('span', { class: 'ico entry-tile' }, icon(e.ico || screenIcon(e.mod) || kindIconValue('routine'))), h('span', { class: 'entry-text' }, e.href ? h('a', { href: e.href }, e.label) : e.label, e.sub && h('small', {}, e.sub)))
+        ? h('span', { class: 'what' }, tint(h('span', { class: 'ico entry-tile' }, icon(e.ico || screenIcon(e.mod) || kindIconValue('routine'))), e.colour), h('span', { class: 'entry-text' }, e.href ? h('a', { href: e.href }, e.label) : e.label, e.sub && h('small', {}, e.sub)))
         : h('span', { class: 'what' }, e.href ? h('a', { href: e.href }, e.label) : e.label, e.sub && h('small', {}, e.sub)),
       action));
   }

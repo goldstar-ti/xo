@@ -523,6 +523,30 @@ with sync_playwright() as p:
     expect(pg.locator("dialog[open] #f-type option:checked")).to_have_text("Study")
     pg.keyboard.press("Escape")
 
+    # 5. A routine type takes a colour: its tile on Today and on Routine is tinted at a fixed lightness.
+    put_lkp = lambda r: r.url.endswith("/api/items/lkp_routine_type") and r.request.method == "PUT"
+    pg.goto(f"{BASE}/#/settings")
+    settings_node(pg, "checkins")
+    first = pg.locator(".lookup-table[data-lkp='routine_type'] tbody tr").first
+    with pg.expect_response(put_lkp):
+        first.locator("td.lk-colour input.xo-hex").fill("#cc3355")
+        first.locator("td.lk-colour input.xo-hex").press("Enter")
+    pg.goto(f"{BASE}/#/today")
+    tile = pg.locator(".dayline .entry", has_text=W("defaults.routines.0.label")).locator(".entry-tile")
+    expect(tile).to_have_class(re.compile(r"\bxo-tint\b"))
+    assert tile.evaluate("e => e.style.getPropertyValue('--m-src')") == "#cc3355"
+    assert tile.evaluate("e => getComputedStyle(e).color").startswith("oklch(0.47 "), "the raw colour was drawn"
+    plain = pg.locator(".dayline .entry", has_text=W("defaults.routines.1.label")).first.locator(".entry-tile")
+    expect(plain).not_to_have_class(re.compile(r"\bxo-tint\b"))
+    pg.goto(f"{BASE}/#/routine")
+    expect(pg.locator(".list.timed li", has_text=W("defaults.routines.0.label")).locator(".link-row-tile.xo-tint")).to_have_count(1)
+    pg.goto(f"{BASE}/#/settings")
+    settings_node(pg, "checkins")
+    with pg.expect_response(put_lkp):
+        pg.locator(".lookup-table[data-lkp='routine_type'] tbody tr").first.locator(".lk-colour-clear").click()
+    pg.goto(f"{BASE}/#/today")
+    expect(pg.locator(".dayline .entry-tile.xo-tint")).to_have_count(0)
+
     b.close()
 
 assert not errors, errors

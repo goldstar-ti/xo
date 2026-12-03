@@ -755,6 +755,16 @@ export function colourField({ value = '#000000', onchange, label, ...attrs } = {
   return withValue(el, { get: () => cur, set: (v) => { const x = hexOf(v); if (x) take(x, false); } });
 }
 
+// Tints one element with a colour the owner picked: sets --m-src and the class xo-tint. app.css derives --m and --m-soft
+// from it at the module colours' fixed lightness, so the raw colour is never drawn. A missing or bad colour leaves el alone.
+export function tint(el, hex) {
+  const c = hexOf(hex);
+  if (!el || !c) return el;
+  el.classList.add('xo-tint');
+  el.style.setProperty('--m-src', c.slice(0, 7));
+  return el;
+}
+
 // A list the reader can reorder by dragging the handle or with the Up and Down buttons.
 // render(item, index) returns the row's content. onmove(from, to, items) runs after each move.
 export function sortList(items, { onmove, render, label, fk } = {}) {
