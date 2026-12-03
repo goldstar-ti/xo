@@ -1,68 +1,113 @@
-import { lazy, Suspense, useEffect, useState, type ComponentType, type CSSProperties } from 'react';
-import { screenIcon } from '/js/icons.js';
-import { isOn } from '/js/modules.js';
-import { screenName } from '/js/names.js';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { CHROME } from '/js/icons.js';
 import * as store from '/js/store.js';
-import { t, text } from './xo/text';
+import { strftime } from '/js/strftime.js';
+import { t } from './xo/text';
 import { useLook } from './xo/look';
-import { route, useHash } from './router';
-import { Icon } from './ui/Icon';
+import { useHash } from './router';
+import { IconButton } from './ui/IconButton';
 import { Toasts } from './ui/Toasts';
 import { Tips } from './ui/Tips';
 import { SignIn } from './screens/SignIn';
+import NotBuilt from './screens/NotBuilt';
+import { getScreen } from './screens/registry';
+import { BottomTabs, SideNav } from './shell/Nav';
+import { SideGrip } from './shell/SideGrip';
+import { HeadActions, PlanFloat } from './shell/HeadActions';
+import { installKeys, useShellKeys } from './shell/keys';
+import { signOut } from './shell/session';
+import { resolve } from './shell/start';
 
 export type Boot = 'ready' | 'signed-out' | 'failed';
 
-const Home = lazy(() => import('./screens/Home'));
-const More = lazy(() => import('./screens/More'));
-const NotBuilt = lazy(() => import('./screens/NotBuilt'));
+const HIDDEN_RELOAD_MS = 60000;
 
-/** Registry of screens rebuilt in XOR; later steps add gallery, appearance, etc. */
-export const BUILT: Record<string, () => Promise<{ default: ComponentType<any> }>> = {
-  gallery: () => import('./gallery'),
-  appearance: () => import('./screens/Appearance'),
-  today: () => import('./screens/Today'),
-  routine: () => import('./screens/Routine'),
-  tasks: () => import('./screens/Tasks'),
-  diary: () => import('./screens/Diary'),
-  bills: () => import('./screens/Bills'),
-  obligations: () => import('./screens/Duties'),
-  notes: () => import('./screens/Notes'),
-  checkin: () => import('./screens/Checkin'),
-  plan: () => import('./screens/Plan'),
-  workbook: () => import('./screens/Workbook'),
-};
-
-const lazyCache = new Map<string, ComponentType<any>>();
-function getBuilt(name: string): ComponentType<any> | null {
-  if (!(name in BUILT)) return null;
-  let Comp = lazyCache.get(name);
-  if (!Comp) {
-    Comp = lazy(BUILT[name]);
-    lazyCache.set(name, Comp);
-  }
-  return Comp;
+/** The line under the wordmark, from the saved date pattern. */
+function useMarkDate(): string {
+  const { prefs } = useLook();
+  const pattern: string = prefs.dateLines?.mark || '';
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => tick((n) => n + 1), 30000);
+    return () => window.clearInterval(id);
+  }, []);
+  return pattern ? strftime(pattern, new Date()) : '';
 }
 
-const conceptVar = (k: string): CSSProperties =>
-  ({ '--concept': `var(--concept-${k === 'inbox' ? 'tasks' : k})` }) as CSSProperties;
-
-/** Root shell for XOR: shared look, shared store, hash routes. */
-export function App({ boot: initialBoot }: { boot: Boot }) {
-  const [boot, setBoot] = useState<Boot>(initialBoot);
-  const hash = useHash();
+function Brand({ date }: { date: string }) {
   const { prefs } = useLook();
-  const current = route(hash);
+  return (
+    <p className="brand">
+      <span className="brand-mark">
+        <span className="brand-text">{prefs.title}</span>
+      </span>
+      {date ? <span className="brand-date">{date}</span> : null}
+    </p>
+  );
+}
 
+/** Root shell for XOR: shared look, shared store, hash routes, side bar, header and bottom bar. */
+export function App({
+  boot: initialBoot,
+  hasUser = true,
+  message = '',
+}: {
+  boot: Boot;
+  hasUser?: boolean;
+  message?: string;
+}) {
+  const [boot, setBoot] = useState<Boot>(initialBoot);
+  const [notice, setNotice] = useState(message);
+  const hash = useHash();
+  const { prefs, L } = useLook();
+  const current = resolve(hash, prefs);
+  const date = useMarkDate();
+  const shown = useRef('');
+  const hiddenAt = useRef(0);
+
+  useShellKeys();
   useEffect(() => {
-    const onSignedOut = () => setBoot('signed-out');
-    window.addEventListener('xo:signed-out', onSignedOut);
-    return () => window.removeEventListener('xo:signed-out', onSignedOut);
+    installKeys();
   }, []);
 
   useEffect(() => {
+    const onSignedOut = () => {
+      setNotice(t('common.signed_out'));
+      setBoot('signed-out');
+    };
+    const onSignOut = () => {
+      signOut().catch(() => {});
+    };
+    window.addEventListener('xo:signed-out', onSignedOut);
+    window.addEventListener('xo:sign-out', onSignOut);
+    return () => {
+      window.removeEventListener('xo:signed-out', onSignedOut);
+      window.removeEventListener('xo:sign-out', onSignOut);
+    };
+  }, []);
+
+  // An unknown or switched-off screen, or an empty address, shows the screen drawn in the address bar.
+  useEffect(() => {
+    if (boot === 'ready' && current.replaced) history.replaceState(null, '', `#/${current.name}`);
+  }, [boot, hash, current.replaced, current.name]);
+
+  useEffect(() => {
     document.body.dataset.view = current.name;
-  }, [current.name]);
+    const root = document.getElementById('view');
+    if (!root || shown.current === current.name) return;
+    shown.current = current.name;
+    root.classList.remove('xo-enter');
+    void root.offsetWidth; // restart the animation when screens change in quick succession
+    root.classList.add('xo-enter');
+    window.scrollTo(0, 0);
+    const refocus = sessionStorage.getItem('refocus');
+    if (refocus) {
+      sessionStorage.removeItem('refocus');
+      requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>(`[data-focus="${CSS.escape(refocus)}"]`)?.focus();
+      });
+    }
+  }, [boot, current.name]);
 
   useEffect(() => {
     const sw = navigator.serviceWorker;
@@ -80,77 +125,66 @@ export function App({ boot: initialBoot }: { boot: Boot }) {
     return () => sw.removeEventListener('message', onMsg);
   }, []);
 
-  if (boot === 'signed-out') return <SignIn />;
-  if (boot === 'failed') return <SignIn failed />;
+  // Pick up changes made on another device when the page comes back after a minute away.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt.current = Date.now();
+        return;
+      }
+      if (!hiddenAt.current || Date.now() - hiddenAt.current < HIDDEN_RELOAD_MS) return;
+      hiddenAt.current = 0;
+      if (document.querySelector('dialog[open]')) return;
+      store.load().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
 
-  const allNav = Object.keys(text('app.nav') || {}).filter(isOn);
-  const order = prefs.nav?.order || [];
-  const hidden = new Set(prefs.nav?.hidden || []);
-  const nav = [
-    ...order.filter((k) => allNav.includes(k) && !hidden.has(k)),
-    ...allNav.filter((k) => !order.includes(k) && !hidden.has(k)),
-  ];
-  const tabKeys = (prefs.tabs || []).filter(isOn);
+  if (boot === 'signed-out') {
+    return <SignIn hasUser={hasUser || !!notice} message={notice} onDone={() => { setNotice(''); setBoot('ready'); }} />;
+  }
+  if (boot === 'failed') return <SignIn failed message={message} />;
 
-  const navLink = (k: string) => {
-    const on = k === current.name || (k === 'more' && current.name === 'more');
-    return (
-      <a
-        key={k}
-        href={`#/${k}`}
-        data-nav={k}
-        style={conceptVar(k)}
-        className={on ? 'on' : undefined}
-        aria-current={on ? 'page' : undefined}
-      >
-        <Icon value={screenIcon(k)} />
-        <span className="nav-label">{k === 'more' ? t('app.more') : screenName(k)}</span>
-      </a>
-    );
-  };
-
-  const brand = (
-    <p className="brand">
-      <span className="brand-mark">
-        <span className="brand-text">{t('app.r.name')}</span>
-      </span>
-    </p>
-  );
-
-  const BuiltScreen = getBuilt(current.name);
-  let screen = <NotBuilt routeKey={current.name} />;
-  if (current.name === 'home') screen = <Home />;
-  else if (current.name === 'more') screen = <More />;
-  else if (BuiltScreen) screen = <BuiltScreen params={current.params} />;
+  const Screen = getScreen(current.name);
+  const screen = Screen ? <Screen params={current.params} /> : <NotBuilt routeKey={current.name} />;
+  const collapsed = prefs.side === 'icons';
+  const toggleLabel = collapsed ? t('app.side.expand') : t('app.side.collapse');
 
   return (
     <>
       <aside className="side">
-        <div className="side-head">{brand}</div>
-        <nav aria-label={t('app.sections_aria')}>{nav.map(navLink)}</nav>
+        <div className="side-head">
+          <Brand date={date} />
+        </div>
+        <SideNav current={current.name} />
         <div className="side-foot">
+          <IconButton
+            icon={collapsed ? CHROME.expand : CHROME.collapse}
+            label={toggleLabel}
+            tip={t('tips.side')}
+            className="side-toggle"
+            aria-expanded={!collapsed}
+            onClick={() => L.change((s) => { s.prefs.side = s.prefs.side === 'icons' ? 'open' : 'icons'; }, { quiet: true })}
+          />
+          <HeadActions place="side" />
           <a className="xo-link" href="/" data-r-back="">
             {t('app.r.back')}
           </a>
         </div>
+        <SideGrip />
       </aside>
       <div className="main">
         <header className="top">
-          {brand}
-          <div className="head-actions">
-            <a className="xo-link" href="/">
-              {t('app.r.back')}
-            </a>
-          </div>
+          <Brand date={date} />
+          <HeadActions place="head" />
         </header>
         <main id="view" tabIndex={-1}>
           <Suspense fallback={<p className="loading">Opening&hellip;</p>}>{screen}</Suspense>
         </main>
       </div>
-      <nav className="tabs" aria-label={t('app.sections_aria')}>
-        {tabKeys.map(navLink)}
-        {navLink('more')}
-      </nav>
+      <PlanFloat />
+      <BottomTabs current={current.name} />
       <Toasts />
       <Tips />
     </>

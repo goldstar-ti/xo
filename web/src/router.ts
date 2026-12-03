@@ -10,8 +10,8 @@ export function useHash(): string {
   return useSyncExternalStore(subscribe, () => location.hash);
 }
 
-/** Parses a hash string into { name, params }; empty hash yields home. */
+/** Parses a hash string into { name, params }; an empty hash has an empty name (the shell picks the opening screen). */
 export function route(hash = location.hash): { name: string; params: string[] } {
   const parts = hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
-  return { name: parts[0] || 'home', params: parts.slice(1) };
+  return { name: parts[0] || '', params: parts.slice(1) };
 }

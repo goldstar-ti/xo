@@ -6,7 +6,6 @@ python tests/e2e_r_shell.py [base_url]
 
 import json  # noqa: F401
 import os
-import re  # noqa: F401
 import sys
 from urllib.parse import urlparse
 
@@ -91,8 +90,57 @@ with sync_playwright() as p:
     pg.wait_for_selector('[data-gal="virtual"]')
     pg.evaluate(CLEAN)
 
+    # R8b: shell, opening screen, side bar and global keys.
+    pg.goto(BASE + "/r/")
+    until(pg, "() => location.hash === '#/today'")
+    pg.goto(BASE + "/r/#/nowhere")
+    until(pg, "() => location.hash === '#/today'")
+    pg.wait_for_selector(".today-screen", timeout=20000)
+
+    pg.locator(".side .side-toggle").click()
+    until(pg, "() => XOLook.prefs.side === 'icons'")
+    pg.locator(".side .side-toggle").click()
+    until(pg, "() => XOLook.prefs.side === 'open'")
+
+    w0 = pg.evaluate("XOLook.prefs.sideW")
+    pg.locator(".side-grip").focus()
+    pg.keyboard.press("ArrowRight")
+    until(pg, f"() => XOLook.prefs.sideW === Math.min(420, {w0} + 16)")
+    pg.evaluate(f"XOLook.change((s) => {{ s.prefs.sideW = {w0}; }}, {{ quiet: true }})")
+
+    pg.locator(".side nav a[data-nav='bills']").click(button="right")
+    pg.get_by_role("menuitem", name=W("common.menu.hide")).click()
+    expect(pg.locator(".side nav a[data-nav='bills']")).to_have_count(0)
+    pg.evaluate("XOLook.change((s) => { s.prefs.nav.hidden = s.prefs.nav.hidden.filter((k) => k !== 'bills'); })")
+    expect(pg.locator(".side nav a[data-nav='bills']")).to_have_count(1)
+
+    pg.locator("body").click()
+    mode0 = pg.evaluate("document.documentElement.dataset.scheme")
+    pg.keyboard.press("t")
+    until(pg, f"() => document.documentElement.dataset.scheme !== '{mode0}'")
+    pg.keyboard.press("t")
+    until(pg, f"() => document.documentElement.dataset.scheme === '{mode0}'")
+
+    pg.locator(".look-btn:visible").click()
+    expect(pg.locator("dialog.xo-pop a[href='#/appearance']")).to_be_visible()
+    pg.keyboard.press("Escape")
+    expect(pg.locator("dialog.xo-pop")).to_have_count(0)
+
+    expect(pg.locator(".top .brand-text")).to_have_text(pg.evaluate("XOLook.prefs.title"))
+
     pg.evaluate(SAVE, ["settings", "settings", settings0 or {}])
     pg.evaluate(CLEAN)
+
+    # R8b: sign out and sign in again in XOR.
+    pg.goto(BASE + "/r/#/today")
+    pg.wait_for_selector(".today-screen", timeout=20000)
+    pg.evaluate("window.dispatchEvent(new Event('xo:sign-out'))")
+    expect(pg.locator("#a-name")).to_be_visible(timeout=20000)
+    assert pg.evaluate("localStorage.getItem('xo-r-undo')") is None
+    pg.fill("#a-name", "tester")
+    pg.fill("#a-pass", "orbit-walnut-ferry-linen-42")
+    pg.get_by_role("button", name=W("common.sign_in")).click()
+    pg.wait_for_selector(".today-screen", timeout=20000)
 
     b.close()
 

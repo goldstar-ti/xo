@@ -20,3 +20,4 @@ export declare function iconValue(tabler: boolean, name: string, weight?: string
 export declare function loadSet(set: string): Promise<Record<string, string>>;
 export declare function loadCatalogue(): Promise<any>;
 export declare function iconMarkup(value: string): string;
+export declare const CHROME: { collapse: string; expand: string; look: string; plan_card: string };

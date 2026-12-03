@@ -86,15 +86,14 @@ with sync_playwright() as p:
     expect(pg.locator(".side nav a[data-nav='today'] .nav-label")).to_have_text(W("app.nav.today"))
     expect(pg.locator("[data-r-back]")).to_have_attribute("href", "/")
 
-    # One store: a save through the shared module shows in React.
-    n0 = pg.evaluate("import('/js/store.js').then((s) => s.all().length)")
-    expect(pg.locator("[data-r-items]")).to_have_text(W("app.r.items", n=n0))
+    # One store: a save through the shared module shows in the Inbox count.
+    n0 = pg.evaluate("import('/js/store.js').then((s) => s.byKind('inbox').length)")
     pg.evaluate(
-        "import('/js/store.js').then((s) => "
-        "s.save('note', 'note:r-probe', { title: 'probe', body: '' }, { silent: true }))"
+        "import('/js/store.js').then((s) => s.save('inbox', 'inbox:r-probe', "
+        "{ text: 'probe', at: new Date().toISOString(), source: 'capture' }))"
     )
-    expect(pg.locator("[data-r-items]")).to_have_text(W("app.r.items", n=n0 + 1))
-    pg.evaluate("import('/js/store.js').then((s) => s.remove('note:r-probe'))")
+    expect(pg.locator(".side nav a[data-nav='inbox'] [data-inbox-count]")).to_have_text(str(n0 + 1))
+    pg.evaluate("import('/js/store.js').then((s) => s.remove('inbox:r-probe'))")
 
     # One look: a change here shows in the current app; daisy and wa fall back to xo here only.
     pg.evaluate("XOLook.change((s, l) => { l.mode = 'dark'; l.kit = 'wa'; })")
@@ -133,7 +132,8 @@ with sync_playwright() as p:
     anon = b.new_context(viewport={"width": 1280, "height": 900})
     ap = anon.new_page()
     ap.goto(BASE + "/r/")
-    expect(ap.get_by_role("link", name=W("app.r.go_sign_in"))).to_have_attribute("href", "/")
+    expect(ap.locator("#a-name")).to_be_visible()
+    expect(ap.get_by_role("button", name=W("common.sign_in"))).to_be_visible()
     anon.close()
 
     # R1a: gallery and first controls (buttons, chips, tags).
