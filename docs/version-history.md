@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.159.0 | 2026-12-03 | Nine more routine types, and a routine type can have its own colour, set in Settings, Lists; its tile on Today and Routine takes it (D-111). |
 | 2.158.0 | 2026-12-02 | Appearance, Layout, Spacing and size has Button padding, Button height and Space between buttons dials; text keeps its size, and touch screens keep buttons at least 2.5rem tall (D-110). |
 | 2.157.4 | 2026-12-02 | An Appearance change keeps the scroll position and focus instead of jumping to the top (D-109). |
 | 2.157.3 | 2026-12-02 | The greeting name defaults to Peej, and devices with a blank name take it once (D-108). |
