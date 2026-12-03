@@ -29,14 +29,14 @@ import {
 const LAUNCH_META: Record<string, { icon: string; mod: string; href: string }> = {
   capture: { icon: 'tabler/inbox', mod: 'tasks', href: '#/inbox' },
   task: { icon: 'tabler/checkbox', mod: 'tasks', href: '#/tasks/new' },
-  appointment: { icon: 'tabler/calendar-plus', mod: 'diary', href: '#/diary' },
+  appointment: { icon: 'tabler/calendar-plus', mod: 'diary', href: '#/diary/new' },
   checkin: { icon: 'tabler/sun', mod: 'checkin', href: '#/checkin' },
   plan: { icon: 'tabler/map', mod: 'plan', href: '#/plan' },
-  court: { icon: 'tabler/gavel', mod: 'diary', href: '#/diary' },
+  court: { icon: 'tabler/gavel', mod: 'diary', href: '#/obligations/new/court' },
   routine: { icon: 'tabler/repeat', mod: 'routine', href: '#/routine' },
-  bill: { icon: 'tabler/receipt', mod: 'bills', href: '#/bills' },
-  duty: { icon: 'tabler/scale', mod: 'obligations', href: '#/obligations' },
-  report: { icon: 'tabler/file-text', mod: 'obligations', href: '#/obligations' },
+  bill: { icon: 'tabler/receipt', mod: 'bills', href: '#/bills/new' },
+  duty: { icon: 'tabler/scale', mod: 'obligations', href: '#/obligations/new/condition' },
+  report: { icon: 'tabler/file-text', mod: 'obligations', href: '#/obligations/new/report' },
 };
 
 /** Today screen in XOR (/r/#/today), built to the Ribbon 2 boards. */

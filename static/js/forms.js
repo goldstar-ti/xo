@@ -58,7 +58,8 @@ export function editAppointment(item, rawPreset = {}) {
     ],
     async onSave(v) {
       const custom = { ...(values.custom || {}), ...readCustom(v) };
-      await store.save('appointment', item?.id || uid(), { ...v, custom }, { day: v.date });
+      // Keeps fields this form does not show (mins, remind from XOR).
+      await store.save('appointment', item?.id || uid(), { ...(item?.data || {}), ...v, custom }, { day: v.date });
       saved();
       await onSaved?.();
     },

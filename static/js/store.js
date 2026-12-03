@@ -181,7 +181,7 @@ export function apptTimes(d) {
 
 const REMINDERS = {
   appointment(d) {
-    if (!d.date || !d.time) return [];
+    if (!d.date || !d.time || d.remind === false) return [];
     const { start, leave, ready } = apptTimes(d);
     const out = [at(toDate(addDays(d.date, -1), '20:00'), 'appt_eve')];
     if (d.court) out.push(at(toDate(addDays(d.date, -7), '18:00'), 'appt_week'));
