@@ -3,6 +3,10 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode 
 import { screenName } from '/js/names.js';
 import { t } from '../xo/text';
 import { Select, Tree, type TreeNode } from '../ui';
+import { Claude } from '../settings/Claude';
+import { Data } from '../settings/Data';
+import { Fields } from '../settings/Fields';
+import { Keys } from '../settings/Keys';
 import { Evening, Guard, Lines, TaskSettings, Times } from '../settings/General';
 import { Lists } from '../settings/Lists';
 import { Notifications } from '../settings/Push';
@@ -19,7 +23,7 @@ const LEAF_ICONS: Record<string, string> = { data: 'tabler/database', notificati
 const WIDE_REM = 40;
 const NODE_KEY = 'xo-settings-node';
 
-// Sections not built yet render nothing.
+// Each node maps to the section it draws.
 const SECTIONS: Record<string, (() => ReactNode) | null> = {
   times: () => <Times />,
   tasks: () => <TaskSettings />,
@@ -29,10 +33,10 @@ const SECTIONS: Record<string, (() => ReactNode) | null> = {
   lines: () => <Lines />,
   voice: () => <Voice />,
   notifications: () => <Notifications />,
-  keys: null,
-  fields: null,
-  data: null,
-  claude: null,
+  keys: () => <Keys />,
+  fields: () => <Fields />,
+  data: () => <Data />,
+  claude: () => <Claude />,
 };
 const GROUP_KIDS = Object.fromEntries(GROUPS.map(([k, , kids]) => [k, kids]));
 const VALID = new Set([...Object.keys(GROUP_KIDS), ...Object.keys(SECTIONS)]);

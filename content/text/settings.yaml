@@ -294,3 +294,5 @@ settings:
     remove_confirm: Tap again to remove
     removed_note: Removing a field hides its values. They stay saved on the records.
     empty: No custom fields for these records yet.
+  r:
+    cleanup_count: '{n} entries match.'

@@ -38,3 +38,5 @@ icons:
   count: '{n} icons'
   default: Use the default
   offline: The icons could not load. Check your connection and try again.
+  r:
+    count: '{n} icons'

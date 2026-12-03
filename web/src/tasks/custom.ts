@@ -11,6 +11,32 @@ export interface FieldDef {
   show?: boolean;
 }
 
+/** The kinds that take custom fields: [kind, text key for its name]. */
+export const FIELD_KINDS: [string, string][] = [
+  ['appointment', 'fields.kinds.appointment'],
+  ['task', 'fields.kinds.task'],
+  ['routine', 'fields.kinds.routine'],
+  ['bill', 'fields.kinds.bill'],
+  ['obligation', 'fields.kinds.obligation'],
+  ['report', 'fields.kinds.report'],
+  ['checkin', 'fields.kinds.checkin'],
+  ['pm_item', 'fields.kinds.pm_item'],
+  ['note', 'fields.kinds.note'],
+];
+
+/** The field types, in the order the Settings list offers them. */
+export const FIELD_TYPES: FieldDef['type'][] = ['text', 'long', 'number', 'date', 'choice', 'choices', 'yesno'];
+
+/** Every definition, by kind (item `fields`). */
+export function allDefs(): Record<string, FieldDef[]> {
+  return store.get('fields')?.data || {};
+}
+
+/** Saves every definition (the whole { kind: [definition] } object). */
+export function saveDefs(all: Record<string, FieldDef[]>): Promise<void> {
+  return store.save('fields', 'fields', all);
+}
+
 const isEmpty = (v: unknown) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
 
 /** The owner's custom field definitions for any kind (item `fields`, key kind), in order. */

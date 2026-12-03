@@ -5,6 +5,7 @@ python tests/e2e_r_settings.py [base_url]
 """
 
 import os
+import re
 import sys
 from urllib.parse import urlparse
 
@@ -19,7 +20,7 @@ offsite = []
 
 CLEAN = """async () => {
   const s = await import('/js/store.js');
-  await s.removeMany(s.all().filter((i) => i.id.startsWith('r8-')).map((i) => i.id));
+  await s.removeMany(s.all().filter((i) => i.id.startsWith('r8-') || i.id.startsWith('note:r8-')).map((i) => i.id));
   localStorage.removeItem('xo-settings-node');
 }"""
 SAVE = "async ([kind, id, data]) => (await import('/js/store.js')).save(kind, id, data, { day: data.day || null })"
@@ -100,6 +101,46 @@ with sync_playwright() as p:
     settings_node(pg, "lookups")
     pg.locator("#s-lookup").select_option(index=0)
     expect(pg.locator("table.lookup-table")).to_be_visible()
+
+    # R8e: keys, fields, the cleanup list with no cap, and the icon picker.
+    pg.goto(BASE + "/r/#/settings")
+    settings_node(pg, "keys")
+    pg.locator("#s-key-scope").select_option("global")  # wording-ok
+    row = pg.locator("table.keys-table tr", has=pg.locator('.kb-change[data-action="global.theme"]'))
+    row.locator(".kb-change").click()
+    pg.keyboard.press("Shift+t")
+    until(pg, "async () => ((await import('/js/store.js')).settings().keys || {})['global.theme'] === 'Shift+t'")
+    row.locator(".kb-reset").click()
+    until(pg, "async () => !((await import('/js/store.js')).settings().keys || {})['global.theme']")
+
+    settings_node(pg, "fields")
+    expect(pg.locator("table.fields-table")).to_be_visible()
+
+    pg.evaluate(
+        """async () => {
+          const s = await import('/js/store.js');
+          for (let i = 0; i < 400; i++) {
+            await s.save('note', `note:r8-c${i}`, { title: `R8 c${i}`, body: '' }, { silent: true });
+          }
+        }"""
+    )
+    settings_node(pg, "data")
+    pg.get_by_role("button", name=W("settings.data.actions")).click()
+    pg.get_by_role("menuitem", name=W("settings.data.review")).click()
+    pg.locator("#cleanup-search").fill("R8 c")
+    expect(pg.get_by_text(W("settings.r.cleanup_count", n=400))).to_be_visible()
+    assert pg.locator(".cleanup-table tbody tr[data-id]").count() < 120
+    pg.locator(".cleanup-scroll").evaluate("(el) => { el.scrollTop = el.scrollHeight; }")
+    expect(pg.locator('.cleanup-table tr[data-id^="note:r8-c"]').last).to_be_attached()
+    pg.locator("#cleanup-all").check()
+    expect(pg.locator("#cleanup-delete")).to_contain_text("400")
+    pg.keyboard.press("Escape")
+
+    settings_node(pg, "lookups")
+    pg.locator("table.lookup-table .lk-icon").first.click()
+    count_tail = W("icons.r.count", n=1).split(" ", 1)[1]
+    expect(pg.get_by_text(re.compile(r"^[\d,]+ " + re.escape(count_tail) + "$"))).to_be_visible()
+    pg.keyboard.press("Escape")
 
     pg.evaluate(SAVE, ["settings", "settings", settings0 or {}])
     pg.evaluate(CLEAN)
