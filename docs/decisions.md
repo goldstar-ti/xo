@@ -453,3 +453,7 @@ Buttons have their own padding, height and gap dials (`btnPad`, `btnH`, `btnGap`
 ## D-111 (2026-12-03): Routine type colours keep a fixed lightness
 
 `lkp_routine_type` rows take `colour`; `tint()` sets `--m-src`; `app.css` derives `--m` at L 0.47 light and 0.78 dark with chroma capped at 0.16. Why: any colour the owner picks stays readable in any theme.
+
+## D-112 (2026-12-03): XO no longer works offline
+
+The service worker keeps push, the notification buttons and the notice history, and deletes every cache on activate; a failed save says so. Why: the owner's decision (2026-12-02); it removes the cache list every new file had to join, and lets large parts load on demand.

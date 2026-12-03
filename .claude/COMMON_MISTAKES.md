@@ -18,8 +18,6 @@ Load this file when debugging or investigating any issue (loaded by `/debug`). A
 
 **`webawesome.css` restyles every plain button.** It pulls in `native.css`. Load only `styles/themes/default.css` from Web Awesome.
 
-**A new view or file the app needs offline** goes in `SHELL` in `static/sw.js`, and `CACHE` is bumped. Otherwise a device keeps the old shell.
-
 ## Deployment
 
 **A new Cloudflare hostname is negatively cached by the server's resolver.** The server may keep saying it does not exist for a while. Test with `curl --resolve <host>:443:<ip>` using an address looked up from 1.1.1.1.

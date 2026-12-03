@@ -108,7 +108,7 @@ make test && make up
 
 ## What is deliberately missing from version 1
 
-- No offline editing. The app opens offline, but saving needs a connection.
+- No offline use. XO needs a connection to open and to save.
 - No password change screen yet.
 - No second account.
 - If you edit the same entry on two devices at the same moment, the later save wins.
@@ -153,7 +153,7 @@ static/         the app itself (plain JavaScript modules, no JavaScript build st
   js/store.js   save, load, and reminder times for each kind of entry
   js/boot.js    appearance engine, loaded before first paint
   js/views/     one file per screen
-  sw.js         service worker: offline shell and notifications
+  sw.js         service worker: notifications
 tailwind/                   Tailwind source (src/tw.css), package.json and bun.lock
 scripts/gen_keys.py         secret and notification keys
 scripts/build_workbook.py   workbook .docx to content/workbook.json

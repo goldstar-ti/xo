@@ -79,9 +79,6 @@ make up                  # rebuilds the image (Tailwind included) and recreates 
 make health
 ```
 
-Changing anything in `static/` that the app needs offline: add it to `SHELL` in
-`static/sw.js` and bump `CACHE`.
-
 ## Backup
 
 ```bash

@@ -6,7 +6,7 @@ Settings, Canvas, Tracker, Notes (in Markdown), and the full Appearance system (
 What follows are the next features, in the order set by the 2026-12-01 triage (D-88):
 
 1. **Batch 1 (built, 2.116.1 to 2.139.1):** polish (small items first), export and import, routine re-nudge, GTD core (section 5), KPI tiles and launcher, Appearance updates in place.
-2. **Next week, the owner picks from:** nightly backup, offline edits, the "Partner" flake, canvas undo after reload, manual board card order, tracker items and views in the tree, subtasks as full tasks, Maximal mode.
+2. **Next week, the owner picks from:** nightly backup, the "Partner" flake, canvas undo after reload, manual board card order, tracker items and views in the tree, subtasks as full tasks, Maximal mode.
 3. **Then, one plan session each, in order:** 1 Workbook, 7 People and life admin, 3 Life story, 2 Outputs, 4 Register, 6 Health and mood, 9 Goals and reviews, 10 Money, 11 Google Calendar, 12a, 12b. Section 8 is parked.
 
 Each is specced from decisions already made. Build one at a time, with tests, and keep each first version small. Each section gets its own plan session before building.
@@ -553,7 +553,7 @@ Built (2.153.0): Claude engine and settings (D-107).
   - review time, nudges per day and monthly cap;
   - "Show what the next review sends" (a dialog with the preview);
   - "This month" (the log and the total against the cap).
-- Text in `content/text/ai.yaml`. Both screens are registered in `NAV` (`app.yaml`), `VIEWS` (`app.js`) and `SECTIONS` (`boot.js`). Both views go in `SHELL` in `sw.js`, and `CACHE` is bumped.
+- Text in `content/text/ai.yaml`. Both screens are registered in `NAV` (`app.yaml`), `VIEWS` (`app.js`) and `SECTIONS` (`boot.js`).
 - The agent's prompt applies `docs/voice.md` to what it writes:
   - Australian English, no praise and no verdicts;
   - patterns are reported as what the entries show, with dates;
@@ -642,7 +642,7 @@ The server checks each filing against the module's allowed targets and fields, t
 - **Export and import (built in batch 1, 2.131.0)**: Settings, My data. Export is a JSON file of every item (deleted ones flagged) plus a readable HTML file laid out by kind, Markdown rendered, deleted items in a last section. Import reads that JSON; the dialog offers Merge (newer wins) or Replace everything (the word REPLACE must be typed). Before an import the browser downloads a full export and the server writes a JSON snapshot to `./backups/snapshots` (mode 0777, mounted at `/srv/xo/backups`).
 - **Routine re-nudge (built in batch 1, 2.132.0)**: set per routine item (on or off, own delay), with a default in Settings (off, 20 minutes). The nudge is skipped when the item has been ticked.
 - Password change (one request that replaces the password hash): Parked (2026-12-01).
-- Offline edits with a queue: Next week. Decided scope: an IndexedDB copy of items so XO opens offline, every save and delete queued and sent on reconnect (last write wins), a header chip "Offline, N changes waiting" and a toast when sent.
+- Offline edits with a queue: dropped (D-112).
 - Alembic, before the first schema change: Parked (2026-12-01). Decided scope: a baseline of today's tables, `alembic upgrade head` on start, `create_all` removed.
 - More themes, typefaces and layout variants as wanted. See "Styling" in `CLAUDE.md` for what a new dial needs.
 

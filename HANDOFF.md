@@ -32,7 +32,8 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 ### PJ to-do
 
-1. Rule 5: the default greeting name Peej is in `static/js/boot.js`. Remove it before production.
+1. Reload XO once on each device so the new service worker clears the old copy.
+2. Rule 5: the default greeting name Peej is in `static/js/boot.js`. Remove it before production.
 2. Once the other session's files are committed, run the full suite: `cd /home/pj/projects/xo && make lint && make test-api && make test-e2e`.
 3. In the app: change a dial, a switch and the greeting in the pane and on the phone. Check that focus and place stay.
 4. Deploy when happy: `make up`, then `make health`.

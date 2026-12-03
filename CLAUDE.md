@@ -19,7 +19,7 @@ Security is the owner's responsibility, handled outside this codebase (owner's d
 
 1. **No browser encryption (owner's decision, 2026-11-26).** Items are stored as plain JSON and sign-in is a normal password checked on the server. Do not reintroduce client-side encryption.
 2. **Text only.** No image, audio or file uploads to XO, anywhere. Exception (owner's decision, 2026-11-27): voice capture uses the browser's own speech recognition, which may send the audio to the browser maker's speech service. XO saves only the recognised text.
-3. **No CSP or security headers (owner's decision, 2026-11-26).** The app sends none. Still prefer local copies of libraries and fonts (`static/vendor/`, `static/fonts`) over CDNs, so XO works offline; `tests/e2e_kits.py` fails on any off-site request.
+3. **No CSP or security headers (owner's decision, 2026-11-26).** The app sends none. Still prefer local copies of libraries and fonts (`static/vendor/`, `static/fonts`) over CDNs, so nothing loads from another site; `tests/e2e_kits.py` fails on any off-site request.
 4. **The active look lives on the device.** It is kept in `localStorage` under `xo-look` and is not synced. Named looks the owner saves (kind `look`) and saved wordmark shapes (kind `mark_shape`) are stored on the server (owner's decision, 2026-11-30, D-82).
 5. **Paused until production: no personal names or details in the code (owner's decision, 2026-11-26).** While paused, names and details may appear in source, defaults, tests, comments and commit messages. The owner reinstates this rule before production; at that point every personal detail added while it was paused must be removed. Original wording: names of people, clinicians, places or cases never in source, defaults, tests, comments or commit messages; tests use obviously made-up data.
 6. **`content/workbook.json` is unpublished material.** Keep the repository private. It is served only through `/api/workbook`, which requires a session. Do not move it into `static/`.
@@ -90,7 +90,7 @@ static/js/views/tasks.js   the Tasks screen: list, board, table, filters, stale 
 static/js/views/inbox.js   the Inbox screen: capture and process; exports render, live, inboxList, captureText, openCapture
 static/js/ctxmenu.js       attachContextMenu(el, itemsFn, key), rowMenu(item, opts): right-click and long-press row menus, ordered by use
 static/js/exporthtml.js    buildExportHtml(data), kindName(kind): the readable export page (Settings, My data)
-static/sw.js               offline shell + notifications (classic script, no imports)
+static/sw.js               notifications: push, the notification buttons, the notice history (classic script, no imports); it caches nothing
 static/app.css             all styles
 static/kit-ribbon.css      Ribbon kit styles, every rule under :root[data-kit="ribbon"]
 ```
@@ -105,7 +105,6 @@ Conventions:
 - Custom field definitions are in the `fields` item and values in `payload.custom`; `static/js/customfields.js` owns both. A new kind that takes custom fields is one entry in `FIELD_KINDS`.
 - A new shortcut is one entry in `ACTIONS` in `static/js/keymap.js` plus its wording in `keys.yaml`; screens use `matchKey(scope, e)`, never a raw key test.
 - Two or more collapsibles on a page get `foldAllButton(scope)` from `static/js/ui.js` in the row above them.
-- New files the app must work offline with go in `SHELL` in `static/sw.js`; bump `CACHE` when you change that list.
 
 ## Text and prose
 
