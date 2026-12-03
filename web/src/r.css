@@ -48,3 +48,42 @@
 .mx-stage .mx-on { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: var(--radius); }
 .mx-pick { display: inline-grid; place-items: center; min-width: 2.5rem; min-height: 2.5rem; padding: 0; border: 0; background: none; border-radius: var(--radius); }
 .mx-glyphs { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 0.25rem 0.75rem; }
+
+/* Batch R2: Appearance mixer stages and part-group row (tokens and dials only) */
+.mx-part-groups { padding-bottom: 0.25rem; border-bottom: 1px solid var(--line); }
+.mx-cf-card { width: 100%; max-width: 18rem; cursor: pointer; }
+.mx-mini-screen {
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  overflow: hidden;
+  cursor: pointer;
+}
+.mx-mini-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.mx-mini-title { color: var(--ink); font-weight: 600; }
+.mx-mini-muted { color: var(--muted); font-size: 0.85em; }
+.mx-mini-body { display: grid; gap: 0.5rem; padding: 0.75rem; }
+.mx-pg-stage { display: grid; gap: 0.5rem; width: 100%; }
+.mx-pg-stage .pv-box { cursor: pointer; }
+.mx-glass-sample {
+  background: color-mix(in oklch, var(--surface) 70%, transparent);
+  backdrop-filter: blur(var(--glass-blur, 14px));
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 0.65rem 0.75rem;
+}
+.mx-toasts-stage { display: grid; gap: 0.4rem; width: 100%; }
+.mx-toasts-stage .xo-toast { position: static; pointer-events: auto; cursor: pointer; }
+.mx-fig-stage { display: flex; justify-content: center; width: 100%; cursor: pointer; }
+.mx-stage [data-mx-part].mx-on,
+.mx-stage [data-mx-target].mx-on { outline: 2px solid var(--accent); outline-offset: 2px; }
+.look-crumb { margin-bottom: 0.25rem; }
+.pv-bar { justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }

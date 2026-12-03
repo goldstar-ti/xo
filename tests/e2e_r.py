@@ -523,6 +523,83 @@ with sync_playwright() as p:
         ".every((e) => e.dataset.fk || e.closest('[data-fk]'))"
     )
 
+    # R2: Appearance screen in XOR (/r/#/appearance).
+    pg.set_viewport_size({"width": 1280, "height": 800})
+    pg.goto(BASE + "/r/#/appearance")
+    pg.wait_for_selector(".look-screen", timeout=20000)
+    expect(pg.locator(".look-screen h1")).to_have_text(W("appearance.heading"))
+    expect(pg.locator(".look-preview")).to_be_visible()
+
+    # Live mode change + Undo.
+    pg.locator('[data-fk="mode:dark"]').click()
+    pg.wait_for_function("document.documentElement.dataset.scheme === 'dark'")
+    pg.locator('[data-fk="undo"]').click()
+    pg.wait_for_function("XOLook.active().look.mode === 'auto'")
+
+    # Switch to Advanced view to inspect all mixers.
+    pg.locator('[data-fk="view:advanced"]').click()
+    expect(pg.locator(".look-screen")).to_have_attribute("data-view", "advanced")
+
+    # Colourful mode mixer.
+    pg.locator("#acc-colourful > summary").click()
+    pg.locator('[data-fk="colourful-on"]').click()
+    pg.wait_for_function("XOLook.active().look.colourful === true")
+    pg.locator('[data-mixer="colourful"] .mx-stage [data-mx-part="border"]').click(position={"x": 6, "y": 6})
+    expect(pg.locator('[data-fk="mx-colourful-p-border"]')).to_have_attribute("aria-pressed", "true")
+
+    # Colours mixer (part groups + clickable mock screen).
+    pg.locator("#acc-colours > summary").click()
+    pg.locator('[data-mixer="colours"] .mx-stage [data-mx-part="leaf"]').click()
+    expect(pg.locator('[data-fk="mx-colours-p-leaf"]')).to_have_attribute("aria-pressed", "true")
+    pg.locator('[data-mixer="colours"] [data-fk="mx-colours-v"] input.xo-hex').fill("#335577")
+    pg.locator('[data-mixer="colours"] [data-fk="mx-colours-v"] input.xo-hex').press("Enter")
+    pg.wait_for_function("XOLook.active().look.colours.light.leaf === '#335577'")
+    pg.locator('[data-fk="mx-colours-reset-part"]').click()
+    pg.wait_for_function("!XOLook.active().look.colours.light.leaf")
+
+    # Effects tab: Day line glyphs, Popovers/dialogs/glass, Messages, Figures.
+    pg.locator('ul.xo-tree li[data-key="effects"] > .tree-row').click()
+    expect(pg.locator("#acc-sx")).to_be_visible()
+    pg.locator("#acc-popovers > summary").click()
+    pg.locator('[data-mixer="popglass"] .mx-stage [data-mx-target="glass"]').click()
+    expect(pg.locator('[data-fk="mx-popglass-t-glass"]')).to_have_attribute("aria-pressed", "true")
+    pg.locator('[data-fk="mx-popglass-v"]').click()
+    pg.wait_for_function("XOLook.active().look.glassAlpha > 0")
+
+    pg.locator("#acc-messages > summary").click()
+    pg.locator('[data-mixer="messages"] .mx-stage .xo-toast.warn').click()
+    expect(pg.locator('[data-fk="mx-messages-t-warn"]')).to_have_attribute("aria-pressed", "true")
+
+    pg.locator("#acc-figures > summary").click()
+    pg.locator('[data-fk="mx-figures-p-text"]').click()
+    pg.locator('[data-fk="mx-figures-v:center"]').click()
+    pg.wait_for_function("XOLook.active().look.fig.align === 'center'")
+
+    # Screens tab: Kit shows only XO and Ribbon.
+    pg.locator('ul.xo-tree li[data-key="screens"] > .tree-row').click()
+    expect(pg.locator('[data-fk="kit:xo"]')).to_be_visible()
+    expect(pg.locator('[data-fk="kit:ribbon"]')).to_be_visible()
+    expect(pg.locator('[data-fk="kit:daisy"]')).to_have_count(0)
+    expect(pg.locator('[data-fk="kit:wa"]')).to_have_count(0)
+    pg.locator('[data-fk="kit:ribbon"]').click()
+    pg.wait_for_function("document.documentElement.dataset.kit === 'ribbon'")
+    pg.locator('[data-fk="kit:xo"]').click()
+    pg.wait_for_function("document.documentElement.dataset.kit === 'xo'")
+
+    # Global search filters and clears cleanly.
+    pg.locator("#look-search").fill(W("appearance.acc.wordmark"))
+    expect(pg.locator(".look-results")).to_be_visible()
+    pg.locator("#look-search").fill("")
+    expect(pg.locator(".look-results")).to_have_count(0)
+
+    # Share tab: look code round-trip and Reset all.
+    pg.locator('ul.xo-tree li[data-key="share"] > .tree-row').click()
+    code_val = pg.locator('[data-fk="look-code"]').input_value()
+    assert len(code_val) > 10 and pg.evaluate("(c) => !!XOLook.decode(c)", code_val)
+    pg.locator('[data-fk="reset-all"]').click()
+    pg.locator("dialog.sheet[open] button.danger").click()
+    pg.wait_for_function("XOLook.active().look.colourful === false && XOLook.active().look.glassAlpha === 0")
+
     b.close()
 
 assert not errors, errors

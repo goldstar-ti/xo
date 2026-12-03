@@ -23,7 +23,7 @@ export type MixAttr = {
   render?: (p: { value: unknown; label: string; fk: string; set: (v: unknown) => void }) => ReactNode;
 };
 
-export type MixPart = { id: string; label: string; attrs: MixAttr[] };
+export type MixPart = { id: string; label: string; group?: string; groupLabel?: string; attrs: MixAttr[] };
 export type MixTarget = { id: string; label: string; name?: string; icon?: string; group?: string };
 export type ChangeOpts = { quiet?: boolean; sameStep?: boolean; inPlace?: boolean };
 
@@ -66,6 +66,20 @@ export function Mixer({ id, label, targets, parts, get, set, isChanged, reset, s
 
   const partList = parts(activeTarget);
   const activePart = partList.find((p) => p.id === sel.part) ?? partList[0] ?? null;
+  const partGroups: { id: string; label: string; parts: MixPart[] }[] = [];
+  const hasPartGroups = partList.some((p) => !!p.group);
+  if (hasPartGroups) {
+    for (const p of partList) {
+      const gid = p.group || '';
+      const existing = partGroups.find((g) => g.id === gid);
+      if (existing) existing.parts.push(p);
+      else partGroups.push({ id: gid, label: p.groupLabel || gid, parts: [p] });
+    }
+  }
+  const activePartGroup = hasPartGroups ? (activePart?.group || partGroups[0]?.id || '') : '';
+  const visibleParts = hasPartGroups
+    ? partGroups.find((g) => g.id === activePartGroup)?.parts ?? partList
+    : partList;
   const attrList = activePart?.attrs ?? [];
   const activeAttr = attrList.find((a) => a.id === sel.attr) ?? attrList[0] ?? null;
 
@@ -235,9 +249,33 @@ export function Mixer({ id, label, targets, parts, get, set, isChanged, reset, s
           </div>
         ) : null}
 
-        {partList.length > 1 ? (
+        {hasPartGroups && partGroups.length > 1 ? (
+          <div className="mx-row mx-part-groups" role="group" aria-label={t('common.mixer.groups')}>
+            {partGroups.map((g) => {
+              const chg = g.parts.some((p) => !!isChanged?.(activeTarget, p.id));
+              return (
+                <Chip
+                  key={g.id}
+                  kind="filter"
+                  pressed={g.id === activePartGroup}
+                  className={chg ? 'mx-changed' : undefined}
+                  aria-label={chg ? t('common.mixer.changed_name', { name: g.label }) : undefined}
+                  data-fk={`${fkBase}-g-${g.id}`}
+                  onClick={() => {
+                    const first = g.parts[0];
+                    if (first) selectFromStage(undefined, first.id);
+                  }}
+                >
+                  {g.label}
+                </Chip>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {visibleParts.length > 1 ? (
           <div className="mx-row mx-parts" role="group" aria-label={t('common.mixer.parts')}>
-            {partList.map((p) => {
+            {visibleParts.map((p) => {
               const chg = !!isChanged?.(activeTarget, p.id);
               return (
                 <Chip
