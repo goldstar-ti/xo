@@ -74,6 +74,13 @@ common:
   sign_in: Sign in
   create_and_open: Create and open
   passwords_differ: The two passwords do not match.
+  r:
+    undo: Undo
+    undone: 'Undone: {what}.'
+    redone: 'Redone: {what}.'
+    undo_conflict: That entry has changed since, so Undo left it as it is.
+    nothing_to_undo: Nothing to undo on this device.
+    nothing_to_redo: Nothing to redo.
   rel:
     today: today
     tomorrow: tomorrow

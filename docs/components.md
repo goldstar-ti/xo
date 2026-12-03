@@ -72,3 +72,5 @@ The live catalogue is the gallery at `/r/#/gallery`. Every component follows the
 - **Secondary actions menu:** render `Menu` with an `items` list; keyboard focus, Escape and outside press are handled automatically.
 - **Anchored panel:** render `Popover` with `anchorRef` and `open` state; it positions beside the button on desktop and opens as a modal sheet on phones.
 - **Style a graphic or component:** pass a live stage with `data-mx-target` / `data-mx-part` hooks into `Mixer`, backed by `useLook()` and `L.change()` (as `GlyphMixer` does for `look.sx`).
+| `VirtualList` | `web/src/ui/VirtualList.tsx` | A long list that draws only the rows near the view (TanStack Virtual); `useVirtualRows` does the same for a table. |
+| `Undo journal` | `web/src/xo/undo.ts` | Undo and Redo per scope, kept on the device for 14 days, so they work after a reload. |

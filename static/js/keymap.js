@@ -7,7 +7,8 @@
 // An empty combo means no key.
 import * as store from './store.js';
 import { t, text } from './text.js';
-import { dialogOpen } from './util.js';
+// The same test as util.js dialogOpen(), kept here so XOR can import this file without util.js.
+const dialogOpen = () => !!document.querySelector('dialog[open]:modal, dialog.xo-pop[open][data-form], dialog.xo-detail[open]');
 
 export const TYPING = 'input, textarea, select, [contenteditable], wa-input, wa-textarea, wa-select';
 

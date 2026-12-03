@@ -17,7 +17,7 @@
 import * as store from '../store.js';
 import { NOBBIE_ID, nobbieState } from './nobbie.js';
 import { text } from '../text.js';
-import { today, uid } from '../util.js';
+import { today, uid } from '../core.js';
 
 export const PROJECT = 'project';
 export const ITEM = 'pm_item';
