@@ -512,3 +512,20 @@ XOR has the whole Tasks screen at `/r/#/tasks` (routes `#/tasks`, `#/tasks/<view
 - **Left for R8:** keyboard shortcuts and the command palette. The Markdown editor and dictation wait for R7.
 
 Why: Plan T section 9 (R5 row and the parked stack buttons item) and the orchestrator's R5 scope.
+
+## D-122 (2026-12-04): Diary, Duties and Bills in XOR (Batch R6)
+
+XOR has the Diary, Duties and Bills screens. Routes:
+
+- Diary: `#/diary`, `#/diary/agenda`, `#/diary/week`, `#/diary/week/<YYYY-MM-DD>` (any day; the grid shows its Monday to Sunday), `#/diary/new` (query `date`, `time`, `court=1`), `#/diary/edit/<id>`.
+- Bills: `#/bills`, `#/bills/new`, `#/bills/edit/<id>`.
+- Duties: `#/obligations`, `#/obligations/new/court`, `#/obligations/new/condition`, `#/obligations/new/report`, `#/obligations/edit/<id>` (opens the form for the item's kind: `appointment`, `obligation` or `report`; a `task` id goes to `#/tasks/edit/<id>`).
+
+- **Appointment fields:** `mins` is the length in minutes (5 to 720; 60 when missing) and `remind: false` stops the appointment's reminders in both apps, so XOR Today's "Remind me" switch now does what it says. The current app's appointment form keeps every payload key it does not show (guard in R6a), so neither field is lost on an edit at `/`.
+- **Week grid:** Monday to Sunday, 7 am to 10 pm, widened to fit any appointment and its get-ready time that week. Each block spans from get-ready start to end, with get-ready and travel drawn before it; overlaps share the column in lanes. Appointments only; court dates use the Duties colour.
+- **Drag:** dnd-kit core 6.3.1 (`useDraggable`, a snap modifier, a keyboard coordinate getter). Mouse after 6 px, touch after a 250 ms hold. Keyboard: Space picks up and drops, up and down move 15 minutes, left and right a day, Enter opens. A move snaps to 15 minutes, keeps the length, recomputes reminders through `store.save`, and the toast offers Undo.
+- **XOR prefs:** `localStorage` `xo-diary-r`, `{ view: 'agenda' | 'week' }`, default `agenda`.
+- **Today:** its links open these screens, and paying a bill uses the shared logic: it writes `lastPaid` and moves monthly, quarterly and yearly bills by calendar months (it wrote `last_paid` and added 30 days).
+- **Left out:** Markdown is shown as plain text until R7; "Move to a date" is not in the XOR row menus.
+
+Why: Plan T section 9 (R6 row) and the orchestrator's R6 scope.

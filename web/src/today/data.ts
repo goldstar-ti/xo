@@ -6,6 +6,9 @@ import * as store from '/js/store.js';
 import { isActionable, normaliseTask, pace } from '/js/tasks.js';
 import { t } from '../xo/text';
 import { cutoffText, ruleOf, type Rule } from '../routine/rules';
+import { billEdit, payBill } from '../bills/model';
+import { diaryEdit } from '../diary/model';
+import { dutyEdit } from '../duties/model';
 import { toggleTask } from '../tasks/actions';
 
 export type SxKindKey = 'routine' | 'duty' | 'appt' | 'task' | 'checkin' | 'cue' | 'limit' | 'cutoff';
@@ -200,7 +203,7 @@ export function dayEntries(day = today()): DayEntry[] {
         mod: 'obligations',
         ref: o.id,
         done: store.isTicked(o.id, day),
-        href: '#/obligations',
+        href: dutyEdit(o.id),
       });
     }
   }
@@ -219,6 +222,7 @@ export function dayEntries(day = today()): DayEntry[] {
       kind: 'appt',
       sxKind: 'appt',
       mod: 'diary',
+      href: diaryEdit(a.id),
       item: a,
       times: tm,
       done: false,
@@ -368,13 +372,7 @@ export async function toggleApptRemind(item: any, remind: boolean): Promise<void
 
 /** Marks a bill paid for its current due date (advancing repeating bills). */
 export async function payBillItem(item: any): Promise<void> {
-  const d = item.data;
-  if (d.repeat && d.repeat !== 'once') {
-    const next = addDays(d.due, d.repeat === 'weekly' ? 7 : d.repeat === 'fortnightly' ? 14 : 30);
-    await store.save('bill', item.id, { ...d, due: next, last_paid: today() });
-  } else {
-    await store.save('bill', item.id, { ...d, finished: true, last_paid: today() });
-  }
+  await payBill(item);
 }
 
 /** Builds the upcoming items list for the next `horizon` days. */
@@ -400,7 +398,7 @@ export function comingUp(day = today(), horizon = 7) {
         text: `${a.data.title}, ${fmtTime(a.data.time)}`,
         kind: 'appointment',
         tag: t(a.data.court ? 'today.coming.court' : 'today.coming.appointment'),
-        href: '#/diary',
+        href: diaryEdit(a.id),
         item: a,
       });
     }
@@ -440,7 +438,7 @@ export function comingUp(day = today(), horizon = 7) {
         text: `${b.data.name}${b.data.amount ? `, ${fmtMoney(b.data.amount)}` : ''}`,
         kind: 'bill',
         tag: t(b.data.autopay ? 'today.coming.bill_auto' : 'today.coming.bill'),
-        href: '#/bills',
+        href: billEdit(b.id),
         item: b,
         canPay: !b.data.autopay,
         name: b.data.name,

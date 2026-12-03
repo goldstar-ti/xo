@@ -7,6 +7,7 @@ import { t } from '../xo/text';
 import { useLook } from '../xo/look';
 import { Button, Icon, Menu, Toggle, notify } from '../ui';
 import { Sx } from '../sx/Sx';
+import { diaryEdit } from '../diary/model';
 import { dayGradientAngle, snoozeLater, toggleApptRemind, toggleTaskItem, type UpNextItem } from './data';
 
 export interface UpNextCardProps {
@@ -105,7 +106,9 @@ export function UpNextCard({ queue, now, onSnooze }: UpNextCardProps) {
     (e.mod === 'routine'
       ? '#/routine'
       : e.mod === 'diary'
-        ? '#/diary'
+        ? e.item?.id
+          ? diaryEdit(e.item.id)
+          : '#/diary'
         : e.mod === 'tasks'
           ? e.item?.id
             ? `#/tasks/edit/${e.item.id}`
@@ -269,7 +272,7 @@ export function UpNextCard({ queue, now, onSnooze }: UpNextCardProps) {
                     label={t('common.more_actions')}
                     data-fk="upnext-more"
                     items={[
-                      { label: t('today.tick.edit'), run: () => { location.hash = '#/diary'; } },
+                      { label: t('today.tick.edit'), run: () => { location.hash = editHref; } },
                       { label: t('today.next.later'), run: doLater },
                     ]}
                   />

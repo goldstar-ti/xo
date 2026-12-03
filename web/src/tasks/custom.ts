@@ -13,10 +13,15 @@ export interface FieldDef {
 
 const isEmpty = (v: unknown) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
 
+/** The owner's custom field definitions for any kind (item `fields`, key kind), in order. */
+export function defsOf(kind: string): FieldDef[] {
+  const list = store.get('fields')?.data?.[kind];
+  return Array.isArray(list) ? list.filter((d: FieldDef) => d && d.id) : [];
+}
+
 /** The owner's custom fields for tasks, in order (item `fields`, key `task`). */
 export function taskDefs(): FieldDef[] {
-  const list = store.get('fields')?.data?.task;
-  return Array.isArray(list) ? list.filter((d: FieldDef) => d && d.id) : [];
+  return defsOf('task');
 }
 
 /** The text for one value, or '' when it has none. A number of 0 counts as not set. */
@@ -30,9 +35,9 @@ export function valueText(def: FieldDef, v: unknown): string {
   return def.type === 'long' ? s.replace(/[*_`#>]/g, '').trim() : s;
 }
 
-/** "Name: value" for each shown field with a value (a yes shows the name alone). */
-export function customMeta(custom: Record<string, unknown> | undefined): string[] {
-  return taskDefs()
+/** "Name: value" for each shown field of a kind with a value (a yes shows the name alone). */
+export function customMetaOf(kind: string, custom: Record<string, unknown> | undefined): string[] {
+  return defsOf(kind)
     .filter((d) => d.show !== false)
     .map((d) => {
       const text = valueText(d, custom?.[d.id]);
@@ -42,9 +47,19 @@ export function customMeta(custom: Record<string, unknown> | undefined): string[
     .filter(Boolean);
 }
 
-/** The form values for the fields: { cf_<id>: value }. */
+/** "Name: value" for each shown task field with a value. */
+export function customMeta(custom: Record<string, unknown> | undefined): string[] {
+  return customMetaOf('task', custom);
+}
+
+/** The form values for a kind's fields: { cf_<id>: value }. */
+export function customValuesOf(kind: string, custom: Record<string, unknown> | undefined): Record<string, unknown> {
+  return Object.fromEntries(defsOf(kind).map((d) => [`cf_${d.id}`, custom?.[d.id]]));
+}
+
+/** The form values for the task fields: { cf_<id>: value }. */
 export function customValues(custom: Record<string, unknown> | undefined): Record<string, unknown> {
-  return Object.fromEntries(taskDefs().map((d) => [`cf_${d.id}`, custom?.[d.id]]));
+  return customValuesOf('task', custom);
 }
 
 /** Takes the cf_ keys out of out and returns them as { id: value }. */

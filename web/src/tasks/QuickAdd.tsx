@@ -20,7 +20,16 @@ function previewText(raw: string): string {
 }
 
 /** One line of text read by parseQuick, with a hint of what it reads as. */
-export function QuickAdd({ preview = true }: { preview?: boolean }) {
+export function QuickAdd({
+  preview = true,
+  placeholder,
+  extra,
+}: {
+  preview?: boolean;
+  placeholder?: string;
+  extra?: Record<string, unknown>;
+}) {
+  const hold = placeholder ?? t('lists.tasks.add_placeholder');
   const [value, setValue] = useState('');
   const hint = preview && value ? previewText(value) : '';
   return (
@@ -31,13 +40,13 @@ export function QuickAdd({ preview = true }: { preview?: boolean }) {
           e.preventDefault();
           const raw = value;
           setValue('');
-          quickTask(raw).catch((err) => notify(err instanceof Error ? err.message : String(err), { kind: 'bad' }));
+          quickTask(raw, extra).catch((err) => notify(err instanceof Error ? err.message : String(err), { kind: 'bad' }));
         }}
       >
         <Input
           type="text"
-          placeholder={t('lists.tasks.add_placeholder')}
-          aria-label={t('lists.tasks.add_placeholder')}
+          placeholder={hold}
+          aria-label={hold}
           autoComplete="off"
           data-focus="task"
           value={value}

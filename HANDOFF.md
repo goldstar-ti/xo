@@ -2,6 +2,65 @@
 
 The handoff as it stood before this tidy, with the full detail of every batch and its defaults worth vetoing, is `git show 75f0fe6:HANDOFF.md`. Decisions are in `docs/decisions.md` and each version is in `docs/version-history.md`.
 
+## Plan W: XOR batch R6, Diary, Duties and Bills (2.167.0, D-122), 2026-12-04
+
+- State: built on branch `xor-foundation` (worktree `/home/pj/projects/xo-xor`), started at `4ea7ff5` ("Merge XOR Tasks (2.166.0, D-121)"). Merged into `ink-bridge-build` ("Merge XOR Diary, Duties and Bills (2.167.0, D-122)"). Not merged to `main`, not deployed (`make up` stays a PJ to-do).
+- What exists: XOR has Diary (`/r/#/diary`, agenda and a Monday to Sunday week by the hour with get-ready and travel drawn before each appointment, drag to move in 15-minute steps by mouse, touch and keyboard, with Undo), Bills (`/r/#/bills`, with the bill form, totals and phone layouts) and Duties (`/r/#/obligations`, conditions, records, court dates and court tasks). Appointments gain `mins` and `remind`. Today's links open these screens and Today pays a bill with the shared logic.
+- Commits per step:
+  - R6a `56b9cb9`: shared logic and the current-app guard (the appointment form keeps fields it does not show; `remind: false` stops an appointment's reminders; XOR Today pays bills with the shared logic, fixing `last_paid` and 30-day repeats).
+  - R6b `7284523`: Diary agenda, appointment form, row menus.
+  - R6c `34e21a3`: week by the hour with drag to move (mouse, touch, keyboard, Undo).
+  - R6d `b34b6c7`: Diary on the phone.
+  - R6e `c3d877a`: Bills.
+  - R6f `a2de3cd`: Duties (`QuickAdd` gained `placeholder` and `extra`).
+  - R6g (this commit, 2.167.0, D-122): version, decision, CLAUDE.md, ROADMAP, this section.
+- Tests:
+  - Baseline before R6: Plan V's final SUITE (test-api 30 passed; test-e2e 22 passed; lint fails only on the two pre-existing issues, `tests/e2e_pane.py:200` E501 and the format flag on `tests/e2e.py:116`).
+  - Per step, passed: CHECK, RD and PYCHECK on every step; R6a also MAIN, PHONE and R; R6b also R; R6f also the R5 tasks test.
+  - Final SUITE (at `21884ed`): test-api 30 passed; test-e2e 23 passed, 0 flaky, 0 failed; `make web-check` passed; `check_wording.py` clean; lint fails only on the two pre-existing issues (`tests/e2e_pane.py:200` E501, format flag on `tests/e2e.py:116`).
+- Next batch: **R7** (Notes, Check-ins, My plan, workbook), plan `/home/pj/.claude/plans/xor-r7-notes.md`.
+
+### Defaults worth vetoing
+
+1. Appointments gain `mins`, their length (60 when missing, "How long (m)" in the form), so the week can draw them and a move keeps the length. Rows show "about 45 min" only when a length was set.
+2. The current app's appointment form now keeps fields it does not show (`mins`, `remind`), and `remind: false` stops every reminder for that appointment in both apps, so XOR Today's "Remind me" switch now does what it says.
+3. The week runs Monday to Sunday and shows 7 am to 10 pm, widened to fit any appointment and its get-ready time that week.
+4. The week shows appointments only; court dates use the Duties colour. Routine, timed tasks and bills stay off the grid.
+5. Moving: drag the whole block (mouse after 6 px; touch after a 250 ms hold; keyboard: Space, then arrows, up and down 15 minutes, left and right a day, Space to drop). It snaps to 15 minutes, stays within the week shown, keeps the length, and the toast offers Undo.
+6. Enter on a block opens it; a click on an empty part of a day opens Add appointment at that day and quarter hour.
+7. Agenda stays the default Diary view; the last view is kept per browser (`xo-diary-r`).
+8. On a phone the week is the same seven-day grid, scrolling sideways.
+9. No floating add button on the phone: Add stays in the header, and Duties gets an Add menu (Court date, Condition, Record). The Diary sheet's Copy tab is dropped; Copy to Google Calendar is in each row's menu.
+10. "Move to a date" is left out of XOR row menus (drag in the week, or the form sets the date), as in R5.
+11. Notes, condition details and records show as plain text (Markdown marks removed) until the Markdown work in R7.
+12. A bill's repeat shows as its label in lower case ("monthly", "every 3 months") instead of the stored value.
+13. A Totals button sits in the Bills header at every width (7 days, 30 days, by hand), replacing the sheet's Totals tab.
+14. Today in XOR now pays a bill with the shared logic: it writes `lastPaid` and moves monthly, quarterly and yearly bills by calendar months (it wrote `last_paid` and added 30 days).
+15. Today's links open the entry's form on its XOR screen; "Add a court date" and "Add a duty" open Duties.
+16. Court tasks on Duties open on the XOR Tasks screen; quick add there gives them the project Court.
+17. The condition form shows Day only for "Every week" and Time only when a reminder is set; hidden values are kept, not dropped.
+18. The appointment form says when the reminders will come ("You will be told to get ready at ... and to leave at ...").
+19. On a phone the Diary view switch is stack buttons in both kits.
+20. `.bills-totals` is styled at every width in XOR.
+
+Also parked: get-ready and travel stay number boxes (the design's preset chips and the appointment Type list wait). One version bump for the batch: 2.167.0, D-122.
+
+### Not verified by eye in a browser
+
+- Touch drag on a real phone: the 250 ms hold, dragging while the grid scrolls sideways, and the page not scrolling during a drag.
+- The week grid by eye at 360 px and desktop width, light and dark, xo and Ribbon: band hatching, lanes for overlapping appointments, the now line. Only Playwright at 1280 and 390 wide ran; dark mode and other themes were not checked.
+- Screen reader output while moving a block by keyboard.
+- The phone layouts of Diary, Bills and Duties by eye against the current app.
+
+### PJ to-do
+
+1. Deploy when ready: `cd /home/pj/projects/xo && make db-backup && make up && make health`
+2. Open `https://xo.tifunction.com/r/#/diary/week` on the phone: hold an appointment, drag it to another day and time, and check the leave reminder follows it.
+3. On a computer, move an appointment with the keyboard (Tab to it, Space, arrows, Space) and try Undo.
+4. Pay a bill from Bills and from Today in XOR, and check the next due date.
+5. Read Defaults worth vetoing above and mark anything to change, especially 1, 2 and 5.
+6. Still open from Plan T: merging `ink-bridge-build` to `main` is yours to decide.
+
 ## Plan V: XOR batch R5, Tasks (2.166.0, D-121), 2026-12-04
 
 - State: built on branch `xor-foundation` (worktree `/home/pj/projects/xo-xor`), started at `9bca96c` (2.165.0). Merged into `ink-bridge-build` ("Merge XOR Tasks (2.166.0, D-121)"). Not merged to `main`, not deployed (`make up` stays a PJ to-do).
