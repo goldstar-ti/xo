@@ -174,6 +174,68 @@ with sync_playwright() as p:
     assert chip_el.bounding_box()["height"] >= 2.5 * rem - 0.5
     assert pg.locator('[data-gal-example="icon-button"] button').bounding_box()["height"] >= 2.5 * rem - 0.5
 
+    # R1b: fields, inputs, select, switch, tick box, segmented, option cards, search box.
+    pg.wait_for_selector('[data-gal="fields"]', timeout=20000)
+    parity(
+        pg, "input", f"ui.input({{ id: 'gal-in', placeholder: {json.dumps(W('appearance.preview.samples.name'))} }})"
+    )
+    parity(
+        pg,
+        "textarea",
+        f"ui.textarea({{ id: 'gal-ta', rows: 2, placeholder: {json.dumps(W('appearance.preview.samples.notes'))} }})",
+    )
+    sel_opts = json.dumps(
+        [
+            ["morning", W("appearance.preview.samples.morning")],
+            ["afternoon", W("appearance.preview.samples.afternoon")],
+            ["evening", W("appearance.preview.samples.evening")],
+        ]
+    )
+    parity(pg, "select", f"ui.select({sel_opts}, {{ value: 'morning' }})")
+    parity(pg, "checkbox", f"ui.checkbox({{ 'aria-label': {json.dumps(W('appearance.preview.samples.check'))} }})")
+    parity(
+        pg,
+        "field",
+        f"ui.field({json.dumps(W('appearance.preview.samples.name'))}, ui.input({{ id: 'gal-field-in' }}))",
+    )
+    parity(pg, "toggle", f"ui.toggle({json.dumps(W('appearance.preview.samples.toggle'))}, {{ checked: false }})")
+    parity(
+        pg,
+        "tickbox",
+        f"ui.tickBox({{ label: {json.dumps(W('appearance.preview.samples.tick'))}, checked: true }})",
+    )
+    seg_opts = json.dumps(
+        [
+            ["day", W("appearance.preview.samples.day")],
+            ["week", W("appearance.preview.samples.week")],
+            ["month", W("appearance.preview.samples.month")],
+        ]
+    )
+    seg_lbl = json.dumps(W("appearance.preview.samples.seg_label"))
+    parity(pg, "segmented", f"ui.segmented({seg_lbl}, {seg_opts}, {{ value: 'day' }})")
+    card_opts = json.dumps(
+        [
+            {"value": "day", "title": W("appearance.preview.samples.day")},
+            {"value": "week", "title": W("appearance.preview.samples.week")},
+        ]
+    )
+    parity(pg, "option-cards", f"ui.optionCards({seg_lbl}, {card_opts}, {{ value: 'day' }})")
+    s_lbl = json.dumps(W("appearance.preview.samples.search"))
+    parity(pg, "search-box", f"ui.searchBox({{ label: {s_lbl}, placeholder: {s_lbl}, value: 'abc' }})")
+
+    seg_first = pg.locator('[data-gal-example="segmented"] button[data-value="day"]')
+    seg_first.click()
+    pg.keyboard.press("ArrowRight")
+    expect(pg.locator('[data-gal-example="segmented"] button[data-value="week"]')).to_have_attribute(
+        "aria-checked", "true"
+    )
+    tog_in = pg.locator('[data-gal-example="toggle"] input')
+    expect(tog_in).to_have_attribute("aria-checked", "false")
+    tog_in.click()
+    expect(tog_in).to_have_attribute("aria-checked", "true")
+    pg.locator('[data-gal-example="search-box"] .xo-search-x').click()
+    expect(pg.locator('[data-gal-example="search-box"] input')).to_have_value("")
+
     b.close()
 
 assert not errors, errors

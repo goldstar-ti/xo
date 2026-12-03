@@ -1,5 +1,6 @@
 import { t } from '../xo/text';
 import { ButtonsSection } from './Buttons';
+import { FieldsSection } from './Fields';
 
 /** Live catalogue of every XOR component, following the active look. */
 export default function Gallery() {
@@ -10,6 +11,7 @@ export default function Gallery() {
       </header>
       <p className="note">{t('gallery.intro')}</p>
       <ButtonsSection />
+      <FieldsSection />
     </>
   );
 }
