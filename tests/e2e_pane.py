@@ -41,7 +41,8 @@ with sync_playwright() as p:
     expect(pg.locator(".pane")).to_be_visible()
     expect(pg.locator(".pane-dock")).to_be_visible()
     assert not strip_ok(pg.locator(".pane"))
-    expect(pg.locator(".pane-launchers")).to_be_hidden()
+    # Settings and Appearance start pinned: their icons show even with no tab open
+    expect(pg.locator(".pane-launchers .pane-launch")).to_have_count(2)
 
     # Settings opens as a tab and Today stays the main screen
     pg.goto(BASE + "/#/settings")
@@ -57,6 +58,13 @@ with sync_playwright() as p:
     expect(pg.locator(".pane-tab[aria-selected=true]")).to_have_text(W("app.nav.appearance"))
     expect(pg.locator(".pane-body:not([hidden]) h1")).to_have_text(W("app.nav.appearance"))
     assert pg.evaluate("document.body.dataset.view") == "today"
+
+    # Pin and unpin: the tab's pin button toggles its icon in the head, and the choice is kept on this device
+    pg.locator(".pane-tab-pin").first.click()
+    expect(pg.locator(".pane-launchers .pane-launch")).to_have_count(1)
+    assert pg.evaluate("JSON.parse(localStorage.getItem('xo-pane')).pinned.length") == 1
+    pg.locator(".pane-tab-pin").first.click()
+    expect(pg.locator(".pane-launchers .pane-launch")).to_have_count(2)
 
     # Escape does not close a page tab
     pg.locator(".pane-tab[aria-selected=true]").focus()
@@ -189,23 +197,27 @@ with sync_playwright() as p:
     expect(dock).to_be_hidden()
     pg.locator(".pane-tab-close").first.click()
     expect(dock).to_be_visible()
-    # Style: a family theme, a background and a pattern
+    # Style: every change shows at once (no Save). Colours come from one source: app, XO theme, palette family or the owner's colour.
     pg.get_by_role("button", name=W("pane.dock.style")).click()
-    form = pg.locator("dialog[data-form][open], #detail")
-    form.get_by_label(W("pane.dock.theme_label")).select_option("fam:raspberry-tart")
+    form = pg.locator("dialog[data-form][open]")
+    board = pg.locator(".dock-board")
+    form.get_by_role("radio", name=W("pane.dock.source_family")).click()
+    form.get_by_role("button", name=W("pane.dock.source_family")).click()
+    swatch_row = form.locator(".swatch-list [data-value='fam:raspberry-tart']")
+    assert swatch_row.locator(".swatch-dot").count() == 1
+    swatch_row.click()
+    expect(board).to_have_class(re.compile(r"\bthemed\b"))
+    form.get_by_label(W("pane.dock.pattern_label")).select_option("dots")
+    expect(board).to_have_attribute("data-pattern", "dots")
+    form.get_by_role("radio", name=W("pane.dock.source_custom")).click()
+    expect(board).not_to_have_class(re.compile(r"\bthemed\b"))
     form.locator(".xo-hex").fill("#ffeecc")
     form.locator(".xo-hex").dispatch_event("change")
-    form.get_by_label(W("pane.dock.pattern_label")).select_option("dots")
-    form.get_by_role("button", name=W("common.save"), exact=True).click()
-    board = pg.locator(".dock-board")
-    expect(board).to_have_class(re.compile(r"\bthemed\b"))
-    expect(board).to_have_attribute("data-pattern", "dots")
     assert pg.evaluate("document.querySelector('.dock-board').style.getPropertyValue('--dock-bg')") == "#ffeecc"
     pg.wait_for_timeout(500)
     pg.reload()
     pg.wait_for_selector(".dayline, .xo-board", timeout=20000)
     expect(dock.locator("[data-widget='clock']")).to_be_visible()
-    expect(board).to_have_class(re.compile(r"\bthemed\b"))
     expect(board).to_have_attribute("data-pattern", "dots")
     assert pg.evaluate("document.querySelector('.dock-board').style.getPropertyValue('--dock-bg')") == "#ffeecc"
     # Remove the clock: the empty text shows

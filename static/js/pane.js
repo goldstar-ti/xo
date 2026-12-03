@@ -19,11 +19,11 @@ const tabs = []; // { key, title, body, kind: 'page' | 'form', redraw?, events }
 let active = null;
 let minBtn = null;
 let maxBtn = null;
-let launchers = null;
+let launchers = null; // the pinned tabs: icon buttons that open (or bring forward) their page
 let dockEl = null;
 let dockStop = null; // set once dock.js has drawn the dock (built on first use, never on a phone)
 let dockLoading = false;
-let openLauncher = null; // set by app.js: (key) => opens Settings or Appearance as a tab
+let openLauncher = null; // set by app.js: (key) => opens a pinned page as a tab
 let max = false; // not saved: the split always starts at its normal size
 
 const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
@@ -39,13 +39,13 @@ export function paneElement() {
   strip = h('div', { class: 'pane-tabs', role: 'tablist', 'aria-label': t('pane.label') });
   minBtn = iconButton('tabler/chevrons-right', t('pane.min'), { class: 'pane-min', tip: t('tips.pane_min'), onclick: () => setMin(!isMin()) });
   maxBtn = iconButton('tabler/chevrons-left', t('pane.max'), { class: 'pane-max', tip: t('tips.pane_max'), 'aria-pressed': 'false', onclick: () => toggleMax() });
-  const head = h('div', { class: 'pane-head' }, strip, h('div', { class: 'pane-tools' }, maxBtn, minBtn));
-  launchers = h('div', { class: 'pane-launchers', role: 'group', 'aria-label': t('pane.launchers') },
-    ['settings', 'appearance'].map((k) => iconButton(k === 'settings' ? 'tabler/settings' : 'tabler/palette', t(`pane.open_${k}`), { class: 'pane-launch', onclick: () => openLauncher?.(k) })));
+  launchers = h('div', { class: 'pane-launchers', role: 'group', 'aria-label': t('pane.launchers') });
+  const head = h('div', { class: 'pane-head' }, launchers, strip, h('div', { class: 'pane-tools' }, maxBtn, minBtn));
   bodies = h('div', { class: 'pane-bodies' });
   dockEl = h('div', { class: 'pane-dock', 'aria-label': t('pane.dock.label'), role: 'region' });
   const grip = h('div', { class: 'pane-grip', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': t('pane.resize'), tabindex: '0' });
-  pane = h('aside', { class: 'pane', hidden: true, 'aria-label': t('pane.label') }, grip, head, launchers, bodies, dockEl);
+  pane = h('aside', { class: 'pane', hidden: true, 'aria-label': t('pane.label') }, grip, head, bodies, dockEl);
+  drawPins();
   const w = Number(saved().width);
   if (w >= 18 && w <= 90) pane.style.setProperty('--pane-w', `${w}rem`);
   dragToResize(grip);
@@ -56,6 +56,43 @@ export function paneElement() {
     closeTab(active);
   });
   return pane;
+}
+
+
+// Pinned tabs: a page the owner keeps one click away, shown as an icon in the split's head on every screen, even with no tab open.
+// Settings and Appearance start pinned. Only pages that can be opened again from their key (Settings, Appearance, check-ins, the
+// message history) can be pinned; a form tab holds an unsaved edit, so it cannot. Kept on this device in xo-pane, like the width.
+const PIN_DEFAULT = [{ key: 'page:settings', icon: 'tabler/settings' }, { key: 'page:appearance', icon: 'tabler/palette' }];
+const pinnable = (key) => /^page:/.test(String(key)) || key === 'notices';
+const pins = () => (Array.isArray(saved().pinned) ? saved().pinned : PIN_DEFAULT);
+const pinTitle = (key) => tabs.find((x) => x.key === key)?.title || pinNames[key] || String(key).replace(/^page:/, '');
+const pinNames = {};
+
+function drawPins() {
+  if (!launchers) return;
+  launchers.replaceChildren(...pins().map(({ key, icon: ic }) => {
+    const title = pinTitle(key);
+    const label = key === 'page:settings' ? t('pane.open_settings') : key === 'page:appearance' ? t('pane.open_appearance') : t('pane.open_pinned', { title });
+    const btn = iconButton(ic || defaultIcon(key, 'page'), label, {
+      class: 'pane-launch', 'data-pin': key, 'aria-pressed': String(active?.key === key),
+      onclick: () => {
+        const open = tabs.find((x) => x.key === key);
+        if (open) { if (isMin() || max) setMin(false); show(open); open.button.focus(); } else openLauncher?.(key);
+      },
+    });
+    return btn;
+  }));
+  for (const x of tabs) x.pinBtn?.setAttribute('aria-pressed', String(pins().some((p) => p.key === x.key)));
+}
+
+function togglePin(tab) {
+  const now = pins();
+  const next = now.some((p) => p.key === tab.key)
+    ? now.filter((p) => p.key !== tab.key)
+    : [...now, { key: tab.key, icon: tab.iconValue || defaultIcon(tab.key, tab.kind) }];
+  pinNames[tab.key] = tab.title;
+  store({ pinned: next });
+  drawPins();
 }
 
 function rem() { return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; }
@@ -106,6 +143,7 @@ function show(tab) {
     x.body.hidden = !on;
   }
   document.documentElement.toggleAttribute('data-pane', tabs.length > 0);
+  drawPins();
   refresh();
 }
 
@@ -121,13 +159,11 @@ function refresh() {
   root.toggleAttribute('data-pane-dock', empty);
   root.toggleAttribute('data-pane-min', !max && isMin());
   root.toggleAttribute('data-pane-max', max);
-  const minimised = !max && isMin();
   setIcon(minBtn, 'tabler/chevrons-right');
   setLabel(minBtn, isMin() ? t('pane.restore') : t('pane.min'));
   setIcon(maxBtn, max ? 'tabler/chevrons-down' : 'tabler/chevrons-left');
   setLabel(maxBtn, max ? t('pane.unmax') : t('pane.max'));
   maxBtn.setAttribute('aria-pressed', String(max));
-  launchers.hidden = !minimised;
   if (!pane.hidden && !dockStop && !dockLoading) {
     dockLoading = true;
     import('./dock.js').then((m) => { dockStop = m.dockBody(dockEl); }).catch((err) => { dockLoading = false; console.error('dock failed', err); });
@@ -213,8 +249,10 @@ export function openTab({ key, title, fill, kind = 'form', icon: iconValue }) {
     const body = h('div', { class: 'pane-body', role: 'tabpanel' });
     const label = h('span', { class: 'pane-tab-label' }, title);
     const button = h('button', { class: 'pane-tab', type: 'button', role: 'tab', title }, icon(iconValue || defaultIcon(key, kind)), label);
+    const pin = pinnable(key) ? h('button', { class: 'pane-tab-pin', type: 'button', 'aria-label': t('pane.pin_tab', { title }), title: t('pane.pin_tab', { title }), 'aria-pressed': 'false' }, icon('tabler/pin')) : null;
     const close = h('button', { class: 'pane-tab-close', type: 'button', 'aria-label': t('pane.close_tab', { title }), title: t('pane.close_tab', { title }) }, icon('tabler/x'));
-    tab = { key: key || `form-${Math.random().toString(36).slice(2)}`, title, kind, body, button, label, events };
+    tab = { key: key || `form-${Math.random().toString(36).slice(2)}`, title, kind, body, button, label, events, iconValue, pinBtn: pin };
+    pin?.addEventListener('click', () => togglePin(tab));
     button.addEventListener('click', () => { if (isMin() || max) setMin(false); show(tab); });
     button.addEventListener('keydown', (e) => {
       const i = tabs.indexOf(tab);
@@ -227,7 +265,7 @@ export function openTab({ key, title, fill, kind = 'form', icon: iconValue }) {
     tab.close = () => closeTab(tab);
     tab.addEventListener = (type, fn) => events.addEventListener(type, fn);
     tab.removeEventListener = (type, fn) => events.removeEventListener(type, fn);
-    tab.wrap = h('div', { class: 'pane-tab-wrap' }, button, close);
+    tab.wrap = h('div', { class: 'pane-tab-wrap' }, button, pin, close);
     strip.append(tab.wrap);
     tab.button = button;
     bodies.append(body);
@@ -241,6 +279,7 @@ export function openTab({ key, title, fill, kind = 'form', icon: iconValue }) {
   tab.label.textContent = title;
   tab.button.title = title;
   tab.title = title;
+  pinNames[tab.key] = title;
   tab.redraw();
   max = false;
   store({ min: false }); // opening a tab brings the split back from its strip

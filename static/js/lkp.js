@@ -8,7 +8,9 @@ import { AREA_ICONS, CONTEXT_ICONS, PLACE_ICONS, TAG_ICONS } from './taskicons.j
 import { uid } from './util.js';
 
 const ROUTINE_ICONS = {
-  meal: 'tabler/tools-kitchen-2', water: 'tabler/droplet', meds: 'tabler/pill', sleep: 'tabler/moon', other: 'tabler/repeat',
+  meal: 'tabler/tools-kitchen-2', water: 'tabler/droplet', meds: 'tabler/pill', health: 'tabler/heartbeat', sleep: 'tabler/moon',
+  hygiene: 'tabler/bath', outside: 'tabler/sun', connect: 'tabler/phone-call',
+  calm: 'tabler/wind', write: 'tabler/notebook', focus: 'tabler/target', break: 'tabler/armchair', money: 'tabler/cash', other: 'tabler/repeat',
 };
 
 // Check-in chip lists: a YAML list, or a map of group key to list.

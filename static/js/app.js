@@ -94,27 +94,36 @@ function refreshSide() {
     paintIcon(btn.querySelector('.ico'), collapsed ? CHROME.expand : CHROME.collapse);
   }
   const grip = document.querySelector('.side-grip');
-  if (grip) grip.setAttribute('aria-valuenow', String(L.prefs.sideW));
+  if (grip) grip.setAttribute('aria-valuenow', String(document.documentElement.dataset.kit === 'ribbon' && window.matchMedia('(min-width: 100rem)').matches ? L.prefs.railW : L.prefs.sideW));
 }
 
 // The handle on the side bar's right edge: drag, or focus it and use the arrow keys. Double-click resets.
 function sideGrip() {
   const root = document.documentElement;
-  const clampW = (w) => Math.round(Math.min(420, Math.max(180, w)));
-  const commit = (w) => L.change((s) => { s.prefs.sideW = clampW(w); }, { quiet: true });
+  // The Ribbon kit on a wide window draws the side bar as a rail with its own width (railW).
+  const rail = () => root.dataset.kit === 'ribbon' && window.matchMedia('(min-width: 100rem)').matches;
+  const range = () => (rail() ? [64, 200] : [180, 420]);
+  const prop = () => (rail() ? 'railW' : 'sideW');
+  const cur = () => L.prefs[prop()];
+  const clampW = (w) => Math.round(Math.min(range()[1], Math.max(range()[0], w)));
+  const commit = (w) => L.change((s) => { s.prefs[prop()] = clampW(w); }, { quiet: true });
   const grip = h('div', {
     class: 'side-grip', role: 'separator', tabindex: '0', 'aria-orientation': 'vertical',
     'aria-label': t('app.side.resize'), title: t('app.side.resize'), 'aria-valuemin': '180', 'aria-valuemax': '420', 'aria-valuenow': String(L.prefs.sideW),
   });
+  const sync = () => { grip.setAttribute('aria-valuemin', String(range()[0])); grip.setAttribute('aria-valuemax', String(range()[1])); grip.setAttribute('aria-valuenow', String(cur())); };
+  grip.addEventListener('focus', sync);
   grip.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     e.preventDefault();
     grip.setPointerCapture(e.pointerId);
+    sync();
     const left = grip.parentElement.getBoundingClientRect().left;
     const zoom = parseFloat(getComputedStyle(root).getPropertyValue('--zoom')) || 1;
-    let w = L.prefs.sideW;
+    const cssVar = rail() ? '--rail-w' : '--side-w';
+    let w = cur();
     root.classList.add('side-dragging');
-    const move = (ev) => { w = clampW((ev.clientX - left) / zoom); root.style.setProperty('--side-w', `${w}px`); grip.setAttribute('aria-valuenow', String(w)); };
+    const move = (ev) => { w = clampW((ev.clientX - left) / zoom); root.style.setProperty(cssVar, `${w}px`); grip.setAttribute('aria-valuenow', String(w)); };
     const up = () => {
       grip.removeEventListener('pointermove', move);
       root.classList.remove('side-dragging');
@@ -128,9 +137,9 @@ function sideGrip() {
     const step = { ArrowLeft: -16, ArrowRight: 16, Home: -999, End: 999 }[e.key];
     if (step === undefined) return;
     e.preventDefault();
-    commit(L.prefs.sideW + step);
+    commit(cur() + step);
   });
-  grip.addEventListener('dblclick', () => commit(240));
+  grip.addEventListener('dblclick', () => commit(rail() ? 88 : 240));
   return grip;
 }
 
@@ -258,7 +267,13 @@ function toPane({ name, params }) {
 
 // The pinned Settings and Appearance buttons in the minimised split open their page as a tab, like the rail does.
 export function openInPane(key) { toPane({ name: key, params: [] }); }
-setLauncher(openInPane);
+// A pinned tab (pane.js) opens its page from its key: page:settings, page:appearance, page:checkin:<type>[:<day>] or notices.
+function openPinned(key) {
+  if (key === 'notices') { openNotices(null); return; }
+  const [, name, type, day] = String(key).split(':');
+  if (name === 'checkin') toPane({ name, params: [type, day].filter(Boolean) }); else if (name in VIEWS) toPane({ name, params: [] });
+}
+setLauncher(openPinned);
 
 function draw({ keepScroll = false, keepFocus = false } = {}) {
   const root = document.getElementById('view');

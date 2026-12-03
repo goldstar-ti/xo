@@ -21,6 +21,8 @@ pane:
   launchers: Open in the side split
   open_settings: Open Settings in the side split
   open_appearance: Open Appearance in the side split
+  open_pinned: 'Open {title} in the side split'
+  pin_tab: 'Pin {title} to the side split'
   dock:
     label: Side widgets
     add: Add a widget
@@ -30,5 +32,10 @@ pane:
     search: Search widgets
     theme_label: Colours
     theme_app: Same as the app
+    source_app: Same as the app
+    source_app_hint: The side widgets use the colours of the app.
+    source_xo: XO theme
+    source_family: Palette family
+    source_custom: My colour
     bg_label: Background
     pattern_label: Pattern

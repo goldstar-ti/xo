@@ -126,9 +126,17 @@ export function keyFor(id) {
   return defaultFor(id);
 }
 
-/** The action id in this scope that the event triggers, or null. Nothing matches while a dialog is open. */
+// A modal dialog blocks every key. The detail column and form popovers are not modal: they block only keys pressed inside them,
+// so the page's keys (zoom, the palette, a screen's own) still work while an edit form stays open beside it.
+function blockedByDialog(e) {
+  if (!dialogOpen()) return false;
+  if (document.querySelector('dialog[open]:modal')) return true;
+  return [...document.querySelectorAll('dialog.xo-pop[open][data-form], dialog.xo-detail[open]')].some((d) => d.contains(e.target));
+}
+
+/** The action id in this scope that the event triggers, or null. A modal dialog, or a form the key was pressed in, blocks it. */
 export function matchKey(scope, e) {
-  if (dialogOpen()) return null;
+  if (blockedByDialog(e)) return null;
   const combo = comboOf(e);
   if (!combo) return null;
   const typing = e.target?.closest?.(TYPING);

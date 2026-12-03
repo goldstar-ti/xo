@@ -141,7 +141,16 @@ forms:
       meal: Meal
       water: Water
       meds: Medication
+      health: Health
       sleep: Sleep
+      hygiene: Hygiene
+      outside: Outside
+      connect: Connect
+      calm: Calm
+      write: Write
+      focus: Focus
+      break: Break
+      money: Money
       other: Other
   bill:
     heading_edit: Edit bill

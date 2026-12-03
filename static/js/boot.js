@@ -186,7 +186,7 @@
   const BLOCKS = ['line', 'kpis', 'next', 'launch', 'three', 'day', 'coming', 'plan'];
   const LAUNCH = ['capture', 'task', 'appointment', 'checkin', 'plan', 'court', 'routine', 'bill', 'duty', 'report']; // The quick actions Today can show
   const LAUNCH_DEFAULT = ['capture', 'task', 'appointment', 'checkin', 'plan'];
-  const DEFAULT_PREFS = { clock24: false, tabs: ['today', 'diary', 'tasks', 'obligations'], blocks: BLOCKS.slice(), launch: LAUNCH_DEFAULT.slice(), hidden: [], title: 'XO', callMe: 'Peej', pop: true, view: 'standard', lookTab: 'theme', navIcons: true, kindIcons: true, conceptNav: true, tips: 'rich', tipGap: 16, tipDelay: 450, menuByUse: true, icons: {}, nav: { order: [], hidden: [] }, sideW: 240, pvW: null, side: 'open', start: 'auto', toastAt: 'bottom-center', dateLines: { today: '', diary: '', due: '', mark: '' } };
+  const DEFAULT_PREFS = { clock24: false, tabs: ['today', 'diary', 'tasks', 'obligations'], blocks: BLOCKS.slice(), launch: LAUNCH_DEFAULT.slice(), hidden: [], title: 'XO', callMe: 'Peej', pop: true, view: 'standard', lookTab: 'theme', navIcons: true, kindIcons: true, conceptNav: true, tips: 'rich', tipGap: 16, tipDelay: 450, menuByUse: true, icons: {}, nav: { order: [], hidden: [] }, sideW: 240, railW: 88, pvW: null, side: 'open', start: 'auto', toastAt: 'bottom-center', dateLines: { today: '', diary: '', due: '', mark: '' } };
   const TOAST_AT = ['top-left', 'top-center', 'top-right', 'middle-left', 'middle-center', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right']; // Where toasts sit (device only)
   const TOAST_KINDS = ['info', 'done', 'warn', 'bad']; // Toast kinds that take their own colours
   const TOAST_ICONS = ['saved', 'reminder', 'checkin', 'tasks', 'canvas', 'voice', 'sync', 'general', 'bad']; // Toast icon slots
@@ -437,6 +437,7 @@
         hidden: raw.nav && Array.isArray(raw.nav.hidden) ? raw.nav.hidden.filter((k, i, a) => SECTIONS.includes(k) && k !== 'appearance' && a.indexOf(k) === i) : [],
       },
       sideW: Math.round(clamp(raw.sideW, 180, 420, 240)),
+      railW: Math.round(clamp(raw.railW, 64, 200, 88)),
       pvW: raw.pvW == null ? null : Math.round(clamp(raw.pvW, 240, 1200, 320)),
       side: raw.side === 'icons' ? 'icons' : 'open',
       start: START_CHOICES.includes(raw.start) ? raw.start : 'auto',
@@ -704,7 +705,7 @@
     root.dataset.conceptNav = state.prefs.conceptNav ? 'on' : 'off';
     root.dataset.side = state.prefs.side;
     root.dataset.toastAt = state.prefs.toastAt;
-    set('--side-w', state.prefs.sideW + 'px');
+    set('--side-w', state.prefs.sideW + 'px'); set('--rail-w', state.prefs.railW + 'px');
     if (state.prefs.pvW) set('--pv-w', state.prefs.pvW + 'px'); else root.style.removeProperty('--pv-w');
     lastKey = (item ? item.id : 'base') + '|' + root.dataset.scheme;
   }

@@ -72,6 +72,61 @@ export function select(options, attrs = {}) {
   return h('select', attrs, opts);
 }
 
+// A choice list where every option shows a colour swatch: a button with the chosen swatch and name that opens a grouped list.
+// options: [{ value, label, swatch (any CSS colour), group (a heading, optional) }]. The list opens in the flow under the button, so a
+// popover or form never clips it. Arrow keys, Enter and Escape work as in a listbox.
+export function swatchSelect(label, options, { value = '', onchange, id } = {}) {
+  let cur = value;
+  const dot = (c) => h('span', { class: 'swatch-dot', 'aria-hidden': 'true', style: c ? `--sw: ${c}` : null });
+  const btn = h('button', { type: 'button', id, class: 'swatch-select-btn', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-label': label });
+  const list = h('ul', { class: 'swatch-list', role: 'listbox', 'aria-label': label, tabindex: '-1', hidden: true });
+  const node = h('div', { class: 'swatch-select' }, btn, list);
+  const paintBtn = () => {
+    const o = options.find((x) => x.value === cur) || options[0];
+    btn.replaceChildren(dot(o?.swatch), h('span', { class: 'swatch-name' }, o?.label || ''), h('span', { class: 'swatch-caret', 'aria-hidden': 'true' }, '\u25be'));
+  };
+  const items = [];
+  let group = null;
+  for (const o of options) {
+    if (o.group && o.group !== group) { group = o.group; list.append(h('li', { role: 'presentation', class: 'swatch-group' }, group)); }
+    const li = h('li', { role: 'option', 'aria-selected': String(o.value === cur), tabindex: '-1', 'data-value': o.value }, dot(o.swatch), h('span', { class: 'swatch-name' }, o.label));
+    li.addEventListener('click', () => take(o.value));
+    items.push(li);
+    list.append(li);
+  }
+  function setOpen(on) {
+    list.hidden = !on;
+    btn.setAttribute('aria-expanded', String(on));
+    if (on) {
+      const at = items.find((li) => li.dataset.value === cur) || items[0];
+      at?.scrollIntoView({ block: 'nearest' });
+      at?.focus();
+    }
+  }
+  function take(v) {
+    const changed = v !== cur;
+    cur = v;
+    items.forEach((li) => li.setAttribute('aria-selected', String(li.dataset.value === cur)));
+    paintBtn();
+    setOpen(false);
+    btn.focus();
+    if (changed) onchange?.(v);
+  }
+  btn.addEventListener('click', () => setOpen(list.hidden));
+  btn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setOpen(true); } });
+  list.addEventListener('keydown', (e) => {
+    const at = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); items[Math.min(items.length - 1, at + 1)]?.focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); items[Math.max(0, at - 1)]?.focus(); }
+    else if (e.key === 'Home') { e.preventDefault(); items[0]?.focus(); }
+    else if (e.key === 'End') { e.preventDefault(); items[items.length - 1]?.focus(); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (at >= 0) take(items[at].dataset.value); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); btn.focus(); }
+  });
+  paintBtn();
+  return withValue(node, { get: () => cur, set: (v) => { cur = v; items.forEach((li) => li.setAttribute('aria-selected', String(li.dataset.value === cur))); paintBtn(); } });
+}
+
 // A colour picker. Always the browser's own: Web Awesome's text input cannot pick a colour.
 export function colour(attrs = {}) {
   return h('input', { ...attrs, type: 'color', class: join('colour-input', attrs.class) });

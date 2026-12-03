@@ -10,8 +10,8 @@ import { iconButton } from './icons.js';
 import { openPopover } from './popover.js';
 import { t } from './text.js';
 import { tree } from './tree.js';
-import { colourField, searchBox } from './ui.js';
-import { h, motionStill, openForm, put } from './util.js';
+import { colourField, searchBox, segmented, select, swatchSelect } from './ui.js';
+import { h, motionStill, put } from './util.js';
 import { WIDGETS, typeOf } from './widgets.js';
 import { widgetOn } from './modules.js';
 
@@ -149,28 +149,38 @@ export function dockBody(el) {
     pop = openPopover({ title: t('pane.dock.add'), body, anchor: addBtn, form: false });
   });
 
+  // The Style popover changes the dock as you choose: no Save. The colours come from one source at a time: the app's own, an XO
+  // theme, a palette family, or a colour of the owner's own (the dock background).
   styleBtn.addEventListener('click', async () => {
     const m = await import('./family-themes.js');
     familyMod = m;
-    const themes = window.XOLook?.THEMES || {};
-    const options = [['', t('pane.dock.theme_app')], ...Object.entries(themes).map(([id, th]) => [id, th.name]),
-      ...m.FAMILIES.map((f) => [f.name, f.themes.map((th) => [th.id, th.name])])];
+    const themes = Object.entries(window.XOLook?.THEMES || {}).map(([id, th]) => ({ value: id, label: th.name, swatch: `oklch(${th.al} ${th.ac} ${th.ah})` }));
+    const families = m.FAMILIES.flatMap((f) => f.themes.map((th) => ({ value: th.id, label: th.name, swatch: th.swatch, group: f.name })));
     const look = data.look;
-    openForm({
-      title: t('pane.dock.style'),
-      fields: [
-        { name: 'theme', label: t('pane.dock.theme_label'), type: 'select', options },
-        { name: 'bg', label: t('pane.dock.bg_label'), type: 'custom', build: () => bgField(look.bg) },
-        { name: 'pattern', label: t('pane.dock.pattern_label'), type: 'select', options: PATTERNS.map((k) => [k, t(`canvas.patterns.${k}`)]) },
-      ],
-      values: { theme: look.theme, pattern: look.pattern },
-      anchor: styleBtn,
-      onSave: async ({ theme, bg, pattern }) => {
-        data.look = cleanLook({ theme, bg, pattern });
-        paintDock(root, data.look);
-        await save();
-      },
-    });
+    const sourceOf = (l) => (l.theme.startsWith('fam:') ? 'family' : l.theme ? 'xo' : l.bg ? 'custom' : 'app');
+    const st = { source: sourceOf(look), xo: look.theme && !look.theme.startsWith('fam:') ? look.theme : themes[0]?.value || '', family: look.theme.startsWith('fam:') ? look.theme : families[0]?.value || '', bg: look.bg || '#808080', pattern: look.pattern };
+    const apply = () => {
+      const pick = { app: { theme: '', bg: '' }, xo: { theme: st.xo, bg: '' }, family: { theme: st.family, bg: '' }, custom: { theme: '', bg: st.bg } }[st.source];
+      data.look = cleanLook({ ...pick, pattern: st.pattern });
+      paintDock(root, data.look);
+      save();
+    };
+    const area = h('div', { class: 'dock-style-area' });
+    const drawArea = () => {
+      if (st.source === 'xo') put(area, swatchSelect(t('pane.dock.source_xo'), themes, { value: st.xo, onchange: (v) => { st.xo = v; apply(); } }));
+      else if (st.source === 'family') put(area, swatchSelect(t('pane.dock.source_family'), families, { value: st.family, onchange: (v) => { st.family = v; apply(); } }));
+      else if (st.source === 'custom') put(area, colourField({ value: st.bg, label: t('pane.dock.bg_label'), onchange: (v) => { st.bg = v; apply(); } }));
+      else put(area, h('p', { class: 'hint' }, t('pane.dock.source_app_hint')));
+    };
+    const redrawArea = () => { area.replaceChildren(); drawArea(); };
+    const source = segmented(t('pane.dock.theme_label'), [['app', t('pane.dock.source_app')], ['xo', t('pane.dock.source_xo')], ['family', t('pane.dock.source_family')], ['custom', t('pane.dock.source_custom')]],
+      { value: st.source, onchange: (v) => { st.source = v; apply(); redrawArea(); } });
+    const pattern = select(PATTERNS.map((k) => [k, t(`canvas.patterns.${k}`)]), { 'aria-label': t('pane.dock.pattern_label') });
+    pattern.value = st.pattern;
+    pattern.addEventListener('change', () => { st.pattern = pattern.value; apply(); });
+    drawArea();
+    const body = h('div', { class: 'xo-pop-body dock-style' }, source, area, h('label', { class: 'dock-style-pattern' }, h('span', { class: 'label' }, t('pane.dock.pattern_label')), pattern));
+    openPopover({ title: t('pane.dock.style'), body, anchor: styleBtn, form: true, sizeKey: 'xo-dock-style' });
   });
 
   // The whole look is drawn, then the saved widgets once GridStack is in.
@@ -193,12 +203,4 @@ export function dockBody(el) {
     for (const id of [...stops.keys()]) drop(id);
     if (grid) { grid.destroy(false); grid = null; }
   };
-}
-
-// A colour with a reset to the theme's paper, for the Style form.
-function bgField(value) {
-  const state = { value };
-  const pick = colourField({ value: value || '#808080', label: t('pane.dock.bg_label'), onchange: (v) => { state.value = v; } });
-  const reset = h('button', { type: 'button', class: 'xo-link', onclick: () => { state.value = ''; pick.value = '#808080'; } }, t('canvas.theme_colour'));
-  return { node: h('div', { class: 'xo-look-row' }, pick, reset), read: () => state.value };
 }

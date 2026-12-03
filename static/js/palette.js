@@ -147,6 +147,15 @@ function toggleColourful() {
   toast(t(L.active().look.colourful ? 'keys.colourful_on' : 'keys.colourful_off'));
 }
 
+// The zoom levels a browser steps through with Ctrl and the mouse wheel (Edge and Chrome), then 100 apart up to the dial's top.
+const ZOOM_STEPS = [25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400, 500, 600, 700];
+
+/** The next zoom level above (dir 1) or below (dir -1) a value, as a browser's wheel zoom picks it. */
+export function zoomStep(now, dir) {
+  const next = dir > 0 ? ZOOM_STEPS.find((z) => z > now + 0.01) : [...ZOOM_STEPS].reverse().find((z) => z < now - 0.01);
+  return next ?? (dir > 0 ? ZOOM_STEPS[ZOOM_STEPS.length - 1] : ZOOM_STEPS[0]);
+}
+
 function onKey(e) {
   if (e.defaultPrevented) return;
   if (screenKeys && screenKeys(e)) { e.preventDefault(); return; }
@@ -162,8 +171,7 @@ function onKey(e) {
     if (el?.matches?.(DICTATE_FIELD)) dictateInto(el); else toast(t('voice.no_field'));
   } else if (id.startsWith('global.zoom_')) {
     const L = window.XOLook;
-    const now = L.active().look.zoom;
-    const next = id === 'global.zoom_reset' ? L.DEFAULT_LOOK.zoom : now + (id === 'global.zoom_in' ? 10 : -10);
+    const next = id === 'global.zoom_reset' ? L.DEFAULT_LOOK.zoom : zoomStep(L.active().look.zoom, id === 'global.zoom_in' ? 1 : -1);
     L.change((s, look) => { look.zoom = next; });
     toast(t('palette.zoom_now', { zoom: L.active().look.zoom }));
   } else if (id === 'global.md_preview') {
