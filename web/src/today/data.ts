@@ -5,14 +5,15 @@ import { isOn } from '/js/modules.js';
 import * as store from '/js/store.js';
 import { isActionable, normaliseTask, pace } from '/js/tasks.js';
 import { t } from '../xo/text';
+import { cutoffText, ruleOf, type Rule } from '../routine/rules';
 
-export type SxKindKey = 'routine' | 'duty' | 'appt' | 'task' | 'checkin';
+export type SxKindKey = 'routine' | 'duty' | 'appt' | 'task' | 'checkin' | 'cue' | 'limit' | 'cutoff';
 
 export interface DayEntry {
   id: string;
   time: string;
   label: string;
-  kind: 'tick' | 'appt' | 'task' | 'checkin';
+  kind: 'tick' | 'appt' | 'task' | 'checkin' | 'cue' | 'cutoff';
   sxKind: SxKindKey;
   mod: string;
   ref?: string;
@@ -24,6 +25,7 @@ export interface DayEntry {
   item?: any;
   times?: { start: Date; leave: Date; ready: Date };
   checkinType?: 'morning' | 'evening' | 'weekly';
+  rule?: Rule;
 }
 
 export interface UpNextItem {
@@ -111,6 +113,34 @@ export function currentPace(): number {
   return pace(tasks).ratio;
 }
 
+export interface LimitEntry {
+  id: string;
+  label: string;
+  max: number;
+  count: number;
+  noneAfter: string;
+  ico?: string;
+  colour?: string;
+}
+
+/** The day's Limits, for the counter strip; none while Routine or Limits is off. */
+export function limitEntries(day = today()): LimitEntry[] {
+  if (!isOn('routine') || !isOn('routine.limits')) return [];
+  return store
+    .byKind('routine')
+    .filter((r) => r.data.active !== false && ruleOf(r.data) === 'limit')
+    .map((r) => ({
+      id: r.id,
+      label: r.data.label,
+      max: Math.max(1, Math.min(99, Number(r.data.max) || 3)),
+      count: store.countOf(r.id, day),
+      noneAfter: r.data.noneAfter || '',
+      ico: lkp.iconOf('routine_type', r.data.type) || undefined,
+      colour: lkp.colourOf('routine_type', r.data.type) || undefined,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
 /** Builds the sorted list of timed entries for a given day. */
 export function dayEntries(day = today()): DayEntry[] {
   const s = store.settings();
@@ -119,6 +149,29 @@ export function dayEntries(day = today()): DayEntry[] {
 
   for (const r of isOn('routine') ? store.byKind('routine') : []) {
     if (r.data.active === false) continue;
+    const rule = ruleOf(r.data);
+    if (rule === 'limit') continue;
+    if (rule === 'cutoff' && !isOn('routine.limits')) continue;
+    const ico = lkp.iconOf('routine_type', r.data.type) || undefined;
+    const colour = lkp.colourOf('routine_type', r.data.type) || undefined;
+    if (rule === 'cue' || rule === 'cutoff') {
+      const passed = day < today() || (day === today() && r.data.time <= hm(new Date()));
+      out.push({
+        id: r.id,
+        time: r.data.time,
+        label: r.data.label,
+        kind: rule,
+        sxKind: rule,
+        mod: 'routine',
+        ico,
+        colour,
+        done: passed,
+        href: `#/routine/${r.id}`,
+        sub: rule === 'cutoff' ? cutoffText(r.data.time) : t('today.rules.cue'),
+        rule,
+      });
+      continue;
+    }
     out.push({
       id: r.id,
       time: r.data.time,
@@ -127,9 +180,10 @@ export function dayEntries(day = today()): DayEntry[] {
       sxKind: 'routine',
       mod: 'routine',
       ref: r.id,
-      ico: lkp.iconOf('routine_type', r.data.type) || undefined,
-      colour: lkp.colourOf('routine_type', r.data.type) || undefined,
+      ico,
+      colour,
       done: store.isTicked(r.id, day),
+      href: `#/routine/${r.id}`,
     });
   }
 

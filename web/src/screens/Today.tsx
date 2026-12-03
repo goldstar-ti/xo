@@ -17,6 +17,7 @@ import {
   currentPace,
   dayEntries,
   kpiData,
+  limitEntries,
   lineForToday,
   missedYesterday,
   payBillItem,
@@ -85,7 +86,7 @@ export default function Today() {
     task: kpi.tasksToday > 0 ? kpi.tasksToday : null,
     appointment: coming.filter((c) => c.kind === 'appointment').length || null,
     checkin: entries.filter((e) => e.kind === 'checkin' && !e.done).length || null,
-    routine: entries.filter((e) => e.mod === 'routine' && !e.done).length || null,
+    routine: entries.filter((e) => e.mod === 'routine' && e.kind === 'tick' && !e.done).length || null,
     bill: coming.filter((c) => c.kind === 'bill').length || null,
     duty: entries.filter((e) => e.mod === 'obligations' && !e.done).length || null,
     plan: nudge?.count || null,
@@ -214,7 +215,7 @@ export default function Today() {
         </section>
       ) : null,
 
-    day: isOn('today.day') ? <DayFolds entries={entries} now={now} /> : null,
+    day: isOn('today.day') ? <DayFolds entries={entries} now={now} limits={limitEntries(day)} /> : null,
 
     coming: isOn('today.coming') ? (
       <section className="col-side" data-ident-mod="diary" style={{ '--ib': 'var(--concept-diary)' } as CSSProperties}>
