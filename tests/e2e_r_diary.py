@@ -292,6 +292,64 @@ with sync_playwright() as p:
     pg.set_viewport_size({"width": 1280, "height": 900})
     pg.evaluate(CLEAN)
 
+    # R6f: Duties: conditions, records, court dates and court tasks.
+    pg.goto(BASE + "/r/#/obligations")
+    expect(pg.locator(".duties-screen")).to_be_visible()
+    expect(pg.locator("section[data-duty-part]")).to_have_count(4)
+    pg.locator('[data-fk="duty-add-condition"]').click()
+    expect(pg.locator('form[data-fk="condition-form"]')).to_be_visible()
+    expect(pg.locator("#of-weekday")).to_have_count(0)
+    pg.select_option("#of-schedule", "weekly")  # wording-ok
+    expect(pg.locator("#of-weekday")).to_be_visible()
+    pg.fill("#of-title", "R6 report in")
+    pg.locator('form[data-fk="condition-form"] button[type="submit"]').click()
+    until(
+        pg,
+        "async () => { const c = (await import('/js/store.js')).byKind('obligation')"
+        ".find((i) => i.data.title === 'R6 report in');"
+        " return !!c && c.data.schedule === 'weekly' && c.data.weekday === '1'; }",
+    )
+    oid = pg.evaluate(FIND, ["obligation", "title", "R6 report in"])["id"]
+    expect(pg.locator(f'li[data-duty-id="{oid}"]')).to_be_visible()
+    pg.goto(BASE + f"/r/#/obligations/edit/{oid}")
+    expect(pg.locator("#of-title")).to_have_value("R6 report in")
+    pg.locator('[data-fk="form-cancel"]').click()
+    pg.locator('[data-fk="duty-add-report"]').click()
+    pg.fill("#rp-what", "R6 told them")
+    pg.locator('form[data-fk="report-form"] button[type="submit"]').click()
+    until(pg, FIND_JS, ["report", "what", "R6 told them"])
+    pg.locator('[data-fk="duty-add-court"]').click()
+    expect(pg.locator('form[data-fk="appt-form"]')).to_be_visible()
+    expect(pg.locator("#af-prep")).to_have_value("45")
+    expect(pg.locator("#af-court")).to_be_checked()
+    pg.fill("#af-title", "R6 mention")
+    pg.fill("#af-date", "2030-02-01")
+    pg.fill("#af-time", "09:30")
+    pg.locator('form[data-fk="appt-form"] button[type="submit"]').click()
+    until(
+        pg,
+        "async () => (await import('/js/store.js')).byKind('appointment')"
+        ".some((i) => i.data.title === 'R6 mention' && i.data.court === true)",
+    )
+    expect(pg.locator('section[data-duty-part="court"]')).to_contain_text("R6 mention")
+    pg.locator('section[data-duty-part="tasks"] form.quick input').fill("R6 court doc")
+    pg.keyboard.press("Enter")
+    until(
+        pg,
+        "async () => (await import('/js/store.js')).byKind('task')"
+        ".some((i) => i.data.title === 'R6 court doc' && i.data.project === 'Court')",
+    )
+    expect(
+        pg.locator('section[data-duty-part="tasks"] li[data-task-id]').filter(has_text="R6 court doc")
+    ).to_be_visible()
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.goto(BASE + "/r/#/obligations")
+    expect(pg.locator(".duties-screen nav.ribbon")).to_be_visible()
+    expect(pg.locator("#duties-court")).to_be_visible()
+    expect(pg.locator(f'details#duties-conditions li[data-duty-id="{oid}"]')).to_be_attached()
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    pg.evaluate(CLEAN)
+
     b.close()
 
 assert not errors, errors

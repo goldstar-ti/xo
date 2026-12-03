@@ -350,3 +350,5 @@ lists:
       court_tab: Court date
       condition_tab: Condition
       record_tab: Record
+    r:
+      not_found: That entry is not there any more.
