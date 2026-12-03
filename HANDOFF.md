@@ -4,7 +4,7 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 ## Plan U: XOR batch R4, Routine, Limits and the Cue (2.165.0, D-120), 2026-12-04
 
-- State: built on branch `xor-foundation` (worktree `/home/pj/projects/xo-xor`), started at `beff0ba` (2.164.0). Not merged back to `ink-bridge-build`, not merged to `main`, not deployed.
+- State: built on branch `xor-foundation` (worktree `/home/pj/projects/xo-xor`), started at `beff0ba` (2.164.0), and merged into `ink-bridge-build` ("Merge XOR Routine, Limits and the Cue (2.165.0, D-120)"). Not merged to `main`, not deployed (`make up` stays a PJ to-do).
 - What exists: a routine item has a `rule` (`do`, `cue`, `limit`, `cutoff`). XOR has its first form (`Form`, show-if in JsonLogic) and a Routine screen at `/r/#/routine`, `#/routine/<id>` and `#/routine/new`. Today in XOR shows Cues (bell), Cut-offs ("Open until", then "Closed for today") and a Limits strip with a counter (minus, "2 of 3", plus). The current app skips the new rules.
 - Commits per step:
   - R4a `aea954b`: shared logic (`ruleOf`, `countOf`/`addCount`/`dropCount`, reminders, `routine.limits`, sx kinds, `sw.js`).
@@ -12,11 +12,13 @@ The handoff as it stood before this tidy, with the full detail of every batch an
   - R4c `3ddb96b`: XOR `Form`, json-logic-js 2.0.5.
   - R4d `714858a`: Routine screen.
   - R4e `10c6aa6`: Today: Cue, Cut-off, Limit counter.
-  - R4f (this commit, 2.165.0, D-120): version, decision, CLAUDE.md, ROADMAP, this section.
+  - R4f `0946eae` (2.165.0, D-120): version, decision, CLAUDE.md, ROADMAP, this section.
+  - Lint fix `8f83c9e`: wrapped 11 long lines in the R4 browser tests (the step agents had not run lint).
 - Tests:
   - Baseline before R4 (2026-12-04): test-api 29 passed; test-e2e 21 passed, 0 flaky, 0 failed; lint failed only on the pre-existing `tests/e2e_pane.py:200` E501.
   - Per step, passed: R4a API, MODS, MAIN, CHECK; R4b EXTRAS, MAIN; R4c CHECK, R; R4d CHECK, R; R4e CHECK, R.
-  - Final SUITE: pending (orchestrator fills in)
+  - Final SUITE (at `0946eae`): test-api 30 passed; test-e2e 21 passed, 0 flaky, 0 failed; lint failed on 11 new E501 lines in R4 tests, fixed in `8f83c9e`.
+  - After `8f83c9e`: e2e_extras, e2e_modules and e2e_r re-run and passed; `make web-check` passed; `check_wording.py` clean; ruff check fails only on the pre-existing `tests/e2e_pane.py:200` E501; `ruff format --check` flags `tests/e2e.py:116`, untouched since before Plan U (the baseline never reached the format check).
 - Next batch: **R5** (Tasks).
 
 ### Defaults worth vetoing
@@ -53,6 +55,7 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 3. With notifications on, set a Cue two minutes ahead and tap the notification: it should open XOR's Today.
 4. Read the Defaults worth vetoing above and mark anything to change.
 5. Still open from Plan T: merging `ink-bridge-build` to `main` is yours to decide.
+6. Optional lint tidy (pre-existing, not Plan U): `cd /home/pj/projects/xo && make format && make lint`, then wrap the comment at `tests/e2e_pane.py:200`.
 
 ## Plan T: XOR foundation, component library, offline retirement, routine type colour, Appearance and Today (2.159.0 to 2.164.0, D-111 to D-119), 2026-12-03
 
