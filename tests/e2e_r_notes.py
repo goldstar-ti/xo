@@ -96,6 +96,55 @@ with sync_playwright() as p:
     assert pg.evaluate("import('/vendor/marked/marked.esm.js').then((m) => typeof m.Marked)") == "function"
     pg.evaluate(CLEAN)
 
+    # R7b: the editor in the gallery: Markdown in and out, slash commands, note links, source view, dictation.
+    note = {
+        "title": "R7 target",
+        "body": "",
+        "pinned": False,
+        "folder": "",
+        "tags": [],
+        "custom": {},
+        "created": "2026-01-01T00:00:00.000Z",
+        "updated": "2026-12-01T00:00:00.000Z",
+    }
+    pg.evaluate(SAVE, ["note", "note:r7-target", note])
+    pg.goto(BASE + "/r/#/gallery")
+    ed = pg.locator('[data-gal-example="md-editor"]')
+    pm = ed.locator(".ProseMirror")
+    expect(pm).to_be_visible()
+    expect(pm.locator("h2")).to_have_count(1)
+    expect(pm.locator("strong").first).to_be_visible()
+    expect(pm.locator('ul[data-type="taskList"]')).to_have_count(1)
+    out = pg.locator('[data-fk="gal-md-out"]')
+    pm.click()
+    pg.keyboard.press("Control+End")
+    pg.keyboard.press("Enter")
+    pg.keyboard.type("/" + W("notes.editor.r.slash.quote")[:3])
+    expect(pg.locator(".md-suggest [role=option]").first).to_be_visible()
+    pg.keyboard.press("Enter")
+    pg.keyboard.type("r7 quoted")
+    expect(pm.locator("blockquote")).to_contain_text("r7 quoted")
+    expect(out).to_contain_text("> r7 quoted")
+    pg.keyboard.press("Enter")
+    pg.keyboard.press("Enter")
+    pg.keyboard.type("see [[R7 tar")
+    expect(pg.locator(".md-suggest [role=option]", has_text="R7 target")).to_be_visible()
+    pg.keyboard.press("Enter")
+    expect(pm.locator('a[href="#/notes/note:r7-target"]')).to_have_text("R7 target")
+    expect(out).to_contain_text("[R7 target](#/notes/note:r7-target)")
+    pg.locator('[data-fk="gal-md-source"]').click()
+    src = pg.locator("#gal-md-source")
+    expect(src).to_be_visible()
+    assert "[R7 target](#/notes/note:r7-target)" in src.input_value()
+    pg.locator('[data-fk="gal-md-source"]').click()
+    expect(pm).to_be_visible()
+    pm.click()
+    pg.keyboard.press("Control+End")
+    ed.locator('[data-fk="gal-md-mic"]').click()
+    expect(out).to_contain_text("r7 spoken words")
+    expect(pg.locator('[data-gal-example="md-compact"] .md-tools button')).to_have_count(6)
+    pg.evaluate(CLEAN)
+
     pg.evaluate(SAVE, ["plan", "plan", plan0 or {"variant": "", "answers": {}}])
     pg.evaluate(SAVE, ["settings", "settings", settings0 or {}])
     pg.evaluate(CLEAN)

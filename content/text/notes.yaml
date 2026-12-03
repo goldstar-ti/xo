@@ -58,3 +58,25 @@ notes:
     undo: Undo
     redo: Redo
     offline: The editor did not load. Plain text still saves.
+    r:
+      source: Show the Markdown text
+      rich: Show the formatted text
+      link_title: Link
+      link_url: Link address
+      link_set: Add link
+      link_remove: Remove link
+      placeholder: 'Write here. Type / for headings, lists and more.'
+      slash_aria: Blocks to insert
+      note_aria: Notes to link
+      no_notes: No note has that title.
+      slash:
+        h1: Heading 1
+        h2: Heading 2
+        bullets: Bulleted list
+        numbers: Numbered list
+        checklist: Checklist
+        quote: Quote
+        code: Code block
+        table: Table
+        divider: Divider line
+        note: Link to a note

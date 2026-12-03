@@ -59,6 +59,9 @@ The live catalogue is the gallery at `/r/#/gallery`. Every component follows the
 | `Mixer` | `web/src/ui/Mixer.tsx` | Pick target, pick part, pick attribute and edit one value beside a live stage |
 | `GlyphMixer` | `web/src/sx/GlyphMixer.tsx` | Editing day line glyphs and icon tiles through `Mixer` and `look.sx` |
 | `Form` | `web/src/ui/Form.tsx` | An add or edit form. Fields show or hide by a JsonLogic rule over the values (`showIf`); `formOutput` drops hidden fields on save. Types text, time, number, date, textarea, select, checkbox, stack and custom (a render function); optional tabs with the current app's tab markup. |
+| `MdEditor` | `web/src/editor/MdEditor.tsx` | Any box for the owner's own words. Tiptap with Markdown in and out (single newlines kept), a full or compact toolbar, a Markdown text view, / for blocks, [[ for note links, dictation. |
+| `Markdown`, `PhoneText` | `web/src/editor/Markdown.tsx` | Showing saved Markdown as formatted text (marked, the current app's settings), or text with tel: links. |
+| `MicButton` | `web/src/editor/MicButton.tsx` | A Dictate button for any text control; hidden when dictation is off or unsupported. |
 
 ## Flows
 

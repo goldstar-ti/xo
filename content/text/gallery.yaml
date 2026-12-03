@@ -24,6 +24,7 @@ gallery:
     sx: Glyphs from a style spec
     mixer: Mixer
     form: Forms with show-if fields
+    editor: Markdown editor
   samples:
     where: Where
     home: Home
@@ -54,3 +55,15 @@ gallery:
     form_tab_two: Second part
     form_date: Date
     form_notes: Notes
+    md_label: Sample note
+    md_compact: Short answer
+    md_out: The Markdown that would be saved
+    md_value: |-
+      ## A sample note
+
+      Some **bold** words, a list and a checklist.
+
+      - one
+      - two
+
+      - [ ] a checklist item
