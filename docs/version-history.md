@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.165.0 | 2026-12-04 | Routine in XOR (/r/#/routine) with To do, Cue, Limit and Cut-off; the XOR Form with show-if fields; Today shows Cues, Cut-offs and a Limit counter; the current app skips the new rules (D-120). |
 | 2.164.0 | 2026-12-03 | Today in XOR (/r/#/today) adds the Up next card with countdown ring, swipe/arrow navigation and 15-minute Later snooze, day cards in folds with Sx glyphs and tiles tinted by routine type colour, and module-coloured stack action buttons (D-119). |
 | 2.163.0 | 2026-12-03 | Appearance is the first rebuilt screen in XOR at /r/#/appearance, with state-driven updates, five new mixers (Colourful mode, Colours, Popovers/dialogs/glass, Messages, Figures) and Day line glyphs (D-118). |
 | 2.162.0 | 2026-12-03 | XOR has its component library and a gallery at /r/#/gallery, with icon-over-label buttons, glyphs drawn from style specs and the mixer (D-117). |

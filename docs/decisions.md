@@ -485,3 +485,16 @@ Appearance is the first rebuilt screen in XOR (`/r/#/appearance`). It shares `wi
 ## D-119 (2026-12-03): Today in XOR to the Ribbon 2 boards (Batch R3)
 
 Today (`/r/#/today`) uses `motion` (`motion/react` wrapped in `MotionConfig` under `look.motion`) for the Up next card slide and swipe, a theme-token gradient whose angle turns through the day, a device-only 15-minute "Later" snooze in `localStorage` (`xo-later`), day entries as cards in two folds ("The day, N left" and "Earlier today, N done") with `<Sx>` glyphs and tiles tinted by routine type colour, and module-coloured `<StackButton>` quick actions with live counts. Why: brings the Ribbon 2 Today layout into XOR while staying on the shared store and look engine.
+
+## D-120 (2026-12-04): Routine rules, Limits and the Cue (Batch R4)
+
+A routine item gains `rule`: `do` (or missing), `cue`, `limit` or `cutoff`. Each rule keeps the shared fields (`label`, `type`, `active`, `custom`) and adds its own:
+
+| Rule | Extra fields | Reminders (daily) |
+|---|---|---|
+| `do` | `time`, `nudge`, `nudgeAfter` | `routine`, `routine_nudge` |
+| `cue` | `time` | `cue` |
+| `limit` | `time` (optional daily prompt), `max` (1 to 99), `noneAfter` | `limit` when `time` is set |
+| `cutoff` | `time`, `soon` (heads-up minutes, 0 to 180) | `cutoff`, and `cutoff_soon` when `soon` is above 0 |
+
+A Limit's taps are count ticks `tick:<id>:<YYYY-MM-DD>:<n>` (payload null): adding takes the highest `n` plus 1, taking one off deletes the highest (`countOf`, `addCount`, `dropCount` in `store.js`). The new function `routine.limits` ("Limits") covers Limit and Cut-off; the routine module's `remind` gains `cue`. With Limits off, those rows and reminders stop, the form offers them only to an item that already has one, and Routine still lists them. Notifications for the new kinds open `/r/#/today` (a `navigate` path in `sw.js`) and have no Done button, only "In 15 min". The XOR Form (`web/src/ui/Form.tsx`) shows a field by `showIf`, a JsonLogic rule over the form's values (json-logic-js 2.0.5, local type declaration); hidden fields are dropped on save. The current app skips the new rules on Today and in counts, lists them by name on Routine, and its form keeps their rule. Why: Plan T section 9 and Plan T PJ decisions 4 to 7; one `rule` field keeps one routine kind and one table.

@@ -34,6 +34,7 @@ Security is the owner's responsibility, handled outside this codebase (owner's d
 - The tracker (`static/js/tracker/model.js` documents its shapes): `project:<uuid>` holds a project and its own pick lists, `pm:<uuid>` an item with its comments, checklist, links and history. NOBBIE's tracker joins it read-only through `app/nobbie.py` (GET only, `NOBBIE_*` in `.env`).
 - A saved canvas layout is `layout:<uid>` with payload `{ name, saved, canvas }`: the whole canvas (name, icon and look included, no `order`), loaded through `cleanLayout()` in `static/js/canvas.js`.
 - Singletons use fixed ids: `plan`, `settings`. Ticks use `tick:<ref>:<YYYY-MM-DD>` with a null payload. Check-ins use `checkin:<type>:<day>`.
+- A routine item's `rule` is `do` (missing), `cue`, `limit` or `cutoff` (`ruleOf()` in `store.js`); a Limit's taps are ticks `tick:<id>:<YYYY-MM-DD>:<n>` (`countOf`, `addCount`, `dropCount`).
 - Reminders are rows (`fire_at`, `repeat`, `kind`, `item_id`). The browser computes them in `REMINDERS` in `static/js/store.js` and sends them with the item; the server replaces that item's reminders on every save.
 - To add a kind: pick a name matching `^[a-z_]{1,20}$`, add a `REMINDERS` entry if it needs reminders, add wording for any new reminder kind to `NEUTRAL` and `detailed()` in `static/sw.js`.
 - Tables are created with `create_all` on startup. There is no migration tool yet; adding a column to an existing table needs a manual `ALTER TABLE` or Alembic.
@@ -143,6 +144,7 @@ XOR is the React and TypeScript rebuild of XO served at `/r` (`web/`). Rules:
 - Emit the same markup and class names as the xo kit so `static/app.css` and `static/kit-ribbon.css` style it unchanged.
 - Put styles for XOR-only components in `web/src/r.css` using tokens and dials only.
 - Read all user-facing wording through `t()` from `content/text/`.
+- Forms use `Form` from `web/src/ui/Form.tsx`; a field shows by `showIf`, a JsonLogic rule over the form's values.
 - The component catalogue lives in `docs/components.md` and live at `/r/#/gallery`.
 - A new kind of day line entry is one entry in `SX_KINDS` in `boot.js` and its name under `appearance.sx.kinds`.
 - The current app at `/` gets fixes only until cut-over.
