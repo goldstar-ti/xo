@@ -53,7 +53,7 @@ export function dayEntries(day = today()) {
   const weekday = toDate(day).getDay();
   const out = [];
   for (const r of isOn('routine') ? store.byKind('routine') : []) {
-    if (r.data.active === false) continue;
+    if (r.data.active === false || store.ruleOf(r.data) !== 'do') continue;
     out.push({ time: r.data.time, label: r.data.label, kind: 'tick', mod: 'routine', ref: r.id, ico: lkp.iconOf('routine_type', r.data.type), colour: lkp.colourOf('routine_type', r.data.type), done: store.isTicked(r.id, day) });
   }
   for (const o of isOn('obligations') ? store.byKind('obligation') : []) {

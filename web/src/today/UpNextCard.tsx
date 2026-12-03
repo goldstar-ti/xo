@@ -228,6 +228,17 @@ export function UpNextCard({ queue, now, onSnooze }: UpNextCardProps) {
                 </>
               ) : null}
 
+              {e.kind === 'cue' || e.kind === 'cutoff' ? (
+                <>
+                  <Button variant="ghost" data-fk="upnext-later" onClick={doLater}>
+                    {t('today.next.later')}
+                  </Button>
+                  <a className="button ghost" href={editHref} data-fk="upnext-edit">
+                    {t('today.tick.edit')}
+                  </a>
+                </>
+              ) : null}
+
               {e.kind === 'checkin' ? (
                 <>
                   <a className="button primary" href={`#/checkin/${e.checkinType}`} data-fk="upnext-start">

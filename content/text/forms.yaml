@@ -130,9 +130,27 @@ forms:
       active: Remind me every day
       nudge: Remind again if not ticked
       nudgeAfter: Minutes later
+      rule: Kind of item
+      max: Most in a day
+      noneAfter: None after
+      soon: Heads-up, minutes before
+      time_limit: Daily prompt
+      time_cutoff: Cut-off time
     hints:
+      label_cue: These words appear in the notification.
+      time_limit: Optional. A notification at this time to add to the count.
+      max: From 1 to 99.
+      noneAfter: Optional. Shown on Today.
+      soon: 0 sends no heads-up.
       label: This wording appears in the reminder on your lock screen.
       nudgeAfter: 0 uses the Settings default.
+    rules: {do: To do, cue: Cue, limit: Limit, cutoff: Cut-off}
+    rule_hints:
+      do: A time and a tick on Today.
+      cue: A timed message. Nothing to tick.
+      limit: The most in a day, counted on Today.
+      cutoff: A time after which it is closed for the day.
+    rule_note: 'Kind of item: {rule}. Change it in XOR, at /r.'
     nudge_options:
       default: Use the Settings default
       'on': 'On'

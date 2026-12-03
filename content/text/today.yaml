@@ -70,6 +70,17 @@ today:
     start_morning: Start morning check-in
     start_evening: Start evening check-in
     start_weekly: Start weekly review
+  rules:
+    cue: Cue
+    open_until: 'Open until {time}'
+    closed: Closed for today
+    count: '{n} of {max}'
+    at_limit: At the limit
+    over: '{n} over'
+    none_after: 'None after {time}'
+    add_one: 'Add one to {label}'
+    take_one: 'Take one off {label}'
+    limits: Limits
   phone:
     ribbon: Jump to a section
     plan_heading: My plan

@@ -117,6 +117,9 @@
     appt: { icon: ['appointment', 'tabler/calendar-event'], mod: 'diary', line: { shape: { kind: 'rounded', size: 0.75, corner: 4 } }, tile: {} },
     task: { icon: ['task', 'tabler/checkbox'], mod: 'tasks', line: { shape: { kind: 'rounded', size: 0.65, corner: 4 } }, tile: {} },
     checkin: { icon: ['checkin_morning', 'tabler/sunrise'], mod: 'checkin', line: { shape: { kind: 'ring', size: 0.75 }, stroke: { weight: 1.5 } }, tile: {} },
+    cue: { icon: ['routine_cue', 'tabler/bell'], mod: 'routine', line: { shape: { kind: 'circle', size: 0.6 } }, tile: {} },
+    limit: { icon: ['routine_limit', 'tabler/gauge'], mod: 'routine', line: { shape: { kind: 'hexagon', size: 0.75 } }, tile: {} },
+    cutoff: { icon: ['routine_cutoff', 'tabler/clock-stop'], mod: 'routine', line: { shape: { kind: 'shield', size: 0.75 } }, tile: {} },
     now: { icon: ['block_next', 'tabler/player-play'], mod: 'today', line: { shape: { kind: 'none', size: 0.75 } }, tile: false, skip: ['content'] },
   };
   const SX_IDS = [];

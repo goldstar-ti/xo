@@ -137,6 +137,24 @@ async def test_changes_need_header(client):
 
 
 @pytest.mark.asyncio
+async def test_routine_rule_reminder_kinds(client):
+    await register(client)
+    soon = datetime.now(timezone.utc) + timedelta(hours=1)
+    body = {
+        "kind": "routine",
+        "payload": {"label": "Rule test", "rule": "cutoff", "time": "21:00", "soon": 15},
+        "reminders": [
+            {"fire_at": (soon + timedelta(minutes=n)).isoformat(), "kind": k, "repeat": "daily"}
+            for n, k in enumerate(["cue", "limit", "cutoff", "cutoff_soon"])
+        ],
+    }
+    r = await client.put("/api/items/rr1", json=body, headers=H)
+    assert r.status_code == 200
+    async with SessionLocal() as db:
+        rems = (await db.execute(select(Reminder))).scalars().all()
+    assert sorted(x.kind for x in rems) == ["cue", "cutoff", "cutoff_soon", "limit"]
+
+
 async def test_items_and_reminders(client):
     await register(client)
     soon = datetime.now(timezone.utc) + timedelta(hours=1)

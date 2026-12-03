@@ -805,6 +805,9 @@ appearance:
       tasks.closeday:
         name: Close the day
         hint: The evening check-in step that carries tasks over to tomorrow.
+      routine.limits:
+        name: Limits
+        hint: Routine items with a most-in-a-day count or a cut-off time.
   groups:
     theme: Colour
     text: Text
@@ -960,7 +963,7 @@ appearance:
     all_tile: All icon tiles
     pick: '{family}: {kind}'
     groups: {line: Line glyph, tile: Icon tile}
-    kinds: {routine: Routine, duty: Duty, appt: Appointment, task: Task block, checkin: Check-in, now: Now}
+    kinds: {routine: Routine, duty: Duty, appt: Appointment, task: Task block, checkin: Check-in, now: Now, cue: Cue, limit: Limit, cutoff: Cut-off}
     parts: {shape: Shape, content: Icon, fill: Fill, stroke: Outline, bg: Halo, fx: Effect}
     attrs:
       shape: {kind: Shape, size: Size, corner: Corner rounding}

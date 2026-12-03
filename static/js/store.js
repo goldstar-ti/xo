@@ -1,7 +1,7 @@
 // Talks to the server and works out reminder times for each kind of item.
 import { DEFAULT_SETTINGS } from './content.js';
 import { t } from './text.js';
-import { addDays, addMinutes, toDate, today } from './core.js';
+import { addDays, addMinutes, hm, toDate, today } from './core.js';
 
 const items = new Map(); // id -> { id, kind, day, data }
 const listeners = new Set();
@@ -120,6 +120,36 @@ export async function setTick(ref, on, day = today()) {
   emit();
 }
 
+/** The rule of a routine item, from its payload: 'do' (tick it), 'cue', 'limit' or 'cutoff'. */
+export const ruleOf = (d) => (['cue', 'limit', 'cutoff'].includes(d?.rule) ? d.rule : 'do');
+
+// ---- counts: each tap on a Limit is a tick `tick:<ref>:<day>:<n>` ----
+const countNo = (id) => Number(id.slice(id.lastIndexOf(':') + 1)) || 0;
+const countIds = (ref, day) => {
+  const prefix = `${tickId(ref, day)}:`;
+  return [...items.keys()].filter((id) => id.startsWith(prefix));
+};
+/** How many taps a Limit has on a day. */
+export const countOf = (ref, day = today()) => countIds(ref, day).length;
+/** Adds one tap to a Limit's count for the day. */
+export async function addCount(ref, day = today()) {
+  const n = Math.max(0, ...countIds(ref, day).map(countNo)) + 1;
+  const id = `${tickId(ref, day)}:${n}`;
+  await api('PUT', `/api/items/${id}`, { kind: 'tick', day, payload: null });
+  items.set(id, { id, kind: 'tick', day, data: {} });
+  bump();
+  emit();
+}
+/** Takes the last tap off a Limit's count for the day. Does nothing at 0. */
+export async function dropCount(ref, day = today()) {
+  const ids = countIds(ref, day).sort((a, b) => countNo(b) - countNo(a));
+  if (!ids.length) return;
+  await api('DELETE', `/api/items/${ids[0]}`);
+  items.delete(ids[0]);
+  bump();
+  emit();
+}
+
 // ---- single documents ----
 export const settings = () => ({ ...DEFAULT_SETTINGS, ...(items.get('settings')?.data || {}) });
 export const plan = () => ({ variant: '', answers: {}, ...(items.get('plan')?.data || {}) });
@@ -169,7 +199,17 @@ const REMINDERS = {
     return out;
   },
   routine(d) {
-    if (d.active === false || !d.time) return [];
+    if (d.active === false) return [];
+    const rule = ruleOf(d);
+    if (rule === 'limit') return d.time ? [at(nextDaily(d.time), 'limit', 'daily')] : [];
+    if (!d.time) return [];
+    if (rule === 'cue') return [at(nextDaily(d.time), 'cue', 'daily')];
+    if (rule === 'cutoff') {
+      const out = [at(nextDaily(d.time), 'cutoff', 'daily')];
+      const soon = Math.min(180, Math.max(0, Number(d.soon) || 0));
+      if (soon) out.push(at(nextDaily(hm(addMinutes(toDate(today(), d.time), -soon))), 'cutoff_soon', 'daily'));
+      return out;
+    }
     const out = [at(nextDaily(d.time), 'routine', 'daily')];
     const re = { on: false, after: 20, ...(settings().renudge || {}) };
     if (d.nudge === 'on' || (d.nudge !== 'off' && re.on)) {

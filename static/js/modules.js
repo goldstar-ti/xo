@@ -49,7 +49,7 @@ export const MODULES = [
   },
   { id: 'notes', widgets: ['notes', 'scratch'] },
   { id: 'obligations', kinds: ['obligation'], remind: ['obligation'], widgets: ['obligations', 'obligations-list', 'next-court', 'reports'] },
-  { id: 'routine', kinds: ['routine'], remind: ['routine'], widgets: ['routine', 'routine-list', 'routine-week'] },
+  { id: 'routine', kinds: ['routine'], remind: ['routine', 'cue'], widgets: ['routine', 'routine-list', 'routine-week'], functions: [{ id: 'limits', remind: ['limit', 'cutoff'] }] },
   { id: 'bills', kinds: ['bill'], remind: ['bill_'], widgets: ['bills', 'bills-list', 'money', 'next-30', 'by-bill', 'add-bill'] },
   // The check-in reminders are computed from the settings item.
   { id: 'checkin', kinds: ['settings'], remind: ['checkin_'], widgets: ['checkin', 'checkin-morning', 'checkin-evening', 'checkin-weekly', 'checkins-week', 'history', 'body', 'last-28', 'four-weeks', 'yesterday-evening', 'weekly-checkin'] },

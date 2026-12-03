@@ -51,6 +51,10 @@ const NEUTRAL = {
   waiting: ['Reminder', 'Something you are waiting for is due a chase.', '#/tasks/waiting'],
   routine: ['Routine reminder', '', '#/today'],
   routine_nudge: ['Routine reminder', 'Still to do today.', '#/today'],
+  cue: ['Cue', '', '/r/#/today'],
+  limit: ['Daily count', 'Add to the count for today on the Today screen.', '/r/#/today'],
+  cutoff: ['Cut-off', 'Closed for today.', '/r/#/today'],
+  cutoff_soon: ['Cut-off soon', 'Closing soon.', '/r/#/today'],
   obligation: ['Reminder', 'Open XO for the details.', '#/today'],
   checkin_morning: ['Morning check-in', 'Two minutes. Tap to start.', '#/checkin/morning'],
   checkin_evening: ['Evening check-in', 'Two minutes. Tap to start.', '#/checkin/evening'],
@@ -106,6 +110,8 @@ async function addNotice(title, body, kind, msg) {
   windows.forEach((w) => w.postMessage({ type: 'notice' }));
 }
 
+const ROUTINE_KINDS = ['routine', 'routine_nudge', 'cue', 'limit', 'cutoff', 'cutoff_soon'];
+
 self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
     let msg = {};
@@ -114,9 +120,10 @@ self.addEventListener('push', (event) => {
     let [title, body, url] = NEUTRAL[kind];
     try {
       clock24 = (await kvGet('clock24')) === true;
-      if (kind === 'routine' || kind === 'routine_nudge') {
+      if (ROUTINE_KINDS.includes(kind)) {
         const d = await readItem(msg.item); // routine labels are always shown
         if (d?.label) title = d.label;
+        if (kind === 'cutoff_soon' && d?.time) body = `Closes at ${clock(d.time)}.`;
       } else if (!kind.startsWith('checkin') && kind !== 'test' && (await kvGet('details'))) {
         const d = await readItem(msg.item);
         const text = d && detailed(kind, d);
@@ -161,6 +168,16 @@ self.addEventListener('notificationclick', (event) => {
       return;
     }
     const hash = url || '#/today';
+    if (hash.startsWith('/')) {
+      // A path (XOR at /r) rather than a hash: move a window there, or open one.
+      const win = windows[0];
+      if (win) {
+        await win.focus().catch(() => {});
+        if (await win.navigate(hash).catch(() => null)) return;
+      }
+      await self.clients.openWindow(hash);
+      return;
+    }
     if (windows.length) {
       await windows[0].focus().catch(() => {});
       windows[0].postMessage({ type: 'go', hash });

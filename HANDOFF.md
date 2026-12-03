@@ -2,6 +2,61 @@
 
 The handoff as it stood before this tidy, with the full detail of every batch and its defaults worth vetoing, is `git show 75f0fe6:HANDOFF.md`. Decisions are in `docs/decisions.md` and each version is in `docs/version-history.md`.
 
+## Plan U: XOR batch R4, Routine, Limits and the Cue (2.165.0, D-120), 2026-12-04
+
+- State: built on branch `xor-foundation` (worktree `/home/pj/projects/xo-xor`), started at `beff0ba` (2.164.0), and merged into `ink-bridge-build` ("Merge XOR Routine, Limits and the Cue (2.165.0, D-120)"). Not merged to `main`, not deployed (`make up` stays a PJ to-do).
+- What exists: a routine item has a `rule` (`do`, `cue`, `limit`, `cutoff`). XOR has its first form (`Form`, show-if in JsonLogic) and a Routine screen at `/r/#/routine`, `#/routine/<id>` and `#/routine/new`. Today in XOR shows Cues (bell), Cut-offs ("Open until", then "Closed for today") and a Limits strip with a counter (minus, "2 of 3", plus). The current app skips the new rules.
+- Commits per step:
+  - R4a `aea954b`: shared logic (`ruleOf`, `countOf`/`addCount`/`dropCount`, reminders, `routine.limits`, sx kinds, `sw.js`).
+  - R4b `0d7aa74`: guard in the current app.
+  - R4c `3ddb96b`: XOR `Form`, json-logic-js 2.0.5.
+  - R4d `714858a`: Routine screen.
+  - R4e `10c6aa6`: Today: Cue, Cut-off, Limit counter.
+  - R4f `0946eae` (2.165.0, D-120): version, decision, CLAUDE.md, ROADMAP, this section.
+  - Lint fix `8f83c9e`: wrapped 11 long lines in the R4 browser tests (the step agents had not run lint).
+- Tests:
+  - Baseline before R4 (2026-12-04): test-api 29 passed; test-e2e 21 passed, 0 flaky, 0 failed; lint failed only on the pre-existing `tests/e2e_pane.py:200` E501.
+  - Per step, passed: R4a API, MODS, MAIN, CHECK; R4b EXTRAS, MAIN; R4c CHECK, R; R4d CHECK, R; R4e CHECK, R.
+  - Final SUITE (at `0946eae`): test-api 30 passed; test-e2e 21 passed, 0 flaky, 0 failed; lint failed on 11 new E501 lines in R4 tests, fixed in `8f83c9e`.
+  - After `8f83c9e`: e2e_extras, e2e_modules and e2e_r re-run and passed; `make web-check` passed; `check_wording.py` clean; ruff check fails only on the pre-existing `tests/e2e_pane.py:200` E501; `ruff format --check` flags `tests/e2e.py:116`, untouched since before Plan U (the baseline never reached the format check).
+- Next batch: **R5** (Tasks).
+
+### Defaults worth vetoing
+
+1. Limits sit in their own strip above the day folds on Today, not in the time line.
+2. A Limit's time is optional and is its daily prompt; no time, no notification.
+3. "None after" is shown on Today only; nothing blocks the plus button or notifies.
+4. The plus button stays live at and over the limit; minus takes off the last tap.
+5. A passed Cue and a closed Cut-off move into "Earlier today"; neither counts in "N left" or "N done".
+6. `routine.limits` covers Limit and Cut-off; the Cue belongs to Routine. With Limits off, those rows and reminders stop, the form offers them only to an item that already has one, and Routine still lists them.
+7. Notifications for Cue, Limit and Cut-off open XOR at `/r/#/today`; To do reminders still open XO at `/`. They have no Done button, only "In 15 min".
+8. The current app lists the new rules by name on Routine, leaves them out of Today and every count, and its form keeps their rule, with a note to change it in XOR.
+9. XOR's routine form does not show custom fields yet; their values are kept.
+10. Hidden fields are dropped on save: changing a To do to a Cue removes its nudge settings.
+11. Up next shows Cues and Cut-offs (Later and Edit), never Limits. Routine labels on XOR's Today link to their editor.
+12. Glyphs: Cue a small circle with a bell, Limit a hexagon with a gauge, Cut-off a shield with a stopped clock.
+13. The XOR routine form opens as a popover (a sheet on a phone); delete takes two taps. The popover anchors on the header actions box, because XOR `Button` takes no ref.
+14. All part-of-day folds on the XOR Routine screen start open (the plan said first open only), so late items are visible.
+15. A Limit with no `max` shows as 3; a missing type counts as `other` in the type filter.
+16. The XOR Form's delete button reads "Delete", then the confirm wording on the first tap; a required checkbox is never "empty". Limits strip rows tint with their routine type colour.
+17. json-logic-js 2.0.5 with a local type declaration, not an `@types` package. One version bump for the batch: 2.165.0, D-120.
+
+### Not verified by eye in a browser
+
+- The Routine screen and the Limits strip at 360 px and desktop width, light and dark, xo and Ribbon (the Limits strip at phone width was not checked at all).
+- The routine form popover and its sheet on a real phone.
+- A notification on a real phone opening `/r/#/today`; the service worker's new kinds and `navigate` path were read from source only.
+- The new glyphs.
+
+### PJ to-do
+
+1. Deploy when ready: `cd /home/pj/projects/xo && make db-backup && make up && make health`
+2. Open `https://xo.tifunction.com/r/#/routine`, add one Cue, one Limit and one Cut-off, and check Today at `/r/#/today`.
+3. With notifications on, set a Cue two minutes ahead and tap the notification: it should open XOR's Today.
+4. Read the Defaults worth vetoing above and mark anything to change.
+5. Still open from Plan T: merging `ink-bridge-build` to `main` is yours to decide.
+6. Optional lint tidy (pre-existing, not Plan U): `cd /home/pj/projects/xo && make format && make lint`, then wrap the comment at `tests/e2e_pane.py:200`.
+
 ## Plan T: XOR foundation, component library, offline retirement, routine type colour, Appearance and Today (2.159.0 to 2.164.0, D-111 to D-119), 2026-12-03
 
 - State: built on branch `xor-foundation` (worktree `/home/pj/projects/xo-xor`) and merged into `ink-bridge-build` (merge `c6eb50d` for A to R1, `d99ea55` for R2 and R3). Not merged to `main`, not deployed (`make up` stays a PJ to-do).

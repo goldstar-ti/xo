@@ -646,6 +646,97 @@ with sync_playwright() as p:
                 arg=first_id,
             )
 
+    # R4c: Form with show-if in the gallery.
+    pg.goto(BASE + "/r/#/gallery")
+    pg.wait_for_selector('[data-gal-example="form-showif"]', timeout=20000)
+    fx = pg.locator('[data-gal-example="form-showif"]')
+    expect(fx.locator('[data-field="time"]')).to_have_count(0)
+    fx.locator('[data-fk="gal-form-kind:timed"]').click()
+    expect(fx.locator("#gf-time")).to_be_visible()
+    fx.locator('[data-fk="gal-form-kind:plain"]').click()
+    expect(fx.locator('[data-field="time"]')).to_have_count(0)
+
+    # R4d: Routine screen and its form.
+    pg.evaluate(
+        "import('/js/store.js').then((s) => s.save('routine', 'r4-cue', "
+        "{ label: 'R4 cue', rule: 'cue', time: '23:58', type: 'other', active: true }))"
+    )
+    pg.goto(BASE + "/r/#/routine")
+    pg.wait_for_selector(".routine-screen", timeout=20000)
+    expect(pg.locator('[data-fk="routine-types"]')).to_be_visible()
+    expect(pg.locator('[data-routine-id="r4-cue"]')).to_be_visible()
+    pg.locator('[data-routine-id="r4-cue"] a').click()
+    rf = pg.locator('form[data-fk="routine-form"]')
+    expect(rf).to_be_visible()
+    expect(pg.locator('[data-fk="routine-form-rule:cue"]')).to_have_attribute("aria-checked", "true")
+    expect(pg.locator('[data-field="nudge"]')).to_have_count(0)
+    pg.locator('[data-fk="routine-form-rule:do"]').click()
+    expect(pg.locator('[data-field="nudge"]')).to_be_visible()
+    rf.locator('[data-fk="form-cancel"]').click()
+    expect(rf).to_have_count(0)
+    pg.locator('[data-fk="routine-add"]').click()
+    pg.locator("#rf-label").fill("R4 limit")
+    pg.locator('[data-fk="routine-form-rule:limit"]').click()
+    pg.locator("#rf-max").fill("2")
+    rf.locator('[data-fk="form-save"]').click()
+    expect(rf).to_have_count(0)
+    ok = pg.evaluate(
+        """async () => {
+          const s = await import('/js/store.js');
+          const r = s.byKind('routine').find((i) => i.data.label === 'R4 limit');
+          return !!r && r.data.rule === 'limit' && r.data.max === 2 && !('nudge' in r.data);
+        }"""
+    )
+    assert ok
+
+    # R4e: Today shows a Cue, a Cut-off and a Limit counter.
+    pg.evaluate(
+        """async () => {
+          const s = await import('/js/store.js');
+          await s.save('routine', 'r4-cutoff',
+            { label: 'R4 cutoff', rule: 'cutoff', time: '23:59', soon: 15, type: 'other', active: true });
+          await s.save('routine', 'r4-lim',
+            { label: 'R4 lim', rule: 'limit', max: 2, time: '', type: 'other', active: true });
+        }"""
+    )
+    pg.goto(BASE + "/r/#/today")
+    pg.wait_for_selector(".today-screen", timeout=20000)
+    cue = pg.locator('li.day-card[data-entry="r4-cue"]')
+    expect(cue).to_be_visible()
+    expect(cue.locator('.sx[data-sx="line:cue"]')).to_be_visible()
+    assert cue.locator('input[type="checkbox"]').count() == 0
+    expect(pg.locator('li.day-card[data-entry="r4-cutoff"]')).to_have_attribute("data-state", "open")
+    lim = pg.locator('[data-limit="r4-lim"]')
+    txt = lim.locator('[data-fk="limit-text"]')
+    expect(txt).to_have_text(W("today.rules.count", n=0, max=2))
+    lim.locator('[data-fk="limit-plus"]').click()
+    expect(txt).to_have_text(W("today.rules.count", n=1, max=2))
+    lim.locator('[data-fk="limit-plus"]').click()
+    expect(txt).to_have_text(W("today.rules.at_limit"))
+    lim.locator('[data-fk="limit-plus"]').click()
+    expect(txt).to_have_text(W("today.rules.over", n=1))
+    lim.locator('[data-fk="limit-minus"]').click()
+    expect(txt).to_have_text(W("today.rules.at_limit"))
+    assert pg.evaluate("import('/js/store.js').then((s) => s.countOf('r4-lim'))") == 2
+    sw = "async (on) => (await import('/js/modules.js')).setSwitch('routine.limits', on)"
+    pg.evaluate(sw, False)
+    expect(pg.locator('[data-limit="r4-lim"]')).to_have_count(0)
+    expect(pg.locator('[data-entry="r4-cutoff"]')).to_have_count(0)
+    pg.evaluate(sw, True)
+    expect(pg.locator('[data-limit="r4-lim"]')).to_have_count(1)
+    pg.evaluate(
+        """async () => {
+          const s = await import('/js/store.js');
+          const ids = s.byKind('routine')
+            .filter((i) => i.id.startsWith('r4-') || String(i.data.label).startsWith('R4 '))
+            .map((i) => i.id);
+          const ticks = s.byKind('tick')
+            .filter((i) => ids.some((id) => i.id.startsWith('tick:' + id + ':')))
+            .map((i) => i.id);
+          await s.removeMany([...ids, ...ticks]);
+        }"""
+    )
+
     b.close()
 
 assert not errors, errors

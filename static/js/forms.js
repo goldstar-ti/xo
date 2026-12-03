@@ -124,12 +124,14 @@ export function editTask(item, rawPreset = {}) {
 export { pickTask, quickTask, toggleTask } from './taskdata.js';
 
 export function editRoutine(item) {
+  const rule = store.ruleOf(item?.data);
   openForm({
+    note: rule === 'do' ? undefined : t('forms.routine.rule_note', { rule: t(`forms.routine.rules.${rule}`) }),
     title: t(item ? 'forms.routine.heading_edit' : 'forms.routine.heading_add'),
     values: withCustom('routine', item ? item.data : { time: '12:00', type: 'other', active: true, nudge: 'default', nudgeAfter: 0 }),
     fields: [
       fld('routine', 'label', { required: true, hint: true }),
-      fld('routine', 'time', { type: 'time', required: true, half: true }),
+      fld('routine', 'time', { type: 'time', required: rule !== 'limit', half: true }),
       fld('routine', 'type', { type: 'select', half: true, lkp: 'routine_type' }),
       fld('routine', 'active', { type: 'checkbox' }),
       fld('routine', 'nudge', { type: 'select', half: true, options: choices('forms.routine.nudge_options') }),
@@ -138,7 +140,7 @@ export function editRoutine(item) {
     ],
     async onSave(v) {
       const custom = { ...(item?.data?.custom || {}), ...readCustom(v) };
-      await store.save('routine', item?.id || uid(), { ...v, custom });
+      await store.save('routine', item?.id || uid(), { ...(item?.data || {}), ...v, custom });
       saved();
     },
     onDelete: item && (async () => { await store.remove(item.id); deleted(); }),

@@ -23,6 +23,7 @@ gallery:
     stack: Icon buttons with a label below
     sx: Glyphs from a style spec
     mixer: Mixer
+    form: Forms with show-if fields
   samples:
     where: Where
     home: Home
@@ -43,3 +44,9 @@ gallery:
     done: Done
     line: Line glyph
     tile: Icon tile
+    form_name: Name
+    form_kind: Kind
+    form_plain: Plain
+    form_timed: Timed
+    form_time: Time
+    form_saved: 'Saved: {value}'

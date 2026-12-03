@@ -158,7 +158,7 @@ export function rowMenu(item, { anchor = null, open = null } = {}) {
   if (kind === 'routine' || kind === 'obligation') {
     const ticked = kind === 'routine' && store.isTicked(item.id);
     const out = [{ id: 'edit', label: t('common.menu.edit'), icon: 'tabler/pencil', run: () => (kind === 'routine' ? editRoutine(item) : editObligation(item)) }];
-    if (kind === 'routine') out.push({ id: 'tick', label: t(ticked ? 'common.menu.untick' : 'common.menu.tick'), icon: 'tabler/check', run: () => store.setTick(item.id, !ticked).catch(fail) });
+    if (kind === 'routine' && store.ruleOf(item.data) === 'do') out.push({ id: 'tick', label: t(ticked ? 'common.menu.untick' : 'common.menu.tick'), icon: 'tabler/check', run: () => store.setTick(item.id, !ticked).catch(fail) });
     out.push({ id: 'copy', label: t('common.menu.copy'), icon: 'tabler/clipboard', run: copy(d.label || d.title || '') }, del);
     return out;
   }
