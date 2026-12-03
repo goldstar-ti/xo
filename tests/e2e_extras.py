@@ -524,7 +524,9 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape")
 
     # 5. A routine type takes a colour: its tile on Today and on Routine is tinted at a fixed lightness.
-    put_lkp = lambda r: r.url.endswith("/api/items/lkp_routine_type") and r.request.method == "PUT"
+    def put_lkp(r):
+        return r.url.endswith("/api/items/lkp_routine_type") and r.request.method == "PUT"
+
     pg.goto(f"{BASE}/#/settings")
     settings_node(pg, "checkins")
     first = pg.locator(".lookup-table[data-lkp='routine_type'] tbody tr").first
@@ -539,7 +541,8 @@ with sync_playwright() as p:
     plain = pg.locator(".dayline .entry", has_text=W("defaults.routines.1.label")).first.locator(".entry-tile")
     expect(plain).not_to_have_class(re.compile(r"\bxo-tint\b"))
     pg.goto(f"{BASE}/#/routine")
-    expect(pg.locator(".list.timed li", has_text=W("defaults.routines.0.label")).locator(".link-row-tile.xo-tint")).to_have_count(1)
+    tinted = pg.locator(".list.timed li", has_text=W("defaults.routines.0.label")).locator(".link-row-tile.xo-tint")
+    expect(tinted).to_have_count(1)
     pg.goto(f"{BASE}/#/settings")
     settings_node(pg, "checkins")
     with pg.expect_response(put_lkp):
