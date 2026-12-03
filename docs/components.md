@@ -62,6 +62,9 @@ The live catalogue is the gallery at `/r/#/gallery`. Every component follows the
 | `MdEditor` | `web/src/editor/MdEditor.tsx` | Any box for the owner's own words. Tiptap with Markdown in and out (single newlines kept), a full or compact toolbar, a Markdown text view, / for blocks, [[ for note links, dictation. |
 | `Markdown`, `PhoneText` | `web/src/editor/Markdown.tsx` | Showing saved Markdown as formatted text (marked, the current app's settings), or text with tel: links. |
 | `MicButton` | `web/src/editor/MicButton.tsx` | A Dictate button for any text control; hidden when dictation is off or unsupported. |
+| `Sitting` | `web/src/sitting/Sitting.tsx` | A multi-step sitting: all steps at once, or one at a time with Back, Next, progress and tabs (check-ins, workbook). |
+| `CustomFields` | `web/src/lists/CustomFields.tsx` | The owner's custom fields for a kind, on screens that do not use Form. |
+| `Check-in charts` | `web/src/checkin/Charts.tsx` | Past answers drawn plainly with Recharts: one token colour, a table under each. |
 
 ## Flows
 

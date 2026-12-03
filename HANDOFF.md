@@ -2,6 +2,68 @@
 
 The handoff as it stood before this tidy, with the full detail of every batch and its defaults worth vetoing, is `git show 75f0fe6:HANDOFF.md`. Decisions are in `docs/decisions.md` and each version is in `docs/version-history.md`.
 
+## Plan X: XOR batch R7, Notes, Check-ins, My plan and the workbook (2.168.0, D-123), 2026-12-04
+
+- State: built on branch `xor-foundation` (worktree `/home/pj/projects/xo-xor`), started at `f26e72b` ("Merge XOR Diary, Duties and Bills (2.167.0, D-122)"). Merged into `ink-bridge-build` ("Merge XOR Notes, Check-ins, My plan and the workbook (2.168.0, D-123)"). Not merged to `main`, not deployed (`make up` stays a PJ to-do).
+- What exists: XOR has Notes (`/r/#/notes`, folders, tags, search, pinning, autosave) with a Tiptap Markdown editor (`/` for blocks, `[[` for note links, a Markdown text view, dictation); Check-ins (`/r/#/checkin`, morning, evening and weekly as React Hook Form sittings, one question at a time on a phone) with charts of past answers at `/r/#/checkin/history`; My plan (`/r/#/plan`, `#/plan/card`, both versions, the plan card, phone layouts); and the workbook (`/r/#/workbook`, contents by part, sittings of about ten minutes, autosaved answers, skipped boxes, examples and the final check, sharing the plan boxes with My plan). The current app at `/` is unchanged.
+- Commits per step:
+  - R7a `524c5b8`: libraries (Tiptap 3.35.1, @floating-ui/dom 1.8.0, react-hook-form 7.92.0, recharts 3.11.3, react-is 19.3.1) and the Markdown and dictation helpers.
+  - R7b `2e8dab2`: Markdown editor (the `[[` trigger worked, no round-trip losses seen).
+  - R7c `2cf7fd5`: Notes (a test checks a note with a nested list and a table is unchanged after open and close).
+  - R7d `9f8eec0`: check-ins as React Hook Form sittings.
+  - R7e `86c3fe1`: check-in landing and charts (`Segmented` labels now accept a ReactNode).
+  - R7f `b9d81fe`: My plan (the Edit view stays pinned once typing starts; phone folds fixed at mount).
+  - R7g `3259585`: workbook (wide screens show every section of a sitting, phones step; the plan's workbook link sits in `Plan.tsx` after the body; `wb:` and plan writes share one queue).
+  - R7h (this commit, 2.168.0, D-123): version, decision, CLAUDE.md, ROADMAP, components, README, this section.
+- Tests:
+  - Baseline before R7: Plan W's final SUITE (test-api 30, test-e2e 23, lint only the two pre-existing issues).
+  - Per step, passed: CHECK, RN and PYCHECK on every step; R7a, R7b, R7c and R7g also R.
+  - Final SUITE: pending (orchestrator fills in)
+- Next batch: **R8** (Canvas, Tracker, Settings, shell), plan `/home/pj/.claude/plans/xor-r8-shell.md`.
+
+### Defaults worth vetoing
+
+1. The editor is Tiptap 3 (with `@tiptap/markdown`), not Lexical: it parses with marked, as the current app does, and handles tables and checklists. EasyMDE stays in the current app.
+2. Opening a note never rewrites it. After an edit, Tiptap writes the Markdown back in its own style (for example `-` bullets and padded table cells); the words, lists, checklists, tables, links and line breaks stay. "Show the Markdown text" edits the raw text.
+3. A link to another note is a normal Markdown link, `[Title](#/notes/<id>)`, made by typing `[[` and picking the note. Each note lists "Links to" and "Linked from" under the text.
+4. A link inside the editor opens with Ctrl+click (Cmd+click on a Mac); the "Links to" list gives phones a tap target.
+5. Typing `/` after a space or at the start of a line opens the block menu in every editor; `[[` note links work in Notes only.
+6. Plan boxes, check-in text boxes, workbook answers and custom fields use the short toolbar; Notes uses the full one.
+7. Dictation and Markdown display are small TypeScript ports in XOR, because `voice.js` and `markdown.js` would load the old screen code into `/r`.
+8. The check-in charts live on "Answers over time" (`#/checkin/history`): dots per day for sleep, eaten or had water and warning signs, counts for body words and "Today I..." picks, a line for any number custom field. One colour, no averages or trend lines, a table under each chart.
+9. Charts use Recharts 3, not visx; they reach back 4, 12 or 26 weeks by fetching older check-ins from the server.
+10. The check-in follows the "one question at a time" setting (auto, always, never) through `Sitting`; the workbook uses auto.
+11. The workbook is built now from the current `content/workbook.json`, ahead of Phase W's content model; a later swap changes only `workbook/model.ts`'s loader.
+12. Workbook Continue skips reference chapters (setting off by default) and schedules only the plan version chosen on My plan.
+13. Plan the day in XOR picks a start time from a list; dragging a task onto a time slot is not ported.
+14. Left out of XOR for now: the workbook's Today block, daily reminder, sittings per day and canvas widget; Notes keyboard shortcuts (R8); dragging a note onto a folder; the Edit tags button in a note; canvas widgets for Notes, check-ins and the plan (R8).
+15. The workbook has no side bar item; it is reached from More, from My plan and by its address.
+16. The phone's floating plan button is a lifebuoy button in the My plan header that opens the plan card; the sheet's Sections tab is dropped.
+17. Wide screens show every workbook section of a sitting at once; phones step through them.
+18. My plan's Edit view stays pinned for the visit once typing starts, so a save does not switch the view.
+19. Notes' folder tree only opens folders on mount, so a folder you close stays closed while you type.
+20. Also: Inbox links from check-ins go to `#/tasks/inbox`; selecting a note changes the address normally (Back returns to the previous note); sitting size and "Include reference chapters" are in a Sitting settings popover (`wbSize`, `wbReference`); one version bump for the batch, 2.168.0, D-123.
+
+### Not verified by eye in a browser
+
+- Dictation with a real microphone and Android's speech service (the test uses a stand-in).
+- How Tiptap rewrites real notes after a first edit: open a few long notes in XOR, change one word, and check them in the current app.
+- The editor on a phone: the toolbar wrapping at 360 px, the `/` and `[[` menus near the keyboard, checklist taps.
+- The charts by eye at 360 px and desktop width, light and dark, xo and Ribbon, with real check-in history.
+- Screen reader output for the charts (the tables) and the suggestion menus.
+- Whether ten minutes is about right for Medium sittings in the real workbook.
+- Dark mode and other themes on every R7 screen: only Playwright at 1280 and 390 wide ran.
+
+### PJ to-do
+
+1. Deploy when ready: `cd /home/pj/projects/xo && make db-backup && make up && make health`
+2. Open a few real notes at `https://xo.tifunction.com/r/#/notes`, change one word in each, then open them at `https://xo.tifunction.com/#/notes` and check they read the same.
+3. On the phone, dictate into a note and into a check-in box.
+4. Open `https://xo.tifunction.com/r/#/checkin/history` and say whether the charts show what you want to see, and nothing you do not.
+5. Try one workbook sitting at `https://xo.tifunction.com/r/#/workbook` and say whether Medium (4 boxes) feels like about ten minutes.
+6. Read Defaults worth vetoing above and mark anything to change, especially 2, 3, 8 and 11.
+7. Still open from Plan T: merging `ink-bridge-build` to `main` is yours to decide.
+
 ## Plan W: XOR batch R6, Diary, Duties and Bills (2.167.0, D-122), 2026-12-04
 
 - State: built on branch `xor-foundation` (worktree `/home/pj/projects/xo-xor`), started at `4ea7ff5` ("Merge XOR Tasks (2.166.0, D-121)"). Merged into `ink-bridge-build` ("Merge XOR Diary, Duties and Bills (2.167.0, D-122)"). Not merged to `main`, not deployed (`make up` stays a PJ to-do).

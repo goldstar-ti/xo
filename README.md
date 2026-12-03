@@ -39,7 +39,7 @@ Body text is 13 px on a desktop and 16 px on a phone; every other size is a rati
 
 To fill XO with made-up data so every screen has something to show, run `make seed-demo` from the project folder; `make seed-demo-remove` takes it out again. The data runs from 61 days back to 30 days ahead, and every name is made up. Demo items carry a `demo-` id or `"demo": true`. The command overwrites check-ins and the plan, so run it only on a database where that is acceptable.
 
-Not built yet, specced in `docs/ROADMAP.md`: the workbook in daily sittings, outputs for named readers, the life story and the register.
+Not built yet, specced in `docs/ROADMAP.md`: the workbook's Today block, daily reminder and canvas widget (the workbook itself is built in XOR at `/r/#/workbook`), outputs for named readers, the life story and the register.
 `CLAUDE.md` is the guide for working on the code with Claude Code.
 
 ## Sign-in and data

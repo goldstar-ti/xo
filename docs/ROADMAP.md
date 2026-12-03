@@ -182,6 +182,7 @@ Each is specced from decisions already made. Build one at a time, with tests, an
 - `scripts/build_workbook.py` converts the .docx into `content/workbook.json`.
   The v5 document gives 68 chapters and 512 answer boxes.
 - `GET /api/workbook` serves it to a signed-in browser.
+- Built in XOR (2.168.0, D-123): contents by part, sittings, autosaved answers, skipped prompts, worked examples, the final check, plan sharing for D3 and D4, sitting size and reference chapters in the workbook's settings. Still to build: the Today block, the daily reminder (`workbook`), sittings per day and the canvas widget.
 
 **Data shape** (`content/workbook.json`)
 
@@ -676,6 +677,6 @@ XOR is built beside XO at `/r` (D-113 to D-116) and moves screens over in batche
 5. **R4 (built, 2.165.0, D-120):** Routine, Limits and the Cue (`rule`: do, cue, limit, cutoff; form with show-if).
 6. **R5 (built, 2.166.0, D-121):** Tasks (touch drag on board, TanStack Table, and/or filters).
 7. **R6 (built, 2.167.0, D-122):** Diary, Duties, Bills (hour-grid week, drag to move appointment).
-8. **R7:** Notes, Check-ins, My plan, workbook (Markdown editor, multi-step sittings, charts).
+8. **R7 (built, 2.168.0, D-123):** Notes, Check-ins, My plan, workbook (Markdown editor, multi-step sittings, charts).
 9. **R8:** Canvas, Tracker, Settings, shell, then cut-over to `/`.
 10. **R9:** Rules (if this, then that).
