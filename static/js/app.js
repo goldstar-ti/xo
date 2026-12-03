@@ -537,14 +537,6 @@ store.onChange(() => {
 });
 document.addEventListener('close', () => { if (pending && !dialogOpen()) draw({ keepScroll: true }); }, true);
 
-// Offline: Today says so and stops taking ticks. The flag is on the root so any screen can read it.
-const syncOffline = () => { if (navigator.onLine) delete document.documentElement.dataset.offline; else document.documentElement.dataset.offline = '1'; };
-syncOffline();
-for (const ev of ['offline', 'online']) window.addEventListener(ev, () => {
-  syncOffline();
-  if (view?.live && document.getElementById('view') && !dialogOpen()) draw({ keepScroll: true });
-});
-
 // Keep the Today screen's clock moving, and pick up changes made on another device.
 setInterval(() => {
   if (view === todayView && !dialogOpen() && document.visibilityState === 'visible') draw({ keepScroll: true });
@@ -552,7 +544,7 @@ setInterval(() => {
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible' || !document.getElementById('view') || Date.now() - loadedAt < 60000) return;
   if (dialogOpen() || !view?.live) return;
-  try { await store.load(); loadedAt = Date.now(); draw({ keepScroll: true }); } catch { /* offline: keep what is on screen */ }
+  try { await store.load(); loadedAt = Date.now(); draw({ keepScroll: true }); } catch { /* no connection: keep what is on screen */ }
 });
 navigator.serviceWorker?.addEventListener('message', async (e) => {
   if (e.data?.type === 'go' && /^#\/[a-z/0-9-]*(\?[A-Za-z0-9=&%._~+-]*)?$/.test(e.data.hash || '')) { location.hash = e.data.hash; return; }

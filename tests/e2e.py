@@ -110,8 +110,13 @@ with sync_playwright() as p:
     # This test uses Settings and check-ins as full screens, so the right pane is off (see e2e_pane.py).
     ctx.add_init_script("localStorage.setItem('xo-pane', JSON.stringify({ off: true }))")
     page = ctx.new_page()
-    # A refused sign-in logs a 401 "Failed to load resource"; that one is expected below.
-    page.on("console", lambda m: errors.append(m.text) if m.type == "error" and "401" not in m.text else None)
+    # A refused sign-in logs a 401, and the offline tick check logs ERR_INTERNET_DISCONNECTED; both are expected below.
+    page.on(
+        "console",
+        lambda m: errors.append(m.text)
+        if m.type == "error" and "401" not in m.text and "ERR_INTERNET_DISCONNECTED" not in m.text
+        else None,
+    )
     page.on("pageerror", lambda e: errors.append(str(e)))
 
     # --- pick the kit before anything is drawn, then reload so it applies from the start
@@ -136,14 +141,16 @@ with sync_playwright() as p:
     expect(page.locator(".callout-slot")).to_contain_text(W("today.notify_body"))
     expect(page.get_by_role("button", name=W("today.notify_on"))).to_be_visible()
 
-    # --- offline: Today says so and will not take a tick; back online it clears
+    # --- no connection: a tick is refused, a message says so, and the entry is not marked done
     breakfast = page.locator(".dayline .entry", has_text=BREAKFAST).get_by_role("checkbox")
     page.context.set_offline(True)
-    expect(page.locator(".callout-slot", has_text=W("today.offline").split(".")[0])).to_be_visible()
-    expect(breakfast).to_be_disabled()
+    breakfast.evaluate("el => el.click()")
+    expect(page.locator("#toasts .xo-toast.bad").last).to_contain_text(W("common.not_saved_offline"))
+    expect(page.locator(".dayline .entry.done", has_text=BREAKFAST)).to_have_count(0)
     page.context.set_offline(False)
-    expect(page.locator(".callout-slot", has_text=W("today.offline").split(".")[0])).to_have_count(0)
-    expect(breakfast).to_be_enabled()
+    page.reload()
+    page.wait_for_selector(".dayline")
+    expect(page.locator(".dayline .entry.done", has_text=BREAKFAST)).to_have_count(0)
 
     # --- appointments
     page.goto(f"{BASE}/#/diary")
@@ -585,6 +592,9 @@ with sync_playwright() as p:
     page.screenshot(path=SHOTS / "02-today-desktop-dark.png", full_page=True)
 
     sw = page.evaluate("navigator.serviceWorker.getRegistration().then(r => !!r)")
+    sw_text = page.evaluate("fetch('/sw.js').then(r => r.text())")
+    assert "addAll" not in sw_text and "addEventListener('fetch'" not in sw_text, "the service worker still caches"
+    assert page.evaluate("caches.keys().then(k => k.length)") == 0
     browser.close()
 
 print("kit:", KIT)

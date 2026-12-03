@@ -1,5 +1,6 @@
 // Talks to the server and works out reminder times for each kind of item.
 import { DEFAULT_SETTINGS } from './content.js';
+import { t } from './text.js';
 import { addDays, addMinutes, toDate, today } from './util.js';
 
 const items = new Map(); // id -> { id, kind, day, data }
@@ -15,7 +16,7 @@ export async function api(method, path, body) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new Error('No connection. Nothing was saved.');
+    throw new Error(t('common.not_saved_offline'));
   }
   if (res.status === 401 && !path.startsWith('/api/auth/')) {
     window.dispatchEvent(new Event('xo:signed-out'));
