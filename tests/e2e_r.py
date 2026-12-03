@@ -426,6 +426,34 @@ with sync_playwright() as p:
     toast_el.locator(".xo-toast-close").click()
     expect(pg.locator("#toasts .xo-toast.done")).to_have_count(0)
 
+    # R1g: stack buttons (icon above label).
+    pg.wait_for_selector('[data-gal="stack"]', timeout=20000)
+    rg = pg.locator('[data-gal="stack"]').get_by_role("radiogroup", name=W("gallery.samples.where"))
+    expect(rg.get_by_role("radio")).to_have_count(4)
+    rg.get_by_role("radio").nth(1).click()
+    pg.keyboard.press("ArrowDown")
+    expect(rg.get_by_role("radio").nth(3)).to_have_attribute("aria-checked", "true")
+    pg.keyboard.press("ArrowLeft")
+    expect(rg.get_by_role("radio").nth(2)).to_have_attribute("aria-checked", "true")
+    assert pg.evaluate("document.activeElement?.dataset?.fk") == "g-where:phone"
+    st_btn = rg.locator('[data-fk="g-where:phone"]')
+    ico_box = st_btn.locator(".xo-stack-ico").bounding_box()
+    lbl_box = st_btn.locator(".xo-stack-label").bounding_box()
+    assert ico_box["y"] + ico_box["height"] <= lbl_box["y"] + 1
+    assert st_btn.bounding_box()["height"] >= 2.5 * rem - 0.5
+    bg_on = st_btn.evaluate("e => getComputedStyle(e).backgroundColor")
+    bg_off = rg.locator('[data-fk="g-where:home"]').evaluate("e => getComputedStyle(e).backgroundColor")
+    assert bg_on != bg_off
+    multi_btn = pg.locator('[data-gal-example="stack-multi"] button').nth(1)
+    expect(multi_btn).to_have_attribute("aria-pressed", "false")
+    multi_btn.click()
+    expect(multi_btn).to_have_attribute("aria-pressed", "true")
+    pg.evaluate("XOLook.change((s, l) => { l.kit = 'ribbon'; })")
+    r_px = st_btn.evaluate("e => parseFloat(getComputedStyle(e).borderTopLeftRadius)")
+    r_rem = pg.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)")
+    assert abs(r_px - 0.75 * r_rem) < 0.5, (r_px, r_rem)
+    pg.evaluate("XOLook.change((s, l) => { l.kit = 'xo'; })")
+
     b.close()
 
 assert not errors, errors

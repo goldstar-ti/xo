@@ -1,3 +1,17 @@
 /* Styles for components that exist only in XOR. Tokens and dials only, as in app.css; new class names only. Everything the current app also has is styled by /app.css and /kit-ribbon.css, unchanged. Ribbon rules go under :root[data-kit="ribbon"]. */
 .gal-sec { margin-block: calc(1.5rem * var(--d, 0.8)); }
 .gal-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: calc(1rem * var(--d, 0.8)); }
+
+/* Stack buttons: the icon above the label. 4.75rem by 4rem is the design's 76 by 64 px tile (docs/design/canvas/TasksOneThing.dc.html). */
+.xo-stack-group { display: grid; grid-template-columns: repeat(var(--stack-cols, 4), minmax(4.75rem, 1fr)); gap: 0.25rem; width: max-content; max-width: 100%; }
+.xo-stack { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; min-width: 4.75rem; min-height: 4rem; padding: calc(0.4rem * var(--d, 0.8) * var(--bp, 1)) calc(0.5rem * var(--d, 0.8) * var(--bp, 1)); border: 0; border-radius: var(--radius); background: var(--m-soft, var(--leaf-soft)); color: var(--ink); font-size: var(--fs-nav, 0.8125rem); line-height: var(--lh-nav, 1.4); letter-spacing: var(--ls-nav, 0em); font-weight: var(--fw-bold); text-align: center; }
+.xo-stack-ico { width: 1.25rem; height: 1.25rem; }
+.xo-stack-label { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xo-stack-count { position: absolute; top: 0.25rem; inset-inline-end: 0.4rem; font-size: var(--fs-tiny, 0.6875rem); font-weight: var(--fw-semibold); opacity: 0.8; }
+.xo-stack.on { background: var(--m, var(--leaf)); color: var(--paper); }
+.xo-stack:disabled { opacity: 0.55; }
+.xo-stack-group.sm { gap: 0; padding: 0.25rem; border-radius: var(--radius); background: var(--m-soft, var(--leaf-soft)); grid-template-columns: repeat(var(--stack-cols, 4), minmax(3.5rem, 1fr)); }
+.xo-stack-group.sm .xo-stack { min-width: 3.5rem; min-height: 3rem; gap: 0.125rem; background: transparent; color: var(--muted); font-size: var(--fs-tag, 0.75rem); }
+.xo-stack-group.sm .xo-stack.on { background: var(--m, var(--leaf)); color: var(--paper); }
+:root[data-kit="ribbon"] .xo-stack { border-radius: var(--rb-r-sm); }
+:root[data-kit="ribbon"] .xo-stack-group.sm { border-radius: var(--rb-r-md); }

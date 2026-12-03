@@ -39,3 +39,4 @@ export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export { Popover, type PopoverProps } from './Popover';
 export { Toasts, notify, dismissToast, type ToastAction, type ToastEntry, type ToastKind } from './Toasts';
 export { Tips } from './Tips';
+export { StackButton, StackGroup, type StackButtonProps, type StackGroupProps, type StackOption } from './Stack';
