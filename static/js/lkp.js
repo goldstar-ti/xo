@@ -1,5 +1,5 @@
 // Owner lists as lookup items. Each list is one item, kind `lkp`, id `lkp_<name>`, payload
-// { rows: [{ id, name, icon, group, active }] } in screen order. Until the owner edits a list, its rows
+// { rows: [{ id, name, icon, colour, group, active }] } in screen order. Until the owner edits a list, its rows
 // come from the older place (legacy) or from the original wording in the YAML (seed).
 // Adding a list is one entry in LKP plus its wording under settings.lookups.lists.
 import * as store from './store.js';
@@ -61,7 +61,7 @@ const taskList = (name, key, source, icons, field, used = taskUsed(field)) => ({
 /** The registry. value: 'id' stores the row id; 'name' stores the row's name. */
 export const LKP = [
   {
-    name: 'routine_type', source: 'forms.routine.types', value: 'id', icons: true, grouped: false, defaultIcons: ROUTINE_ICONS,
+    name: 'routine_type', source: 'forms.routine.types', value: 'id', icons: true, colours: true, grouped: false, defaultIcons: ROUTINE_ICONS,
     seed: () => Object.entries(text('forms.routine.types') || {}).map(([id, name]) => ({ id, name: String(name), active: true })),
     legacy: () => null,
     used: (id) => store.byKind('routine').some((r) => r.data.type === id),
@@ -107,6 +107,12 @@ export const label = (name, v) => find(name, v)?.name || v;
 
 /** The icon for a stored value: the row's own, then the list's default, else null. */
 export const iconOf = (name, v) => find(name, v)?.icon || entry(name).defaultIcons?.[v] || null;
+
+/** The colour the owner gave a stored value, as #rrggbb, or null. Only lists with colours: true have one. */
+export const colourOf = (name, v) => {
+  const c = entry(name).colours ? find(name, v)?.colour : null;
+  return typeof c === 'string' && /^#[0-9a-f]{6}/i.test(c) ? c.slice(0, 7).toLowerCase() : null;
+};
 
 /** Saves the whole list as the owner's version. */
 export const saveRows = (name, list, opts = {}) => store.save('lkp', itemId(name), { rows: list }, { silent: true, ...opts });
