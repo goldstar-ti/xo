@@ -309,6 +309,8 @@ lists:
       total_7: Due in the next 7 days
       total_30: Due in the next 30 days
       total_hand: To pay by hand in the next 30 days
+    r:
+      not_found: That bill is not there any more.
   obligations:
     heading: Duties
     note: These are your own notes. Your bail undertaking, your reporting contact and your lawyer are the authority on what applies. When unsure, ask before you act.

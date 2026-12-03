@@ -270,3 +270,7 @@
 .wk-appt { flex: 1; min-height: 0; display: grid; align-content: start; padding: 0.125rem 0.25rem; background: var(--m-soft); border-inline-start: 0.25rem solid var(--m); color: var(--ink); font-size: var(--fs-small, 0.75rem); }
 .wk-appt strong, .wk-appt small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wk-now { position: absolute; inset-inline: 0; top: calc(var(--top) * var(--hour-h)); border-block-start: 2px solid var(--danger); pointer-events: none; }
+
+/* Bills totals popover on a wide screen (the phone rule is in app.css). */
+.bills-totals { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(0.5rem * var(--d, 0.8)); }
+.bills-totals li { display: flex; justify-content: space-between; gap: 1rem; }

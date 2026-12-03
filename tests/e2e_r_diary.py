@@ -251,6 +251,47 @@ with sync_playwright() as p:
     pg.set_viewport_size({"width": 1280, "height": 900})
     pg.evaluate(CLEAN)
 
+    # R6e: Bills: the form, paying by tick, totals and the phone layouts.
+    pg.goto(BASE + "/r/#/bills")
+    expect(pg.locator(".bills-screen")).to_be_visible()
+    pg.locator('[data-fk="bills-add"]').click()
+    expect(pg.locator('form[data-fk="bill-form"]')).to_be_visible()
+    pg.fill("#bf-name", "R6 water")
+    pg.fill("#bf-amount", "50")
+    pg.fill("#bf-due", "2030-01-31")
+    pg.select_option("#bf-repeat", "monthly")  # wording-ok
+    pg.locator('form[data-fk="bill-form"] button[type="submit"]').click()
+    until(pg, FIND_JS, ["bill", "name", "R6 water"])
+    bid = pg.evaluate(FIND, ["bill", "name", "R6 water"])["id"]
+    row = pg.locator(f'li[data-bill-id="{bid}"]')
+    row.locator("label.xo-tick").click()
+    until(
+        pg,
+        "async (id) => { const d = (await import('/js/store.js')).get(id)?.data;"
+        " const c = await import('/js/core.js');"
+        " return !!d && d.due === '2030-02-28' && d.lastPaid === c.today(); }",
+        bid,
+    )
+    pg.locator('[data-fk="bills-totals"]').click()
+    expect(pg.locator(".bills-totals li")).to_have_count(3)
+    pg.keyboard.press("Escape")
+    row.click(button="right")
+    pg.get_by_role("menuitem", name=W("common.menu.duplicate")).click()
+    until(pg, FIND_JS, ["bill", "name", "R6 water" + W("common.menu.copy_suffix")])
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.goto(BASE + "/r/#/bills")
+    expect(pg.locator(".bill-stat")).to_have_count(3)
+    expect(pg.locator("#bills-lead")).to_be_visible()
+    pg.locator('[data-fk="bills-tab:paid"]').click()
+    expect(pg.locator('[data-fk="bills-tab:paid"]')).to_have_attribute("aria-pressed", "true")
+    pg.evaluate("XOLook.change((s, l) => { l.layout2 = 'off'; })")
+    expect(pg.locator('[data-fk="bills-filter:auto"]')).to_be_visible()
+    pg.locator('[data-fk="bills-filter:auto"]').click()
+    expect(pg.locator('[data-fk="bills-filter:auto"]')).to_have_attribute("aria-pressed", "true")
+    pg.evaluate("XOLook.change((s, l) => { l.layout2 = 'on'; })")
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    pg.evaluate(CLEAN)
+
     b.close()
 
 assert not errors, errors
