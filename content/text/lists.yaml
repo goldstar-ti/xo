@@ -177,6 +177,12 @@ lists:
     reminder_off: Reminder off
     ticked: 'Ticked {count} of the last 7 days'
     empty: No routine yet. Add meals first.
+    r:
+      types: Show by type
+      all: All
+      record: Dots are the last seven days. They are a record, not a score.
+      any_time: Any time
+      not_found: That routine item is not there any more.
     phone:
       ribbon: Jump to a part of the day
       chip_morning: Morning

@@ -204,3 +204,8 @@
 .day-card .entry-text small { color: var(--muted); font-size: var(--fs-small); }
 .day-card.done { opacity: 0.72; }
 .day-card-act { display: inline-flex; align-items: center; }
+
+.routine-screen { display: grid; gap: calc(0.75rem * var(--d, 0.8)); }
+.routine-screen > .note, .routine-screen > .empty { margin: 0; }
+.routine-screen .xo-disc-body > .list.timed { margin: 0; padding: 0; list-style: none; }
+.routine-screen .list.timed li.off .link-row-title { color: var(--muted); }

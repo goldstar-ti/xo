@@ -656,6 +656,39 @@ with sync_playwright() as p:
     fx.locator('[data-fk="gal-form-kind:plain"]').click()
     expect(fx.locator('[data-field="time"]')).to_have_count(0)
 
+    # R4d: Routine screen and its form.
+    pg.evaluate(
+        "import('/js/store.js').then((s) => s.save('routine', 'r4-cue', "
+        "{ label: 'R4 cue', rule: 'cue', time: '23:58', type: 'other', active: true }))"
+    )
+    pg.goto(BASE + "/r/#/routine")
+    pg.wait_for_selector(".routine-screen", timeout=20000)
+    expect(pg.locator('[data-fk="routine-types"]')).to_be_visible()
+    expect(pg.locator('[data-routine-id="r4-cue"]')).to_be_visible()
+    pg.locator('[data-routine-id="r4-cue"] a').click()
+    rf = pg.locator('form[data-fk="routine-form"]')
+    expect(rf).to_be_visible()
+    expect(pg.locator('[data-fk="routine-form-rule:cue"]')).to_have_attribute("aria-checked", "true")
+    expect(pg.locator('[data-field="nudge"]')).to_have_count(0)
+    pg.locator('[data-fk="routine-form-rule:do"]').click()
+    expect(pg.locator('[data-field="nudge"]')).to_be_visible()
+    rf.locator('[data-fk="form-cancel"]').click()
+    expect(rf).to_have_count(0)
+    pg.locator('[data-fk="routine-add"]').click()
+    pg.locator("#rf-label").fill("R4 limit")
+    pg.locator('[data-fk="routine-form-rule:limit"]').click()
+    pg.locator("#rf-max").fill("2")
+    rf.locator('[data-fk="form-save"]').click()
+    expect(rf).to_have_count(0)
+    ok = pg.evaluate(
+        """async () => {
+          const s = await import('/js/store.js');
+          const r = s.byKind('routine').find((i) => i.data.label === 'R4 limit');
+          return !!r && r.data.rule === 'limit' && r.data.max === 2 && !('nudge' in r.data);
+        }"""
+    )
+    assert ok
+
     b.close()
 
 assert not errors, errors
