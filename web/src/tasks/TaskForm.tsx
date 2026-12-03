@@ -24,6 +24,10 @@ const HINTS = ['defer_until', 'step', 'notes', 'est', 'subtasks', 'repeat', 'blo
 /** Props for TaskForm. */
 export interface TaskFormProps {
   item?: store.Item | null;
+  /** Starting values for a new task (the Inbox fills these from the entry). */
+  preset?: Record<string, unknown>;
+  /** Called after the task is saved, before the form closes. */
+  onSaved?: () => void;
   anchorRef?: RefObject<HTMLElement | null>;
   onClose: () => void;
 }
@@ -40,8 +44,8 @@ function metaOptions(
 }
 
 /** Add or edit popover for one task. */
-export function TaskForm({ item, anchorRef, onClose }: TaskFormProps) {
-  const base = normaliseTask(item?.data || { est: 30 });
+export function TaskForm({ item, preset, onSaved, anchorRef, onClose }: TaskFormProps) {
+  const base = normaliseTask(item?.data || { est: 30, ...preset });
   const [values, setValues] = useState<FormValues>(() => ({
     ...base,
     ...customValues(base.custom),
@@ -254,6 +258,7 @@ export function TaskForm({ item, anchorRef, onClose }: TaskFormProps) {
     }
     await saveTask(item?.id || uid(), data);
     notify(t('forms.saved'), { kind: 'done' });
+    onSaved?.();
     onClose();
   };
 

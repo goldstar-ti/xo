@@ -6,6 +6,7 @@ import { t } from './xo/text';
 import { useLook } from './xo/look';
 import { useHash } from './router';
 import { IconButton } from './ui/IconButton';
+import { isOn } from '/js/modules.js';
 import { Toasts } from './ui/Toasts';
 import { Tips } from './ui/Tips';
 import { SignIn } from './screens/SignIn';
@@ -14,7 +15,9 @@ import { getScreen } from './screens/registry';
 import { BottomTabs, SideNav } from './shell/Nav';
 import { SideGrip } from './shell/SideGrip';
 import { HeadActions, PlanFloat } from './shell/HeadActions';
-import { installKeys, useShellKeys } from './shell/keys';
+import { installKeys, registerGlobal, useShellKeys } from './shell/keys';
+import { captureText } from './inbox/model';
+import { openCapture } from './inbox/Capture';
 import { signOut } from './shell/session';
 import { resolve } from './shell/start';
 
@@ -69,6 +72,26 @@ export function App({
   useEffect(() => {
     installKeys();
   }, []);
+
+  useEffect(
+    () =>
+      registerGlobal('global.capture', () => {
+        if (!isOn('tasks.inbox')) return false;
+        openCapture();
+      }),
+    [],
+  );
+
+  // A share or capture link (#/inbox?share=text or #/inbox?capture=1) is handled, then the address is tidied.
+  useEffect(() => {
+    if (boot !== 'ready' || !location.hash.startsWith('#/inbox?')) return;
+    const q = new URLSearchParams(location.hash.slice(location.hash.indexOf('?') + 1));
+    history.replaceState(null, '', '#/inbox');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    const share = q.get('share');
+    if (share) void captureText(share, 'share');
+    else if (q.get('capture')) openCapture();
+  }, [boot, hash]);
 
   useEffect(() => {
     const onSignedOut = () => {

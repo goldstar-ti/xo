@@ -36,6 +36,13 @@ FIND = """async ([kind, key, value]) => {
 }"""
 
 
+HAS = "async ([k, key, v]) => !!(await import('/js/store.js')).byKind(k).find((x) => x.data[key] === v)"
+GONE = "async ([k, key, v]) => !(await import('/js/store.js')).byKind(k).find((x) => x.data[key] === v)"
+SOMEDAY = (
+    "async ([k, key, v]) => !!(await import('/js/store.js')).byKind(k).find((x) => x.data[key] === v && x.data.someday)"
+)
+
+
 def until(pg, js, arg=None, tries=60):
     """Poll a page function until it returns something true."""
     for _ in range(tries):
@@ -127,6 +134,60 @@ with sync_playwright() as p:
     expect(pg.locator("dialog.xo-pop")).to_have_count(0)
 
     expect(pg.locator(".top .brand-text")).to_have_text(pg.evaluate("XOLook.prefs.title"))
+
+    # R8c: capture, the Inbox, filing with undo after a reload, messages and More.
+    pg.goto(BASE + "/r/#/today")
+    pg.wait_for_selector(".today-screen", timeout=20000)
+    pg.locator(".capture-btn:visible").click()
+    pg.locator("[data-capture-box]").fill("R8 captured")
+    pg.locator("[data-capture-box]").press("Enter")
+    until(pg, HAS, ["inbox", "text", "R8 captured"])
+    expect(pg.locator(".side nav a[data-nav='inbox'] [data-inbox-count]")).to_be_visible()
+
+    pg.goto(BASE + "/r/#/inbox?share=R8%20shared")
+    until(pg, "() => location.hash === '#/inbox'")
+    expect(pg.locator("li[data-inbox-id]", has_text="R8 shared")).to_be_visible()
+
+    def file_as(text, to):
+        pg.locator("li[data-inbox-id]", has_text=text).locator('[data-act="process"]').click()
+        pg.locator(f'button[data-to="{to}"]').click()
+
+    file_as("R8 shared", "someday")
+    until(pg, SOMEDAY, ["task", "title", "R8 shared"])
+    until(pg, GONE, ["inbox", "text", "R8 shared"])
+
+    pg.reload()
+    pg.goto(BASE + "/r/#/inbox")
+    pg.wait_for_selector("li[data-inbox-id]")
+    assert '"inbox"' in (pg.evaluate("localStorage.getItem('xo-r-undo')") or "")
+    file_as("R8 captured", "bin")
+    until(pg, GONE, ["inbox", "text", "R8 captured"])
+    pg.locator(".xo-toast .xo-toast-action").click()
+    until(pg, HAS, ["inbox", "text", "R8 captured"])
+
+    pg.evaluate(
+        "localStorage.setItem('xo-r-undo', JSON.stringify({ v: 1, scopes: { inbox: { undo: [{ label: 'old', "
+        "at: '2000-01-01T00:00:00.000Z', changes: [{ id: 'x', kind: 'inbox', day: null, before: null, "
+        "after: { text: 'x' } }] }], redo: [] } } }))"
+    )
+    pg.reload()
+    pg.goto(BASE + "/r/#/inbox")
+    pg.wait_for_selector("li[data-inbox-id]")
+    file_as("R8 captured", "bin")
+    until(pg, GONE, ["inbox", "text", "R8 captured"])
+    assert "2000-01-01" not in (pg.evaluate("localStorage.getItem('xo-r-undo')") or "")
+
+    pg.locator(".notices-btn:visible").click()
+    expect(pg.locator(".notice-pop .notice-row").first).to_be_visible()
+    pg.keyboard.press("Escape")
+    expect(pg.locator(".notices-btn:visible")).not_to_have_attribute("data-unread", "")
+
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.goto(BASE + "/r/#/more")
+    expect(pg.locator(".more-group[data-group='every_day'] .more-card").first).to_be_visible()
+    expect(pg.locator(".more-card[data-module='capture']")).to_be_visible()
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    pg.evaluate(CLEAN)
 
     pg.evaluate(SAVE, ["settings", "settings", settings0 or {}])
     pg.evaluate(CLEAN)

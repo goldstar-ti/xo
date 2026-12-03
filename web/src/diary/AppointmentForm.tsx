@@ -15,12 +15,14 @@ const COURT_PRESET = 45;
 export interface AppointmentFormProps {
   item?: store.Item | null;
   preset?: Record<string, unknown>;
+  /** Called after the appointment is saved, before the form closes. */
+  onSaved?: () => void;
   anchorRef?: RefObject<HTMLElement | null>;
   onClose: () => void;
 }
 
 /** Add or edit popover for one appointment. */
-export function AppointmentForm({ item, preset, anchorRef, onClose }: AppointmentFormProps) {
+export function AppointmentForm({ item, preset, onSaved, anchorRef, onClose }: AppointmentFormProps) {
   const court = !item && !!preset?.court;
   const base: FormValues = item?.data || {
     date: today(),
@@ -87,6 +89,7 @@ export function AppointmentForm({ item, preset, anchorRef, onClose }: Appointmen
     };
     await store.save('appointment', item?.id || uid(), data, { day: data.date });
     notify(t('forms.saved'), { kind: 'done' });
+    onSaved?.();
     onClose();
   };
 

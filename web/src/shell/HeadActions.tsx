@@ -3,7 +3,9 @@ import { CHROME } from '/js/icons.js';
 import { isOn } from '/js/modules.js';
 import { t } from '../xo/text';
 import { IconButton, Popover } from '../ui';
+import { CaptureButton } from '../inbox/Capture';
 import { LookPanel } from './LookPanel';
+import { BellButton } from './Notices';
 
 const openPlanCard = () => {
   location.hash = '#/plan/card';
@@ -15,6 +17,8 @@ export function HeadActions({ place }: { place: 'head' | 'side' }) {
   const lookRef = useRef<HTMLElement | null>(null);
   const buttons = (
     <>
+      <CaptureButton />
+      <BellButton />
       <span
         ref={(el) => {
           lookRef.current = el?.querySelector('button') || null;

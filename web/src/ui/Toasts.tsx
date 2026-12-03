@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../xo/text';
+import { addEntry, isMuted } from '../xo/notices';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 
@@ -45,11 +46,16 @@ export function dismissToast(id: string) {
   emit();
 }
 
-/** Shows a toast notification in XOR (does not write to IndexedDB history yet). */
+/** Shows a toast and adds a history entry; a muted message is only added to the history, shown muted. */
 export function notify(
   text: string,
   { kind = 'info', cat = 'general', action, id }: { kind?: ToastKind; cat?: string; action?: ToastAction; id?: string } = {},
 ) {
+  if (isMuted(text, cat)) {
+    void addEntry({ text, kind, cat, muted: true });
+    return '';
+  }
+  void addEntry({ text, kind, cat, muted: false });
   const key = `${kind}|${cat}|${text}`;
   const ms = kind === 'bad' ? 6000 : 2600;
   const existing = toasts.find((x) => x.key === key);
