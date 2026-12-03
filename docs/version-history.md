@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.162.0 | 2026-12-03 | XOR has its component library and a gallery at /r/#/gallery, with icon-over-label buttons, glyphs drawn from style specs and the mixer (D-117). |
 | 2.161.0 | 2026-12-03 | XOR, a React version of XO, starts at /r. It shares the look, the data and the sign-in with XO; screens move over one at a time (D-113 to D-116). |
 | 2.160.0 | 2026-12-03 | XO no longer keeps an offline copy. It needs a connection to open and to save; reminders work as before (D-112). |
 | 2.159.0 | 2026-12-03 | Nine more routine types, and a routine type can have its own colour, set in Settings, Lists; its tile on Today and Routine takes it (D-111). |

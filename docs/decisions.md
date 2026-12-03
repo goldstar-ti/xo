@@ -473,3 +473,7 @@ The xo markup only, styled for xo and Ribbon (built to the Ribbon 2 boards); dai
 ## D-116 (2026-12-03): One store, one look
 
 `store.version` and `store.watch`; `useStore`, `useLook`; XOR does not sign in. Why: both apps read and write the same items and look engine with no drift.
+
+## D-117 (2026-12-03): The sx engine and the mixer
+
+`look.sx` holds style overrides for small graphics registered in `SX_FAMILIES` and `SX_KINDS` in `boot.js`. Resolution runs base, family default, kind default, family override, then kind override; `cleanSx()` prunes any value that matches what it inherits, and `sxStyle()` writes `--sx-*` custom properties into `#xo-sx`. `<Sx>` draws the SVG shape, icon and effects, and `<Mixer>` provides a clickable live stage with target/part/attribute chips and one value editor (starting with `GlyphMixer`, and replacing Colourful mode, Popovers/dialogs/Glass, Messages, Figures and the Colours accordions in R2). Why: one description of a small graphic, edited by one control and drawn anywhere.
