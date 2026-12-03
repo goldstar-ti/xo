@@ -13,6 +13,7 @@ import { Manage } from '../tasks/Manage';
 import { InboxView, ProjectsView, SomedayView, WaitingView } from '../tasks/OtherViews';
 import { QuickAdd } from '../tasks/QuickAdd';
 import { TaskForm } from '../tasks/TaskForm';
+import { TaskTable } from '../tasks/TaskTable';
 import { TaskScreen } from '../tasks/TaskRow';
 import { anyFilter, baseFor, filtersOf, gather, listParts, matches, usePrefs, viewsOn } from '../tasks/model';
 
@@ -120,6 +121,8 @@ export default function Tasks({ params }: { params: string[] }) {
             <SomedayView visible={visible} ctx={ctx} />
           ) : mode === 'board' ? (
             <Board visible={visible} ctx={ctx} day={day} />
+          ) : mode === 'table' ? (
+            <TaskTable visible={visible} ctx={ctx} day={day} p={p} set={setP} />
           ) : (
             <ListView parts={listParts(visible, ctx, day)} ctx={ctx} style={p.listStyle} />
           )}

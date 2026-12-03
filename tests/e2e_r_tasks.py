@@ -44,6 +44,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width": 1280, "height": 900}, timezone_id="Australia/Perth", locale="en-AU")
     ctx.add_init_script("localStorage.setItem('xo-pane', JSON.stringify({ off: true }))")
     pg = ctx.new_page()
+    pg.set_default_timeout(15000)
     pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and "401" not in m.text else None)
     pg.on("pageerror", lambda e: errors.append(str(e)))
     pg.on(
@@ -283,6 +284,55 @@ with sync_playwright() as p:
         "async () => { const d = (await import('/js/store.js')).get('r5-a').data;"
         " return d.status === 'doing' && typeof d.rank === 'number'; }",
     )
+    pg.evaluate(CLEAN)
+
+    # R5g: the table chooses, resizes and groups columns, and saves a view.
+    pg.evaluate(SAVE, ["r5-a", {"title": "R5 a", "status": "todo", "priority": "high"}])  # wording-ok
+    pg.evaluate(SAVE, ["r5-c", {"title": "R5 c", "status": "doing"}])
+    pg.goto(BASE + "/r/#/tasks/table")
+    pg.wait_for_selector("table.task-table[data-r]", timeout=20000)
+    expect(pg.locator('th[data-col="energy"]')).to_be_visible()
+    pg.click('[data-fk="tt-columns"]')
+    pg.locator('[data-fk="tt-col:energy"]').uncheck()
+    expect(pg.locator('th[data-col="energy"]')).to_have_count(0)
+    pg.keyboard.press("Escape")
+    pg.click('th[data-col="title"] button')
+    expect(pg.locator('th[data-col="title"]')).to_have_attribute("aria-sort", "ascending")
+    pg.locator('th[data-col="title"] .col-resize').focus()
+    pg.keyboard.press("ArrowRight")
+    pg.keyboard.press("ArrowRight")
+    until(pg, "() => JSON.parse(localStorage.getItem('xo-tasks-r')).table.sizing.title === 312")
+    grip = pg.locator('th[data-col="title"] .col-resize').bounding_box()
+    gx, gy = grip["x"] + grip["width"] / 2, grip["y"] + grip["height"] / 2
+    hit = pg.evaluate(
+        "([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.outerHTML.slice(0, 300) : 'none'; }",
+        [gx, gy],
+    )
+    assert 'class="col-resize"' in hit, hit
+    pg.mouse.move(gx, gy)
+    pg.mouse.down()
+    pg.mouse.move(gx + 60, gy, steps=6)
+    pg.mouse.up()
+    until(pg, "() => JSON.parse(localStorage.getItem('xo-tasks-r')).table.sizing.title > 312")
+    pg.select_option("#tt-group", "status")  # wording-ok
+    expect(pg.locator("tr.group-row").first).to_be_visible()
+    assert pg.locator("tr.group-row").count() >= 2
+    pg.click('[data-fk="tt-save-view"]')
+    pg.fill("#tv-name", "R5 view")
+    pg.click('form[data-fk="view-form"] [data-fk="form-save"]')
+    until(
+        pg,
+        "async () => (await import('/js/store.js')).byKind('taskview').some((i) => i.data.name === 'R5 view'"
+        " && i.data.table.hidden.includes('energy') && i.data.table.grouping.join() === 'status')",
+    )
+    pg.select_option("#tt-group", "")
+    expect(pg.locator("tr.group-row")).to_have_count(0)
+    pg.select_option("#tt-view", label="R5 view")
+    expect(pg.locator("tr.group-row").first).to_be_visible()
+    assert pg.locator("tr.group-row").count() >= 2
+    pg.click('[data-fk="tt-delete-view"]')
+    pg.get_by_role("dialog").get_by_role("button", name=W("common.delete")).click()
+    until(pg, "async () => !(await import('/js/store.js')).byKind('taskview').some((i) => i.data.name === 'R5 view')")
     pg.evaluate(CLEAN)
 
     b.close()

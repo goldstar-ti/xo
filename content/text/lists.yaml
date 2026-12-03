@@ -180,6 +180,22 @@ lists:
       drag_over: '{title} is over {column}.'
       drag_drop: '{title} is now in {column}.'
       drag_cancel: '{title} is back where it was.'
+      table:
+        columns: Columns
+        columns_title: Columns to show
+        project: Project
+        group_by: Group by
+        group_none: No grouping
+        group: '{name} ({count})'
+        resize: 'Resize {column}'
+        views: Saved views
+        view_none: Not saved
+        save_view: Save view
+        view_name: Name of this view
+        view_saved: 'View saved: {name}'
+        delete_view: Delete this view
+        delete_view_body: 'The view {name} will be deleted. Your tasks stay as they are.'
+        view_deleted: View deleted
   routine:
     heading: Routine
     add: Add item
