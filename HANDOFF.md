@@ -18,7 +18,7 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 - Tests:
   - Baseline before R7: Plan W's final SUITE (test-api 30, test-e2e 23, lint only the two pre-existing issues).
   - Per step, passed: CHECK, RN and PYCHECK on every step; R7a, R7b, R7c and R7g also R.
-  - Final SUITE: pending (orchestrator fills in)
+  - Final SUITE (at `3259585` plus docs): test-api 30 passed; test-e2e 23 passed, 1 flaky, 0 failed (`e2e.py` in the Ribbon kit failed once at `tests/e2e.py:260`, the current app's Bills row "Phone ... monthly" not found within 5 s, and passed on retry; R7 changed nothing under `static/` or `app/`, so it is a timing flake in the current app); `make web-check` passed; `check_wording.py` clean; lint fails only on the two pre-existing issues.
 - Next batch: **R8** (Canvas, Tracker, Settings, shell), plan `/home/pj/.claude/plans/xor-r8-shell.md`.
 
 ### Defaults worth vetoing
