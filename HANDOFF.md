@@ -2,9 +2,9 @@
 
 The handoff as it stood before this tidy, with the full detail of every batch and its defaults worth vetoing, is `git show 75f0fe6:HANDOFF.md`. Decisions are in `docs/decisions.md` and each version is in `docs/version-history.md`.
 
-## Plan T: XOR foundation, component library, offline retirement and routine type colour (2.159.0 to 2.162.0, D-111 to D-117), 2026-12-03
+## Plan T: XOR foundation, component library, offline retirement, routine type colour, Appearance and Today (2.159.0 to 2.164.0, D-111 to D-119), 2026-12-03
 
-- State: built and committed on branch `xor-foundation` in worktree `/home/pj/projects/xo-xor`. Not merged to `ink-bridge-build`, not pushed, not deployed (`make up` stays a PJ to-do).
+- State: built on branch `xor-foundation` (worktree `/home/pj/projects/xo-xor`) and merged into `ink-bridge-build` (merge `c6eb50d` for A to R1, `d99ea55` for R2 and R3). Not merged to `main`, not deployed (`make up` stays a PJ to-do).
 - Commits per step:
   - A0: already present in HEAD `1670bca` (nine routine types and `ROUTINE_ICONS`).
   - T0 `814308c`: `make test-one` target.
@@ -12,11 +12,14 @@ The handoff as it stood before this tidy, with the full detail of every batch an
   - H1 `ea820ef`, H2 `71e6156`, H3 `2df1fe4` (2.160.0, D-112): retired offline caching in `sw.js` and offline mode in `app.js`/`today.js`/`store.js`.
   - R0a `364ba12`, R0b `1cd7747`, R0c `546be9c`, R0d `0d65046`, R0e `eb8a671` (2.161.0, D-113 to D-116): `core.js`, `web/` Bun/TypeScript project built into `/r`, shared store/look hooks, XOR shell, Settings link and `tests/e2e_r.py`.
   - R1a `df771fa`, R1b `6ea6a79`, R1c `aa28135`, R1d `ebddba6`, R1e `9bba932`, R1f `f672160`, R1g `d7da3a9`, R1h `7959766`, R1i `caa9bf6`, R1j (this commit, 2.162.0, D-117): XOR component library, `/r/#/gallery`, stack buttons, `sx` engine, `Mixer` and `GlyphMixer`, `docs/components.md`.
-- Next batch: **R2** (Appearance in XOR, replacing Colourful mode, Popovers/dialogs/Glass, Messages, Figures and Colours accordions with `Mixer`, plus `GlyphMixer`).
+  - R2 `531c055` (2.163.0, D-118): Appearance in XOR at `/r/#/appearance`, with five mixers (Colourful mode, Colours, Popovers and dialogs and Glass, Messages, Figures), `GlyphMixer`, shared pickers (font, family, icon, format builder, wordmark), search and Standard/Advanced view. Only the xo and Ribbon kits show in XOR.
+  - R3 `e0462af` (2.164.0, D-119): Today in XOR at `/r/#/today`, with the Up next card (countdown ring, actions, swipe and arrow keys, 15-minute Later), day folds tinted by routine type colour, and module-coloured stack buttons. Adds `motion` 12.15.0.
+- R2 and R3 tests: `make web-check` passed and `tests/e2e_r.py` printed `R OK` on lane `xo-test-xor` (2026-12-03). The full `make test-api test-e2e` and `make lint` were not run for R2 and R3.
+- Next batch: **R4** (Routine, Limits and the Cue), designed in section 9 of Plan T (`.scratch/plan-t/PLAN-T-XOR.md`). It needs its own step plan first.
 
 ### Defaults worth vetoing
 
-1. Everything after A0 is built on worktree `/home/pj/projects/xo-xor` (branch `xor-foundation`) and left for merge-back.
+1. Everything after A0 was built on worktree `/home/pj/projects/xo-xor` (branch `xor-foundation`). Gemini merged it into `ink-bridge-build` itself, and PJ kept that merge.
 2. Nothing is deployed: `make up` is on the PJ to-do, so XOR is not visible at `/r` until you run it.
 3. XOR does not sign in; with no session it sends the reader to `/`.
 4. XOR's brand text reads "XOR", not the owner's wordmark title.
@@ -26,7 +29,7 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 8. Duty, task block and check-in get their own default glyphs (diamond, hollow rounded square, ring) in the sx registry; routine and appointment keep today's look.
 9. "All line glyphs" (a family change) overrides each kind's built-in default.
 10. Toasts in XOR do not join the notice history yet.
-11. Four version bumps, one per batch (2.159.0 to 2.162.0).
+11. One version bump per batch (2.159.0 to 2.164.0).
 12. Logic modules stay plain JavaScript, shared by both apps, until cut-over.
 13. daisy and Web Awesome remain in the current app until cut-over; XOR draws them as xo.
 14. Browser tests for XOR stay in the Python Playwright harness (`tests/e2e_r.py`).
@@ -40,12 +43,13 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 ### PJ to-do
 
-1. Merge the branch when ready: `cd /home/pj/projects/xo && git merge --no-ff xor-foundation`
+1. Done: `xor-foundation` is merged into `ink-bridge-build`. Merging `ink-bridge-build` to `main` is still yours to decide.
 2. Deploy when ready: `cd /home/pj/projects/xo && make db-backup && make up && make health`
-3. Open `https://xo.tifunction.com/r/` and `https://xo.tifunction.com/r/#/gallery`.
+3. Open `https://xo.tifunction.com/r/`, `/r/#/gallery`, `/r/#/appearance` and `/r/#/today`.
 4. Reload XO once on each device so the new service worker clears the old offline copy.
 5. Optional: clear the demo data that doubles Breakfast, Water and Lunch on Today: `make seed-demo-remove` (it also removes the demo Curfew).
-6. Read section 9 of Plan T and mark anything to change before R2 (Appearance in XOR) is planned.
+6. Look at Appearance and Today in XOR by eye (phone and desktop width, light and dark, xo and Ribbon) and mark anything to change.
+7. Read section 9 of Plan T and mark anything to change before R4 is planned.
 
 ## Appearance batch: fold gap, greeting default, kept place, button dials (2.157.2 to 2.158.0, D-108 to D-110), 2026-12-02
 
