@@ -1,8 +1,8 @@
-import { useRef, type HTMLAttributes, type KeyboardEvent } from 'react';
+import { useRef, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 
 export interface SegmentedProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
   label: string;
-  options: [value: string, label: string][];
+  options: [value: string, label: ReactNode][];
   value?: string;
   onChange?: (value: string) => void;
   bare?: boolean;

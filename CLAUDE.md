@@ -29,7 +29,7 @@ Security is the owner's responsibility, handled outside this codebase (owner's d
 ## How the data works
 
 - One generic table, `items`: `(user_id, id, kind, day, payload, deleted)`. `payload` is a JSONB value (object, array, string or number; null for ticks).
-- Kinds in use: `appointment`, `task`, `routine`, `tick`, `bill`, `obligation` (shown as Duties), `report`, `checkin`, `plan`, `settings`, `canvas`, `layout`, `project`, `pm_item`, `tracker`, `taskview`, `taskmeta`, `fields`, `note`, `inbox`, `swatches`, `ai_log`, `ai_prices`, `lkp`, `dock`.
+- Kinds in use: `appointment`, `task`, `routine`, `tick`, `bill`, `obligation` (shown as Duties), `report`, `checkin`, `plan`, `settings`, `canvas`, `layout`, `project`, `pm_item`, `tracker`, `taskview`, `wb`, `taskmeta`, `fields`, `note`, `inbox`, `swatches`, `ai_log`, `ai_prices`, `lkp`, `dock`.
 - Task payload fields are listed in `normaliseTask()` in `static/js/tasks.js`; every task write goes through `saveTask()` in `static/js/taskdata.js`.
 - A task's `rank` (number, optional) is its hand-picked place on XOR's Board in To do and Doing; smaller first, unranked after (`byRank()`, `rankMoves()` in `web/src/tasks/model.ts`). Saved task table views are `taskview:<uid>` with payload `{ name, saved, filters, table }`.
 - The tracker (`static/js/tracker/model.js` documents its shapes): `project:<uuid>` holds a project and its own pick lists, `pm:<uuid>` an item with its comments, checklist, links and history. NOBBIE's tracker joins it read-only through `app/nobbie.py` (GET only, `NOBBIE_*` in `.env`).
@@ -37,6 +37,7 @@ Security is the owner's responsibility, handled outside this codebase (owner's d
 - Singletons use fixed ids: `plan`, `settings`. Ticks use `tick:<ref>:<YYYY-MM-DD>` with a null payload. Check-ins use `checkin:<type>:<day>`.
 - A routine item's `rule` is `do` (missing), `cue`, `limit` or `cutoff` (`ruleOf()` in `store.js`); a Limit's taps are ticks `tick:<id>:<YYYY-MM-DD>:<n>` (`countOf`, `addCount`, `dropCount`).
 - Reminders are rows (`fire_at`, `repeat`, `kind`, `item_id`). The browser computes them in `REMINDERS` in `static/js/store.js` and sends them with the item; the server replaces that item's reminders on every save.
+- A workbook unit's answers are `wb:<unitId>` (`answers`, `at`, `read`, `checks`, `skipped`); the plan units D3 and D4 write into `plan.answers` instead. Settings `wbSize` and `wbReference` set the sitting size and whether reference chapters are scheduled.
 - An appointment's `mins` is its length in minutes (60 when missing) and `remind: false` stops its reminders; the current app's form keeps both.
 - To add a kind: pick a name matching `^[a-z_]{1,20}$`, add a `REMINDERS` entry if it needs reminders, add wording for any new reminder kind to `NEUTRAL` and `detailed()` in `static/sw.js`.
 - Tables are created with `create_all` on startup. There is no migration tool yet; adding a column to an existing table needs a manual `ALTER TABLE` or Alembic.
@@ -145,6 +146,7 @@ XOR is the React and TypeScript rebuild of XO served at `/r` (`web/`). Rules:
 - Import shared logic from `/js/*` (`store.js`, `text.js`, `core.js`, `tasks.js`, `strftime.js`, `icons.js`, `taskicons.js`, `lkp.js`, `modules.js`, `names.js`, `colourpicker.js`). Never import `ui.js`, `util.js` or `views/`.
 - Tasks logic for XOR is in `web/src/tasks/` (`actions.ts` ports `taskdata.js`; `model.ts` holds filters, list parts and board order).
 - Diary, Duties and Bills logic for XOR is in `web/src/diary/`, `web/src/duties/` and `web/src/bills/` (`model.ts` in each; `diary/week.ts` holds the week grid geometry); rows, chips and the delete dialog they share are in `web/src/lists/shared.tsx`.
+- Every box for the owner's words in XOR is `MdEditor` (`web/src/editor/`, Tiptap with Markdown in and out); multi-step sittings use `Sitting` (`web/src/sitting/Sitting.tsx`) with React Hook Form; Markdown display and dictation come from `web/src/xo/markdown.ts` and `web/src/xo/voice.ts`, never from `/js/markdown.js` or `/js/voice.js`.
 - Emit the same markup and class names as the xo kit so `static/app.css` and `static/kit-ribbon.css` style it unchanged.
 - Put styles for XOR-only components in `web/src/r.css` using tokens and dials only.
 - Read all user-facing wording through `t()` from `content/text/`.

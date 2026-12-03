@@ -27,6 +27,10 @@ export const BUILT: Record<string, () => Promise<{ default: ComponentType<any> }
   diary: () => import('./screens/Diary'),
   bills: () => import('./screens/Bills'),
   obligations: () => import('./screens/Duties'),
+  notes: () => import('./screens/Notes'),
+  checkin: () => import('./screens/Checkin'),
+  plan: () => import('./screens/Plan'),
+  workbook: () => import('./screens/Workbook'),
 };
 
 const lazyCache = new Map<string, ComponentType<any>>();

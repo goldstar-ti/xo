@@ -529,3 +529,23 @@ XOR has the Diary, Duties and Bills screens. Routes:
 - **Left out:** Markdown is shown as plain text until R7; "Move to a date" is not in the XOR row menus.
 
 Why: Plan T section 9 (R6 row) and the orchestrator's R6 scope.
+
+## D-123 (2026-12-04): Notes, Check-ins, My plan and the workbook in XOR (Batch R7)
+
+XOR has Notes, Check-ins, My plan and the workbook. Routes:
+
+- Notes: `#/notes`, `#/notes/<noteId>`.
+- Check-ins: `#/checkin`, `#/checkin/<type>`, `#/checkin/<type>/<YYYY-MM-DD>`, `#/checkin/history` (the charts).
+- My plan: `#/plan`, `#/plan/card`.
+- Workbook: `#/workbook`, `#/workbook/<unitId>` (opens its first unfinished sitting), `#/workbook/<unitId>/<n>`.
+
+- **Libraries:** Tiptap 3.35.1 with `@tiptap/markdown`, chosen over Lexical because its Markdown parser is marked, the same parser the current app renders with, and it handles GFM tables and task lists. React Hook Form 7.92.0. Recharts 3.11.3 with react-is 19.3.1, chosen over visx because it shares react-redux 9 with react-querybuilder and needs no hand-built axes. Also @floating-ui/dom 1.8.0 for the suggestion menus.
+- **Markdown round trip:** no write on open; single newlines kept; a link to another note is `[Title](#/notes/<id>)`, made by typing `[[`; Ctrl or Cmd click opens a link; a Markdown text view edits the raw text for anything the editor cannot show. A test checks that a note with a nested list and a table is unchanged after open and close.
+- **Helpers:** dictation and Markdown display are TypeScript ports (`web/src/xo/voice.ts`, `web/src/xo/markdown.ts`) because `voice.js` and `markdown.js` load `util.js`. `/js/lookups.js` and `/js/content.js` are importable.
+- **Sittings:** the `Sitting` frame (`web/src/sitting/Sitting.tsx`) shows every step at once or one at a time, following the `checkinSteps` setting for check-ins. The workbook shows every section of a sitting on a wide screen and steps on a phone.
+- **Charts:** plain, one colour from the module token, a table under each, no score, no trend. Check-ins older than 35 days are fetched with `GET /api/items?kinds=checkin&from_day=`.
+- **Workbook:** kind `wb`, id `wb:<unitId>`, payload `{ answers, at, read, checks, skipped }`; settings `wbSize` (`small`, `medium`, `large`; default `medium`) and `wbReference` (default off); sittings split at each heading, Small 2, Medium 4, Large 8 prompts, readings about 600 words. The plan units D3 and D4 write into `plan.answers` by order, so My plan and the workbook show one copy. The workbook text is held in memory only (rule 6).
+- **No guard step:** the current app keeps unknown settings keys and ignores the new kind.
+- **Left out:** the workbook's Today block, daily reminder, sittings per day and canvas widget; Notes keyboard shortcuts (R8); dragging a note onto a folder (the folder box moves it); the Edit tags button in a note; the canvas widgets that embed Notes, check-ins or the plan (R8); dragging a task onto a time slot in Plan the day.
+
+Why: Plan T section 9 (R7 row), ROADMAP section 1, and the orchestrator's R7 scope.

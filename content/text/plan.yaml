@@ -262,3 +262,5 @@ plan:
     chip_instead: What I do instead
     chip_people: People
     chip_services: Services
+  r:
+    workbook: Work through the plan in the workbook

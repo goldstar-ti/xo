@@ -1,0 +1,62 @@
+# Workbook: the workbook contents, sittings, prompts and checks.
+#
+# How to edit this file
+# - Save the file and reload the page. There is no build and no restart.
+# - Change the words after a colon. Keep the keys (the words before a colon) as they are:
+#   the app looks the text up by key, and a missing key shows the key itself.
+# - Keep the indentation. It uses two spaces and never tabs.
+# - Put quote marks around any text that starts with a special character
+#   (" ' { [ * & ! % @ #) or that contains a colon followed by a space, and around times such as '09:00'.
+# - Write {name} where the app fills something in. Keep the same {name} in your wording.
+# - If a file has a mistake, the app keeps the last good version of that file and logs a note.
+workbook:
+  title: Workbook
+  more_sub: The workbook, a sitting at a time
+  loading: Opening the workbook
+  missing: The workbook is not on this server yet.
+  failed: The workbook did not load. Reload the page to try again.
+  not_found: That chapter is not in the workbook.
+  continue: Continue
+  next_sitting: 'Next: {title}, sitting {n} of {total}.'
+  all_done: Every sitting is finished. Any chapter can still be opened.
+  settings: Sitting settings
+  size: Sitting size
+  sizes:
+    small: Small, 2 boxes
+    medium: Medium, 4 boxes
+    large: Large, 8 boxes
+  reference: Include reference chapters in Continue
+  reference_hint: The glossary, the facilitator and clinician chapters. They can always be opened from the contents.
+  reference_tag: Reference
+  part_progress: '{done} of {total} boxes'
+  unit_boxes: '{done} of {total} boxes'
+  sittings: '{n} sittings'
+  sittings_one: 1 sitting
+  reading: Reading
+  read: Read
+  skipped: 'Skipped ({n})'
+  crumbs_aria: Where you are in the workbook
+  crumb_sitting: 'Sitting {n} of {total}'
+  sections_aria: Sections in this sitting
+  progress_label: Progress through the sitting
+  section_of: 'Section {n} of {total}'
+  back: Back
+  next: Next
+  skip: Skip for now
+  unskip: Answer this after all
+  skipped_note: Skipped. It waits in the Skipped list on the contents page.
+  examples: Worked examples
+  eg_good: An example answer
+  eg_other: An answer that misses the point
+  checks: Final check
+  checks_hint: Tick each one when it is true of what you wrote.
+  your_answers: What you wrote in this chapter
+  empty_answer: Nothing written.
+  done_today: Done for today
+  next_btn: Next sitting
+  finished: Sitting finished.
+  saving: Saving
+  saved: Saved
+  plan_shared: These boxes are the same boxes as My plan. What you write here shows there too.
+  choose_plan: This chapter is your plan. Choose the version you are working from first.
+  not_scheduled: This is not the plan version you chose on My plan, so Continue skips it.

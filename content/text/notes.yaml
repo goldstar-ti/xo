@@ -38,6 +38,12 @@ notes:
   folder_new_note: New note here
   folder_name: Folder name
   folder_actions: 'Actions for folder {name}'
+  r:
+    not_found: That note is not there any more.
+    links_aria: Links between notes
+    links_to: Links to
+    linked_from: Linked from
+    no_links: 'No links yet. Type [[ in the text to link another note.'
   editor:
     write: Write
     preview: Preview
@@ -58,3 +64,25 @@ notes:
     undo: Undo
     redo: Redo
     offline: The editor did not load. Plain text still saves.
+    r:
+      source: Show the Markdown text
+      rich: Show the formatted text
+      link_title: Link
+      link_url: Link address
+      link_set: Add link
+      link_remove: Remove link
+      placeholder: 'Write here. Type / for headings, lists and more.'
+      slash_aria: Blocks to insert
+      note_aria: Notes to link
+      no_notes: No note has that title.
+      slash:
+        h1: Heading 1
+        h2: Heading 2
+        bullets: Bulleted list
+        numbers: Numbered list
+        checklist: Checklist
+        quote: Quote
+        code: Code block
+        table: Table
+        divider: Divider line
+        note: Link to a note

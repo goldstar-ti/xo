@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.168.0 | 2026-12-04 | Notes, Check-ins and My plan in XOR (/r/#/notes, /r/#/checkin, /r/#/plan) with a rich Markdown editor (Tiptap: / for blocks, [[ for note links, a Markdown text view, dictation), check-ins as React Hook Form sittings, and charts of past check-in answers (Recharts); the workbook in sittings at /r/#/workbook, sharing the plan boxes with My plan (D-123). |
 | 2.167.0 | 2026-12-04 | Diary, Duties and Bills in XOR (/r/#/diary, /r/#/obligations, /r/#/bills) with their forms, row menus and phone layouts; the Diary week by the hour draws get-ready and travel time and moves an appointment by drag (mouse, touch, keyboard) in 15-minute steps; appointments gain a length (D-122). |
 | 2.166.0 | 2026-12-04 | Tasks in XOR (/r/#/tasks): list, board, table, Projects, Inbox, Waiting for, Someday and the full task form; board cards move by touch, mouse and keyboard and keep a hand-picked order; the table chooses, resizes and groups columns and saves views; and/or rules in More filters; stack buttons for Focus and Where (D-121). |
 | 2.165.0 | 2026-12-04 | Routine in XOR (/r/#/routine) with To do, Cue, Limit and Cut-off; the XOR Form with show-if fields; Today shows Cues, Cut-offs and a Limit counter; the current app skips the new rules (D-120). |
