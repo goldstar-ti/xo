@@ -4,6 +4,7 @@ import { FieldsSection } from './Fields';
 import { DialsSection } from './Dials';
 import { DisplaySection } from './Display';
 import { FoldsSection } from './Folds';
+import { OverlaysSection } from './Overlays';
 
 /** Live catalogue of every XOR component, following the active look. */
 export default function Gallery() {
@@ -18,6 +19,7 @@ export default function Gallery() {
       <DialsSection />
       <DisplaySection />
       <FoldsSection />
+      <OverlaysSection />
     </>
   );
 }

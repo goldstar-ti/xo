@@ -7,6 +7,8 @@ import { t, text } from './xo/text';
 import { useLook } from './xo/look';
 import { route, useHash } from './router';
 import { Icon } from './ui/Icon';
+import { Toasts } from './ui/Toasts';
+import { Tips } from './ui/Tips';
 import { SignIn } from './screens/SignIn';
 
 export type Boot = 'ready' | 'signed-out' | 'failed';
@@ -138,6 +140,8 @@ export function App({ boot: initialBoot }: { boot: Boot }) {
         {tabKeys.map(navLink)}
         {navLink('more')}
       </nav>
+      <Toasts />
+      <Tips />
     </>
   );
 }

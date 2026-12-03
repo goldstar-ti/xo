@@ -385,6 +385,47 @@ with sync_playwright() as p:
     pg.keyboard.press("ArrowDown")
     assert pg.evaluate("document.activeElement?.dataset?.key") == "a"
 
+    # R1f: menus, dialogs, popovers, toasts and tooltips.
+    pg.wait_for_selector('[data-gal="overlays"]', timeout=20000)
+    menu_btn = pg.locator('[data-gal-example="menu"] button.xo-icon-btn')
+    menu_btn.click()
+    expect(pg.locator("ul.xo-menu")).to_be_visible()
+    assert pg.evaluate("document.activeElement?.dataset?.menuId") == "one"
+    pg.keyboard.press("ArrowDown")
+    assert pg.evaluate("document.activeElement?.dataset?.menuId") == "two"
+    pg.keyboard.press("Enter")
+    expect(pg.locator("ul.xo-menu")).to_have_count(0)
+    expect(pg.locator("[data-gal-menu-ran]")).to_have_text("two")
+    menu_btn.click()
+    expect(pg.locator("ul.xo-menu")).to_be_visible()
+    pg.keyboard.press("Escape")
+    expect(pg.locator("ul.xo-menu")).to_have_count(0)
+    assert pg.evaluate("document.activeElement === document.querySelector('[data-gal-example=\"menu\"] button')")
+    menu_btn.click()
+    expect(pg.locator("ul.xo-menu")).to_be_visible()
+    pg.locator("#view h1").click()
+    expect(pg.locator("ul.xo-menu")).to_have_count(0)
+
+    pg.locator('[data-gal-example="dialog"] button').click()
+    dlg = pg.locator("dialog.sheet[open]")
+    expect(dlg).to_be_visible()
+    assert dlg.evaluate("el => el.matches(':modal')")
+    dlg.get_by_role("button", name=W("common.cancel")).click()
+    expect(dlg).to_have_count(0)
+
+    pg.locator('[data-gal-example="popover"] button').click()
+    pop = pg.locator("dialog.xo-pop[open]")
+    expect(pop).to_be_visible()
+    assert not pop.evaluate("el => el.matches(':modal')")
+    pop.get_by_role("button", name=W("common.close")).click()
+    expect(pop).to_have_count(0)
+
+    pg.locator('[data-gal-example="toast"] button').click()
+    toast_el = pg.locator("#toasts .xo-toast.done").last
+    expect(toast_el).to_be_visible()
+    toast_el.locator(".xo-toast-close").click()
+    expect(pg.locator("#toasts .xo-toast.done")).to_have_count(0)
+
     b.close()
 
 assert not errors, errors
