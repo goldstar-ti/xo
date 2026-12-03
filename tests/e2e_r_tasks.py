@@ -143,6 +143,72 @@ with sync_playwright() as p:
     )
     pg.evaluate(CLEAN)
 
+    # R5d: the list, quick add, the filters and the row menu.
+    tag = pg.evaluate("async () => (await import('/js/lkp.js')).rows('task_tag')[0].id")
+    old = "2020-01-01T00:00:00.000Z"
+    for tid, data in [
+        ("r5-a", {"title": "R5 a", "status": "todo", "priority": "high", "est": 20, "tags": [tag]}),  # wording-ok
+        ("r5-b", {"title": "R5 b", "status": "todo", "priority": "normal"}),
+        ("r5-c", {"title": "R5 c", "status": "doing", "energy": "high"}),
+        ("r5-old", {"title": "R5 old", "status": "todo", "touched": old, "created": old}),
+    ]:
+        pg.evaluate(SAVE, [tid, data])
+    pg.goto(BASE + "/r/#/tasks/list")
+    pg.wait_for_selector(".tasks-screen", timeout=20000)
+
+    def row(i):
+        return pg.locator(f'li[data-task-id="{i}"]')
+
+    expect(row("r5-a")).to_be_visible()
+    expect(pg.locator('section[data-part="doing"] li[data-task-id="r5-c"]')).to_be_visible()
+    expect(pg.locator('details[data-part="stale"] li[data-task-id="r5-old"]')).to_be_attached()
+    pg.fill(".tasks-screen form.quick input", "R5 quick !high 15m")  # wording-ok
+    expect(pg.locator(".tasks-screen p.hint")).to_be_visible()
+    pg.press(".tasks-screen form.quick input", "Enter")
+    until(
+        pg,
+        "async () => (await import('/js/store.js')).all().some((i) => i.kind === 'task'"
+        " && i.data.title === 'R5 quick' && i.data.priority === 'high' && i.data.est === 15)",  # wording-ok
+    )
+    row("r5-b").locator("label.xo-tick").click()
+    until(pg, "async () => (await import('/js/store.js')).get('r5-b')?.data.status === 'done'")
+    row("r5-a").locator('[data-fk="task-pick"]').click()
+    until(pg, "async (d) => (await import('/js/store.js')).get('r5-a')?.data.today === d", day)
+    pg.click('[data-fk="tf-focus:low"]')
+    expect(row("r5-c")).to_have_count(0)
+    expect(pg.locator('[data-fk="tasks-hidden"]')).to_be_visible()
+    pg.click('[data-fk="tf-focus:"]')
+    expect(row("r5-c")).to_be_visible()
+    pg.locator(f'[data-fk="tf-tag:{tag}"]').click()
+    expect(row("r5-c")).to_have_count(0)
+    expect(row("r5-a")).to_be_visible()
+    pg.click('[data-fk="tf-clear"]')
+    expect(row("r5-c")).to_be_visible()
+    assert pg.locator('[data-fk^="tf-where:"]').count() > 0
+    row("r5-c").click(button="right")
+    pg.get_by_role("menuitem", name=W("common.menu.duplicate")).click()
+    copy = "R5 c" + W("common.menu.copy_suffix")
+    until(
+        pg,
+        "async (n) => (await import('/js/store.js')).all().some((i) => i.kind === 'task' && i.data.title === n)",
+        copy,
+    )
+    row("r5-c").click(button="right")
+    pg.get_by_role("menuitem", name=W("common.menu.delete")).click()
+    pg.get_by_role("dialog").get_by_role("button", name=W("common.delete")).click()
+    until(pg, "async () => !(await import('/js/store.js')).get('r5-c')")
+    pg.locator('details[data-part="stale"] summary').click()
+    # Settle any scroll first: a late scroll event closes a menu that has just opened.
+    row("r5-old").scroll_into_view_if_needed()
+    pg.wait_for_timeout(400)
+    row("r5-old").locator('[data-fk="task-review"]').click()
+    pg.get_by_role("menuitem", name=W("lists.tasks.archive")).click()
+    until(pg, "async () => !!(await import('/js/store.js')).get('r5-old')?.data.archived")
+    pg.click('[data-fk="tasks-style:cards"]')
+    expect(pg.locator('article.task-card[data-task-id="r5-a"]')).to_be_visible()
+    pg.click('[data-fk="tasks-style:rows"]')
+    pg.evaluate(CLEAN)
+
     b.close()
 
 assert not errors, errors

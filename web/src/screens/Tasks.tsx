@@ -1,18 +1,27 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { today } from '/js/core.js';
 import { screenName } from '/js/names.js';
 import * as store from '/js/store.js';
-import { Button, notify } from '../ui';
+import { Button, ConfirmDialog, FoldAllButton, Segmented, notify } from '../ui';
 import { t } from '../xo/text';
 import { useStore } from '../xo/store';
-import { allTasks } from '../tasks/actions';
+import type { Task } from '../tasks/actions';
+import { FilterBar } from '../tasks/FilterBar';
+import { ListView } from '../tasks/ListView';
+import { QuickAdd } from '../tasks/QuickAdd';
 import { TaskForm } from '../tasks/TaskForm';
-import { bySort, editHash, usePrefs, viewsOn } from '../tasks/model';
+import { TaskScreen } from '../tasks/TaskRow';
+import { anyFilter, baseFor, filtersOf, gather, listParts, matches, usePrefs, viewsOn } from '../tasks/model';
+
+const fail = (err: unknown) => notify(err instanceof Error ? err.message : String(err), { kind: 'bad' });
 
 /** Tasks screen in XOR (/r/#/tasks): the list and the task form. Later steps add the other views. */
 export default function Tasks({ params }: { params: string[] }) {
   useStore((s) => s.version(), []);
   const [p, setP] = usePrefs();
   const actionsRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [deleting, setDeleting] = useState<Task | null>(null);
   const views = viewsOn();
   const sub = params[0] || '';
   const fromHash = (views as string[]).includes(sub) ? sub : '';
@@ -36,37 +45,84 @@ export default function Tasks({ params }: { params: string[] }) {
     location.hash = `#/tasks/${mode}`;
   };
 
-  const open = allTasks()
-    .filter((i) => i.data.status !== 'done' && !i.data.archived)
-    .sort(bySort);
+  const day = today();
+  const ctx = gather(p);
+  const base = baseFor(mode as never, p, ctx, day);
+  const visible = base.filter((i) => matches(i.data, p, ctx));
+  const hidden = base.length - visible.length;
 
   return (
-    <div className="tasks-screen" data-tasks-screen="" data-mode={mode}>
-      <header className="page-head" data-tasks="">
-        <h1>{screenName('tasks')}</h1>
-        <div className="actions" ref={actionsRef}>
-          <Button
-            variant="primary"
-            data-fk="tasks-add"
-            onClick={() => {
-              location.hash = '#/tasks/new';
-            }}
-          >
-            {t('lists.tasks.r.add')}
-          </Button>
+    <TaskScreen.Provider value={{ askDelete: setDeleting }}>
+      <div className="tasks-screen" data-tasks-screen="" data-mode={mode}>
+        <header className="page-head" data-tasks="">
+          <h1>{screenName('tasks')}</h1>
+          <div className="actions" ref={actionsRef}>
+            {views.length > 1 ? (
+              <Segmented
+                label={t('lists.tasks.view_aria')}
+                options={views.map((v) => [v, t(`lists.tasks.views.${v}`)])}
+                value={mode}
+                fk="tasks-view"
+                onChange={(v) => {
+                  setP({ view: v as typeof p.view });
+                  location.hash = `#/tasks/${v}`;
+                }}
+              />
+            ) : null}
+            {mode === 'list' ? (
+              <Segmented
+                label={t('lists.tasks.style')}
+                options={[
+                  ['rows', t('lists.tasks.style_rows')],
+                  ['cards', t('lists.tasks.style_cards')],
+                ]}
+                value={p.listStyle}
+                fk="tasks-style"
+                onChange={(v) => setP({ listStyle: v as typeof p.listStyle })}
+              />
+            ) : null}
+            <FoldAllButton scopeRef={bodyRef} />
+            <Button
+              variant="primary"
+              data-fk="tasks-add"
+              onClick={() => {
+                location.hash = '#/tasks/new';
+              }}
+            >
+              {t('lists.tasks.r.add')}
+            </Button>
+          </div>
+        </header>
+        <QuickAdd />
+        {mode !== 'inbox' ? <FilterBar p={filtersOf(p)} ctx={ctx} set={setP} /> : null}
+        {mode !== 'inbox' && anyFilter(p) && hidden > 0 ? (
+          <p className="note" data-fk="tasks-hidden">
+            {t('lists.tasks.filter.hidden', { count: hidden })}
+          </p>
+        ) : null}
+        <div ref={bodyRef} className={mode === 'list' ? undefined : `tasks-${mode}`}>
+          <ListView parts={listParts(visible, ctx, day)} ctx={ctx} style={p.listStyle} />
         </div>
-      </header>
-      <ul className="list">
-        {open.map((i) => (
-          <li key={i.id} data-task-id={i.id}>
-            <a className="row-main" href={editHash(i.id)}>
-              <span>{i.data.title}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-      {sub === 'new' ? <TaskForm anchorRef={actionsRef} onClose={close} /> : null}
-      {editing && editing.kind === 'task' ? <TaskForm key={editing.id} item={editing} anchorRef={actionsRef} onClose={close} /> : null}
-    </div>
+        {sub === 'new' ? <TaskForm anchorRef={actionsRef} onClose={close} /> : null}
+        {editing && editing.kind === 'task' ? (
+          <TaskForm key={editing.id} item={editing} anchorRef={actionsRef} onClose={close} />
+        ) : null}
+        <ConfirmDialog
+          open={!!deleting}
+          title={t('lists.tasks.r.delete_title')}
+          body={t('lists.tasks.r.delete_body', { title: deleting?.data.title || '' })}
+          confirmLabel={t('common.delete')}
+          onConfirm={() => {
+            if (deleting) {
+              store
+                .remove(deleting.id)
+                .then(() => notify(t('forms.deleted')))
+                .catch(fail);
+            }
+          }}
+          onClose={() => setDeleting(null)}
+        />
+      </div>
+    </TaskScreen.Provider>
   );
 }

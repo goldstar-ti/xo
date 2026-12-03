@@ -214,3 +214,6 @@
 .routine-screen > .note, .routine-screen > .empty { margin: 0; }
 .routine-screen .xo-disc-body > .list.timed { margin: 0; padding: 0; list-style: none; }
 .routine-screen .list.timed li.off .link-row-title { color: var(--muted); }
+
+/* Tasks: stack groups inside the filter groups size to their content. */
+.tf-group .xo-stack-group { width: auto; }
