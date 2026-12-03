@@ -21,7 +21,9 @@ offsite = []
 PARITY = """async ([sel, expr]) => {
   const ui = await import('/js/ui.js');
   const icons = await import('/js/icons.js');
-  const want = (new Function('ui', 'icons', 'return ' + expr))(ui, icons);
+  const tabs = await import('/js/tabs.js');
+  const tree = await import('/js/tree.js');
+  const want = (new Function('ui', 'icons', 'tabs', 'tree', 'return ' + expr))(ui, icons, tabs, tree);
   const sig = (el) => [
     el.localName, [...el.classList].sort().join('.'), el.getAttribute('role'), el.getAttribute('type'),
     ['aria-pressed', 'aria-checked', 'aria-selected', 'aria-expanded'].map((a) => el.getAttribute(a)).join('|'),
@@ -335,6 +337,53 @@ with sync_playwright() as p:
     expect(pgr.locator("li").first).to_have_text("One")
 
     assert pg.locator('[data-gal-example="link-row"] a.link-row').bounding_box()["height"] >= 2.5 * rem - 0.5
+
+    # R1e: folds, tabs and the tree.
+    pg.wait_for_selector('[data-gal="folds"]', timeout=20000)
+    t1_txt = json.dumps(W("appearance.preview.samples.tab_one"))
+    t2_txt = json.dumps(W("appearance.preview.samples.tab_two"))
+    tl_txt = json.dumps(W("appearance.preview.samples.tabs_label"))
+    nt_txt = json.dumps(W("appearance.preview.samples.notice"))
+    wk_txt = json.dumps(W("appearance.preview.samples.week"))
+    parity(
+        pg,
+        "disclosure",
+        f"ui.disclosure({t1_txt}, document.createElement('p'), {{ icon: 'tabler/calendar-due', count: 4 }})",
+    )
+    parity(
+        pg,
+        "tab-strip",
+        f"tabs.tabStrip({{ label: {tl_txt}, active: 'one', "
+        f"items: [{{ key: 'one', label: {t1_txt} }}, {{ key: 'two', label: {t2_txt} }}] }}).el",
+    )
+    parity(
+        pg,
+        "tree",
+        f"tree.tree({{ label: {tl_txt}, selected: 'a', nodes: [{{ key: 'g1', label: {t1_txt}, open: true, "
+        f"children: [{{ key: 'a', label: {day_js} }}, {{ key: 'b', label: {wk_txt} }}] }}] }}).el",
+    )
+    _ = nt_txt
+
+    fold_btn = pg.locator('[data-gal-example="fold-all"] button.xo-fold')
+    expect(fold_btn).to_have_attribute("aria-label", W("common.expand_all"))
+    fold_btn.click()
+    expect(pg.locator('[data-gal="folds"] details[open]')).to_have_count(2)
+    expect(fold_btn).to_have_attribute("aria-label", W("common.collapse_all"))
+    fold_btn.click()
+    expect(pg.locator('[data-gal="folds"] details[open]')).to_have_count(0)
+    expect(fold_btn).to_have_attribute("aria-label", W("common.expand_all"))
+
+    tab_one = pg.locator('[data-gal-example="tab-strip"] button[data-key="one"]')
+    tab_one.click()
+    pg.keyboard.press("ArrowRight")
+    expect(pg.locator('[data-gal-example="tab-strip"] button[data-key="two"]')).to_have_attribute(
+        "aria-selected", "true"
+    )
+
+    tree_root = pg.locator('[data-gal-example="tree"] li[data-key="g1"]')
+    tree_root.focus()
+    pg.keyboard.press("ArrowDown")
+    assert pg.evaluate("document.activeElement?.dataset?.key") == "a"
 
     b.close()
 
