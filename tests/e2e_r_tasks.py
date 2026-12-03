@@ -201,12 +201,70 @@ with sync_playwright() as p:
     # Settle any scroll first: a late scroll event closes a menu that has just opened.
     row("r5-old").scroll_into_view_if_needed()
     pg.wait_for_timeout(400)
-    row("r5-old").locator('[data-fk="task-review"]').click()
-    pg.get_by_role("menuitem", name=W("lists.tasks.archive")).click()
+    for _ in range(4):
+        row("r5-old").locator('[data-fk="task-review"]').click()
+        try:
+            pg.get_by_role("menuitem", name=W("lists.tasks.archive")).click(timeout=3000)
+            break
+        except Exception:
+            pg.wait_for_timeout(400)
+    else:
+        raise AssertionError("the review menu would not stay open")
     until(pg, "async () => !!(await import('/js/store.js')).get('r5-old')?.data.archived")
     pg.click('[data-fk="tasks-style:cards"]')
     expect(pg.locator('article.task-card[data-task-id="r5-a"]')).to_be_visible()
     pg.click('[data-fk="tasks-style:rows"]')
+    pg.evaluate(CLEAN)
+
+    # R5e: Projects, Inbox, Waiting for, Someday, and Categories and places.
+    for tid, data in [
+        ("r5-p", {"title": "R5 proj task", "status": "todo", "project": "R5 P"}),
+        ("r5-w", {"title": "R5 wait", "status": "todo", "waiting": {"who": "R5 Who", "since": day, "chase": day}}),
+        ("r5-s", {"title": "R5 some", "status": "todo", "someday": True}),
+    ]:
+        pg.evaluate(SAVE, [tid, data])
+    pg.goto(BASE + "/r/#/tasks/projects")
+    pg.wait_for_selector("[data-tasks-projects]", timeout=20000)
+    expect(pg.locator("[data-tasks-projects]")).to_be_visible()
+    pg.locator('li[role="treeitem"][data-key="r5-p"] > .tree-row').click()
+    expect(pg.locator('form[data-fk="task-form"]')).to_be_visible()
+    pg.locator('form[data-fk="task-form"] [data-fk="form-cancel"]').click()
+    pg.goto(BASE + "/r/#/tasks/waiting")
+    expect(pg.locator('section[data-who="R5 Who"] li[data-task-id="r5-w"]')).to_be_visible()
+    pg.goto(BASE + "/r/#/tasks/someday")
+    pg.locator('li[data-task-id="r5-s"] [data-fk="task-make-active"]').click()
+    until(pg, "async () => (await import('/js/store.js')).get('r5-s')?.data.someday === false")
+    pg.goto(BASE + "/r/#/tasks/inbox")
+    pg.wait_for_selector(".tasks-inbox", timeout=20000)
+    shown = pg.locator(".tasks-inbox ul.list").count() + pg.locator(".tasks-inbox p.empty").count()
+    assert shown == 1, shown
+    pg.goto(BASE + "/r/#/tasks/list")
+    pg.wait_for_selector(".tasks-screen", timeout=20000)
+    pg.wait_for_timeout(400)
+    pg.click('[data-fk="tasks-menu"]')
+    pg.get_by_role("menuitem", name=W("lists.tasks.manage")).click()
+    add = pg.locator('[data-fk="manage-add-places"] input')
+    add.fill("R5 place")
+    add.press("Enter")
+    until(
+        pg,
+        "async () => (await import('/js/lkp.js')).rows('task_place').some((r) => r.name === 'R5 place')",
+    )
+    entry = pg.locator('section[data-manage="places"] li[data-name="R5 place"]')
+    for _ in range(4):
+        entry.get_by_role("button", name=W("lists.tasks.row_menu", title="R5 place")).click()
+        try:
+            pg.get_by_role("menuitem", name=W("lists.tasks.manage_remove")).click(timeout=3000)
+            break
+        except Exception:
+            pg.wait_for_timeout(400)
+    else:
+        raise AssertionError("the row menu would not stay open")
+    until(
+        pg,
+        "async () => !(await import('/js/lkp.js')).rows('task_place').some((r) => r.name === 'R5 place')",
+    )
+    pg.keyboard.press("Escape")
     pg.evaluate(CLEAN)
 
     b.close()

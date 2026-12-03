@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { today } from '/js/core.js';
 import { screenName } from '/js/names.js';
 import * as store from '/js/store.js';
-import { Button, ConfirmDialog, FoldAllButton, Segmented, notify } from '../ui';
+import { Button, ConfirmDialog, FoldAllButton, Menu, Segmented, notify } from '../ui';
 import { t } from '../xo/text';
 import { useStore } from '../xo/store';
 import type { Task } from '../tasks/actions';
 import { FilterBar } from '../tasks/FilterBar';
 import { ListView } from '../tasks/ListView';
+import { Manage } from '../tasks/Manage';
+import { InboxView, ProjectsView, SomedayView, WaitingView } from '../tasks/OtherViews';
 import { QuickAdd } from '../tasks/QuickAdd';
 import { TaskForm } from '../tasks/TaskForm';
 import { TaskScreen } from '../tasks/TaskRow';
@@ -22,6 +24,7 @@ export default function Tasks({ params }: { params: string[] }) {
   const actionsRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [deleting, setDeleting] = useState<Task | null>(null);
+  const [manage, setManage] = useState(false);
   const views = viewsOn();
   const sub = params[0] || '';
   const fromHash = (views as string[]).includes(sub) ? sub : '';
@@ -81,6 +84,11 @@ export default function Tasks({ params }: { params: string[] }) {
                 onChange={(v) => setP({ listStyle: v as typeof p.listStyle })}
               />
             ) : null}
+            <Menu
+              data-fk="tasks-menu"
+              label={t('lists.tasks.screen_menu')}
+              items={[{ label: t('lists.tasks.manage'), icon: 'tabler/tags', run: () => setManage(true) }]}
+            />
             <FoldAllButton scopeRef={bodyRef} />
             <Button
               variant="primary"
@@ -101,8 +109,19 @@ export default function Tasks({ params }: { params: string[] }) {
           </p>
         ) : null}
         <div ref={bodyRef} className={mode === 'list' ? undefined : `tasks-${mode}`}>
-          <ListView parts={listParts(visible, ctx, day)} ctx={ctx} style={p.listStyle} />
+          {mode === 'projects' ? (
+            <ProjectsView visible={visible} ctx={ctx} />
+          ) : mode === 'inbox' ? (
+            <InboxView />
+          ) : mode === 'waiting' ? (
+            <WaitingView visible={visible} ctx={ctx} day={day} />
+          ) : mode === 'someday' ? (
+            <SomedayView visible={visible} ctx={ctx} />
+          ) : (
+            <ListView parts={listParts(visible, ctx, day)} ctx={ctx} style={p.listStyle} />
+          )}
         </div>
+        <Manage open={manage} anchorRef={actionsRef} onClose={() => setManage(false)} />
         {sub === 'new' ? <TaskForm anchorRef={actionsRef} onClose={close} /> : null}
         {editing && editing.kind === 'task' ? (
           <TaskForm key={editing.id} item={editing} anchorRef={actionsRef} onClose={close} />
