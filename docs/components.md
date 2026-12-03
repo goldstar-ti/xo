@@ -58,7 +58,7 @@ The live catalogue is the gallery at `/r/#/gallery`. Every component follows the
 | `Sx` | `web/src/sx/Sx.tsx` | Small graphics drawn from a `look.sx` style spec (`line:*`, `tile:*`) |
 | `Mixer` | `web/src/ui/Mixer.tsx` | Pick target, pick part, pick attribute and edit one value beside a live stage |
 | `GlyphMixer` | `web/src/sx/GlyphMixer.tsx` | Editing day line glyphs and icon tiles through `Mixer` and `look.sx` |
-| `Form` | `web/src/ui/Form.tsx` | An add or edit form. Fields show or hide by a JsonLogic rule over the values (`showIf`); `formOutput` drops hidden fields on save. |
+| `Form` | `web/src/ui/Form.tsx` | An add or edit form. Fields show or hide by a JsonLogic rule over the values (`showIf`); `formOutput` drops hidden fields on save. Types text, time, number, date, textarea, select, checkbox, stack and custom (a render function); optional tabs with the current app's tab markup. |
 
 ## Flows
 
