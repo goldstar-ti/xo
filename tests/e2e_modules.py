@@ -178,6 +178,29 @@ with sync_playwright() as p:
     assert reminders("task_block") > 0
     pg.evaluate("async () => (await (await import('/js/store.js')).remove('task-mod-test'))")
 
+    # Limits off stops the Cut-off reminders; the Cue reminder stays with the Routine module
+    pg.evaluate(
+        """async () => {
+          const s = await import('/js/store.js');
+          await s.save('routine', 'routine-cut-test', { label: 'Cut test', rule: 'cutoff', time: '23:30', soon: 15, type: 'other', active: true });
+          await s.save('routine', 'routine-cue-test', { label: 'Cue test', rule: 'cue', time: '23:40', type: 'other', active: true });
+        }"""
+    )
+    assert reminders("cutoff%") == 2
+    assert reminders("cue") == 1
+    pg.evaluate("async () => (await import('/js/modules.js')).setSwitch('routine.limits', false)")
+    assert reminders("cutoff%") == 0
+    assert reminders("cue") == 1
+    pg.evaluate("async () => (await import('/js/modules.js')).setSwitch('routine.limits', true)")
+    assert reminders("cutoff%") == 2
+    pg.evaluate(
+        """async () => {
+          const s = await import('/js/store.js');
+          await s.remove('routine-cut-test');
+          await s.remove('routine-cue-test');
+        }"""
+    )
+
     # Today blocks: Coming up off removes the block; its switch on the Modules tab is dimmed when Today is off
     pg.evaluate("async () => (await import('/js/modules.js')).setSwitch('today.coming', false)")
     pg.goto(BASE + "/#/today")
