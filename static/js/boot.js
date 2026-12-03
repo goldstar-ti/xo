@@ -89,6 +89,82 @@
   const RULE = { fine: '1px', medium: '2px', heavy: '3px' };
   const LOUD = { quiet: 0.82, regular: 1, loud: 1.32 };
 
+  // ---- sx: style specs for small graphics (day line glyphs, icon tiles). XOR draws them; the look keeps only what the owner changed.
+  const SX_SHAPES = ['circle', 'ring', 'square', 'rounded', 'diamond', 'triangle', 'hexagon', 'pill', 'star', 'shield', 'none'];
+  // part -> attribute -> rule. c: a choice list. n: [min, max, step]. hex: a colour ('' follows the theme). nullable: null follows a look setting.
+  const SX_ATTRS = {
+    shape: { kind: { c: SX_SHAPES }, size: { n: [0.4, 4, 0.025] }, corner: { n: [0, 12, 1] } },
+    content: { show: { c: ['none', 'kind', 'own'] }, colour: { hex: true }, opacity: { n: [0, 100, 5] }, weight: { n: [1, 3, 0.25], nullable: true }, scale: { n: [50, 150, 5] } },
+    fill: { colour: { hex: true }, opacity: { n: [0, 100, 5] } },
+    stroke: { colour: { hex: true }, opacity: { n: [0, 100, 5] }, weight: { n: [0, 6, 0.5] }, dash: { c: ['solid', 'dashed', 'dotted'] } },
+    bg: { colour: { hex: true }, opacity: { n: [0, 100, 5] }, blur: { n: [0, 12, 1] }, size: { n: [100, 250, 10] } },
+    fx: { kind: { c: ['none', 'glow', 'drop', 'inner', 'halo', 'pulse'] }, colour: { hex: true }, opacity: { n: [0, 100, 5] }, blur: { n: [0, 24, 1] }, x: { n: [-12, 12, 1] }, y: { n: [-12, 12, 1] } },
+  };
+  const SX_BASE = {
+    shape: { kind: 'circle', size: 0.6, corner: 4 }, content: { show: 'none', colour: '', opacity: 100, weight: null, scale: 100 },
+    fill: { colour: '', opacity: 100 }, stroke: { colour: '', opacity: 100, weight: 2, dash: 'solid' },
+    bg: { colour: '', opacity: 0, blur: 0, size: 160 }, fx: { kind: 'none', colour: '', opacity: 60, blur: 6, x: 0, y: 2 },
+  };
+  const SX_FAMILIES = {
+    line: { parts: ['shape', 'content', 'fill', 'stroke', 'bg', 'fx'], def: {} },
+    tile: { parts: ['shape', 'content', 'fill', 'stroke', 'bg', 'fx'], def: { shape: { kind: 'rounded', size: 2.125, corner: 7 }, content: { show: 'own' }, stroke: { weight: 0 } } },
+  };
+  // Kinds of day line entry, in the order Appearance shows them. A new kind is one entry here (and its name under appearance.sx.kinds).
+  // icon: [KIND_ICONS key, fallback]. mod: the module whose colour it takes. line, tile: what differs from the family (false: none). skip: parts it has not got.
+  const SX_KINDS = {
+    routine: { icon: ['routine', 'tabler/repeat'], mod: 'routine', line: {}, tile: {} },
+    duty: { icon: ['obligation', 'tabler/clipboard-check'], mod: 'obligations', line: { shape: { kind: 'diamond', size: 0.7 } }, tile: {} },
+    appt: { icon: ['appointment', 'tabler/calendar-event'], mod: 'diary', line: { shape: { kind: 'rounded', size: 0.75, corner: 4 } }, tile: {} },
+    task: { icon: ['task', 'tabler/checkbox'], mod: 'tasks', line: { shape: { kind: 'rounded', size: 0.65, corner: 4 } }, tile: {} },
+    checkin: { icon: ['checkin_morning', 'tabler/sunrise'], mod: 'checkin', line: { shape: { kind: 'ring', size: 0.75 }, stroke: { weight: 1.5 } }, tile: {} },
+    now: { icon: ['block_next', 'tabler/player-play'], mod: 'today', line: { shape: { kind: 'none', size: 0.75 } }, tile: false, skip: ['content'] },
+  };
+  const SX_IDS = [];
+  Object.keys(SX_FAMILIES).forEach((f) => { SX_IDS.push(f); Object.keys(SX_KINDS).forEach((k) => { if (SX_KINDS[k][f]) SX_IDS.push(f + ':' + k); }); });
+  const sxParts = (id) => { const [f, k] = id.split(':'); const skip = (k && SX_KINDS[k].skip) || []; return SX_FAMILIES[f].parts.filter((p) => !skip.includes(p)); };
+  const sxMerge = (...specs) => { const out = {}; Object.keys(SX_ATTRS).forEach((p) => { out[p] = Object.assign({}, ...specs.map((s) => (s && s[p]) || {})); }); return out; };
+  const sxDefault = (id) => { const [f, k] = id.split(':'); return sxMerge(SX_BASE, SX_FAMILIES[f].def, k ? SX_KINDS[k][f] : null); };
+  // What a target is without its own entry: its default, then (for a kind) the owner's entry for the family.
+  const sxInherited = (sx, id) => { const [f, k] = id.split(':'); return k ? sxMerge(sxDefault(id), sx[f]) : sxDefault(id); };
+  const sxResolve = (sx, id) => sxMerge(sxInherited(sx, id), sx[id]);
+  function sxValue(rule, v) {
+    if (rule.c) return rule.c.includes(v) ? v : undefined;
+    if (rule.hex) return v === '' ? '' : typeof v === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v) ? v.toLowerCase() : undefined;
+    if (v === null) return rule.nullable ? null : undefined;
+    if (typeof v !== 'number' && !(typeof v === 'string' && v.trim() !== '')) return undefined;
+    const n = Number(v);
+    if (!Number.isFinite(n)) return undefined;
+    const [lo, hi, step] = rule.n;
+    return Number((Math.round(Math.min(hi, Math.max(lo, n)) / step) * step).toFixed(4));
+  }
+  // Rebuilt entry by entry. A value is kept only when it changes something: a kind against what it inherits, a family against every default in the family.
+  function cleanSx(raw) {
+    raw = raw && typeof raw === 'object' ? raw : {};
+    const out = {};
+    const same = (a, b) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) < 1e-6);
+    SX_IDS.forEach((id) => { // a family comes before its kinds, so a kind is compared with the cleaned family entry
+      const r = raw[id];
+      if (!r || typeof r !== 'object') return;
+      const [f, k] = id.split(':');
+      const entry = {};
+      sxParts(id).forEach((p) => {
+        const rp = r[p];
+        if (!rp || typeof rp !== 'object') return;
+        const part = {};
+        Object.keys(SX_ATTRS[p]).forEach((a) => {
+          if (!(a in rp)) return;
+          const v = sxValue(SX_ATTRS[p][a], rp[a]);
+          if (v === undefined) return;
+          const idle = k ? same(v, sxInherited(out, id)[p][a]) : SX_IDS.filter((x) => x === f || x.startsWith(f + ':')).every((x) => same(v, sxDefault(x)[p][a]));
+          if (!idle) part[a] = v;
+        });
+        if (Object.keys(part).length) entry[p] = part;
+      });
+      if (Object.keys(entry).length) out[id] = entry;
+    });
+    return out;
+  }
+
   // Text styles: one role for each kind of text, with its default size (rem), weight, line height (a multiplier) and
   // letter spacing (em). The look keeps only what the owner changed, in fs[role] = { size?, weight?, lh?, ls? }.
   // Labels live in content/text/appearance.yaml (text_styles). static/app.css reads --fs-, --fw-, --lh- and --ls- plus the role name.
@@ -178,6 +254,7 @@
     // Chips: their own look apart from buttons. style is soft, dot, underline or pill; colour gives each kind of chip its own hue.
     chips: { style: 'soft', colour: false },
     cf: { head: { on: true, mix: 100, op: 100 }, border: { on: false, mix: 60, op: 100 }, stroke: { on: false, mix: 100, op: 100 }, text: { on: false, mix: 100, op: 100 }, bg: { on: false, mix: 10, op: 100 } },
+    sx: {},
     // swatch is a palette slug ('' follows the accent); light and dark are its step 500 and step 300, copied in so it paints before the list loads.
     pattern: { kind: 'none', swatch: '', light: '', dark: '', pct: 12, seed: '' },
   };
@@ -385,6 +462,7 @@
     });
     out.ident = { widgets: cleanIdent(raw.ident && raw.ident.widgets), tabs: cleanIdent(raw.ident && raw.ident.tabs) };
     out.pattern = cleanPattern(raw.pattern);
+    out.sx = cleanSx(raw.sx);
     out.colourful = raw.colourful === true;
     const rm = raw.months && typeof raw.months === 'object' ? raw.months : {};
     out.months = {
@@ -530,6 +608,39 @@
       rules.push(':root ' + tab + '{border-bottom-color:' + mix(e) + ';}');
     });
     el.textContent = rules.join('');
+  }
+
+  // Every sx target's variables in one style element, rebuilt on every apply. A colour is written only when the owner picked one: the stylesheet holds the theme's.
+  function sxStyle(look) {
+    let el = document.getElementById('xo-sx');
+    if (!el) { el = document.createElement('style'); el.id = 'xo-sx'; document.head.appendChild(el); }
+    const base = look.base === null ? autoBase() : look.base;
+    const pc = (v) => Number((v / 100).toFixed(2));
+    const tone = (hex, op, fallback) => 'color-mix(in oklch,' + (hex || fallback) + ' ' + op + '%,transparent)';
+    el.textContent = SX_IDS.filter((id) => id.includes(':')).map((id) => {
+      const s = sxResolve(look.sx, id), d = [], fx = s.fx, halo = fx.kind === 'halo';
+      const put = (k, v) => d.push('--sx-' + k + ':' + v + ';');
+      const unit = (px) => Number((px * 24 / (s.shape.size * base)).toFixed(2)); // CSS px to the 24-unit drawing
+      put('size', s.shape.size + 'rem');
+      if (s.content.colour) put('ico', s.content.colour);
+      put('ico-op', pc(s.content.opacity)); put('ico-scale', pc(s.content.scale));
+      if (s.content.weight !== null) put('ico-w', s.content.weight);
+      if (s.fill.colour) put('fill', s.fill.colour);
+      put('fill-op', pc(s.fill.opacity));
+      if (s.stroke.colour) put('stroke', s.stroke.colour);
+      put('stroke-op', pc(s.stroke.opacity)); put('stroke-w', s.stroke.weight + 'px');
+      put('dash', s.stroke.dash === 'dashed' ? '3 2' : s.stroke.dash === 'dotted' ? '0.1 ' + Math.max(2, s.stroke.weight * 2) : 'none');
+      put('cap', s.stroke.dash === 'dotted' ? 'round' : 'butt');
+      const bgCol = s.bg.colour || (halo ? fx.colour : '');
+      if (bgCol) put('bg', bgCol);
+      put('bg-op', pc(halo && s.bg.opacity === 0 ? fx.opacity : s.bg.opacity));
+      put('bg-blur', unit(halo ? Math.max(s.bg.blur, fx.blur) : s.bg.blur)); put('bg-size', pc(s.bg.size));
+      if (fx.kind === 'glow') put('filter', 'drop-shadow(0 0 ' + fx.blur + 'px ' + tone(fx.colour, fx.opacity, 'var(--sx-fx-def,var(--leaf))') + ')');
+      if (fx.kind === 'drop') put('filter', 'drop-shadow(' + fx.x + 'px ' + fx.y + 'px ' + fx.blur + 'px ' + tone(fx.colour, fx.opacity, 'var(--ink)') + ')');
+      if (fx.kind === 'inner') { if (fx.colour) put('fx', fx.colour); put('fx-op', pc(fx.opacity)); put('fx-blur', unit(fx.blur)); put('fx-x', unit(fx.x)); put('fx-y', unit(fx.y)); }
+      if (fx.kind === 'pulse') put('anim', 'sx-pulse 2.4s ease-in-out infinite');
+      return '.sx[data-sx="' + id + '"]{' + d.join('') + '}';
+    }).join('');
   }
 
   // What a drawn pattern depends on, so a cached drawing is only reused when none of it has changed.
@@ -700,6 +811,7 @@
     }
     colourOverrides(look.colours);
     identStyle(look.ident);
+    sxStyle(look);
     ['head', 'blocks', 'widgets'].forEach((k) => { root.dataset['ident' + k[0].toUpperCase() + k.slice(1)] = look.identOn[k] ? 'on' : 'off'; });
     root.dataset.pop = state.prefs.pop ? 'on' : 'off';
     root.dataset.navIcons = state.prefs.navIcons ? 'on' : 'off';
@@ -823,6 +935,9 @@
     get editing() { return editing; },
     patternKey: () => patternKey(active().look),
     autoBase, active, scheduledNow, apply, change, undo, encode, decode, surprise, colourOf, snapshot, applySaved, DEVICES,
+    SX_SHAPES, SX_ATTRS, SX_FAMILIES, SX_KINDS, SX_IDS, sxParts, sxDefault,
+    sxInherited: (id) => sxInherited(active().look.sx, id),
+    sxSpec: (id) => sxResolve(active().look.sx, id),
     defaultLook: () => cleanLook({}),
     setEditing(id) { editing = id; apply(); announce(false); },
     reset() { change((s) => { s.base = cleanLook({}); s.scheduled = []; s.prefs = cleanPrefs({}); }); editing = null; apply(); announce(false); },

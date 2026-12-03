@@ -35,6 +35,15 @@ export interface XOLook {
   encode(look: Look): string;
   decode(code: string): Look | null;
   apply(): void;
+  SX_SHAPES: string[];
+  SX_ATTRS: Record<string, Record<string, { c?: string[]; n?: [number, number, number]; hex?: boolean; nullable?: boolean }>>;
+  SX_FAMILIES: Record<string, { parts: string[]; def: Record<string, any> }>;
+  SX_KINDS: Record<string, { icon: [string, string]; mod: string; line: Record<string, any> | false; tile: Record<string, any> | false; skip?: string[] }>;
+  SX_IDS: string[];
+  sxParts(id: string): string[];
+  sxDefault(id: string): Record<string, Record<string, any>>;
+  sxInherited(id: string): Record<string, Record<string, any>>;
+  sxSpec(id: string): Record<string, Record<string, any>>;
   [key: string]: any;
 }
 

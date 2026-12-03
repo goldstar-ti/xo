@@ -6,6 +6,7 @@ python tests/e2e_r.py [base_url]
 
 import json
 import os
+import re
 import sys
 from urllib.parse import urlparse
 
@@ -453,6 +454,38 @@ with sync_playwright() as p:
     r_rem = pg.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)")
     assert abs(r_px - 0.75 * r_rem) < 0.5, (r_px, r_rem)
     pg.evaluate("XOLook.change((s, l) => { l.kit = 'xo'; })")
+
+    # R1h: sx engine.
+    pg.goto(BASE + "/r/#/gallery")
+    pg.wait_for_selector('[data-gal="sx"]', timeout=20000)
+    shape = pg.locator('[data-gal="sx"] .sx[data-sx="line:routine"]:not([data-sx-state]) path.sx-shape').first
+    assert shape.get_attribute("d").startswith("M12 0a12")
+    assert '.sx[data-sx="line:routine"]' in pg.evaluate("document.getElementById('xo-sx').textContent")
+    assert shape.evaluate("(e) => getComputedStyle(e).strokeWidth") == "2px"
+    sx_set = "(sx) => XOLook.change((s, l) => { l.sx = sx; }, { quiet: true })"
+    pg.evaluate(sx_set, {"line:routine": {"shape": {"kind": "star"}, "stroke": {"weight": 4}, "fx": {"kind": "inner"}}})
+    expect(shape).to_have_attribute("d", re.compile(r"^M12 0\.5L15\.5"))  # a quiet change redraws
+    assert shape.evaluate("(e) => getComputedStyle(e).strokeWidth") == "4px"
+    inner = pg.locator('[data-gal="sx"] .sx[data-sx="line:routine"] g[clip-path] path.sx-inner').first
+    assert "blur" in inner.evaluate("(e) => getComputedStyle(e).filter")
+    pg.evaluate(sx_set, {"line": {"stroke": {"weight": 3}}})
+    assert pg.evaluate("XOLook.sxSpec('line:appt').stroke.weight") == 3
+    pg.evaluate(sx_set, {"line:routine": {"shape": {"kind": "circle"}}, "bogus": {"shape": {"kind": "star"}}})
+    assert pg.evaluate("Object.keys(XOLook.active().look.sx).length") == 0
+    code = (
+        "XOLook.decode(XOLook.encode({ ...XOLook.defaultLook(), "
+        "sx: { 'tile:task': { fill: { colour: '#AABBCC' } } } })).sx"
+    )
+    assert pg.evaluate(code) == {"tile:task": {"fill": {"colour": "#aabbcc"}}}
+    pg.evaluate(
+        "XOLook.change((s, l) => { l.sx = { 'line:routine': { fx: { kind: 'pulse' } } }; "
+        "l.motion = 'full'; }, { quiet: true })"
+    )
+    art = pg.locator('[data-gal="sx"] .sx[data-sx="line:routine"] .sx-art').first
+    assert art.evaluate("(e) => getComputedStyle(e).animationName") == "sx-pulse"
+    pg.evaluate("XOLook.change((s, l) => { l.motion = 'reduce'; }, { quiet: true })")
+    assert art.evaluate("(e) => getComputedStyle(e).animationName") == "none"
+    pg.evaluate("XOLook.change((s, l) => { l.sx = {}; l.motion = 'system'; }, { quiet: true })")
 
     b.close()
 

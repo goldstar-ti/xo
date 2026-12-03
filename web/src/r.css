@@ -15,3 +15,22 @@
 .xo-stack-group.sm .xo-stack.on { background: var(--m, var(--leaf)); color: var(--paper); }
 :root[data-kit="ribbon"] .xo-stack { border-radius: var(--rb-r-sm); }
 :root[data-kit="ribbon"] .xo-stack-group.sm { border-radius: var(--rb-r-md); }
+
+/* sx: small graphics from a style spec. boot.js writes --sx-* per target into #xo-sx; a --sx-*-def is the theme's colour for a part. */
+.sx { display: inline-grid; place-items: center; flex: none; width: var(--sx-size, 1rem); height: var(--sx-size, 1rem); color: var(--sx-ico, var(--sx-ico-def, currentColor)); }
+.sx > * { grid-area: 1 / 1; }
+.sx-art { width: 100%; height: 100%; overflow: visible; filter: var(--sx-filter, none); }
+.sx-shape { fill: var(--sx-fill, var(--sx-fill-def, transparent)); fill-opacity: var(--sx-fill-op, 1); fill-rule: evenodd; stroke: var(--sx-stroke, var(--sx-stroke-def, currentColor)); stroke-opacity: var(--sx-stroke-op, 1); stroke-width: var(--sx-stroke-w, 0px); stroke-dasharray: var(--sx-dash, none); stroke-linecap: var(--sx-cap, butt); stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.sx-bg { fill: var(--sx-bg, var(--sx-bg-def, currentColor)); fill-opacity: var(--sx-bg-op, 0); fill-rule: evenodd; transform-box: fill-box; transform-origin: center; transform: scale(var(--sx-bg-size, 1.6)); filter: blur(calc(var(--sx-bg-blur, 0) * 1px)); }
+.sx-inner { fill: none; stroke: var(--sx-fx, var(--ink)); stroke-opacity: var(--sx-fx-op, 0.6); stroke-width: calc(var(--sx-fx-blur, 2) * 2px); filter: blur(calc(var(--sx-fx-blur, 2) * 1px)); translate: calc(var(--sx-fx-x, 0) * 1px) calc(var(--sx-fx-y, 0) * 1px); }
+.sx-ico { width: calc(var(--sx-size, 1rem) * 0.59 * var(--sx-ico-scale, 1)); height: calc(var(--sx-size, 1rem) * 0.59 * var(--sx-ico-scale, 1)); opacity: var(--sx-ico-op, 1); }
+.sx-ico svg[stroke] { stroke-width: var(--sx-ico-w, var(--ico-stroke, 1.75)); }
+@keyframes sx-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.12); opacity: 0.75; } }
+:root[data-xo-motion="full"] .sx-art { animation: var(--sx-anim, none); transform-origin: center; }
+/* The theme's colours for the two families, until the owner picks one. */
+.sx[data-sx^="line"] { --sx-fill-def: var(--paper); --sx-stroke-def: var(--muted); --sx-ico-def: var(--muted); --sx-bg-def: var(--m, var(--leaf)); --sx-fx-def: var(--m, var(--leaf)); }
+.sx[data-sx="line:appt"] { --sx-fill-def: var(--ink); --sx-stroke-def: var(--ink); --sx-ico-def: var(--paper); }
+.sx[data-sx="line:now"] { --sx-fill-def: var(--c-now); --sx-stroke-def: var(--c-now); }
+.sx[data-sx^="line"][data-sx-state="done"] .sx-shape { fill: var(--sx-stroke, var(--leaf)); stroke: var(--sx-stroke, var(--leaf)); }
+.sx[data-sx^="line"][data-sx-state="missed"] .sx-shape { stroke: var(--c-missed); }
+.sx[data-sx^="tile"] { --sx-fill-def: var(--m-soft, var(--leaf-soft)); --sx-stroke-def: var(--m, var(--leaf)); --sx-ico-def: var(--m, var(--leaf)); --sx-bg-def: var(--m, var(--leaf)); --sx-fx-def: var(--m, var(--leaf)); }
