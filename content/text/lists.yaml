@@ -21,6 +21,9 @@ lists:
     allow: 'allow {duration}'
     done_aria: 'Done: {title}'
     overdue_since: 'overdue since {day}'
+    r:
+      delete_title: Delete this entry
+      delete_body: '{name} will be deleted. This cannot be undone.'
   diary:
     heading: Diary
     add: Add appointment
@@ -43,6 +46,9 @@ lists:
       fab: Add or copy an appointment
       new_tab: New appointment
       copy_tab: Copy
+    r:
+      not_found: That appointment is not there any more.
+      about: 'about {duration}'
   tasks:
     heading: Tasks
     add_placeholder: 'Add a task. Try: Call the bank friday !high 20m'

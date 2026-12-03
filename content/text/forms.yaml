@@ -40,6 +40,17 @@ forms:
     hints:
       prep: Be generous. These set your get-ready and leave reminders.
       court: Adds a reminder one week before.
+    r:
+      labels:
+        mins: How long (m)
+        remind: Send reminders
+      hints:
+        remind: Turn this off to stop every reminder for this appointment.
+      reminders: Reminders
+      told: 'You will be told to get ready at {ready} and to leave at {leave}.'
+      told_leave: 'You will be told to leave at {leave}.'
+      told_soon: 'You will be told at {soon}, 15 minutes before it starts.'
+      told_off: Reminders are off for this appointment.
   task:
     projects_list: projects
     heading_edit: Edit task
