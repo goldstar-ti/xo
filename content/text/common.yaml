@@ -22,6 +22,7 @@ common:
   expand_all: Expand all
   collapse_all: Collapse all
   not_saved_offline: No connection. Nothing was saved.
+  retry: Try again
   save: Save
   apply: Apply
   pick_colour: Pick colour

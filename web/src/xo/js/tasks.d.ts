@@ -1,0 +1,13 @@
+export declare const PRIORITIES: string[];
+export declare const STATUSES: string[];
+export declare const ENERGIES: string[];
+export declare function normaliseTask(raw: any): any;
+export declare function isActionable(t: any, day?: string): boolean;
+export declare function compareTasks(a: any, b: any): number;
+export declare function isBlocked(task: any, all: any[]): boolean;
+export declare function wouldCycle(id: string, blockers: string[], all: any[]): boolean;
+export declare function nextRepeat(repeat: any, fromDay?: string): string | null;
+export declare function isStale(task: any, days: number, day?: string): boolean;
+export declare function pace(tasks: any[]): { ratio: number; n: number };
+export declare function parseQuick(text: string, opts?: any): any;
+export declare function fuzzyScore(query: string, target: string): number;

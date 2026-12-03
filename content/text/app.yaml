@@ -82,3 +82,15 @@ app:
     password: Password
     password_again: Password again
     password_hint: At least 8 characters.
+  r:
+    name: XOR
+    open: Open XOR
+    back: Back to XO
+    home_title: XOR
+    home: The screens listed here are rebuilt in XOR. The rest open in XO.
+    items: '{n} entries loaded'
+    not_built_title: '{name} is not in XOR yet'
+    not_built: This screen has not been rebuilt yet.
+    open_current: 'Open {name} in XO'
+    sign_in: Sign in to XO, then open this page again.
+    go_sign_in: Go to sign-in
