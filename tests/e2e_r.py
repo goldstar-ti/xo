@@ -693,8 +693,10 @@ with sync_playwright() as p:
     pg.evaluate(
         """async () => {
           const s = await import('/js/store.js');
-          await s.save('routine', 'r4-cutoff', { label: 'R4 cutoff', rule: 'cutoff', time: '23:59', soon: 15, type: 'other', active: true });
-          await s.save('routine', 'r4-lim', { label: 'R4 lim', rule: 'limit', max: 2, time: '', type: 'other', active: true });
+          await s.save('routine', 'r4-cutoff',
+            { label: 'R4 cutoff', rule: 'cutoff', time: '23:59', soon: 15, type: 'other', active: true });
+          await s.save('routine', 'r4-lim',
+            { label: 'R4 lim', rule: 'limit', max: 2, time: '', type: 'other', active: true });
         }"""
     )
     pg.goto(BASE + "/r/#/today")
@@ -725,8 +727,12 @@ with sync_playwright() as p:
     pg.evaluate(
         """async () => {
           const s = await import('/js/store.js');
-          const ids = s.byKind('routine').filter((i) => i.id.startsWith('r4-') || String(i.data.label).startsWith('R4 ')).map((i) => i.id);
-          const ticks = s.byKind('tick').filter((i) => ids.some((id) => i.id.startsWith('tick:' + id + ':'))).map((i) => i.id);
+          const ids = s.byKind('routine')
+            .filter((i) => i.id.startsWith('r4-') || String(i.data.label).startsWith('R4 '))
+            .map((i) => i.id);
+          const ticks = s.byKind('tick')
+            .filter((i) => ids.some((id) => i.id.startsWith('tick:' + id + ':')))
+            .map((i) => i.id);
           await s.removeMany([...ids, ...ticks]);
         }"""
     )

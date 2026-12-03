@@ -182,8 +182,10 @@ with sync_playwright() as p:
     pg.evaluate(
         """async () => {
           const s = await import('/js/store.js');
-          await s.save('routine', 'routine-cut-test', { label: 'Cut test', rule: 'cutoff', time: '23:30', soon: 15, type: 'other', active: true });
-          await s.save('routine', 'routine-cue-test', { label: 'Cue test', rule: 'cue', time: '23:40', type: 'other', active: true });
+          await s.save('routine', 'routine-cut-test',
+            { label: 'Cut test', rule: 'cutoff', time: '23:30', soon: 15, type: 'other', active: true });
+          await s.save('routine', 'routine-cue-test',
+            { label: 'Cue test', rule: 'cue', time: '23:40', type: 'other', active: true });
         }"""
     )
     assert reminders("cutoff%") == 2
