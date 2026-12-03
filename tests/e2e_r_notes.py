@@ -278,6 +278,72 @@ with sync_playwright() as p:
     pg.set_viewport_size({"width": 1280, "height": 900})
     pg.evaluate(CLEAN)
 
+    # R7d: a check-in as a sitting: answers, saving, one question at a time, the signs reveal.
+    d20 = pg.evaluate("import('/js/core.js').then((c) => c.addDays(c.today(), -20))")
+    sleep0 = pg.evaluate("import('/js/lookups.js').then((l) => l.rows('sleep')[0].text)")
+    body0 = pg.evaluate("import('/js/lookups.js').then((l) => l.rows('body')[0].text)")
+    fuel0 = W("checkin.fuel_chips.0")
+    pg.goto(BASE + f"/r/#/checkin/morning/{d20}")
+    expect(pg.locator('.checkin-host [data-sitting="ci"]')).to_be_visible()
+    expect(pg.locator(".checkin-tabs")).to_have_count(0)
+    assert pg.locator(".checkin-step:visible").count() >= 5
+    pg.locator('[data-q="sleep"]').get_by_role("button", name=sleep0, exact=True).click()
+    pg.locator('[data-q="body"]').get_by_role("button", name=body0, exact=True).click()
+    pg.locator('[data-q="fuel"]').get_by_role("button", name=fuel0, exact=True).click()
+    pg.locator("#ci-goodlife").click()
+    pg.keyboard.type("R7 good")
+    pg.locator('[data-fk="ci-save"]').click()
+    until(pg, "() => location.hash === '#/today'")
+    d = pg.evaluate(GET, f"checkin:morning:{d20}")
+    assert d["sleep"] == sleep0, d
+    assert body0 in d["body"], d
+    assert d["fuel"] == fuel0, d
+    assert "R7 good" in d["goodlife"], d
+    assert d["type"] == "morning", d  # wording-ok
+    assert d["at"], d
+
+    # Reopen: the saved answers come back.
+    pg.goto(BASE + f"/r/#/checkin/morning/{d20}")
+    expect(pg.locator(".page-head p.meta")).to_contain_text(W("checkin.saved_suffix"))
+    expect(pg.locator('[data-q="sleep"]').get_by_role("button", name=sleep0, exact=True)).to_have_attribute(
+        "aria-pressed", "true"
+    )
+
+    # One question at a time, with the signs reveal.
+    pg.evaluate(SAVE, ["settings", "settings", {**(settings0 or {}), "checkinSteps": "always"}])  # wording-ok
+    plan_signs = {
+        **((plan0 or {}).get("answers") or {}),
+        "signs": "R7 sign",
+        "instead": "R7 instead",
+        "team": "R7 friend 0400 000 000",
+    }
+    pg.evaluate(SAVE, ["plan", "plan", {**(plan0 or {}), "variant": "online", "answers": plan_signs}])  # wording-ok
+    pg.goto(BASE + f"/r/#/checkin/evening/{d20}")
+    expect(pg.locator(".checkin-tabs")).to_be_visible()
+    expect(pg.locator(".checkin-step:visible")).to_have_count(1)
+    expect(pg.locator('[data-fk="ci-save"]')).to_have_count(0)
+    pg.locator('[data-fk="ci-next"]').click()
+    expect(pg.locator('.checkin-tab[aria-selected="true"]')).to_have_count(1)
+    expect(pg.locator(".checkin-tab").nth(1)).to_have_attribute("aria-selected", "true")
+    pg.locator(".checkin-tab", has_text=W("checkin.signs.question")).click()
+    pg.locator(f'[data-fk="ci-signs:{W("checkin.signs_chips.1")}"]').click()
+    expect(pg.locator('[data-q="signs"] a[href="tel:0400000000"]')).to_be_visible()
+    pg.locator(".checkin-tab").last.click()
+    expect(pg.locator('[data-fk="ci-save"]')).to_be_visible()
+    pg.set_viewport_size({"width": 390, "height": 844})
+    expect(pg.locator(".checkin-tabs")).to_be_hidden()
+    expect(pg.locator(".checkin-progress")).to_be_visible()
+    pg.set_viewport_size({"width": 1280, "height": 900})
+
+    # The weekly review has its four tick boxes.
+    pg.goto(BASE + f"/r/#/checkin/weekly/{d20}")
+    expect(pg.locator('[data-q="review"] input[type=checkbox]')).to_have_count(4)
+
+    pg.evaluate(SAVE, ["settings", "settings", settings0 or {}])
+    pg.evaluate(SAVE, ["plan", "plan", plan0 or {"variant": "", "answers": {}}])
+    pg.evaluate(DROP, [f"checkin:morning:{d20}"])
+    pg.evaluate(CLEAN)
+
     pg.evaluate(SAVE, ["plan", "plan", plan0 or {"variant": "", "answers": {}}])
     pg.evaluate(SAVE, ["settings", "settings", settings0 or {}])
     pg.evaluate(CLEAN)
