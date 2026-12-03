@@ -155,7 +155,7 @@ function moreStatus(k) {
   const plain = { sub: text('app.more_sub')[k] };
   const day = today();
   if (k === 'routine') {
-    const list = store.byKind('routine').filter((r) => r.data.active !== false);
+    const list = store.byKind('routine').filter((r) => r.data.active !== false && store.ruleOf(r.data) === 'do');
     if (!list.length) return plain;
     const left = list.filter((r) => !store.isTicked(r.id)).length;
     return { sub: left ? t('app.more_cards.routine_left', { n: left }) : t('app.more_cards.all_done') };

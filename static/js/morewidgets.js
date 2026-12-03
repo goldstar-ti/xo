@@ -75,7 +75,7 @@ export const MORE_WIDGETS = [
     draw(el) {
       const day = today();
       const days = [...Array(7)].map((_, i) => addDays(mondayOf(day), i));
-      const list = store.byKind('routine').filter((r) => r.data.active !== false).sort((a, b) => a.data.time.localeCompare(b.data.time));
+      const list = store.byKind('routine').filter((r) => r.data.active !== false && store.ruleOf(r.data) === 'do').sort((a, b) => a.data.time.localeCompare(b.data.time));
       if (!list.length) { put(el, h('p', { class: 'empty' }, t('lists.routine.empty'))); return; }
       put(el, h('ul', { class: 'cw-rw' },
         h('li', { class: 'cw-rw-head', 'aria-hidden': 'true' }, h('span', {}), h('span', { class: 'cw-rw-days' }, days.map((d) => h('span', {}, weekdayName(d).slice(0, 1))))),

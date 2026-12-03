@@ -239,7 +239,8 @@ export const diary = {
   },
 };
 
-const byTime = (a, b) => a.data.time.localeCompare(b.data.time);
+const byTime = (a, b) => (a.data.time || '').localeCompare(b.data.time || '');
+const isDo = (r) => store.ruleOf(r.data) === 'do';
 
 // One routine row: its time, a whole-row link that opens its editor, and the seven-day dots.
 function routineRow(r, days, tiled = ribbonLayout()) {
@@ -252,8 +253,10 @@ function routineRow(r, days, tiled = ribbonLayout()) {
   const li = h('li', { class: r.data.active === false ? 'off' : '' },
     h('span', { class: 't' }, fmtTime(r.data.time)),
     row,
-    h('span', { class: 'dots', 'aria-label': t('lists.routine.ticked', { count: days.filter((d) => store.isTicked(r.id, d)).length }) },
-      days.map((d) => h('i', { class: store.isTicked(r.id, d) ? 'on' : '' }))));
+    isDo(r)
+      ? h('span', { class: 'dots', 'aria-label': t('lists.routine.ticked', { count: days.filter((d) => store.isTicked(r.id, d)).length }) },
+        days.map((d) => h('i', { class: store.isTicked(r.id, d) ? 'on' : '' })))
+      : h('span', { class: 'meta' }, t(`forms.routine.rules.${store.ruleOf(r.data)}`)));
   return attachContextMenu(li, () => rowMenu({ ...r, kind: 'routine' }, { anchor: li }), 'routine');
 }
 
@@ -277,10 +280,10 @@ function renderRoutinePhone(root) {
   const tiled = ribbonLayout();
   const list = store.byKind('routine').sort(byTime);
   const now = hm(new Date());
-  const todo = list.filter((r) => r.data.active !== false && !store.isTicked(r.id));
+  const todo = list.filter((r) => isDo(r) && r.data.active !== false && !store.isTicked(r.id));
   const lead = todo.find((r) => r.data.time >= now) || todo[0] || null;
   const parts = PARTS.map(([k, test]) => [k, list.filter((r) => test(r.data.time))]).filter(([, items]) => items.length);
-  const left = (k) => (parts.find(([p]) => p === k)?.[1] || []).filter((r) => r.data.active !== false && !store.isTicked(r.id)).length;
+  const left = (k) => (parts.find(([p]) => p === k)?.[1] || []).filter((r) => isDo(r) && r.data.active !== false && !store.isTicked(r.id)).length;
   let leadNode = h('p', { class: 'empty' }, t('lists.routine.empty'));
   if (lead) {
     const box = tickBox({ checked: false, label: t('lists.routine.phone.mark_done', { name: lead.data.label }), onchange: () => store.setTick(lead.id, true).catch((err) => { box.checked = false; fail(err); }) });
@@ -312,7 +315,7 @@ function renderRoutinePhone(root) {
       const fold = disclosure(t(`lists.routine.phone.fold_${k}`), routineList(items, tiled), {
         id: `routine-${k}`,
         ...(tiled
-          ? { icon: SECTION_ICONS[k], count: t('today.phone.n_of', { n: items.filter((r) => store.isTicked(r.id)).length, total: items.length }) }
+          ? { icon: SECTION_ICONS[k], count: t('today.phone.n_of', { n: items.filter(isDo).filter((r) => store.isTicked(r.id)).length, total: items.filter(isDo).length }) }
           : { badge: h('span', { class: 'meta' }, String(items.length)) }),
         open: k in routineFolds ? routineFolds[k] : n === 0, onToggle: (o) => { if (o === (n === 0)) delete routineFolds[k]; else routineFolds[k] = o; },
       });

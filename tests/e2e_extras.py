@@ -550,6 +550,22 @@ with sync_playwright() as p:
     pg.goto(f"{BASE}/#/today")
     expect(pg.locator(".dayline .entry-tile.xo-tint")).to_have_count(0)
 
+    # 6. Cue and Limit routine items stay out of the day's entries, and the editor keeps their rule.
+    pg.evaluate("""async () => {
+        const s = await import('/js/store.js');
+        await s.save('routine', 'g-cue', { label: 'Guard cue', rule: 'cue', time: '23:58', type: 'other', active: true });
+        await s.save('routine', 'g-lim', { label: 'Guard limit', rule: 'limit', max: 3, time: '', type: 'other', active: true });
+    }""")
+    leaked = pg.evaluate("""async () => (await import('/js/views/today.js')).dayEntries().filter((e) => ['g-cue', 'g-lim'].includes(e.ref)).length""")
+    assert leaked == 0, leaked
+    pg.goto(f"{BASE}/#/routine")
+    expect(pg.locator(".page-head")).to_have_count(1)
+    pg.evaluate("""async () => { const s = await import('/js/store.js'); (await import('/js/forms.js')).editRoutine(s.get('g-cue')); }""")
+    pg.locator("form.form button[type='submit']").first.click()
+    expect(pg.locator("dialog[open]")).to_have_count(0)
+    assert pg.evaluate("async () => (await import('/js/store.js')).get('g-cue').data.rule") == "cue"
+    pg.evaluate("""async () => { const s = await import('/js/store.js'); await s.remove('g-cue'); await s.remove('g-lim'); }""")
+
     b.close()
 
 assert not errors, errors
