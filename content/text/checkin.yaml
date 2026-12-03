@@ -267,3 +267,27 @@ checkin:
     filter: Filter tasks
   steps:
     tabs_label: Check-in questions
+  r:
+    charts_button: Answers over time
+    charts:
+      title: Your answers over time
+      intro: Your own answers, day by day, as you gave them. Nothing here is scored.
+      range_aria: How far back to show
+      weeks: '{n} weeks'
+      sleep: Sleep, from the morning check-in
+      fuel: Eaten or had water, from the morning check-in
+      signs: Early warning signs, from the evening check-in
+      body: Body words you picked
+      did: What you picked under Today I…
+      field: '{name}'
+      morning: Morning
+      evening: Evening
+      none: No answers saved in these weeks.
+      table: Show as a table
+      day: Day
+      answer: Answer
+      word: Words
+      times: Times picked
+      tip_times: '{n} times'
+      aria: '{title}. The table below lists the same answers.'
+      back: All check-ins

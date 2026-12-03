@@ -339,6 +339,65 @@ with sync_playwright() as p:
     pg.goto(BASE + f"/r/#/checkin/weekly/{d20}")
     expect(pg.locator('[data-q="review"] input[type=checkbox]')).to_have_count(4)
 
+    # R7e: the check-in landings and the charts of past answers.
+    did0 = pg.evaluate("import('/js/lookups.js').then((l) => l.rows('did')[0].text)")
+    d1 = ""
+    for k in (1, 2, 3):
+        dk = pg.evaluate(f"import('/js/core.js').then((c) => c.addDays(c.today(), -{k}))")
+        if k == 1:
+            d1 = dk
+        morning = {"type": "morning", "sleep": sleep0, "body": [body0], "fuel": fuel0, "r7": True, "day": dk}
+        evening = {
+            "type": "evening",  # wording-ok
+            "did": [did0],
+            "body": [body0],
+            "signs": W("checkin.signs_chips.0"),
+            "r7": True,
+            "day": dk,
+        }
+        pg.evaluate(SAVE, ["checkin", f"checkin:morning:{dk}", morning])  # wording-ok
+        pg.evaluate(SAVE, ["checkin", f"checkin:evening:{dk}", evening])  # wording-ok
+    pg.goto(BASE + "/r/#/checkin")
+    expect(pg.locator(".checkin-cards a.checkin-card")).to_have_count(3)
+    expect(pg.locator(f'a[href="#/checkin/morning/{d1}"]')).to_contain_text(W("checkin.landing.done"))
+    expect(pg.locator("section.checkin-week")).to_have_count(2)
+    pg.locator('[data-fk="ci-show-more"]').click()
+    expect(pg.locator("section.checkin-week")).to_have_count(4)
+
+    pg.locator('[data-fk="ci-charts"]').click()
+    until(pg, "() => location.hash === '#/checkin/history'")
+    sleep_marks = pg.locator('[data-chart="sleep"] .recharts-symbols')
+    expect(sleep_marks.first).to_be_visible()
+    assert sleep_marks.count() >= 3, sleep_marks.count()
+    expect(pg.locator('[data-chart="body"] .recharts-bar-rectangle').first).to_be_visible()
+    pg.locator('[data-chart="sleep"] .ci-table-fold summary').click()
+    rows = pg.locator('[data-chart="sleep"] table.ci-table tbody tr').filter(has_text=sleep0)
+    assert rows.count() >= 3, rows.count()
+    fills = pg.evaluate(
+        "[...new Set([...document.querySelectorAll("
+        "'.ci-chart .recharts-symbols, .ci-chart .recharts-bar-rectangle path')]"
+        ".map((e) => getComputedStyle(e).fill))]"
+    )
+    assert len(fills) == 1, fills
+    pg.locator('[data-fk="ci-range:12"]').click()  # wording-ok
+    expect(pg.locator('[data-chart="sleep"]')).to_be_visible()
+
+    # Phone, plain layout: chips, the lead, the folds.
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.evaluate("XOLook.change((s, l) => { l.layout2 = 'off'; })")
+    pg.goto(BASE + "/r/#/checkin")
+    expect(pg.locator("nav.ribbon")).to_be_visible()
+    expect(pg.locator("section.checkin-lead")).to_be_visible()
+    expect(pg.locator("details#checkin-history")).to_be_attached()
+
+    # Phone, tiled layout: the week grid and the history view.
+    pg.evaluate("XOLook.change((s, l) => { l.layout2 = 'on'; })")
+    expect(pg.locator("div.checkin-week[role=group]")).to_be_visible()
+    pg.locator('[data-fk="ci-view:history"]').click()  # wording-ok
+    expect(pg.locator(".checkin-past")).to_be_visible()
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    pg.evaluate(CLEAN)
+
     pg.evaluate(SAVE, ["settings", "settings", settings0 or {}])
     pg.evaluate(SAVE, ["plan", "plan", plan0 or {"variant": "", "answers": {}}])
     pg.evaluate(DROP, [f"checkin:morning:{d20}"])
