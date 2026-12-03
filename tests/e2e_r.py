@@ -600,6 +600,52 @@ with sync_playwright() as p:
     pg.locator("dialog.sheet[open] button.danger").click()
     pg.wait_for_function("XOLook.active().look.colourful === false && XOLook.active().look.glassAlpha === 0")
 
+    # R3: Today screen in XOR (/r/#/today).
+    pg.goto(BASE + "/r/#/today")
+    pg.wait_for_selector(".today-screen", timeout=20000)
+    expect(pg.locator("[data-upnext]")).to_be_visible()
+    assert pg.locator("[data-upnext]").evaluate("e => e.style.getPropertyValue('--up-angle')").endswith("deg")
+    expect(pg.locator('[data-fk="today-actions"] .xo-stack').first).to_be_visible()
+    assert pg.locator('[data-fk="today-actions"] .xo-stack').first.get_attribute("data-module")
+
+    # Day folds render Sx glyphs and tiles; ticking moves an entry into Earlier today.
+    expect(pg.locator("#fold-day-left")).to_be_visible()
+    expect(pg.locator('#fold-day-left .sx[data-sx^="line:"]').first).to_be_visible()
+    expect(pg.locator('#fold-day-left .sx[data-sx^="tile:"]').first).to_be_visible()
+
+    left_before = pg.locator("#fold-day-left li.day-card").count()
+    assert left_before > 0
+    first_box = pg.locator('#fold-day-left li.day-card.k-tick input[type="checkbox"]').first
+    first_box.click()
+    expect(pg.locator("#fold-day-left li.day-card")).to_have_count(left_before - 1)
+    expect(pg.locator("#fold-day-done")).to_be_visible()
+
+    # Untick it back so state stays clean.
+    pg.locator("#fold-day-done > summary").click()
+    pg.locator('#fold-day-done li.day-card.k-tick input[type="checkbox"]').first.click()
+    expect(pg.locator("#fold-day-left li.day-card")).to_have_count(left_before)
+
+    # Up next keyboard navigation + Later 15-minute snooze when at least 2 items are ahead.
+    if pg.locator('[data-fk="upnext-next"]').count() > 0:
+        first_id = pg.locator("[data-upnext]").get_attribute("data-upnext-id")
+        pg.locator("[data-upnext]").focus()
+        pg.keyboard.press("ArrowRight")
+        pg.wait_for_function(
+            "(prev) => document.querySelector('[data-upnext]')?.dataset.upnextId !== prev",
+            arg=first_id,
+        )
+        pg.keyboard.press("ArrowLeft")
+        pg.wait_for_function(
+            "(prev) => document.querySelector('[data-upnext]')?.dataset.upnextId === prev",
+            arg=first_id,
+        )
+        if pg.locator('[data-fk="upnext-later"]').count() > 0:
+            pg.locator('[data-fk="upnext-later"]').click()
+            pg.wait_for_function(
+                "(prev) => document.querySelector('[data-upnext]')?.dataset.upnextId !== prev",
+                arg=first_id,
+            )
+
     b.close()
 
 assert not errors, errors

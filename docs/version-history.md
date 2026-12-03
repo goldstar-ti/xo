@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.164.0 | 2026-12-03 | Today in XOR (/r/#/today) adds the Up next card with countdown ring, swipe/arrow navigation and 15-minute Later snooze, day cards in folds with Sx glyphs and tiles tinted by routine type colour, and module-coloured stack action buttons (D-119). |
 | 2.163.0 | 2026-12-03 | Appearance is the first rebuilt screen in XOR at /r/#/appearance, with state-driven updates, five new mixers (Colourful mode, Colours, Popovers/dialogs/glass, Messages, Figures) and Day line glyphs (D-118). |
 | 2.162.0 | 2026-12-03 | XOR has its component library and a gallery at /r/#/gallery, with icon-over-label buttons, glyphs drawn from style specs and the mixer (D-117). |
 | 2.161.0 | 2026-12-03 | XOR, a React version of XO, starts at /r. It shares the look, the data and the sign-in with XO; screens move over one at a time (D-113 to D-116). |

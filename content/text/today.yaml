@@ -48,9 +48,18 @@ today:
     leave_in: 'Leave in {duration}'
     starts_in: 'Starts in {duration}'
     get_ready_in: 'Get ready in {duration}'
+    in_at: 'In {duration}, at {time}'
     at: 'at {time}'
     nothing_timed: Nothing else timed today
     next_appt: 'Next: {title}'
+    tick: Tick
+    start: Start
+    later: Later
+    later_done: '{title} stepped on for 15 minutes.'
+    remind_me: Remind me
+    following: Coming up next
+    prev: Previous item
+    next: Next item
   nudge:
     not_started: Begin my plan with just one box.
     progress: 'My plan: {filled} of {total} boxes written. Next box: “{question}”'
@@ -91,6 +100,8 @@ today:
     done: done
   day:
     heading: The day
+    left: 'The day, {n} left'
+    earlier_done: 'Earlier today, {n} done'
     edit_routine: Edit routine
     now: Now
   chase: 'Chase {who}'

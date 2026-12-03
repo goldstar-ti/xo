@@ -21,6 +21,7 @@ const NotBuilt = lazy(() => import('./screens/NotBuilt'));
 export const BUILT: Record<string, () => Promise<{ default: ComponentType<any> }>> = {
   gallery: () => import('./gallery'),
   appearance: () => import('./screens/Appearance'),
+  today: () => import('./screens/Today'),
 };
 
 const lazyCache = new Map<string, ComponentType<any>>();
