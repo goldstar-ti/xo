@@ -35,6 +35,10 @@ FIND = """async ([kind, key, value]) => {
 FIND_JS = """async ([kind, key, value]) =>
   !!(await import('/js/store.js')).byKind(kind).find((x) => x.data[key] === value)"""
 GONE_JS = "async (id) => !(await import('/js/store.js')).get(id)"
+AT_JS = """async ([date, time]) => {
+  const d = (await import('/js/store.js')).get('r6-wk')?.data;
+  return !!d && d.date === date && d.time === time;
+}"""
 TIME = "(t) => import('/js/core.js').then((c) => c.fmtTime(t))"
 
 
@@ -167,6 +171,64 @@ with sync_playwright() as p:
     expect(pg.locator("#af-date")).to_have_value("2030-01-10")
     expect(pg.locator("#af-time")).to_have_value("14:00")
     pg.locator('[data-fk="form-cancel"]').click()
+    pg.evaluate(CLEAN)
+
+    # R6c: the week grid draws get-ready and travel time, and moves an appointment by mouse and keyboard.
+    pg.evaluate(
+        SAVE,
+        [
+            "appointment",
+            "r6-wk",
+            {"title": "R6 week", "date": "2030-01-08", "time": "10:00", "travel": 30, "prep": 30, "mins": 60},
+        ],
+    )
+    pg.goto(BASE + "/r/#/diary/week/2030-01-09")
+    pg.wait_for_selector(".wk")
+    expect(pg.locator(".wk")).to_have_attribute("data-week", "2030-01-07")
+    blk = pg.locator('.wk-block[data-appt-id="r6-wk"]')
+    expect(blk).to_be_visible()
+    expect(blk.locator(".wk-ready")).to_be_visible()
+    expect(blk.locator(".wk-travel")).to_be_visible()
+    col_w = pg.evaluate("document.querySelector('.wk-col').getBoundingClientRect().width")
+    hour_h = pg.evaluate("document.querySelector('.wk-gutter .wk-hour').getBoundingClientRect().height")
+    blk.scroll_into_view_if_needed()
+    box = blk.locator(".wk-appt").bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    pg.mouse.move(x, y)
+    pg.mouse.down()
+    pg.mouse.move(x + 10, y, steps=3)
+    pg.mouse.move(x + col_w, y + 2 * hour_h, steps=12)
+    with pg.expect_request(lambda r: r.method == "PUT" and r.url.endswith("/api/items/r6-wk")) as req:
+        pg.mouse.up()
+    body = json.loads(req.value.post_data)
+    assert body["payload"]["date"] == "2030-01-09", body
+    assert body["payload"]["time"] == "12:00", body
+    assert body["payload"]["mins"] == 60, body
+    fire = {r["kind"]: r["fire_at"] for r in body["reminders"]}
+    assert fire["appt_leave"] == "2030-01-09T03:30:00.000Z", fire
+    assert fire["appt_ready"] == "2030-01-09T03:00:00.000Z", fire
+    pg.get_by_role("button", name=W("lists.diary.r.undo")).click()
+    until(pg, AT_JS, ["2030-01-08", "10:00"])
+    blk.focus()
+    pg.keyboard.press("Space")
+    pg.wait_for_timeout(300)
+    pg.keyboard.press("ArrowRight")
+    for _ in range(4):
+        pg.keyboard.press("ArrowUp")
+    pg.keyboard.press("Space")
+    until(pg, AT_JS, ["2030-01-09", "09:00"])
+    blk.focus()
+    pg.keyboard.press("Enter")
+    expect(pg.locator('form[data-fk="appt-form"]')).to_be_visible()
+    pg.locator('[data-fk="form-cancel"]').click()
+    until(pg, "() => location.hash === '#/diary/week/2030-01-07'")
+    from_h = int(pg.evaluate("document.querySelector('.wk').dataset.from"))
+    pg.locator('.wk-col[data-day="2030-01-10"]').click(position={"x": 8, "y": (14 - from_h) * hour_h + 2})
+    expect(pg.locator("#af-date")).to_have_value("2030-01-10")
+    expect(pg.locator("#af-time")).to_have_value("14:00")
+    pg.locator('[data-fk="form-cancel"]').click()
+    pg.locator('[data-fk="wk-next"]').click()
+    expect(pg.locator(".wk")).to_have_attribute("data-week", "2030-01-14")
     pg.evaluate(CLEAN)
 
     b.close()

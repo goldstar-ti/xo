@@ -4,6 +4,7 @@ import { screenName } from '/js/names.js';
 import * as store from '/js/store.js';
 import { Agenda } from '../diary/Agenda';
 import { AppointmentForm } from '../diary/AppointmentForm';
+import { WeekGrid } from '../diary/WeekGrid';
 import { isDay, readDiaryView, weekOf, writeDiaryView, type DiaryView } from '../diary/model';
 import { ListScreen, useDeleteConfirm } from '../lists/shared';
 import { Button, FoldAllButton, Segmented, notify } from '../ui';
@@ -82,7 +83,16 @@ export default function Diary({ params }: { params: string[] }) {
           </div>
         </header>
         <div ref={bodyRef}>
-          <Agenda />
+          {view === 'week' ? (
+            <WeekGrid
+              week={week}
+              onWeek={(w) => {
+                location.hash = `#/diary/week/${w}`;
+              }}
+            />
+          ) : (
+            <Agenda />
+          )}
         </div>
         {sub === 'new' ? <AppointmentForm key="new" preset={preset} anchorRef={actionsRef} onClose={close} /> : null}
         {editing && editing.kind === 'appointment' ? (

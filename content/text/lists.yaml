@@ -49,6 +49,20 @@ lists:
     r:
       not_found: That appointment is not there any more.
       about: 'about {duration}'
+      prev_week: Previous week
+      next_week: Next week
+      this_week: This week
+      week_range: '{from} to {to}'
+      grid_aria: The week by the hour
+      block: '{title}, {day}, {time}'
+      ready_band: 'Get ready from {time}'
+      travel_band: 'Leave at {time}'
+      drag_help: 'To move an appointment, press Space, then use the arrow keys: up and down move it 15 minutes, left and right move it a day. Press Space again to put it there, or Escape to leave it where it was. Enter opens it.'
+      drag_start: 'Picked up {title}.'
+      drag_at: '{title}: {day}, {time}.'
+      drag_cancel: '{title} is back where it was.'
+      moved: '{title} moved to {day}, {time}.'
+      undo: Undo
   tasks:
     heading: Tasks
     add_placeholder: 'Add a task. Try: Call the bank friday !high 20m'
