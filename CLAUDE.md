@@ -29,8 +29,9 @@ Security is the owner's responsibility, handled outside this codebase (owner's d
 ## How the data works
 
 - One generic table, `items`: `(user_id, id, kind, day, payload, deleted)`. `payload` is a JSONB value (object, array, string or number; null for ticks).
-- Kinds in use: `appointment`, `task`, `routine`, `tick`, `bill`, `obligation` (shown as Duties), `report`, `checkin`, `plan`, `settings`, `canvas`, `layout`, `project`, `pm_item`, `tracker`, `taskmeta`, `fields`, `note`, `inbox`, `swatches`, `ai_log`, `ai_prices`, `lkp`, `dock`.
+- Kinds in use: `appointment`, `task`, `routine`, `tick`, `bill`, `obligation` (shown as Duties), `report`, `checkin`, `plan`, `settings`, `canvas`, `layout`, `project`, `pm_item`, `tracker`, `taskview`, `taskmeta`, `fields`, `note`, `inbox`, `swatches`, `ai_log`, `ai_prices`, `lkp`, `dock`.
 - Task payload fields are listed in `normaliseTask()` in `static/js/tasks.js`; every task write goes through `saveTask()` in `static/js/taskdata.js`.
+- A task's `rank` (number, optional) is its hand-picked place on XOR's Board in To do and Doing; smaller first, unranked after (`byRank()`, `rankMoves()` in `web/src/tasks/model.ts`). Saved task table views are `taskview:<uid>` with payload `{ name, saved, filters, table }`.
 - The tracker (`static/js/tracker/model.js` documents its shapes): `project:<uuid>` holds a project and its own pick lists, `pm:<uuid>` an item with its comments, checklist, links and history. NOBBIE's tracker joins it read-only through `app/nobbie.py` (GET only, `NOBBIE_*` in `.env`).
 - A saved canvas layout is `layout:<uid>` with payload `{ name, saved, canvas }`: the whole canvas (name, icon and look included, no `order`), loaded through `cleanLayout()` in `static/js/canvas.js`.
 - Singletons use fixed ids: `plan`, `settings`. Ticks use `tick:<ref>:<YYYY-MM-DD>` with a null payload. Check-ins use `checkin:<type>:<day>`.
@@ -140,7 +141,8 @@ Conventions:
 
 XOR is the React and TypeScript rebuild of XO served at `/r` (`web/`). Rules:
 
-- Import shared logic from `/js/*` (`store.js`, `text.js`, `core.js`, `tasks.js`, `strftime.js`, `icons.js`, `lkp.js`, `modules.js`, `names.js`, `colourpicker.js`). Never import `ui.js`, `util.js` or `views/`.
+- Import shared logic from `/js/*` (`store.js`, `text.js`, `core.js`, `tasks.js`, `strftime.js`, `icons.js`, `taskicons.js`, `lkp.js`, `modules.js`, `names.js`, `colourpicker.js`). Never import `ui.js`, `util.js` or `views/`.
+- Tasks logic for XOR is in `web/src/tasks/` (`actions.ts` ports `taskdata.js`; `model.ts` holds filters, list parts and board order).
 - Emit the same markup and class names as the xo kit so `static/app.css` and `static/kit-ribbon.css` style it unchanged.
 - Put styles for XOR-only components in `web/src/r.css` using tokens and dials only.
 - Read all user-facing wording through `t()` from `content/text/`.

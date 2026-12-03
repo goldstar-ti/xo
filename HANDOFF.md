@@ -2,6 +2,68 @@
 
 The handoff as it stood before this tidy, with the full detail of every batch and its defaults worth vetoing, is `git show 75f0fe6:HANDOFF.md`. Decisions are in `docs/decisions.md` and each version is in `docs/version-history.md`.
 
+## Plan V: XOR batch R5, Tasks (2.166.0, D-121), 2026-12-04
+
+- State: built on branch `xor-foundation` (worktree `/home/pj/projects/xo-xor`), started at `9bca96c` (2.165.0). Merge into `ink-bridge-build` is the orchestrator's last step. Not merged to `main`, not deployed (`make up` stays a PJ to-do).
+- What exists: the whole Tasks screen in XOR at `/r/#/tasks` (also `#/tasks/<view>`, `#/tasks/new`, `#/tasks/edit/<id>`): list (rows or cards), Board with dnd-kit (mouse, touch, keyboard, hand-picked `rank`), Table with TanStack Table 8.21.3 (column choice, resize, grouping, saved views as kind `taskview`), Projects, Inbox, Waiting for, Someday, Categories and places, quick add, the full task form, and/or rules (react-querybuilder 8.29.0, run as JsonLogic) in More filters, stack buttons for Focus and Where, phone layouts (cards in xo, C3 and Right now in Ribbon). Today's tick now runs the shared finish logic.
+- Commits per step:
+  - R5a `48b0379`: libraries and task logic (`web/src/tasks/actions.ts`, `model.ts`).
+  - R5b `8b158c5`: Form dates, text boxes, custom fields, tabs.
+  - R5c `82df6ea`: Tasks screen and task form.
+  - R5d `b8c0940`: list, quick add, filters, row menus.
+  - R5e `a2ef096`: Projects, Inbox, Waiting for, Someday, Categories and places.
+  - Menu fix `6cd6743`: XOR menus closed on any scroll; now only on a real scroll over 8 px; the R5d and R5e test retries removed.
+  - R5f `504a6fd`: Board with dnd-kit.
+  - R5g `62d51a5`: TanStack table and saved views. Escalated to opus-fixer after the Sonnet agent stalled twice on a test that hung. Cause: a render loop, rows rebuilt every render made TanStack reset its page index endlessly. Fixed with `useMemo` and `autoResetPageIndex: false`. The column grip moved inside its cell because `app.css` clips the cell.
+  - R5h `c327348`: and/or rules with react-querybuilder 8.29.0 (no fallback needed).
+  - R5i `bbde6d1`: phone layouts. Also exported `RowFor` from `ListView.tsx`, outside the step's file list.
+  - R5j (this commit, 2.166.0, D-121): version, decision, CLAUDE.md, ROADMAP, this section.
+- Tests:
+  - Baseline before R5 (2026-12-04): test-api 30 passed; test-e2e 21 passed; lint fails only on `tests/e2e_pane.py:200` E501 and the format flag on `tests/e2e.py:116`, both pre-existing.
+  - Per step, passed: CHECK, RT and PYCHECK on every step; R on R5b and R5c.
+  - Final SUITE: pending (orchestrator fills in)
+- Next batch: **R6** (Diary, Duties, Bills), plan `/home/pj/.claude/plans/xor-r6-diary.md`.
+
+### Defaults worth vetoing
+
+1. XOR keeps its Tasks choices (view, filters, list style, table layout, rules) in its own browser key `xo-tasks-r`, copied once from `xo-tasks`; after that the two apps' filters are separate.
+2. Hand-picked order is for the Board's To do and Doing columns only. Hand-placed cards come first; the rest follow by priority, due and title. List and Table keep the computed order; Done stays newest first.
+3. The order is a number `rank` on the task. The current app ignores it and keeps it, so no guard step. XOR's Duplicate drops it.
+4. Cards move by a grip handle: mouse drag, touch after a 150 ms hold, keyboard (Space, arrows, Space). The Move menu stays.
+5. TanStack Table 8.21.3, not 9.3.1: version 9 changed the API.
+6. Saved views (kind `taskview`) hold the table layout and every filter, rules included, and are chosen in the Table view only. Saving under an existing name overwrites that view.
+7. Grouping is one level, by Status, Priority, Focus or Project. The table adds a Project column; Done and Task cannot be hidden. The column resize grip sits inside the header cell.
+8. The and/or rules sit in a "More filters" fold, apply in every view except Inbox, and text tests are case-sensitive. A rule filter's Energy and Status values have no "Any" option.
+9. Keyboard shortcuts (n, j, k, x, 1 to 7) and the command palette are not in XOR Tasks yet; they come with the shell in R8.
+10. Notes in the XOR task form are a plain text box until the Markdown editor in R7; no dictation button yet.
+11. A new project name shows "Add {name} to the project list", ticked by default, in place of the question.
+12. "Hide until" hides while "Someday, not now" is ticked and is dropped on save.
+13. Phone: the quick add stays at the top in both kits (no floating add button); Ribbon gets C3, xo gets cards. When every Do-now candidate on the phone is skipped, the first shows again.
+14. Right-click and long-press menu: Edit, Mark done, Duplicate, Delete (with a confirm dialog), Copy text. "Move to a date" is left out. XOR menus stay open through scrolls under 8 px.
+15. The Categories and places popover has no "Edit this list" link (the list editor is not in XOR yet).
+16. Today in XOR: ticking a task runs the shared finish logic (repeats add the next task); Add a task opens `#/tasks/new`; titles in Today's three open the task.
+17. The view switch is a segmented row on a computer and stack buttons with icons on a phone.
+18. react-querybuilder's own controls, styled in `r.css`, not the XO kit controls; the column resize handle widens to 1.25rem on touch screens and keyboard arrows resize too.
+19. A new task field is safe in the current app, so there is no guard step.
+20. One version bump for the batch: 2.166.0, D-121.
+
+### Not verified by eye in a browser
+
+- Touch drag on a real phone (hold, drag between columns, scroll while dragging).
+- Column resize by touch.
+- The Tasks screen by eye at 360 px and desktop width, light and dark, xo and Ribbon, including the rules builder and the table tools on a phone.
+- The drag animation and drop feel; screen reader announcements while dragging.
+- The phone layouts by eye (only the 390 px test ran), dark mode and other themes.
+
+### PJ to-do
+
+1. Deploy when ready: `cd /home/pj/projects/xo && make db-backup && make up && make health`
+2. Open `https://xo.tifunction.com/r/#/tasks` on the phone: drag a card on the Board by its grip, between columns and within To do, and check the order holds after a reload.
+3. On a computer, open the Table view, hide a column, widen Task, group by Status and save a view; reload and pick it from Saved views.
+4. Try More filters with two rules, switching between "All of these" and "Any of these".
+5. Read Defaults worth vetoing above and mark anything to change.
+6. Still open from Plan T: merging `ink-bridge-build` to `main` is yours to decide.
+
 ## Plan U: XOR batch R4, Routine, Limits and the Cue (2.165.0, D-120), 2026-12-04
 
 - State: built on branch `xor-foundation` (worktree `/home/pj/projects/xo-xor`), started at `beff0ba` (2.164.0), and merged into `ink-bridge-build` ("Merge XOR Routine, Limits and the Cue (2.165.0, D-120)"). Not merged to `main`, not deployed (`make up` stays a PJ to-do).
