@@ -290,6 +290,52 @@ with sync_playwright() as p:
     expect(cot.locator("small.colour-mode")).to_be_visible()
     expect(cot.locator("button.dial-btn")).to_be_hidden()
 
+    # R1d: rows, cards and lists.
+    pg.wait_for_selector('[data-gal="display"]', timeout=20000)
+    co_txt = json.dumps(W("appearance.preview.samples.callout"))
+    pr_lbl = json.dumps(W("appearance.preview.samples.progress"))
+    fg_lbl = json.dumps(W("appearance.preview.samples.figure_label"))
+    lt_txt = json.dumps(W("appearance.preview.samples.link_title"))
+    ls_txt = json.dumps(W("appearance.preview.samples.link_sub"))
+    r1_txt = json.dumps(W("appearance.preview.samples.row_one"))
+    due_txt = json.dumps(W("appearance.preview.samples.tag_due"))
+    sv_txt = json.dumps(W("appearance.preview.samples.save"))
+    parity(pg, "callout", f"ui.callout({co_txt}, {{ kind: 'warning', icon: 'tabler/info-circle' }})")
+    parity(pg, "progress", f"ui.progress(0.4, {pr_lbl})")
+    parity(pg, "stat", f"ui.stat({fg_lbl}, '12')")
+    parity(
+        pg,
+        "link-row",
+        f"ui.linkRow({{ icon: 'tabler/calendar', title: {lt_txt}, sub: {ls_txt}, href: '#/gallery' }})",
+    )
+    parity(
+        pg,
+        "lead-card",
+        f"ui.leadCard({{ icon: 'tabler/clock-play', label: {day_js}, pill: {due_txt}, title: {lt_txt}, "
+        f"meta: [{{ icon: 'tabler/map-pin', text: {ls_txt} }}], "
+        f"actions: [ui.button({sv_txt}, {{ variant: 'primary' }})], solid: true, module: 'today' }})",
+    )
+    parity(pg, "sort-list", f"ui.sortList(['Alpha', 'Beta', 'Gamma'], {{ label: {r1_txt} }})")
+    parity(
+        pg,
+        "pager",
+        f"ui.pager({{ items: ['One', 'Two', 'Three', 'Four', 'Five'], perPage: 2, label: {r1_txt}, "
+        "render: (x) => { const li = document.createElement('li'); li.textContent = x; return li; } }).node",
+    )
+
+    sl = pg.locator('[data-gal-example="sort-list"]')
+    sl.locator("li.xo-sort-row").first.locator(".xo-sort-down").click()
+    expect(sl.locator("li.xo-sort-row .xo-sort-body").first).to_have_text("Beta")
+
+    pgr = pg.locator('[data-gal-example="pager"]')
+    expect(pgr.locator("li").first).to_have_text("One")
+    pgr.get_by_role("button", name=W("common.pager.next")).click()
+    expect(pgr.locator("li").first).to_have_text("Three")
+    pgr.get_by_role("button", name=W("common.pager.prev")).click()
+    expect(pgr.locator("li").first).to_have_text("One")
+
+    assert pg.locator('[data-gal-example="link-row"] a.link-row').bounding_box()["height"] >= 2.5 * rem - 0.5
+
     b.close()
 
 assert not errors, errors
