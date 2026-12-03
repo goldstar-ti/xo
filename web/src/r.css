@@ -339,3 +339,8 @@
 /* Tracker (R8f): the list scrolls in its own box and draws only the rows near the view. */
 .tr-scroll { overscroll-behavior: contain; }
 .tr-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+
+/* Canvas (R8h): the New and Rename icon field, and a screen drawn inside a widget. */
+.xo-icon-pick { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; padding-inline: 0.75rem; border: var(--rule, 1px) solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); cursor: pointer; }
+.xo-icon-pick:hover { background: var(--leaf-soft); }
+.xo-w-screen { min-width: 0; }

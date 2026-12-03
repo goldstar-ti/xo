@@ -162,6 +162,8 @@ canvas:
   redone: 'Redone: {what}.'
   pane_aria: Side tabs
   p_to_canvas: Move to canvas
+  r:
+    widget_failed: This widget could not be drawn. The rest of the canvas still works.
   change:
     move: moving a widget
     resize: resizing a widget

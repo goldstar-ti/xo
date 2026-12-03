@@ -1,6 +1,6 @@
 import { lazy, type ComponentType } from 'react';
 
-/** The screens rebuilt in XOR, each loaded on first use. Later steps add inbox, settings, tracker and canvas. */
+/** The screens rebuilt in XOR, each loaded on first use.  */
 export const SCREENS: Record<string, () => Promise<{ default: ComponentType<any> }>> = {
   gallery: () => import('../gallery'),
   appearance: () => import('./Appearance'),
@@ -8,6 +8,7 @@ export const SCREENS: Record<string, () => Promise<{ default: ComponentType<any>
   inbox: () => import('./Inbox'),
   settings: () => import('./Settings'),
   tracker: () => import('./Tracker'),
+  canvas: () => import('./Canvas'),
   routine: () => import('./Routine'),
   tasks: () => import('./Tasks'),
   diary: () => import('./Diary'),

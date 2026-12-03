@@ -10,7 +10,6 @@ import { isOn } from '/js/modules.js';
 import { Toasts } from './ui/Toasts';
 import { Tips } from './ui/Tips';
 import { SignIn } from './screens/SignIn';
-import NotBuilt from './screens/NotBuilt';
 import { getScreen } from './screens/registry';
 import { BottomTabs, SideNav } from './shell/Nav';
 import { SideGrip } from './shell/SideGrip';
@@ -170,7 +169,7 @@ export function App({
   if (boot === 'failed') return <SignIn failed message={message} />;
 
   const Screen = getScreen(current.name);
-  const screen = Screen ? <Screen params={current.params} /> : <NotBuilt routeKey={current.name} />;
+  const screen = Screen ? <Screen params={current.params} /> : null;
   const collapsed = prefs.side === 'icons';
   const toggleLabel = collapsed ? t('app.side.expand') : t('app.side.collapse');
 

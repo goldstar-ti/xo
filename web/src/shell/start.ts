@@ -41,7 +41,7 @@ export function startName(prefs: Prefs): string {
 export function resolve(hash: string, prefs: Prefs): { name: string; params: string[]; replaced: boolean } {
   const r = route(hash);
   const nav = navKeys();
-  const known = (n: string) => n in SCREENS || n === 'more' || nav.includes(n);
+  const known = (n: string) => n in SCREENS || n === 'more';
   const usable = (n: string) => known(n) && (!nav.includes(n) || isOn(n));
   let name = r.name || startName(prefs);
   if (!usable(name)) name = navOrder(prefs)[0] || 'today';

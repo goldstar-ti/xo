@@ -4,6 +4,7 @@ import * as M from '/js/tracker/model.js';
 import { onNobbie } from '/js/tracker/nobbie.js';
 import { notify } from '../ui';
 import { t } from '../xo/text';
+import { useEmbedded } from '../canvas/embed';
 
 /** The views of the Tracker, in tab order. */
 export const TABS = ['list', 'board', 'needs-test', 'handover', 'pivot', 'history', 'activity'] as const;
@@ -64,9 +65,6 @@ export interface Ctx {
   redraw: () => void;
 }
 
-// LATER: R8h replaces this with useEmbedded().embedded from web/src/canvas/embed.ts.
-const embedded = false;
-
 function useNobbieRev(): number {
   const rev = useRef(0);
   const sub = useCallback((fn: () => void) => onNobbie(() => { rev.current += 1; fn(); }), []);
@@ -75,6 +73,7 @@ function useNobbieRev(): number {
 
 /** The Tracker's state, kept per device. refParam is the `#/tracker/<REF>` part of the address. */
 export function useTracker(refParam: string | undefined): Ctx {
+  const { embedded } = useEmbedded();
   const sv = useSyncExternalStore(store.watch, store.version);
   const nb = useNobbieRev();
   const rev = sv * 1000 + nb;
@@ -95,7 +94,7 @@ export function useTracker(refParam: string | undefined): Ctx {
     if (embedded) id = local && M.item(local) ? local : null;
     else if (refParam) id = M.byRef(decodeURIComponent(refParam))?.id ?? null;
     return id;
-  }, [refParam, local, rev]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [refParam, local, rev, embedded]); // eslint-disable-line react-hooks/exhaustive-deps
   selRef.current = opened;
   const openedProject = opened ? M.item(opened)?.project : undefined;
 
@@ -128,7 +127,7 @@ export function useTracker(refParam: string | undefined): Ctx {
       if (location.hash !== target) location.replace(target);
     }
     if (opts?.focus) requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-focus="title"]')?.focus()));
-  }, []);
+  }, [embedded]);
   const newItem = useCallback(() => {
     const own = M.projects().filter((p) => !p.readOnly);
     const projectId = own.some((p) => p.id === shown) ? shown : own[0]?.id;
