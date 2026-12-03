@@ -13,8 +13,9 @@ export BUILDX_BUILDER := $(BUILDER)
 BUILD_LOCK ?= /tmp/xo-build.lock
 LOCKED := flock -w 1800 $(BUILD_LOCK)
 BUN := docker run --rm --user "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$(CURDIR)":/x -w /x/tailwind oven/bun:1-debian
+BUNWEB := docker run --rm --user "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$(CURDIR)":/x -w /x/web oven/bun:1-debian
 
-.PHONY: builder family-themes icons help up down restart-app logs ps health db-backup db-restore confirm css test test-api test-e2e test-one test-down test-text shots lint format seed-demo seed-demo-remove
+.PHONY: builder family-themes icons help up down restart-app logs ps health db-backup db-restore confirm css web-lock web-check web test test-api test-e2e test-one test-down test-text shots lint format seed-demo seed-demo-remove
 SEED_COMPOSE ?= docker compose
 RUFF := docker run --rm -w /srv/xo
 RUFF_PATHS := app scripts tests
@@ -74,9 +75,20 @@ css: ## Build static/tw.css locally (the image builds its own).
 	$(BUN) sh -c 'bun install --frozen-lockfile && bun run build'
 	cp tailwind/dist/tw.css static/tw.css
 
+web-lock: ## Create or update web/bun.lock (run it after changing web/package.json).
+	$(BUNWEB) bun install
+
+web-check: ## Type-check XOR, the React app at /r (tsc --noEmit), in a container.
+	$(BUNWEB) sh -c 'bun install --frozen-lockfile && bun run check'
+
+web: ## Build static/r locally (the image builds its own).
+	$(BUNWEB) sh -c 'bun install --frozen-lockfile && bun run build'
+	rm -rf static/r && cp -r web/dist static/r
+
 lint: builder ## Check style with ruff, and that the browser tests read wording through W() (read-only; builds the test image first).
 	$(LOCKED) $(TEST) --profile run build pytest
 	$(RUFF) -u "$$(id -u):$$(id -g)" -v "$(CURDIR)":/srv/xo:ro xo-app:test sh -c 'ruff check --no-cache $(RUFF_PATHS) && ruff format --check --no-cache $(RUFF_PATHS) && python tests/check_wording.py'
+	$(MAKE) web-check
 
 format: builder ## Format and auto-fix with ruff, writing files as you.
 	$(LOCKED) $(TEST) --profile run build pytest

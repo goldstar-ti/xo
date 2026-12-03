@@ -1,0 +1,1 @@
+/* Styles for components that exist only in XOR. Tokens and dials only, as in app.css; new class names only. Everything the current app also has is styled by /app.css and /kit-ribbon.css, unchanged. Ribbon rules go under :root[data-kit="ribbon"]. */
