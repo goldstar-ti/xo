@@ -4,7 +4,7 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 ## Plan V: XOR batch R5, Tasks (2.166.0, D-121), 2026-12-04
 
-- State: built on branch `xor-foundation` (worktree `/home/pj/projects/xo-xor`), started at `9bca96c` (2.165.0). Merge into `ink-bridge-build` is the orchestrator's last step. Not merged to `main`, not deployed (`make up` stays a PJ to-do).
+- State: built on branch `xor-foundation` (worktree `/home/pj/projects/xo-xor`), started at `9bca96c` (2.165.0). Merged into `ink-bridge-build` ("Merge XOR Tasks (2.166.0, D-121)"). Not merged to `main`, not deployed (`make up` stays a PJ to-do).
 - What exists: the whole Tasks screen in XOR at `/r/#/tasks` (also `#/tasks/<view>`, `#/tasks/new`, `#/tasks/edit/<id>`): list (rows or cards), Board with dnd-kit (mouse, touch, keyboard, hand-picked `rank`), Table with TanStack Table 8.21.3 (column choice, resize, grouping, saved views as kind `taskview`), Projects, Inbox, Waiting for, Someday, Categories and places, quick add, the full task form, and/or rules (react-querybuilder 8.29.0, run as JsonLogic) in More filters, stack buttons for Focus and Where, phone layouts (cards in xo, C3 and Right now in Ribbon). Today's tick now runs the shared finish logic.
 - Commits per step:
   - R5a `48b0379`: libraries and task logic (`web/src/tasks/actions.ts`, `model.ts`).
@@ -21,7 +21,7 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 - Tests:
   - Baseline before R5 (2026-12-04): test-api 30 passed; test-e2e 21 passed; lint fails only on `tests/e2e_pane.py:200` E501 and the format flag on `tests/e2e.py:116`, both pre-existing.
   - Per step, passed: CHECK, RT and PYCHECK on every step; R on R5b and R5c.
-  - Final SUITE: pending (orchestrator fills in)
+  - Final SUITE (at `5323af5`): test-api 30 passed; test-e2e 22 passed, 0 flaky, 0 failed; `make web-check` passed; `check_wording.py` clean; lint fails only on the two pre-existing issues (`tests/e2e_pane.py:200` E501, format flag on `tests/e2e.py:116`).
 - Next batch: **R6** (Diary, Duties, Bills), plan `/home/pj/.claude/plans/xor-r6-diary.md`.
 
 ### Defaults worth vetoing
