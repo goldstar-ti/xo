@@ -17,7 +17,7 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 - Tests:
   - Baseline before R6: Plan V's final SUITE (test-api 30 passed; test-e2e 22 passed; lint fails only on the two pre-existing issues, `tests/e2e_pane.py:200` E501 and the format flag on `tests/e2e.py:116`).
   - Per step, passed: CHECK, RD and PYCHECK on every step; R6a also MAIN, PHONE and R; R6b also R; R6f also the R5 tasks test.
-  - Final SUITE: pending (orchestrator fills in)
+  - Final SUITE (at `21884ed`): test-api 30 passed; test-e2e 23 passed, 0 flaky, 0 failed; `make web-check` passed; `check_wording.py` clean; lint fails only on the two pre-existing issues (`tests/e2e_pane.py:200` E501, format flag on `tests/e2e.py:116`).
 - Next batch: **R7** (Notes, Check-ins, My plan, workbook), plan `/home/pj/.claude/plans/xor-r7-notes.md`.
 
 ### Defaults worth vetoing
