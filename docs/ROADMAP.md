@@ -664,3 +664,18 @@ NOBBIE's Appearance options that XO has no element for yet. Each needs the eleme
 | Discover page | A home page of widgets | A start screen | Parked |
 | Iconography | Icon overrides beyond the screen icons | Screen icons are built (D-31); next, icons on widgets and list kinds | Built |
 | Identity colours for tiles and pages | Tiles; per-page colours | Nav items and Today blocks | Built |
+
+## XOR (React rebuild)
+
+XOR is built beside XO at `/r` (D-113 to D-116) and moves screens over in batches until cut-over:
+
+1. **R0 (built):** Foundation, Bun/TypeScript build, shared store/look hooks, shell and `/r` tests.
+2. **R1:** Component library, gallery at `/r/#/gallery`, stack buttons, sx glyph engine and mixer.
+3. **R2:** Appearance in XOR (first screen), using the mixer for Colourful mode, Popovers/dialogs/Glass, Messages, Figures, Colours and Day line glyphs.
+4. **R3:** Today in XOR to the Ribbon 2 boards (animated interactive Up next card, day folds with `Sx` glyphs/tiles, stack action buttons).
+5. **R4:** Routine, Limits and the Cue (`rule`: do, cue, limit, cutoff; form with show-if).
+6. **R5:** Tasks (touch drag on board, TanStack Table, filters).
+7. **R6:** Diary, Duties, Bills (hour-grid week, drag to move appointment).
+8. **R7:** Notes, Check-ins, My plan, workbook (Markdown editor, multi-step sittings, charts).
+9. **R8:** Canvas, Tracker, Settings, shell, then cut-over to `/`.
+10. **R9:** Rules (if this, then that).

@@ -158,18 +158,26 @@ tailwind/                   Tailwind source (src/tw.css), package.json and bun.l
 scripts/gen_keys.py         secret and notification keys
 scripts/build_workbook.py   workbook .docx to content/workbook.json
 content/workbook.json       the workbook's chapters and prompts
+static/js/core.js           dependency-free helpers shared by XO and XOR
+web/                        XOR (React + TypeScript), built in the image and served at /r
 docs/ROADMAP.md             specs for the next features
 docs/RUNBOOK.md             running it on gs-sv-008
 tests/          API tests (pytest) and browser smoke tests (Playwright)
 Dockerfile, docker-compose.yml, docker-compose.test.yml, Makefile
 ```
 
+## XOR
+
+XOR is the React and TypeScript rebuild of XO, served beside the current app at `/r`. It shares the same API, session, database, look engine (`boot.js`) and logic modules, while screens move over one at a time.
+
 ## Running the tests
 
 ```bash
 make test-api     # API tests against a throwaway database in its own compose project
-make test-e2e     # every browser test file (tests/run_e2e.sh): all files run, a failure is retried once and reported as FLAKY or FAILED
-make lint         # ruff check and format check, and tests/check_wording.py (no UI wording literals in the browser tests)
+make test-e2e     # every browser test file (tests/run_e2e.sh, including tests/e2e_r.py): all files run, a failure is retried once and reported as FLAKY or FAILED
+make test-one CMD='python tests/e2e_r.py http://localhost:8000'
+make web-check    # type-check XOR (web/src) in a Bun container
+make lint         # ruff check and format check, tests/check_wording.py and make web-check
 make format       # ruff format and auto-fix
 ```
 

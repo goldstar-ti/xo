@@ -9,7 +9,7 @@ Installs as a PWA on Android and desktop. The name: the executive officer runs t
 ## Stack
 
 - Backend: FastAPI, SQLAlchemy 2.0 async, PostgreSQL (asyncpg), argon2, pywebpush. One uvicorn worker.
-- Front end: plain ES modules in `static/`, no framework, no JavaScript build step. One classic script, `static/js/boot.js`, loads in `<head>`. CSS: hand-written `static/app.css`, plus Tailwind v4 compiled at image build time into `static/tw.css`.
+- Front end: two apps on the same origin. XO at `/` uses plain ES modules in `static/`, no framework and no JavaScript build step. XOR at `/r` uses React and TypeScript in `web/`, bundled in the Dockerfile's `web` stage with Bun. One classic script, `static/js/boot.js`, loads in `<head>` for both. CSS: hand-written `static/app.css` and `web/src/r.css`, plus Tailwind v4 compiled at image build time into `static/tw.css`.
 - Claude API calls run on the server in `app/claude.py` (`anthropic` SDK), as background jobs polled by the browser; off unless `ANTHROPIC_API_KEY` is set.
 - Deploy: gs-sv-008, Docker Compose project `xo` (`xo-app`, `xo-db`), app published only on `172.17.0.1:8010`, behind NOBBIE's nginx container and the gs-sv-008 Cloudflare tunnel at `https://xo.tifunction.com`. See `docs/RUNBOOK.md` and `docs/ARCHITECTURE-NOTES.md`.
 
@@ -47,7 +47,8 @@ Username and password (at least 8 characters). The server stores an argon2 hash 
 ```
 static/js/boot.js          appearance engine (themes, fonts, look state, undo, look codes, schedules)
 static/js/app.js           shell, sign-in, router, nav
-static/js/store.js         api(), save/load, ticks, reminder times
+static/js/store.js         api(), save/load, ticks, reminder times, version/watch for XOR
+static/js/core.js          dependency-free helpers (h, put, dates, formatters, uid) shared by both apps
 static/js/util.js          h() element builder, put(), dates, toast, openDialog(), openForm(), IndexedDB flags for the service worker
 static/js/ui.js             kit-aware controls: button, input, textarea, select, combo, checkbox, chip, field, notice, tag, progress, callout, linkRow, colourField, rangeDial (slider with reset, minus, plus and number box; used by every numeric dial), `openMenuAt({ x, y, items, ... })` (the menu popover at a point, used by the row menus), `leadCard({ icon, label, pill, title, meta, actions, solid, module })` (the lead card on the phone), `ribbonLayout()` (true in the Ribbon kit, or when `layout2` is not `off`), and `chip(label, { icon, count })` and `disclosure(..., { icon, count })`, which take an icon and a count
 static/js/colourpicker.js  attachColourPicker(input, opts): Pickr 1.10.3 (static/vendor/pickr) in every kit, with swatches and alpha (#rrggbbaa)
@@ -93,6 +94,7 @@ static/js/exporthtml.js    buildExportHtml(data), kindName(kind): the readable e
 static/sw.js               notifications: push, the notification buttons, the notice history (classic script, no imports); it caches nothing
 static/app.css             all styles
 static/kit-ribbon.css      Ribbon kit styles, every rule under :root[data-kit="ribbon"]
+web/                       XOR (React + TypeScript) served at /r: src/xo/ (hooks and /js/* declarations), src/ui/ (components), src/screens/, src/r.css
 ```
 
 Conventions:
@@ -119,7 +121,7 @@ Conventions:
 - Every colour derives in CSS (OKLCH) from eight numbers set by `boot.js`: `--nh --nc --ah --ac --wh --al --ad --pl`. Lightness is fixed per token so any theme stays readable. Use the tokens (`--paper --surface --ink --muted --line --leaf --leaf-ink --leaf-soft --ochre --ochre-soft --danger`); never hard-code a colour.
 - Respect the dials: `--radius`, `--pill`, `--rule`, `--d` (density multiplier), `--loud`, `--font-body`, `--font-head`, `--font-num`. New components should pick them up without extra work.
 - Layout variants are data attributes on `<html>`: `data-scheme`, `data-texture`, `data-hero`, `data-dayline`, `data-line`, `data-pop`.
-- A new appearance option needs: a default and a `CHOICES` entry (or a clamp) in `boot.js`, a line in `cleanLook()`, CSS, and a control in `views/appearance.js` placed in one of the six tabs (`GROUPS`: theme, text, layout, effects, screens, share) and an accordion. The look code is JSON (`XO2-`), so there is no slot to add. Mark the control Advanced with `adv()` unless it belongs in Standard, and add its default so the changed dot works.
+- A new appearance option needs: a default and a `CHOICES` entry (or a clamp) in `boot.js`, a line in `cleanLook()`, CSS, and a control in `views/appearance.js` placed in one of the seven tabs (`GROUPS`: theme, text, layout, effects, modules, screens, share) and an accordion. The look code is JSON (`XO2-`), so there is no slot to add. Mark the control Advanced with `adv()` unless it belongs in Standard, and add its default so the changed dot works.
   - A new kind of text is a role in `FS_ROLES` (`boot.js`) with a label in `appearance.yaml` under `text_sizes.roles`.
   - A new colour token goes in its group in `COLOUR_GROUPS` (`boot.js`), with a label under `appearance.colours.tokens` (group labels are under `colour_groups`).
   - `make family-themes` regenerates `static/js/family-themes.js` from `static/vendor/swatches/swatch_palettes.json`.
@@ -132,6 +134,16 @@ Conventions:
 - Component kits: the Appearance option `kit` (`xo` default, `daisy`, `wa`, `ribbon`) sets `data-kit` on `<html>`. Build buttons, fields and chips with `static/js/ui.js`, never with raw elements, so one switch restyles every screen. Chips are the exception: `chip()` builds the XO chip in every kit (D-76); `tone: 'good' | 'mid' | 'bad'` tints it. Write every daisyUI class in full in `ui.js` (Tailwind only compiles what it finds). Web Awesome's theme is mapped to the XO tokens in `static/kit-wa.css`. New screens use `ui.js` and `t()`; existing screens move over in batches. Ribbon (`ribbon`, D-97) uses the xo DOM and restyles it from `static/kit-ribbon.css`, with every rule under `:root[data-kit="ribbon"]`. The look key `layout2` ("Ribbon layout in other kits", on by default, D-98) turns the Bridge structure (chip and fold icons and counts, lead cards, the More grid, the My plan card view) off for xo, daisy and wa; the Ribbon kit always has it. The look key `phoneTop` (`auto`, `show`, `hide`, D-100) sets the phone top bar; `auto` hides it in the Ribbon kit only.
 - Tap targets at least 2.5rem; the one exception is the Button height dial on a mouse (pointer: fine), which may go to 1.75rem (D-110). Keyboard focus must stay visible. Honour `prefers-reduced-motion`.
 - A frequent action with a well-known icon is an `iconButton()` with a label from YAML. A modal dialog is only for a question that needs an answer; forms and lists open with `openPopover()` or `openForm({ anchor })`.
+
+## XOR
+
+XOR is the React and TypeScript rebuild of XO served at `/r` (`web/`). Rules:
+
+- Import shared logic from `/js/*` (`store.js`, `text.js`, `core.js`, `tasks.js`, `strftime.js`, `icons.js`, `lkp.js`, `modules.js`, `names.js`, `colourpicker.js`). Never import `ui.js`, `util.js` or `views/`.
+- Emit the same markup and class names as the xo kit so `static/app.css` and `static/kit-ribbon.css` style it unchanged.
+- Put styles for XOR-only components in `web/src/r.css` using tokens and dials only.
+- Read all user-facing wording through `t()` from `content/text/`.
+- The current app at `/` gets fixes only until cut-over.
 
 ## Code style
 
@@ -180,15 +192,19 @@ make health        # /api/health directly and through nobbie-nginx
 make db-backup     # ./backups/xo-<timestamp>.dump
 make icons         # rebuild static/vendor/icons and static/js/icon-core.js from NOBBIE's node_modules
 make css           # local static/tw.css, only needed to run uvicorn outside Docker
+make web-lock      # update web/bun.lock after editing web/package.json
+make web-check     # type-check XOR (web/src) in a Bun container
+make web           # build static/r locally (the image builds its own)
 ```
 
 Tests, each on a throwaway compose project (`xo-test`, `docker-compose.test.yml`) that cannot reach `xo-db`:
 
 ```bash
 make test-api      # pytest; it DROPS and recreates every table in its database
-make test-e2e      # every browser test file (tests/run_e2e.sh): all files run, a failure is retried once and reported as FLAKY or FAILED
+make test-e2e      # every browser test file (tests/run_e2e.sh, including tests/e2e_r.py): all files run, a failure is retried once and reported as FLAKY or FAILED
+make test-one CMD='...' # run one browser test command on the throwaway stack
 make shots         # screenshots of every screen in every kit at 1280 and 390 wide into ./.scratch/shots (not a test)
-make lint          # ruff check and format check, and tests/check_wording.py (no UI wording literals in the browser tests)
+make lint          # ruff check and format check, tests/check_wording.py, and make web-check
 make format        # ruff format and auto-fix, in place
 ```
 

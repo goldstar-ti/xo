@@ -10,6 +10,7 @@
 | A screen or flow in a real browser (runs once per kit: `XO_KIT` xo, daisy, wa) | `tests/e2e.py` | `make test-e2e` |
 | Appearance: themes, look codes, schedules | `tests/e2e_look.py` | `make test-e2e` |
 | Component kits and the `ui.js` controls | `tests/e2e_kits.py` | `make test-e2e` |
+| XOR (React app at `/r`, component gallery, sx engine, mixer) | `tests/e2e_r.py` | `make test-e2e` |
 
 Add to the file for the area you touched. A new area gets a new script.
 
