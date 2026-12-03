@@ -249,6 +249,42 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape")
     pg.evaluate(CLEAN)
 
+    # R5f: the board moves cards by keyboard and by mouse, and keeps the order.
+    pg.evaluate(SAVE, ["r5-a", {"title": "R5 a", "status": "todo", "priority": "high", "rank": -2000}])  # wording-ok
+    pg.evaluate(SAVE, ["r5-b", {"title": "R5 b", "status": "todo", "priority": "normal", "rank": -1000}])
+    pg.evaluate(SAVE, ["r5-c", {"title": "R5 c", "status": "doing"}])
+    pg.goto(BASE + "/r/#/tasks/board")
+    pg.wait_for_selector(".task-board", timeout=20000)
+    todo = pg.locator('section[data-status="todo"] article[data-task-id]')
+    expect(todo.nth(0)).to_have_attribute("data-task-id", "r5-a")
+    expect(todo.nth(1)).to_have_attribute("data-task-id", "r5-b")
+    pg.locator('article[data-task-id="r5-b"] [data-fk="task-drag"]').focus()
+    pg.keyboard.press("Space")
+    pg.wait_for_timeout(300)
+    pg.keyboard.press("ArrowUp")
+    pg.wait_for_timeout(300)
+    pg.keyboard.press("Space")
+    until(
+        pg,
+        "async () => { const s = await import('/js/store.js');"
+        " return s.get('r5-b').data.rank < s.get('r5-a').data.rank; }",
+    )
+    expect(todo.nth(0)).to_have_attribute("data-task-id", "r5-b")
+    handle = pg.locator('article[data-task-id="r5-a"] [data-fk="task-drag"]').bounding_box()
+    target = pg.locator('article[data-task-id="r5-c"]').bounding_box()
+    hx, hy = handle["x"] + handle["width"] / 2, handle["y"] + handle["height"] / 2
+    pg.mouse.move(hx, hy)
+    pg.mouse.down()
+    pg.mouse.move(hx + 12, hy, steps=3)
+    pg.mouse.move(target["x"] + target["width"] / 2, target["y"] + target["height"] / 2, steps=12)
+    pg.mouse.up()
+    until(
+        pg,
+        "async () => { const d = (await import('/js/store.js')).get('r5-a').data;"
+        " return d.status === 'doing' && typeof d.rank === 'number'; }",
+    )
+    pg.evaluate(CLEAN)
+
     b.close()
 
 assert not errors, errors

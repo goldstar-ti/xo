@@ -217,3 +217,10 @@
 
 /* Tasks: stack groups inside the filter groups size to their content. */
 .tf-group .xo-stack-group { width: auto; }
+
+/* Tasks Board: the drag handle, the dragged card and the column under it. */
+.task-card-head { display: flex; align-items: center; gap: calc(0.25rem * var(--d, 0.8)); }
+.task-drag { touch-action: none; cursor: grab; flex: none; }
+.task-card-dragging { opacity: 0.4; }
+.task-card-ghost { box-shadow: 0 0.5rem 1.5rem color-mix(in oklch, var(--ink) 20%, transparent); cursor: grabbing; }
+.task-board section[data-over] { background: var(--leaf-soft); }

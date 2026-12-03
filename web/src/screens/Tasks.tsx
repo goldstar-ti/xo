@@ -6,6 +6,7 @@ import { Button, ConfirmDialog, FoldAllButton, Menu, Segmented, notify } from '.
 import { t } from '../xo/text';
 import { useStore } from '../xo/store';
 import type { Task } from '../tasks/actions';
+import { Board } from '../tasks/Board';
 import { FilterBar } from '../tasks/FilterBar';
 import { ListView } from '../tasks/ListView';
 import { Manage } from '../tasks/Manage';
@@ -117,6 +118,8 @@ export default function Tasks({ params }: { params: string[] }) {
             <WaitingView visible={visible} ctx={ctx} day={day} />
           ) : mode === 'someday' ? (
             <SomedayView visible={visible} ctx={ctx} />
+          ) : mode === 'board' ? (
+            <Board visible={visible} ctx={ctx} day={day} />
           ) : (
             <ListView parts={listParts(visible, ctx, day)} ctx={ctx} style={p.listStyle} />
           )}
