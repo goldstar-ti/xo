@@ -295,3 +295,4 @@
 .md-suggest [role="option"][aria-selected="true"] { background: var(--leaf-soft); }
 .md-suggest-empty { padding: 0.5rem 0.75rem; color: var(--muted); }
 .gal-md-out { margin-top: 0.5rem; white-space: pre-wrap; font-size: 0.8125rem; color: var(--muted); }
+.note-links h3 { margin: calc(0.75rem * var(--d, 0.8)) 0 calc(0.25rem * var(--d, 0.8)); font-size: var(--fs-small, 0.75rem); color: var(--muted); }

@@ -38,6 +38,12 @@ notes:
   folder_new_note: New note here
   folder_name: Folder name
   folder_actions: 'Actions for folder {name}'
+  r:
+    not_found: That note is not there any more.
+    links_aria: Links between notes
+    links_to: Links to
+    linked_from: Linked from
+    no_links: 'No links yet. Type [[ in the text to link another note.'
   editor:
     write: Write
     preview: Preview

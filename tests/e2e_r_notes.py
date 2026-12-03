@@ -6,6 +6,7 @@ python tests/e2e_r_notes.py [base_url]
 
 import json  # noqa: F401
 import os
+import re
 import sys
 from urllib.parse import urlparse
 
@@ -143,6 +144,138 @@ with sync_playwright() as p:
     ed.locator('[data-fk="gal-md-mic"]').click()
     expect(out).to_contain_text("r7 spoken words")
     expect(pg.locator('[data-gal-example="md-compact"] .md-tools button')).to_have_count(6)
+    pg.evaluate(CLEAN)
+
+    # R7c: Notes: Markdown round trip, links, folders, tags, pin and delete.
+    fixture = (
+        "# R7 heading\n\nline one\nline two\n\n- [ ] r7 task\n- [x] r7 done\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n"
+        "> r7 quote\n\n**r7 bold** and [r7 link](https://example.org/r7)"
+    )
+    stamp = "2026-01-01T00:00:00.000Z"
+    md_note = {
+        "title": "R7 round trip",
+        "body": fixture,
+        "pinned": False,
+        "folder": "R7 folder/Sub",
+        "tags": [],
+        "custom": {},
+        "created": stamp,
+        "updated": stamp,
+    }
+    pg.evaluate(SAVE, ["note", "note:r7-md", md_note])
+    pg.goto(BASE + "/r/#/notes/note:r7-md")
+    expect(pg.locator('[data-focus="note-title"]')).to_have_value("R7 round trip")
+    pm = pg.locator("#note-body")
+    expect(pm.locator("h1")).to_have_text("R7 heading")
+    expect(pm.locator("table")).to_be_visible()
+    expect(pm.locator('ul[data-type="taskList"] li')).to_have_count(2)
+    pg.wait_for_timeout(1500)
+    d = pg.evaluate(GET, "note:r7-md")
+    assert d["body"] == fixture and d["updated"] == stamp, d
+
+    # Opening and closing a note with a nested list and a table never saves it.
+    nested = "- one\n  - nested\n    - deeper\n- two\n\n| h1 | h2 |\n| --- | --- |\n| c1 | c2 |\n\n1. first\n2. second"
+    pg.evaluate(SAVE, ["note", "note:r7-nest", {**md_note, "title": "R7 nested", "body": nested, "folder": ""}])
+    pg.goto(BASE + "/r/#/notes/note:r7-nest")
+    expect(pg.locator("#note-body table")).to_be_visible()
+    expect(pg.locator("#note-body ul ul ul")).to_have_count(1)
+    pg.wait_for_timeout(1500)
+    pg.goto(BASE + "/r/#/notes")
+    pg.wait_for_timeout(500)
+    d = pg.evaluate(GET, "note:r7-nest")
+    assert d["body"] == nested and d["updated"] == stamp, d
+
+    pg.goto(BASE + "/r/#/notes/note:r7-md")
+    pm = pg.locator("#note-body")
+    expect(pm).to_be_visible()
+    pm.click()
+    pg.keyboard.press("Control+End")
+    pg.keyboard.type(" r7 end")
+    expect(pg.locator("[data-note-editor] p.hint[role=status]")).to_have_text(W("notes.saved"), timeout=10000)
+    body = pg.evaluate(GET, "note:r7-md")["body"]
+    for part in (
+        "# R7 heading",
+        "line one\nline two",
+        "- [ ] r7 task",
+        "- [x] r7 done",
+        "> r7 quote",
+        "**r7 bold**",
+        "[r7 link](https://example.org/r7)",
+        "r7 end",
+    ):
+        assert part in body, (part, body)
+    assert re.search(r"\|\s*a\s*\|\s*b\s*\|", body), body
+    assert re.search(r"\|\s*1\s*\|\s*2\s*\|", body), body
+
+    # The current app reads the same note.
+    pg.goto(BASE + "/#/notes/note:r7-md")
+    expect(pg.locator('[data-focus="note-title"]')).to_have_value("R7 round trip", timeout=20000)
+
+    # A new note linked to the first.
+    pg.goto(BASE + "/r/#/notes")
+    pg.locator('[data-fk="notes-new"]').click()
+    until(pg, "() => location.hash.startsWith('#/notes/note:')")
+    pg.locator('[data-focus="note-title"]').fill("R7 linked")
+    pg.locator("#note-folder").fill("R7 folder/Sub")
+    pg.locator("#note-body").click()
+    pg.keyboard.type("see [[R7 round")
+    expect(pg.locator(".md-suggest [role=option]", has_text="R7 round trip")).to_be_visible()
+    pg.keyboard.press("Enter")
+    expect(pg.locator("[data-note-editor] p.hint[role=status]")).to_have_text(W("notes.saved"), timeout=10000)
+    until(
+        pg,
+        """async (a) => {
+          const n = (await import('/js/store.js')).byKind('note').find((x) => x.data.title === 'R7 linked');
+          return !!n && n.data.body.includes('](#/notes/note:r7-md)') && n.data.folder === 'R7 folder/Sub';
+        }""",
+    )
+    lid = pg.evaluate(FIND, ["note", "title", "R7 linked"])["id"]
+
+    pg.goto(BASE + "/r/#/notes/note:r7-md")
+    expect(pg.locator(".note-links")).to_contain_text("R7 linked")
+
+    # The tree and the search.
+    expect(pg.locator('[data-key="folder:R7 folder"]')).to_be_attached()
+    search = pg.locator('[data-focus="notes-search"]')
+    search.fill("r7 quote")
+    expect(pg.locator('[data-key="note:r7-md"]')).to_be_visible()
+    expect(pg.locator(f'[data-key="{lid}"]')).to_have_count(0)
+    search.fill("")
+
+    # Rename a folder.
+    pg.locator('[data-key="folder:R7 folder"] .tree-extra button').first.click()
+    pg.get_by_role("menuitem", name=W("notes.folder_rename")).click()
+    pg.locator("#nf-name").fill("R7 moved")
+    pg.locator('[data-fk="form-save"]').click()
+    until(
+        pg,
+        """async () => (await import('/js/store.js')).byKind('note')
+          .filter((n) => String(n.data.folder).startsWith('R7 moved/Sub')).length === 2""",
+    )
+
+    # Pin.
+    pg.locator('[data-fk="note-pin"]').click()
+    expect(pg.locator('[data-fk="note-pin"]')).to_have_attribute("aria-pressed", "true")
+    until(pg, "async () => (await import('/js/store.js')).get('note:r7-md').data.pinned === true")
+
+    # Delete on the second tap.
+    pg.goto(BASE + f"/r/#/notes/{lid}")
+    pg.locator('[data-fk="note-delete"]').click()
+    pg.locator('[data-fk="note-delete"]').click()
+    until(pg, "() => location.hash === '#/notes'")
+    until(pg, "async (id) => !(await import('/js/store.js')).get(id)", lid)
+
+    # A note that is not there goes back to the list.
+    pg.goto(BASE + "/r/#/notes/note:r7-none")
+    until(pg, "() => location.hash === '#/notes'")
+
+    # Phone: the note replaces the list.
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.goto(BASE + "/r/#/notes/note:r7-md")
+    expect(pg.locator('[data-focus="notes-search"]')).to_be_hidden()
+    pg.locator('[data-fk="note-back"]').click()
+    expect(pg.locator('[data-focus="notes-search"]')).to_be_visible()
+    pg.set_viewport_size({"width": 1280, "height": 900})
     pg.evaluate(CLEAN)
 
     pg.evaluate(SAVE, ["plan", "plan", plan0 or {"variant": "", "answers": {}}])
