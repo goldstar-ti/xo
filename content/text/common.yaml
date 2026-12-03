@@ -21,6 +21,8 @@ common:
     remove: Remove {name}
   expand_all: Expand all
   collapse_all: Collapse all
+  not_saved_offline: No connection. Nothing was saved.
+  retry: Try again
   save: Save
   apply: Apply
   pick_colour: Pick colour
@@ -83,3 +85,13 @@ common:
     next: Next page
     page_of: 'Page {n} of {total}'
     none: Nothing matches.
+  mixer:
+    stage: Sample
+    targets: What to style
+    parts: Part
+    attrs: What to change
+    changed_name: '{name}, changed'
+    editor_label: '{part}: {attr}'
+    reset_one: 'Reset {name}'
+    theme: The theme
+    use_theme: Use the theme colour

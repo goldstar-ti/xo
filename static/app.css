@@ -620,6 +620,7 @@ dialog.sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55%, t
 .lookup-table td.text > * { width: 100%; min-width: 8rem; }
 .lookup-table td.tools { white-space: nowrap; }
 .lookup-table td.ic, .lookup-table td.on { width: 1%; white-space: nowrap; }
+.lookup-table td.lk-colour { white-space: nowrap; }
 .lookup-table tr:has(input:not(:checked)[type="checkbox"]) td.text > * { opacity: 0.6; }
 .lkp-editor .row { display: flex; gap: calc(0.75rem * var(--d, 0.8)); margin-top: calc(0.75rem * var(--d, 0.8)); }
 .lookup-table td.tools button { min-width: 2.5rem; min-height: 2.5rem; padding: 0 calc(0.5rem * var(--d, 0.8)); }
@@ -628,6 +629,7 @@ dialog.sheet::backdrop { background: color-mix(in srgb, var(--c-backdrop) 55%, t
   .lookup-table tr { display: grid; grid-template-columns: 1fr auto; gap: calc(0.35rem * var(--d, 0.8)); padding: calc(0.4rem * var(--d, 0.8)) 0; border-top: var(--rule) solid var(--line); }
   .lookup-table td { border: 0; padding: 0; }
   .lookup-table td.text { grid-column: 1 / -1; }
+  .lookup-table td.lk-colour { grid-column: 1 / -1; }
 }
 .chip.on { background: var(--c-chip-on-bg); border-color: var(--c-chip-on-bg); color: var(--c-chip-on-ink); font-weight: var(--fw-semibold); }
 .chip[data-tone="good"] { --tone: var(--c-tone-good); --tone-on: var(--c-tone-good-on); }
@@ -1232,6 +1234,12 @@ body[data-view="appearance"], [data-module="appearance"] { --m: var(--concept-ap
 body[data-view="settings"], [data-module="settings"] { --m: var(--concept-settings); --m-soft: color-mix(in oklab, var(--m) 16%, var(--paper)); }
 /* Today colour: Ink makes Today and the Canvas neutral. */
 :root[data-today-colour="ink"] :is(body[data-view="today"], body[data-view="canvas"], [data-module="today"], [data-module="canvas"]) { --m: var(--ink); }
+/* A colour the owner picked for one row (tint()): its hue and chroma at the module colours' fixed lightness (0.47 light, 0.78 dark). --m-soft is declared here too, because it resolves where it is declared. */
+.xo-tint { --m: color-mix(in oklab, var(--m-src) 55%, var(--ink)); --m-soft: color-mix(in oklab, var(--m) 16%, var(--paper)); }
+@supports (color: oklch(from red l c h)) {
+  .xo-tint { --m: oklch(from var(--m-src) 0.47 min(c, 0.16) h); }
+  :root[data-scheme="dark"] .xo-tint { --m: oklch(from var(--m-src) 0.78 calc(min(c, 0.16) * 0.75) h); }
+}
 .xo-w-ico { display: none; }
 :root[data-concept-nav="on"]:not([data-own-buttons]) :is(#view, [data-module]) .primary:not(.tw\:btn) { --c-primary-bg: var(--m); --c-primary-ink: var(--paper); }
 :root[data-concept-nav="on"]:not([data-own-buttons]) :is(#view, [data-module]) .chip.on:not([data-tone]) { --c-chip-on-bg: var(--m-soft); --c-chip-on-ink: var(--ink); border-color: var(--m); }

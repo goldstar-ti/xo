@@ -1,0 +1,45 @@
+# Gallery: headings and sample labels for the XOR component gallery at /r/#/gallery.
+#
+# How to edit this file
+# - Save the file and reload the page. There is no build and no restart.
+# - Change the words after a colon. Keep the keys (the words before a colon) as they are:
+#   the app looks the text up by key, and a missing key shows the key itself.
+# - Keep the indentation. It uses two spaces and never tabs.
+# - Put quote marks around any text that starts with a special character
+#   (" ' { [ * & ! % @ #) or that contains a colon followed by a space, and around times such as '09:00'.
+# - Write {name} where the app fills something in. Keep the same {name} in your wording.
+# - If a file has a mistake, the app keeps the last good version of that file and logs a note.
+#
+gallery:
+  title: Components
+  intro: Every building block of XOR, with a live example. Change the look in Appearance and this page follows.
+  sections:
+    buttons: Buttons, chips and tags
+    fields: Fields
+    dials: Dials and colour
+    display: Rows, cards and lists
+    folds: Folds, tabs and the tree
+    overlays: Menus, dialogs, popovers and messages
+    stack: Icon buttons with a label below
+    sx: Glyphs from a style spec
+    mixer: Mixer
+  samples:
+    where: Where
+    home: Home
+    out: Out
+    phone: Phone
+    pc: PC
+    focus: Focus
+    any: Any
+    low: Low
+    some: Some
+    full: Full
+    open_menu: Sample actions
+    open_dialog: Open the sample dialog
+    open_popover: Open the sample popover
+    show_toast: Show a sample message
+    confirm_title: Delete this sample?
+    confirm_body: Nothing is deleted. This only shows the dialog.
+    done: Done
+    line: Line glyph
+    tile: Icon tile

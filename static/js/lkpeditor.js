@@ -2,7 +2,7 @@
 // Every change saves the whole list as the owner's version after a short pause.
 import * as lkp from './lkp.js';
 import { groupNames } from './lookups.js';
-import { button, checkbox, input, select } from './ui.js';
+import { button, checkbox, colourField, input, select } from './ui.js';
 import { iconButton, paintIcon } from './icons.js';
 import { openIconPicker } from './iconpicker.js';
 import { openPopover } from './popover.js';
@@ -49,11 +49,19 @@ export function lkpEditor(name) {
     }));
     return btn;
   };
+  const colourCell = (row) => {
+    const name = row.name || t('settings.lookups.col_name');
+    const clear = iconButton('arrow-counter-clockwise', t('settings.lookups.colour_clear', { name }), { class: 'dial-btn lk-colour-clear', onclick: () => { delete row.colour; draw(); persist(); } });
+    clear.hidden = !row.colour;
+    const pick = colourField({ value: row.colour || '#808080', label: t('settings.lookups.colour_of', { name }), onchange: (v) => { row.colour = v.slice(0, 7); clear.hidden = false; persist(); } });
+    return h('span', { class: 'colour-cell' }, pick, clear);
+  };
   function draw() {
     const groups = Object.entries(groupNames());
     head.replaceChildren(h('tr', {},
       e.icons && h('th', {}, t('settings.lookups.col_icon')),
       h('th', {}, t('settings.lookups.col_name')),
+      e.colours && h('th', {}, t('settings.lookups.col_colour')),
       e.grouped && h('th', {}, t('settings.lookups.group')),
       h('th', {}, t('settings.lookups.col_active')),
       h('th', {})));
@@ -66,6 +74,7 @@ export function lkpEditor(name) {
       return h('tr', {},
         e.icons && h('td', { class: 'ic' }, iconCell(row)),
         h('td', { class: 'text' }, input({ value: row.name, 'aria-label': t('settings.lookups.col_name'), onchange: (ev) => { row.name = ev.target.value; persist(); } })),
+        e.colours && h('td', { class: 'lk-colour' }, colourCell(row)),
         e.grouped && h('td', {}, select(groups, { value: row.group || '', 'aria-label': t('settings.lookups.group'), onchange: (ev) => { row.group = ev.target.value; persist(); } })),
         h('td', { class: 'on' }, checkbox({ checked: row.active !== false, 'aria-label': t('settings.lookups.col_active'), onchange: (ev) => { row.active = ev.target.checked; persist(); } })),
         h('td', { class: 'tools' },

@@ -57,4 +57,4 @@ notes:
     table: Table
     undo: Undo
     redo: Redo
-    offline: The editor is not available offline yet. Plain text still saves.
+    offline: The editor did not load. Plain text still saves.

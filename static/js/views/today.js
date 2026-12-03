@@ -9,7 +9,7 @@ import * as lkp from '../lkp.js';
 import { icon, kindIcon, kindIconValue, screenIcon, SECTION_ICONS } from '../icons.js';
 import { plainText } from '../markdown.js';
 import { isOn } from '../modules.js';
-import { button, callout, chip, disclosure, foldAllButton, leadCard, linkRow, playRing, plainLink, ribbonLayout, tag, tickBox } from '../ui.js';
+import { button, callout, chip, disclosure, foldAllButton, leadCard, linkRow, playRing, plainLink, ribbonLayout, tag, tickBox, tint } from '../ui.js';
 import { dropFab, fabSheet } from '../sheet.js';
 import { enablePush } from './settings.js';
 import { LAUNCH_ACTIONS } from '../bridgewidgets.js';
@@ -44,7 +44,6 @@ function missedYesterday() {
   return dayEntries(yesterday).some((e) => e.kind === 'tick' && !e.done);
 }
 
-const offline = () => document.documentElement.dataset.offline === '1';
 const canAskNotify = () => 'Notification' in window && Notification.permission === 'default';
 
 export function checkinId(type, day = today()) { return `checkin:${type}:${day}`; }
@@ -55,7 +54,7 @@ export function dayEntries(day = today()) {
   const out = [];
   for (const r of isOn('routine') ? store.byKind('routine') : []) {
     if (r.data.active === false) continue;
-    out.push({ time: r.data.time, label: r.data.label, kind: 'tick', mod: 'routine', ref: r.id, ico: lkp.iconOf('routine_type', r.data.type), done: store.isTicked(r.id, day) });
+    out.push({ time: r.data.time, label: r.data.label, kind: 'tick', mod: 'routine', ref: r.id, ico: lkp.iconOf('routine_type', r.data.type), colour: lkp.colourOf('routine_type', r.data.type), done: store.isTicked(r.id, day) });
   }
   for (const o of isOn('obligations') ? store.byKind('obligation') : []) {
     const d = o.data;
@@ -173,14 +172,15 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
   const up = nextUp(entries);
   const nowHm = hm(new Date());
 
-  const off = offline();
-  const lock = off ? { disabled: true } : {};
   // A tick box carries the entry's name as its label; the pop animation hangs on the entry, not the box.
-  const tickFor = (e, onchange) => tickBox({ checked: e.done, label: e.label, ...lock, onchange });
-  const tick = (e) => tickFor(e, (on) => {
-    if (on) sessionStorage.setItem('pop', e.ref);
-    store.setTick(e.ref, on).catch((err) => toast(err.message, 'bad'));
-  });
+  const tickFor = (e, onchange) => tickBox({ checked: e.done, label: e.label, onchange });
+  const tick = (e) => {
+    const box = tickFor(e, (on) => {
+      if (on) sessionStorage.setItem('pop', e.ref);
+      store.setTick(e.ref, on).catch((err) => { box.checked = !on; sessionStorage.removeItem('pop'); toast(err.message, 'bad'); });
+    });
+    return box;
+  };
 
   const popped = sessionStorage.getItem('pop');
   sessionStorage.removeItem('pop');
@@ -197,12 +197,12 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
     else if (e.kind === 'task') action = tickFor(e, () => toggleTask(e.item).catch((err) => toast(err.message, 'bad')));
     else if (e.kind === 'checkin') action = e.done
       ? h('a', { class: 'tick on', href: `#/checkin/${e.type}` }, tag(t('today.done'), 'accent'))
-      : playRing({ label: t(`today.tick.start_${e.type}`), ...lock, onclick: () => { location.hash = `#/checkin/${e.type}`; } });
+      : playRing({ label: t(`today.tick.start_${e.type}`), onclick: () => { location.hash = `#/checkin/${e.type}`; } });
     else action = plainLink(t('today.tick.edit'), { 'aria-label': t('today.tick.edit_aria', { label: e.label }), onclick: () => editAppointment(e.item) });
     rows.push(h('li', { 'data-module': e.mod, class: `entry k-${e.kind}${tiled ? ' has-tile' : ''}${e.done ? ' done' : ''}${past ? ' past' : ''}${missed ? ' missed' : ''}${e.ref && e.ref === popped ? ' pop' : ''}` },
       h('span', { class: 't' }, fmtTime(e.time)),
       tiled
-        ? h('span', { class: 'what' }, h('span', { class: 'ico entry-tile' }, icon(e.ico || screenIcon(e.mod) || kindIconValue('routine'))), h('span', { class: 'entry-text' }, e.href ? h('a', { href: e.href }, e.label) : e.label, e.sub && h('small', {}, e.sub)))
+        ? h('span', { class: 'what' }, tint(h('span', { class: 'ico entry-tile' }, icon(e.ico || screenIcon(e.mod) || kindIconValue('routine'))), e.colour), h('span', { class: 'entry-text' }, e.href ? h('a', { href: e.href }, e.label) : e.label, e.sub && h('small', {}, e.sub)))
         : h('span', { class: 'what' }, e.href ? h('a', { href: e.href }, e.label) : e.label, e.sub && h('small', {}, e.sub)),
       action));
   }
@@ -224,7 +224,7 @@ export function todayBlocks({ day = today(), horizon = 7 } = {}) {
     : h('p', { class: 'empty' }, t('today.three.empty_lead'), ' ', plainLink(t('today.three.choose'), { href: '#/tasks' }), ' ', t('today.three.empty_tail'));
 
   const payBox = (c) => {
-    const box = tickBox({ checked: false, label: t('today.coming.mark_paid', { name: c.name }), ...lock, onchange: () => c.pay().catch((err) => { box.checked = false; toast(err.message, 'bad'); }) });
+    const box = tickBox({ checked: false, label: t('today.coming.mark_paid', { name: c.name }), onchange: () => c.pay().catch((err) => { box.checked = false; toast(err.message, 'bad'); }) });
     return box;
   };
 
@@ -332,10 +332,9 @@ function addTab({ close }) {
 }
 
 function checkinTab({ close }) {
-  const off = offline();
   return h('ul', { class: 'fab-choices' }, ['morning', 'evening', 'weekly'].map((type) =>
     h('li', { class: 'fab-checkin' },
-      playRing({ label: t(`today.tick.start_${type}`), ...(off ? { disabled: true } : {}), onclick: () => { close(); location.hash = `#/checkin/${type}`; } }),
+      playRing({ label: t(`today.tick.start_${type}`), onclick: () => { close(); location.hash = `#/checkin/${type}`; } }),
       h('span', {}, t(`today.entries.${type === 'weekly' ? 'weekly_review' : `${type}_checkin`}`)))));
 }
 
@@ -398,21 +397,18 @@ function renderPhone(root, { blocks, greeting, day, up, counts }, extras) {
 export function render(root) {
   dropFab();
   const { blocks, greeting, day, up, counts } = todayBlocks();
-  const off = offline();
   const prefs = window.XOLook.prefs;
   const firstRun = store.byKind('tick').length === 0 && canAskNotify();
   const notify = firstRun && h('section', { class: 'callout-slot' }, callout([
     h('p', {}, t('today.notify_body')),
     button(t('today.notify_on'), { class: 'small', onclick: (ev) => enablePush().then(() => ev.target.closest('.callout-slot')?.remove()).catch((err) => toast(err.message, 'bad')) }),
   ], { kind: 'neutral', icon: 'tabler/bell' }));
-  const offlineNote = off && h('section', { class: 'callout-slot' }, callout(t('today.offline'), { kind: 'warning', icon: 'tabler/wifi-off' }));
   const mq = window.matchMedia(PHONE);
   watchPhone(root, mq);
-  if (mq.matches) return renderPhone(root, { blocks, greeting, day, up, counts }, [offlineNote, notify]);
+  if (mq.matches) return renderPhone(root, { blocks, greeting, day, up, counts }, [notify]);
   put(root,
     greeting && h('p', { class: 'greet' }, greeting),
     h('header', { class: 'page-head', 'data-today': '' }, h('h1', { style: `--mc: var(--month-${Number(day.slice(5, 7))})` }, dayHead(day))),
-    offlineNote,
     notify,
     prefs.blocks.filter((k) => !prefs.hidden.includes(k)).map((k) => blocks[k]),
   );

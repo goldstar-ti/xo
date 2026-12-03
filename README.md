@@ -108,7 +108,7 @@ make test && make up
 
 ## What is deliberately missing from version 1
 
-- No offline editing. The app opens offline, but saving needs a connection.
+- No offline use. XO needs a connection to open and to save.
 - No password change screen yet.
 - No second account.
 - If you edit the same entry on two devices at the same moment, the later save wins.
@@ -153,23 +153,31 @@ static/         the app itself (plain JavaScript modules, no JavaScript build st
   js/store.js   save, load, and reminder times for each kind of entry
   js/boot.js    appearance engine, loaded before first paint
   js/views/     one file per screen
-  sw.js         service worker: offline shell and notifications
+  sw.js         service worker: notifications
 tailwind/                   Tailwind source (src/tw.css), package.json and bun.lock
 scripts/gen_keys.py         secret and notification keys
 scripts/build_workbook.py   workbook .docx to content/workbook.json
 content/workbook.json       the workbook's chapters and prompts
+static/js/core.js           dependency-free helpers shared by XO and XOR
+web/                        XOR (React + TypeScript), built in the image and served at /r
 docs/ROADMAP.md             specs for the next features
 docs/RUNBOOK.md             running it on gs-sv-008
 tests/          API tests (pytest) and browser smoke tests (Playwright)
 Dockerfile, docker-compose.yml, docker-compose.test.yml, Makefile
 ```
 
+## XOR
+
+XOR is the React and TypeScript rebuild of XO, served beside the current app at `/r`. It shares the same API, session, database, look engine (`boot.js`) and logic modules, while screens move over one at a time.
+
 ## Running the tests
 
 ```bash
 make test-api     # API tests against a throwaway database in its own compose project
-make test-e2e     # every browser test file (tests/run_e2e.sh): all files run, a failure is retried once and reported as FLAKY or FAILED
-make lint         # ruff check and format check, and tests/check_wording.py (no UI wording literals in the browser tests)
+make test-e2e     # every browser test file (tests/run_e2e.sh, including tests/e2e_r.py): all files run, a failure is retried once and reported as FLAKY or FAILED
+make test-one CMD='python tests/e2e_r.py http://localhost:8000'
+make web-check    # type-check XOR (web/src) in a Bun container
+make lint         # ruff check and format check, tests/check_wording.py and make web-check
 make format       # ruff format and auto-fix
 ```
 

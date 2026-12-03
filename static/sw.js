@@ -1,44 +1,9 @@
-// Service worker: keeps the app shell available and shows reminders.
+// Service worker: shows reminders and handles their buttons. It caches nothing: XO needs a connection.
 // Classic script (no imports) so it works in every browser that supports push.
-const CACHE = 'xo-v99';
-const SHELL = [
-  '/', '/app.css', '/tw.css', '/manifest.webmanifest', '/fonts/ahn-latin.woff2', '/fonts/inter-tight.woff2', '/fonts/google-sans-flex.woff2', '/icons/icon-192.png',
-  '/js/boot.js', '/js/app.js', '/js/store.js', '/js/util.js', '/js/content.js', '/js/lookups.js', '/js/lkp.js', '/js/lkpeditor.js', '/js/text.js', '/js/ui.js', '/js/sheet.js', '/js/kit.js', '/kit-wa.css', '/kit-ribbon.css', '/js/forms.js', '/js/tasks.js', '/js/taskdata.js', '/js/taskfields.js', '/js/taskicons.js', '/js/palette.js', '/js/modules.js', '/js/keymap.js', '/js/customfields.js', '/js/cleanup.js', '/js/exporthtml.js', '/js/family-themes.js',
-  '/js/views/today.js', '/js/views/lists.js', '/js/views/tasks.js', '/js/views/checkin.js', '/js/views/plan.js', '/js/views/settings.js', '/js/views/appearance.js',
-  '/js/views/canvas.js', '/js/canvas.js', '/js/grid.js', '/js/tabs.js', '/js/helm.js', '/js/widgets.js', '/js/tree.js', '/js/bridgewidgets.js', '/js/clockface.js', '/js/datecalc.js', '/js/strftime.js', '/js/formatbuilder.js', '/js/morewidgets.js', '/canvas.css',
-  '/vendor/gridstack/gridstack-all.js', '/vendor/gridstack/gridstack.min.css',
-  '/js/views/tracker.js', '/js/tracker/model.js', '/js/tracker/list.js', '/js/tracker/detail.js', '/js/tracker/board.js',
-  '/js/tracker/reports.js', '/js/tracker/projects.js', '/js/tracker/keys.js', '/js/tracker/widgets.js',
-  '/js/markdown.js', '/js/mdeditor.js', '/js/views/notes.js', '/js/views/inbox.js', '/vendor/marked/marked.esm.js', '/js/voice.js',
-  '/js/pattern.js', '/vendor/geopattern/geopattern.js', '/js/icons.js', '/js/icon-core.js', '/js/iconpicker.js', '/js/popover.js', '/js/ctxmenu.js', '/js/tip.js', '/js/names.js', '/js/pane.js', '/js/dock.js', '/js/detail.js', '/js/notices.js', '/js/labels.js',
-  '/vendor/easymde/easymde.min.js', '/vendor/easymde/easymde.min.css',
-  '/vendor/pickr/pickr.min.mjs', '/vendor/pickr/themes/classic.min.css', '/vendor/pickr/LICENSE', '/js/colourpicker.js',
-  '/vendor/svgjs/svg.min.js', '/vendor/svgjs/svg.draw.js', '/vendor/svgjs/svg.select.js', '/vendor/svgjs/svg.select.css', '/vendor/svgjs/svg.resize.js', '/js/svgdraw.js',
-];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
-});
+self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
-  );
-});
-
-// App files: network first, so updates arrive straight away; the cache covers being offline.
-// API calls are never cached, except /api/text (the editable wording): network first, so an
-// edit shows at once, with the last copy as the offline fallback.
-self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.origin !== location.origin || (url.pathname.startsWith('/api/') && url.pathname !== '/api/text')) return;
-  event.respondWith(
-    fetch(event.request)
-      .then((res) => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(event.request, copy)); }
-        return res;
-      })
-      .catch(() => caches.match(event.request).then((hit) => hit || caches.match('/'))),
-  );
+  // Earlier versions kept an offline copy of the app: delete every cache they left.
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 // ---- reading one item, to word a reminder ----

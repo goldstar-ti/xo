@@ -40,7 +40,17 @@ RUN mkdir -p /iconsrc/@tabler/icons \
          node_modules/@tabler/icons/package.json node_modules/@tabler/icons/LICENSE /iconsrc/@tabler/icons/
 COPY tailwind/src ./src
 COPY static /static
+COPY web/src /web/src
 RUN bun run build
+
+# -- React stage: type-checks web/src and bundles it into /web/dist, served at /r (XOR) ------
+FROM oven/bun:1-debian AS web
+WORKDIR /web
+COPY web/package.json web/bun.lock ./
+RUN bun install --frozen-lockfile
+COPY web/tsconfig.json web/build.ts web/index.html ./
+COPY web/src ./src
+RUN bun run check && bun run build
 
 # -- App stage -------------------------------------------------------------------
 FROM python:3.12-slim-bookworm AS app
@@ -58,6 +68,7 @@ COPY app ./app
 COPY static ./static
 COPY --from=css /tailwind/dist/tw.css ./static/tw.css
 COPY --from=css /vendor ./static/vendor
+COPY --from=web /web/dist ./static/r
 COPY scripts ./scripts
 COPY --from=css /iconsrc /tmp/iconsrc
 RUN python scripts/build_icons.py /tmp/iconsrc && rm -rf /tmp/iconsrc

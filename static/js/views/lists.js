@@ -8,7 +8,7 @@ import { screenName } from '../names.js';
 import { t, text } from '../text.js';
 import { icon, kindIconValue, screenIcon, SECTION_ICONS } from '../icons.js';
 import { renderMarkdown } from '../markdown.js';
-import { button, callout, chip, disclosure, foldAllButton, leadCard as xoLead, linkRow, menu, progress, ribbonLayout, segmented, tickBox } from '../ui.js';
+import { button, callout, chip, disclosure, foldAllButton, leadCard as xoLead, linkRow, menu, progress, ribbonLayout, segmented, tickBox, tint } from '../ui.js';
 import { dropFab, fabSheet } from '../sheet.js';
 import { quickAdd, taskRow } from './tasks.js';
 import { fmtWith } from '../strftime.js';
@@ -247,6 +247,7 @@ function routineRow(r, days, tiled = ribbonLayout()) {
   const sub = [r.data.active === false && t('lists.routine.reminder_off'), ...meta].filter(Boolean).join(', ');
   // The row opens its editor; the href keeps it a real link.
   const row = linkRow({ title: r.data.label, sub, href: '#/routine', ...(tiled ? { icon: lkp.iconOf('routine_type', r.data.type) || screenIcon('routine'), tile: true } : {}) });
+  tint(row.querySelector('.link-row-tile'), lkp.colourOf('routine_type', r.data.type));
   row.addEventListener('click', (ev) => { ev.preventDefault(); editRoutine(r); });
   const li = h('li', { class: r.data.active === false ? 'off' : '' },
     h('span', { class: 't' }, fmtTime(r.data.time)),

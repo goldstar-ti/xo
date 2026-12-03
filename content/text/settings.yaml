@@ -165,6 +165,9 @@ settings:
     choice: Choice
     col_icon: Icon
     col_name: Name
+    col_colour: Colour
+    colour_of: 'Colour for {name}'
+    colour_clear: 'Use the module colour for {name}'
     col_active: In use
     delete_used: Untick In use to hide it. Entries already saved keep their name.
     edit_list: Edit this list

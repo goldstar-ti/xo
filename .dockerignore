@@ -12,3 +12,6 @@ docs
 tailwind/node_modules
 tailwind/dist
 static/tw.css
+web/node_modules
+web/dist
+static/r

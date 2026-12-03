@@ -951,3 +951,24 @@ appearance:
     surprise_hint: Surprise me changes theme, typefaces, shape and layout. It leaves text size, weight, spacing and mode alone.
     reset_all: Reset everything
     reset_cancel: Cancel
+  sx:
+    heading: Day line glyphs
+    hint: Tap a glyph or an icon tile in the sample, then choose a part and what to change. Each kind of entry keeps its own look.
+    all: All
+    all_line: All line glyphs
+    all_tile: All icon tiles
+    pick: '{family}: {kind}'
+    groups: {line: Line glyph, tile: Icon tile}
+    kinds: {routine: Routine, duty: Duty, appt: Appointment, task: Task block, checkin: Check-in, now: Now}
+    parts: {shape: Shape, content: Icon, fill: Fill, stroke: Outline, bg: Halo, fx: Effect}
+    attrs:
+      shape: {kind: Shape, size: Size, corner: Corner rounding}
+      content: {show: Icon shown, colour: Colour, opacity: Opacity, weight: Line weight, scale: Icon size}
+      fill: {colour: Colour, opacity: Opacity}
+      stroke: {colour: Colour, opacity: Opacity, weight: Weight, dash: Line style}
+      bg: {colour: Colour, opacity: Opacity, blur: Blur, size: Size}
+      fx: {kind: Effect, colour: Colour, opacity: Strength, blur: Blur, 'x': Shift across, 'y': Shift down}
+    shapes: {circle: Circle, ring: Ring, square: Square, rounded: Rounded square, diamond: Diamond, triangle: Triangle, hexagon: Hexagon, pill: Pill, star: Star, shield: Shield, none: None}
+    show: {none: None, kind: Kind icon, own: Its own icon}
+    dash: {solid: Solid, dashed: Dashed, dotted: Dotted}
+    fx: {none: None, glow: Glow, drop: Drop shadow, inner: Inner shadow, halo: Halo, pulse: Pulse}

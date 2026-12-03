@@ -1,0 +1,16 @@
+export declare function ymd(d: Date): string;
+export declare function hm(d: Date): string;
+export declare function today(): string;
+export declare function toDate(day: string, time?: string): Date;
+export declare function addDays(day: string, n: number): string;
+export declare function daysBetween(a: string, b: string): number;
+export declare function addMinutes(date: Date, n: number): Date;
+export declare function fmtDay(day: string): string;
+export declare function fmtLong(day: string): string;
+export declare function fmtTime(time: string | Date): string;
+export declare function relDay(day: string): string;
+export declare function fmtDuration(mins: number): string;
+export declare function fmtMoney(n: number | string): string;
+export declare function uid(): string;
+export declare function hashQuery(): URLSearchParams;
+export declare function motionStill(): boolean;

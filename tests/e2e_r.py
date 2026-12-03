@@ -1,0 +1,530 @@
+"""Browser test for XOR, the React app at /r.
+
+Uses the account tests/e2e.py made. Fails on any console error or off-site request.
+python tests/e2e_r.py [base_url]
+"""
+
+import json
+import os
+import re
+import sys
+from urllib.parse import urlparse
+
+from playwright.sync_api import expect, sync_playwright
+from wording import wording
+
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"
+W = wording(BASE)
+ORIGIN = urlparse(BASE).netloc
+errors = []
+offsite = []
+
+PARITY = """async ([sel, expr]) => {
+  const ui = await import('/js/ui.js');
+  const icons = await import('/js/icons.js');
+  const tabs = await import('/js/tabs.js');
+  const tree = await import('/js/tree.js');
+  const want = (new Function('ui', 'icons', 'tabs', 'tree', 'return ' + expr))(ui, icons, tabs, tree);
+  const sig = (el) => [
+    el.localName, [...el.classList].sort().join('.'), el.getAttribute('role'), el.getAttribute('type'),
+    ['aria-pressed', 'aria-checked', 'aria-selected', 'aria-expanded'].map((a) => el.getAttribute(a)).join('|'),
+    el.localName === 'svg' ? [] : [...el.children].map(sig),
+  ];
+  return [JSON.stringify(sig(want)), JSON.stringify(sig(document.querySelector(sel)))];
+}"""
+
+
+def parity(pg, example, expr):
+    """Compare a gallery example's DOM signature with the matching ui.js or icons.js builder."""
+    want, got = pg.evaluate(PARITY, [f'[data-gal-example="{example}"] > *', expr])
+    assert want == got, f"{example}: React markup differs from ui.js\n want {want}\n got  {got}"
+
+
+def settings_node(pg, key):
+    """Show one Settings node: the section list on a narrow screen, the tree beside the sections on a wide one."""
+    pg.wait_for_selector(".settings-layout", timeout=20000)
+    sel = pg.locator("#s-settings-node")
+    if sel.count():
+        sel.select_option(key)
+    else:
+        pg.locator(f'li[role=treeitem][data-key="{key}"] > .tree-row').click()
+
+
+with sync_playwright() as p:
+    chrome = os.environ.get("XO_CHROME", "/usr/bin/google-chrome")
+    b = p.chromium.launch(executable_path=chrome or None, args=["--no-sandbox"])
+    ctx = b.new_context(viewport={"width": 1280, "height": 900}, timezone_id="Australia/Perth", locale="en-AU")
+    ctx.add_init_script("localStorage.setItem('xo-pane', JSON.stringify({ off: true }))")
+    pg = ctx.new_page()
+    pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and "401" not in m.text else None)
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.on(
+        "request",
+        lambda r: (
+            offsite.append(r.url)
+            if urlparse(r.url).netloc not in (ORIGIN, "") and not r.url.startswith("data:")
+            else None
+        ),
+    )
+
+    pg.goto(BASE)
+    pg.fill("#a-name", "tester")
+    pg.fill("#a-pass", "orbit-walnut-ferry-linen-42")
+    pg.get_by_role("button", name=W("common.sign_in")).click()
+    pg.wait_for_selector(".dayline", timeout=20000)
+
+    pg.goto(BASE + "/r")
+    pg.wait_for_selector("#app .side nav a[data-nav='today']", timeout=20000)
+    assert pg.url.startswith(BASE + "/r/")
+    assert pg.evaluate("document.documentElement.dataset.app") == "r"
+    loaded = pg.evaluate("performance.getEntriesByType('resource').map((r) => new URL(r.name).pathname)")
+    old_ui = [
+        path for path in loaded if path in ("/js/ui.js", "/js/util.js", "/js/app.js") or path.startswith("/js/views/")
+    ]
+    assert not old_ui, f"/r loaded the current app's screens: {old_ui}"
+    assert "/js/store.js" in loaded and "/js/boot.js" in loaded
+    expect(pg.locator(".side nav a[data-nav='today'] .nav-label")).to_have_text(W("app.nav.today"))
+    expect(pg.locator("[data-r-back]")).to_have_attribute("href", "/")
+
+    # One store: a save through the shared module shows in React.
+    n0 = pg.evaluate("import('/js/store.js').then((s) => s.all().length)")
+    expect(pg.locator("[data-r-items]")).to_have_text(W("app.r.items", n=n0))
+    pg.evaluate(
+        "import('/js/store.js').then((s) => "
+        "s.save('note', 'note:r-probe', { title: 'probe', body: '' }, { silent: true }))"
+    )
+    expect(pg.locator("[data-r-items]")).to_have_text(W("app.r.items", n=n0 + 1))
+    pg.evaluate("import('/js/store.js').then((s) => s.remove('note:r-probe'))")
+
+    # One look: a change here shows in the current app; daisy and wa fall back to xo here only.
+    pg.evaluate("XOLook.change((s, l) => { l.mode = 'dark'; l.kit = 'wa'; })")
+    assert pg.evaluate("[document.documentElement.dataset.scheme, document.documentElement.dataset.kit]") == [
+        "dark",
+        "xo",
+    ]
+    pg.goto(BASE + "/#/today")
+    pg.wait_for_selector(".dayline")
+    assert pg.evaluate("[document.documentElement.dataset.scheme, document.documentElement.dataset.kit]") == [
+        "dark",
+        "wa",
+    ]
+    pg.evaluate("XOLook.change((s, l) => { l.mode = 'auto'; l.kit = 'xo'; })")
+
+    # A screen not rebuilt yet points back to the current app.
+    pg.goto(BASE + "/r/#/tasks")
+    expect(pg.locator("#view h1")).to_have_text(W("app.r.not_built_title", name=W("app.nav.tasks")))
+    expect(pg.get_by_role("link", name=W("app.r.open_current", name=W("app.nav.tasks")))).to_have_attribute(
+        "href", "/#/tasks"
+    )
+    assert pg.evaluate("document.body.dataset.view") == "tasks"
+
+    # Phone: the bottom bar.
+    pg.set_viewport_size({"width": 390, "height": 844})
+    expect(pg.locator("nav.tabs")).to_be_visible()
+    expect(pg.locator("aside.side")).to_be_hidden()
+    pg.set_viewport_size({"width": 1280, "height": 900})
+
+    # The current app links here.
+    pg.goto(BASE + "/#/settings")
+    settings_node(pg, "data")
+    expect(pg.locator("[data-r-open]")).to_have_attribute("href", "/r/")
+
+    # No session: one panel that sends the reader to sign in.
+    anon = b.new_context(viewport={"width": 1280, "height": 900})
+    ap = anon.new_page()
+    ap.goto(BASE + "/r/")
+    expect(ap.get_by_role("link", name=W("app.r.go_sign_in"))).to_have_attribute("href", "/")
+    anon.close()
+
+    # R1a: gallery and first controls (buttons, chips, tags).
+    pg.evaluate("XOLook.change((s, l) => { l.kit = 'xo'; })")
+    pg.goto(BASE + "/r/#/gallery")
+    pg.wait_for_selector('[data-gal="buttons"]', timeout=20000)
+    parity(
+        pg, "button-primary", f"ui.button({json.dumps(W('appearance.preview.samples.save'))}, {{ variant: 'primary' }})"
+    )
+    parity(
+        pg, "button-ghost", f"ui.button({json.dumps(W('appearance.preview.samples.cancel'))}, {{ variant: 'ghost' }})"
+    )
+    parity(
+        pg, "button-danger", f"ui.button({json.dumps(W('appearance.preview.samples.delete'))}, {{ variant: 'danger' }})"
+    )
+    parity(
+        pg,
+        "icon-button",
+        f"icons.iconButton('tabler/settings', {json.dumps(W('appearance.preview.samples.icon_button'))})",
+    )
+    parity(
+        pg, "plain-link", f"ui.plainLink({json.dumps(W('appearance.preview.samples.save'))}, {{ href: '#/gallery' }})"
+    )
+    day_js = json.dumps(W("appearance.preview.samples.day"))
+    parity(pg, "chip", f"ui.chip({day_js}, {{ kind: 'filter', icon: 'tabler/star', count: 3 }})")
+    parity(pg, "tag", f"ui.tag({json.dumps(W('appearance.preview.samples.tag_due'))}, 'warning')")
+    parity(pg, "badge", "ui.badge('3', 'accent')")
+    parity(pg, "keycaps", "ui.keyCaps('Ctrl+K')")
+    parity(
+        pg,
+        "play-ring",
+        f"ui.playRing({{ label: {json.dumps(W('appearance.preview.samples.play'))}, progress: 0.4 }})",
+    )
+    pg.locator('[data-gal-example="button-primary"] button').click()
+    expect(pg.locator("[data-gal-clicks]")).to_have_text("1")
+    chip_el = pg.locator('[data-gal-example="chip"] button')
+    expect(chip_el).to_have_attribute("aria-pressed", "false")
+    chip_el.click()
+    expect(chip_el).to_have_attribute("aria-pressed", "true")
+    rem = pg.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)")
+    assert chip_el.bounding_box()["height"] >= 2.5 * rem - 0.5
+    assert pg.locator('[data-gal-example="icon-button"] button').bounding_box()["height"] >= 2.5 * rem - 0.5
+
+    # R1b: fields, inputs, select, switch, tick box, segmented, option cards, search box.
+    pg.wait_for_selector('[data-gal="fields"]', timeout=20000)
+    parity(
+        pg, "input", f"ui.input({{ id: 'gal-in', placeholder: {json.dumps(W('appearance.preview.samples.name'))} }})"
+    )
+    parity(
+        pg,
+        "textarea",
+        f"ui.textarea({{ id: 'gal-ta', rows: 2, placeholder: {json.dumps(W('appearance.preview.samples.notes'))} }})",
+    )
+    sel_opts = json.dumps(
+        [
+            ["morning", W("appearance.preview.samples.morning")],
+            ["afternoon", W("appearance.preview.samples.afternoon")],
+            ["evening", W("appearance.preview.samples.evening")],
+        ]
+    )
+    parity(pg, "select", f"ui.select({sel_opts}, {{ value: 'morning' }})")
+    parity(pg, "checkbox", f"ui.checkbox({{ 'aria-label': {json.dumps(W('appearance.preview.samples.check'))} }})")
+    parity(
+        pg,
+        "field",
+        f"ui.field({json.dumps(W('appearance.preview.samples.name'))}, ui.input({{ id: 'gal-field-in' }}))",
+    )
+    parity(pg, "toggle", f"ui.toggle({json.dumps(W('appearance.preview.samples.toggle'))}, {{ checked: false }})")
+    parity(
+        pg,
+        "tickbox",
+        f"ui.tickBox({{ label: {json.dumps(W('appearance.preview.samples.tick'))}, checked: true }})",
+    )
+    seg_opts = json.dumps(
+        [
+            ["day", W("appearance.preview.samples.day")],
+            ["week", W("appearance.preview.samples.week")],
+            ["month", W("appearance.preview.samples.month")],
+        ]
+    )
+    seg_lbl = json.dumps(W("appearance.preview.samples.seg_label"))
+    parity(pg, "segmented", f"ui.segmented({seg_lbl}, {seg_opts}, {{ value: 'day' }})")
+    card_opts = json.dumps(
+        [
+            {"value": "day", "title": W("appearance.preview.samples.day")},
+            {"value": "week", "title": W("appearance.preview.samples.week")},
+        ]
+    )
+    parity(pg, "option-cards", f"ui.optionCards({seg_lbl}, {card_opts}, {{ value: 'day' }})")
+    s_lbl = json.dumps(W("appearance.preview.samples.search"))
+    parity(pg, "search-box", f"ui.searchBox({{ label: {s_lbl}, placeholder: {s_lbl}, value: 'abc' }})")
+
+    seg_first = pg.locator('[data-gal-example="segmented"] button[data-value="day"]')
+    seg_first.click()
+    pg.keyboard.press("ArrowRight")
+    expect(pg.locator('[data-gal-example="segmented"] button[data-value="week"]')).to_have_attribute(
+        "aria-checked", "true"
+    )
+    tog_in = pg.locator('[data-gal-example="toggle"] input')
+    expect(tog_in).to_have_attribute("aria-checked", "false")
+    tog_in.click()
+    expect(tog_in).to_have_attribute("aria-checked", "true")
+    pg.locator('[data-gal-example="search-box"] .xo-search-x').click()
+    expect(pg.locator('[data-gal-example="search-box"] input')).to_have_value("")
+
+    # R1c: dials and colour fields.
+    pg.wait_for_selector('[data-gal="dials"]', timeout=20000)
+    sc_lbl = json.dumps(W("appearance.preview.samples.scale"))
+    st_lbl = json.dumps(W("appearance.preview.samples.stepper"))
+    nm_lbl = json.dumps(W("appearance.preview.samples.name"))
+    parity(
+        pg,
+        "range-dial",
+        f"ui.rangeDial({{ id: 'gal-range', label: {sc_lbl}, min: 50, max: 150, "
+        "step: 5, value: 100, def: 100, unit: '%' }).node",
+    )
+    parity(
+        pg,
+        "num-step",
+        f"ui.numStep({{ label: {st_lbl}, value: 400, min: 100, max: 900, step: 100, inherited: true }})",
+    )
+    parity(pg, "step-scale", f"ui.stepScale({{ label: {sc_lbl}, steps: 4, value: 2 }})")
+    parity(pg, "colour-field", f"ui.colourField({{ value: '#336699', label: {nm_lbl} }})")
+
+    rd = pg.locator('[data-gal-example="range-dial"]')
+    rd.locator('[data-fk="gal-range-plus"]').click()
+    expect(rd.locator(".xo-range-num input")).to_have_value("105")
+    rd.locator(".xo-range-num input").fill("120")
+    rd.locator(".xo-range-num input").blur()
+    expect(rd.locator("input[type='range']")).to_have_value("120")
+    rd.locator(".xo-range-num input").fill("")
+    rd.locator(".xo-range-num input").blur()
+    expect(rd.locator(".xo-range-num input")).to_have_value("120")
+    rd.locator('[data-fk="gal-range-reset"]').click()
+    expect(rd.locator("input[type='range']")).to_have_value("100")
+
+    ns = pg.locator('[data-gal-example="num-step"]')
+    ns.locator("button.xo-num-btn").last.click()
+    expect(ns.locator("input.xo-num-in")).to_have_value("500")
+    ns.locator("input.xo-num-in").fill("9999")
+    ns.locator("input.xo-num-in").blur()
+    expect(ns.locator("input.xo-num-in")).to_have_value("900")
+
+    cf = pg.locator('[data-gal-example="colour-field"] input.xo-hex')
+    cf.fill("#112233")
+    cf.press("Enter")
+    expect(pg.locator("[data-gal-hex]")).to_have_text("#112233")
+
+    cot = pg.locator('[data-gal-example="colour-or-theme"]')
+    expect(cot.locator("small.colour-mode")).to_be_visible()
+    expect(cot.locator("button.dial-btn")).to_be_hidden()
+    cot.locator("input.xo-hex").fill("#224466")
+    cot.locator("input.xo-hex").press("Enter")
+    expect(cot.locator("button.dial-btn")).to_be_visible()
+    expect(cot.locator("small.colour-mode")).to_have_count(0)
+    cot.locator("button.dial-btn").click()
+    expect(cot.locator("small.colour-mode")).to_be_visible()
+    expect(cot.locator("button.dial-btn")).to_be_hidden()
+
+    # R1d: rows, cards and lists.
+    pg.wait_for_selector('[data-gal="display"]', timeout=20000)
+    co_txt = json.dumps(W("appearance.preview.samples.callout"))
+    pr_lbl = json.dumps(W("appearance.preview.samples.progress"))
+    fg_lbl = json.dumps(W("appearance.preview.samples.figure_label"))
+    lt_txt = json.dumps(W("appearance.preview.samples.link_title"))
+    ls_txt = json.dumps(W("appearance.preview.samples.link_sub"))
+    r1_txt = json.dumps(W("appearance.preview.samples.row_one"))
+    due_txt = json.dumps(W("appearance.preview.samples.tag_due"))
+    sv_txt = json.dumps(W("appearance.preview.samples.save"))
+    parity(pg, "callout", f"ui.callout({co_txt}, {{ kind: 'warning', icon: 'tabler/info-circle' }})")
+    parity(pg, "progress", f"ui.progress(0.4, {pr_lbl})")
+    parity(pg, "stat", f"ui.stat({fg_lbl}, '12')")
+    parity(
+        pg,
+        "link-row",
+        f"ui.linkRow({{ icon: 'tabler/calendar', title: {lt_txt}, sub: {ls_txt}, href: '#/gallery' }})",
+    )
+    parity(
+        pg,
+        "lead-card",
+        f"ui.leadCard({{ icon: 'tabler/clock-play', label: {day_js}, pill: {due_txt}, title: {lt_txt}, "
+        f"meta: [{{ icon: 'tabler/map-pin', text: {ls_txt} }}], "
+        f"actions: [ui.button({sv_txt}, {{ variant: 'primary' }})], solid: true, module: 'today' }})",
+    )
+    parity(pg, "sort-list", f"ui.sortList(['Alpha', 'Beta', 'Gamma'], {{ label: {r1_txt} }})")
+    parity(
+        pg,
+        "pager",
+        f"ui.pager({{ items: ['One', 'Two', 'Three', 'Four', 'Five'], perPage: 2, label: {r1_txt}, "
+        "render: (x) => { const li = document.createElement('li'); li.textContent = x; return li; } }).node",
+    )
+
+    sl = pg.locator('[data-gal-example="sort-list"]')
+    sl.locator("li.xo-sort-row").first.locator(".xo-sort-down").click()
+    expect(sl.locator("li.xo-sort-row .xo-sort-body").first).to_have_text("Beta")
+
+    pgr = pg.locator('[data-gal-example="pager"]')
+    expect(pgr.locator("li").first).to_have_text("One")
+    pgr.get_by_role("button", name=W("common.pager.next")).click()
+    expect(pgr.locator("li").first).to_have_text("Three")
+    pgr.get_by_role("button", name=W("common.pager.prev")).click()
+    expect(pgr.locator("li").first).to_have_text("One")
+
+    assert pg.locator('[data-gal-example="link-row"] a.link-row').bounding_box()["height"] >= 2.5 * rem - 0.5
+
+    # R1e: folds, tabs and the tree.
+    pg.wait_for_selector('[data-gal="folds"]', timeout=20000)
+    t1_txt = json.dumps(W("appearance.preview.samples.tab_one"))
+    t2_txt = json.dumps(W("appearance.preview.samples.tab_two"))
+    tl_txt = json.dumps(W("appearance.preview.samples.tabs_label"))
+    nt_txt = json.dumps(W("appearance.preview.samples.notice"))
+    wk_txt = json.dumps(W("appearance.preview.samples.week"))
+    parity(
+        pg,
+        "disclosure",
+        f"ui.disclosure({t1_txt}, document.createElement('p'), {{ icon: 'tabler/calendar-due', count: 4 }})",
+    )
+    parity(
+        pg,
+        "tab-strip",
+        f"tabs.tabStrip({{ label: {tl_txt}, active: 'one', "
+        f"items: [{{ key: 'one', label: {t1_txt} }}, {{ key: 'two', label: {t2_txt} }}] }}).el",
+    )
+    parity(
+        pg,
+        "tree",
+        f"tree.tree({{ label: {tl_txt}, selected: 'a', nodes: [{{ key: 'g1', label: {t1_txt}, open: true, "
+        f"children: [{{ key: 'a', label: {day_js} }}, {{ key: 'b', label: {wk_txt} }}] }}] }}).el",
+    )
+    _ = nt_txt
+
+    fold_btn = pg.locator('[data-gal-example="fold-all"] button.xo-fold')
+    expect(fold_btn).to_have_attribute("aria-label", W("common.expand_all"))
+    fold_btn.click()
+    expect(pg.locator('[data-gal="folds"] details[open]')).to_have_count(2)
+    expect(fold_btn).to_have_attribute("aria-label", W("common.collapse_all"))
+    fold_btn.click()
+    expect(pg.locator('[data-gal="folds"] details[open]')).to_have_count(0)
+    expect(fold_btn).to_have_attribute("aria-label", W("common.expand_all"))
+
+    tab_one = pg.locator('[data-gal-example="tab-strip"] button[data-key="one"]')
+    tab_one.click()
+    pg.keyboard.press("ArrowRight")
+    expect(pg.locator('[data-gal-example="tab-strip"] button[data-key="two"]')).to_have_attribute(
+        "aria-selected", "true"
+    )
+
+    tree_root = pg.locator('[data-gal-example="tree"] li[data-key="g1"]')
+    tree_root.focus()
+    pg.keyboard.press("ArrowDown")
+    assert pg.evaluate("document.activeElement?.dataset?.key") == "a"
+
+    # R1f: menus, dialogs, popovers, toasts and tooltips.
+    pg.wait_for_selector('[data-gal="overlays"]', timeout=20000)
+    menu_btn = pg.locator('[data-gal-example="menu"] button.xo-icon-btn')
+    menu_btn.click()
+    expect(pg.locator("ul.xo-menu")).to_be_visible()
+    assert pg.evaluate("document.activeElement?.dataset?.menuId") == "one"
+    pg.keyboard.press("ArrowDown")
+    assert pg.evaluate("document.activeElement?.dataset?.menuId") == "two"
+    pg.keyboard.press("Enter")
+    expect(pg.locator("ul.xo-menu")).to_have_count(0)
+    expect(pg.locator("[data-gal-menu-ran]")).to_have_text("two")
+    menu_btn.click()
+    expect(pg.locator("ul.xo-menu")).to_be_visible()
+    pg.keyboard.press("Escape")
+    expect(pg.locator("ul.xo-menu")).to_have_count(0)
+    assert pg.evaluate("document.activeElement === document.querySelector('[data-gal-example=\"menu\"] button')")
+    menu_btn.click()
+    expect(pg.locator("ul.xo-menu")).to_be_visible()
+    pg.locator("#view h1").click()
+    expect(pg.locator("ul.xo-menu")).to_have_count(0)
+
+    pg.locator('[data-gal-example="dialog"] button').click()
+    dlg = pg.locator("dialog.sheet[open]")
+    expect(dlg).to_be_visible()
+    assert dlg.evaluate("el => el.matches(':modal')")
+    dlg.get_by_role("button", name=W("common.cancel")).click()
+    expect(dlg).to_have_count(0)
+
+    pg.locator('[data-gal-example="popover"] button').click()
+    pop = pg.locator("dialog.xo-pop[open]")
+    expect(pop).to_be_visible()
+    assert not pop.evaluate("el => el.matches(':modal')")
+    pop.get_by_role("button", name=W("common.close")).click()
+    expect(pop).to_have_count(0)
+
+    pg.locator('[data-gal-example="toast"] button').click()
+    toast_el = pg.locator("#toasts .xo-toast.done").last
+    expect(toast_el).to_be_visible()
+    toast_el.locator(".xo-toast-close").click()
+    expect(pg.locator("#toasts .xo-toast.done")).to_have_count(0)
+
+    # R1g: stack buttons (icon above label).
+    pg.wait_for_selector('[data-gal="stack"]', timeout=20000)
+    rg = pg.locator('[data-gal="stack"]').get_by_role("radiogroup", name=W("gallery.samples.where"))
+    expect(rg.get_by_role("radio")).to_have_count(4)
+    rg.get_by_role("radio").nth(1).click()
+    pg.keyboard.press("ArrowDown")
+    expect(rg.get_by_role("radio").nth(3)).to_have_attribute("aria-checked", "true")
+    pg.keyboard.press("ArrowLeft")
+    expect(rg.get_by_role("radio").nth(2)).to_have_attribute("aria-checked", "true")
+    assert pg.evaluate("document.activeElement?.dataset?.fk") == "g-where:phone"
+    st_btn = rg.locator('[data-fk="g-where:phone"]')
+    ico_box = st_btn.locator(".xo-stack-ico").bounding_box()
+    lbl_box = st_btn.locator(".xo-stack-label").bounding_box()
+    assert ico_box["y"] + ico_box["height"] <= lbl_box["y"] + 1
+    assert st_btn.bounding_box()["height"] >= 2.5 * rem - 0.5
+    bg_on = st_btn.evaluate("e => getComputedStyle(e).backgroundColor")
+    bg_off = rg.locator('[data-fk="g-where:home"]').evaluate("e => getComputedStyle(e).backgroundColor")
+    assert bg_on != bg_off
+    multi_btn = pg.locator('[data-gal-example="stack-multi"] button').nth(1)
+    expect(multi_btn).to_have_attribute("aria-pressed", "false")
+    multi_btn.click()
+    expect(multi_btn).to_have_attribute("aria-pressed", "true")
+    pg.evaluate("XOLook.change((s, l) => { l.kit = 'ribbon'; })")
+    r_px = st_btn.evaluate("e => parseFloat(getComputedStyle(e).borderTopLeftRadius)")
+    r_rem = pg.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)")
+    assert abs(r_px - 0.75 * r_rem) < 0.5, (r_px, r_rem)
+    pg.evaluate("XOLook.change((s, l) => { l.kit = 'xo'; })")
+
+    # R1h: sx engine.
+    pg.goto(BASE + "/r/#/gallery")
+    pg.wait_for_selector('[data-gal="sx"]', timeout=20000)
+    shape = pg.locator('[data-gal="sx"] .sx[data-sx="line:routine"]:not([data-sx-state]) path.sx-shape').first
+    assert shape.get_attribute("d").startswith("M12 0a12")
+    assert '.sx[data-sx="line:routine"]' in pg.evaluate("document.getElementById('xo-sx').textContent")
+    assert shape.evaluate("(e) => getComputedStyle(e).strokeWidth") == "2px"
+    sx_set = "(sx) => XOLook.change((s, l) => { l.sx = sx; }, { quiet: true })"
+    pg.evaluate(sx_set, {"line:routine": {"shape": {"kind": "star"}, "stroke": {"weight": 4}, "fx": {"kind": "inner"}}})
+    expect(shape).to_have_attribute("d", re.compile(r"^M12 0\.5L15\.5"))  # a quiet change redraws
+    assert shape.evaluate("(e) => getComputedStyle(e).strokeWidth") == "4px"
+    inner = pg.locator('[data-gal="sx"] .sx[data-sx="line:routine"] g[clip-path] path.sx-inner').first
+    assert "blur" in inner.evaluate("(e) => getComputedStyle(e).filter")
+    pg.evaluate(sx_set, {"line": {"stroke": {"weight": 3}}})
+    assert pg.evaluate("XOLook.sxSpec('line:appt').stroke.weight") == 3
+    pg.evaluate(sx_set, {"line:routine": {"shape": {"kind": "circle"}}, "bogus": {"shape": {"kind": "star"}}})
+    assert pg.evaluate("Object.keys(XOLook.active().look.sx).length") == 0
+    code = (
+        "XOLook.decode(XOLook.encode({ ...XOLook.defaultLook(), "
+        "sx: { 'tile:task': { fill: { colour: '#AABBCC' } } } })).sx"
+    )
+    assert pg.evaluate(code) == {"tile:task": {"fill": {"colour": "#aabbcc"}}}
+    pg.evaluate(
+        "XOLook.change((s, l) => { l.sx = { 'line:routine': { fx: { kind: 'pulse' } } }; "
+        "l.motion = 'full'; }, { quiet: true })"
+    )
+    art = pg.locator('[data-gal="sx"] .sx[data-sx="line:routine"] .sx-art').first
+    assert art.evaluate("(e) => getComputedStyle(e).animationName") == "sx-pulse"
+    pg.evaluate("XOLook.change((s, l) => { l.motion = 'reduce'; }, { quiet: true })")
+    assert art.evaluate("(e) => getComputedStyle(e).animationName") == "none"
+    pg.evaluate("XOLook.change((s, l) => { l.sx = {}; l.motion = 'system'; }, { quiet: true })")
+
+    # R1i: mixer and GlyphMixer.
+    mx = pg.locator('[data-gal="mixer"] [data-mixer="sx-day"]')
+    mx.locator('[data-fk="mx-sx-day-s-line:routine"]').click()
+    expect(mx.locator('[data-fk="mx-sx-day-t-line:routine"]')).to_have_attribute("aria-pressed", "true")
+    expect(mx.locator(".mx-stage .mx-on")).to_have_count(1)
+    mx.locator('[data-fk="mx-sx-day-p-shape"]').click()
+    mx.locator('[data-fk="mx-sx-day-a-kind"]').click()
+    mx.locator('[data-fk="mx-sx-day-v:star"]').click()
+    pg.wait_for_function("(XOLook.active().look.sx['line:routine'] || {}).shape?.kind === 'star'")
+    assert (
+        mx.locator('.mx-stage .sx[data-sx="line:routine"] path.sx-shape').get_attribute("d").startswith("M12 0.5L15.5")
+    )
+    expect(mx.locator('[data-fk="mx-sx-day-t-line:routine"]')).to_have_class(re.compile("mx-changed"))
+    mx.locator('[data-fk="mx-sx-day-p-stroke"]').click()
+    mx.locator('[data-fk="mx-sx-day-a-weight"]').click()
+    before = pg.evaluate("JSON.stringify(XOLook.active().look.sx)")
+    box = mx.locator('div.xo-range:has([data-fk="mx-sx-day-v"]) .xo-range-num input')
+    box.fill("4")
+    box.blur()
+    pg.wait_for_function("XOLook.active().look.sx['line:routine'].stroke.weight === 4")
+    pg.evaluate("XOLook.undo()")  # one undo step
+    assert pg.evaluate("JSON.stringify(XOLook.active().look.sx)") == before
+    mx.locator('[data-fk="mx-sx-day-p-fill"]').click()
+    mx.locator('[data-fk="mx-sx-day-v"] input.xo-hex').fill("#102030")
+    mx.locator('[data-fk="mx-sx-day-v"] input.xo-hex').press("Enter")
+    pg.wait_for_function("XOLook.active().look.sx['line:routine'].fill.colour === '#102030'")
+    mx.locator('[data-fk="mx-sx-day-reset-target"]').click()
+    pg.wait_for_function("!XOLook.active().look.sx['line:routine']")
+    pg.goto(BASE + "/r/#/more")
+    pg.goto(BASE + "/r/#/gallery")  # the selection survives leaving the screen
+    expect(mx.locator('[data-fk="mx-sx-day-t-line:routine"]')).to_have_attribute("aria-pressed", "true")
+    assert pg.evaluate(
+        "[...document.querySelectorAll('[data-mixer] .mx-side button, [data-mixer] .mx-side input')]"
+        ".every((e) => e.dataset.fk || e.closest('[data-fk]'))"
+    )
+
+    b.close()
+
+assert not errors, errors
+assert not offsite, offsite
+print("R OK")

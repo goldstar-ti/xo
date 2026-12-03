@@ -35,7 +35,6 @@ today:
   missed_line: Skip the guilt. Pick up where you left off today.
   notify_body: Reminders only reach this phone once notifications are on.
   notify_on: Turn on notifications
-  offline: No connection. Read-only, no saving until I'm back online.
   greeting:
     morning: 'Morning, {name}.'
     afternoon: 'Afternoon, {name}.'

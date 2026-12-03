@@ -1,5 +1,5 @@
 // Pure task logic: no store, no DOM. Everything takes its inputs as arguments so tests can call it directly.
-import { addDays, toDate, ymd } from './util.js';
+import { addDays, toDate, ymd } from './core.js';
 
 export const PRIORITIES = ['high', 'normal', 'low'];
 export const STATUSES = ['todo', 'doing', 'done'];

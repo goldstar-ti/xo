@@ -7,6 +7,9 @@ backups/*
 tailwind/node_modules/
 tailwind/dist/
 static/tw.css
+web/node_modules/
+web/dist/
+static/r/
 static/vendor/*
 !static/vendor/fonts/
 !static/vendor/swatches/

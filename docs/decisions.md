@@ -449,3 +449,31 @@ A redraw keeps the reader's place: the pane, the page and inner scrollers keep t
 ## D-110 (2026-12-02): Buttons have their own padding, height and gap dials
 
 Buttons have their own padding, height and gap dials (`btnPad`, `btnH`, `btnGap`; Appearance, Layout, Spacing and size), separate from Spacing. Text keeps its size. On a mouse (`pointer: fine`) the height may go to 1.75rem; on touch it stays at least 2.5rem, the one exception to the tap-target rule. Why: the owner wanted buttons to shrink without shrinking their text or the rest of the layout (2026-12-02).
+
+## D-111 (2026-12-03): Routine type colours keep a fixed lightness
+
+`lkp_routine_type` rows take `colour`; `tint()` sets `--m-src`; `app.css` derives `--m` at L 0.47 light and 0.78 dark with chroma capped at 0.16. Why: any colour the owner picks stays readable in any theme.
+
+## D-112 (2026-12-03): XO no longer works offline
+
+The service worker keeps push, the notification buttons and the notice history, and deletes every cache on activate; a failed save says so. Why: the owner's decision (2026-12-02); it removes the cache list every new file had to join, and lets large parts load on demand.
+
+## D-113 (2026-12-03): XOR: React at /r, built beside the current app (supersedes D-5)
+
+Same origin, API, session and database; `boot.js` and the logic modules are shared, never the screens; a link each way; cut-over at parity; the current app gets fixes only. Why: the owner's decision (2026-12-02); the current app stays usable throughout.
+
+## D-114 (2026-12-03): TypeScript and Bun
+
+`web/`, pinned versions, `bun.lock` made by `make web-lock`, the `web` image stage type-checks and bundles; no dev server. Why: keeps the single-command `make up` build and catches type errors in the image stage.
+
+## D-115 (2026-12-03): Kits in XOR
+
+The xo markup only, styled for xo and Ribbon (built to the Ribbon 2 boards); daisy and wa fall back to xo there (`data-app="r"` in `boot.js`). Why: avoids maintaining four kits in the React rebuild while keeping the current app untouched.
+
+## D-116 (2026-12-03): One store, one look
+
+`store.version` and `store.watch`; `useStore`, `useLook`; XOR does not sign in. Why: both apps read and write the same items and look engine with no drift.
+
+## D-117 (2026-12-03): The sx engine and the mixer
+
+`look.sx` holds style overrides for small graphics registered in `SX_FAMILIES` and `SX_KINDS` in `boot.js`. Resolution runs base, family default, kind default, family override, then kind override; `cleanSx()` prunes any value that matches what it inherits, and `sxStyle()` writes `--sx-*` custom properties into `#xo-sx`. `<Sx>` draws the SVG shape, icon and effects, and `<Mixer>` provides a clickable live stage with target/part/attribute chips and one value editor (starting with `GlyphMixer`, and replacing Colourful mode, Popovers/dialogs/Glass, Messages, Figures and the Colours accordions in R2). Why: one description of a small graphic, edited by one control and drawn anywhere.

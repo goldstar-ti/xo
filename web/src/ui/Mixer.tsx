@@ -1,0 +1,305 @@
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { t } from '../xo/text';
+import { Chip } from './Chip';
+import { ColourOrTheme } from './ColourOrTheme';
+import { PlainLink } from './PlainLink';
+import { RangeDial } from './RangeDial';
+import { Segmented } from './Segmented';
+import { StackGroup } from './Stack';
+import { Toggle } from './Toggle';
+
+export type MixAttr = {
+  id: string;
+  label: string;
+  type: 'range' | 'colour' | 'choice' | 'toggle' | 'custom';
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+  factor?: number;
+  def?: number;
+  options?: [value: string, label: string, icon?: string][];
+  fallback?: string;
+  render?: (p: { value: unknown; label: string; fk: string; set: (v: unknown) => void }) => ReactNode;
+};
+
+export type MixPart = { id: string; label: string; attrs: MixAttr[] };
+export type MixTarget = { id: string; label: string; name?: string; icon?: string; group?: string };
+export type ChangeOpts = { quiet?: boolean; sameStep?: boolean; inPlace?: boolean };
+
+export type MixerProps = {
+  id: string;
+  label: string;
+  targets?: MixTarget[];
+  parts: (target: string | null) => MixPart[];
+  get: (target: string | null, part: string, attr: string) => unknown;
+  set: (target: string | null, part: string, attr: string, value: unknown, opts: ChangeOpts) => void;
+  isChanged?: (target: string | null, part?: string, attr?: string) => boolean;
+  reset?: (target: string | null, part?: string) => void;
+  stage?: (p: { target: string | null; part: string | null; select: (target?: string, part?: string) => void }) => ReactNode;
+};
+
+interface SavedSel {
+  target: string | null;
+  part: string | null;
+  attr: string | null;
+}
+
+const remembered = new Map<string, SavedSel>();
+
+/** Compact "pick target, pick part, pick attribute, edit one value" control with live clickable stage. */
+export function Mixer({ id, label, targets, parts, get, set, isChanged, reset, stage }: MixerProps) {
+  const [sel, setSel] = useState<SavedSel>(() => remembered.get(id) ?? { target: null, part: null, attr: null });
+  const stageRef = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
+
+  const updateSel = (next: SavedSel) => {
+    remembered.set(id, next);
+    setSel(next);
+  };
+
+  const activeTarget = targets?.length
+    ? targets.some((x) => x.id === sel.target)
+      ? sel.target
+      : targets[0].id
+    : null;
+
+  const partList = parts(activeTarget);
+  const activePart = partList.find((p) => p.id === sel.part) ?? partList[0] ?? null;
+  const attrList = activePart?.attrs ?? [];
+  const activeAttr = attrList.find((a) => a.id === sel.attr) ?? attrList[0] ?? null;
+
+  const selectFromStage = (nextTarget?: string, nextPart?: string) => {
+    const tId = nextTarget !== undefined ? nextTarget : activeTarget;
+    const pList = parts(tId);
+    const pId = nextPart !== undefined ? nextPart : (pList.some((p) => p.id === sel.part) ? sel.part : pList[0]?.id ?? null);
+    const pObj = pList.find((p) => p.id === pId) ?? pList[0];
+    const aId = pObj?.attrs.some((a) => a.id === sel.attr) ? sel.attr : pObj?.attrs[0]?.id ?? null;
+    updateSel({ target: tId, part: pId, attr: aId });
+  };
+
+  useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    el.querySelectorAll<HTMLElement>('[data-mx-target], [data-mx-part]').forEach((node) => {
+      const mt = node.dataset.mxTarget;
+      const mp = node.dataset.mxPart;
+      const on = (mt !== undefined ? mt === activeTarget : true) && (mp !== undefined ? mp === activePart?.id : true);
+      node.classList.toggle('mx-on', on);
+      if (node.localName === 'button') node.setAttribute('aria-pressed', String(on));
+    });
+  });
+
+  const onStageClick = (e: MouseEvent<HTMLDivElement>) => {
+    const hit = (e.target as HTMLElement).closest<HTMLElement>('[data-mx-target], [data-mx-part]');
+    if (!hit || !stageRef.current?.contains(hit)) return;
+    selectFromStage(hit.dataset.mxTarget, hit.dataset.mxPart);
+  };
+
+  const targetGroups: [string, MixTarget[]][] = [];
+  if (targets?.length) {
+    for (const tg of targets) {
+      const g = tg.group || '';
+      const existing = targetGroups.find(([name]) => name === g);
+      if (existing) existing[1].push(tg);
+      else targetGroups.push([g, [tg]]);
+    }
+  }
+
+  const fkBase = `mx-${id}`;
+  const editorFk = `${fkBase}-v`;
+  const editorLabel =
+    activePart && activeAttr ? t('common.mixer.editor_label', { part: activePart.label, attr: activeAttr.label }) : '';
+  const currentVal = activePart && activeAttr ? get(activeTarget, activePart.id, activeAttr.id) : undefined;
+
+  const targetObj = targets?.find((x) => x.id === activeTarget);
+  const partChanged = !!(activePart && isChanged?.(activeTarget, activePart.id));
+  const targetChanged = !!isChanged?.(activeTarget);
+
+  let editor: ReactNode = null;
+  if (activePart && activeAttr) {
+    const pId = activePart.id;
+    const aId = activeAttr.id;
+    if (activeAttr.type === 'range') {
+      editor = (
+        <RangeDial
+          label={editorLabel}
+          min={activeAttr.min ?? 0}
+          max={activeAttr.max ?? 100}
+          step={activeAttr.step ?? 1}
+          value={Number(currentVal ?? activeAttr.def ?? 0)}
+          def={activeAttr.def ?? activeAttr.min ?? 0}
+          unit={activeAttr.unit ?? ''}
+          factor={activeAttr.factor ?? 1}
+          fk={editorFk}
+          onInput={(v) => {
+            set(activeTarget, pId, aId, v, { quiet: true, sameStep: dragging.current });
+            dragging.current = true;
+          }}
+          onChange={(v) => {
+            set(activeTarget, pId, aId, v, { quiet: true, sameStep: dragging.current });
+            dragging.current = false;
+          }}
+        />
+      );
+    } else if (activeAttr.type === 'colour') {
+      editor = (
+        <ColourOrTheme
+          label={editorLabel}
+          value={String(currentVal || '')}
+          fallback={activeAttr.fallback || '#808080'}
+          fk={editorFk}
+          clearLabel={t('common.mixer.use_theme')}
+          note={t('common.mixer.theme')}
+          onChange={(v) => set(activeTarget, pId, aId, v, { inPlace: true })}
+          onClear={() => set(activeTarget, pId, aId, '', { inPlace: true })}
+        />
+      );
+    } else if (activeAttr.type === 'choice') {
+      const opts = activeAttr.options ?? [];
+      const hasIcons = opts.some((o) => !!o[2]);
+      if (hasIcons) {
+        editor = (
+          <StackGroup
+            label={editorLabel}
+            options={opts.map(([value, lbl, icon]) => ({ value, label: lbl, icon }))}
+            value={String(currentVal ?? '')}
+            columns={Math.min(4, Math.max(1, opts.length))}
+            size="sm"
+            fk={editorFk}
+            onChange={(v) => set(activeTarget, pId, aId, v, { inPlace: true })}
+          />
+        );
+      } else {
+        editor = (
+          <Segmented
+            label={editorLabel}
+            options={opts.map(([value, lbl]) => [value, lbl])}
+            value={String(currentVal ?? '')}
+            fk={editorFk}
+            onChange={(v) => set(activeTarget, pId, aId, v, { inPlace: true })}
+          />
+        );
+      }
+    } else if (activeAttr.type === 'toggle') {
+      editor = (
+        <Toggle
+          label={editorLabel}
+          checked={!!currentVal}
+          data-fk={editorFk}
+          onChange={(v) => set(activeTarget, pId, aId, v, { inPlace: true })}
+        />
+      );
+    } else if (activeAttr.type === 'custom' && activeAttr.render) {
+      editor = activeAttr.render({
+        value: currentVal,
+        label: editorLabel,
+        fk: editorFk,
+        set: (v) => set(activeTarget, pId, aId, v, { inPlace: true }),
+      });
+    }
+  }
+
+  return (
+    <div className="xo-mixer" data-mixer={id} role="group" aria-label={label}>
+      {stage ? (
+        <div ref={stageRef} className="mx-stage" aria-label={t('common.mixer.stage')} onClick={onStageClick}>
+          {stage({ target: activeTarget, part: activePart?.id ?? null, select: selectFromStage })}
+        </div>
+      ) : null}
+      <div className="mx-side">
+        {targetGroups.length > 0 ? (
+          <div className="mx-targets" role="group" aria-label={t('common.mixer.targets')}>
+            {targetGroups.map(([grp, list]) => (
+              <div key={grp} className="mx-row">
+                {grp ? <span className="mx-row-label">{grp}</span> : null}
+                {list.map((tg) => {
+                  const chg = !!isChanged?.(tg.id);
+                  return (
+                    <Chip
+                      key={tg.id}
+                      kind="filter"
+                      pressed={tg.id === activeTarget}
+                      icon={tg.icon}
+                      className={chg ? 'mx-changed' : undefined}
+                      aria-label={chg ? t('common.mixer.changed_name', { name: tg.name || tg.label }) : tg.name}
+                      data-fk={`${fkBase}-t-${tg.id}`}
+                      onClick={() => selectFromStage(tg.id, undefined)}
+                    >
+                      {tg.label}
+                    </Chip>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        {partList.length > 1 ? (
+          <div className="mx-row mx-parts" role="group" aria-label={t('common.mixer.parts')}>
+            {partList.map((p) => {
+              const chg = !!isChanged?.(activeTarget, p.id);
+              return (
+                <Chip
+                  key={p.id}
+                  kind="filter"
+                  pressed={p.id === activePart?.id}
+                  className={chg ? 'mx-changed' : undefined}
+                  aria-label={chg ? t('common.mixer.changed_name', { name: p.label }) : undefined}
+                  data-fk={`${fkBase}-p-${p.id}`}
+                  onClick={() => selectFromStage(undefined, p.id)}
+                >
+                  {p.label}
+                </Chip>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {attrList.length > 1 && activePart ? (
+          <div className="mx-row mx-attrs" role="group" aria-label={t('common.mixer.attrs')}>
+            {attrList.map((a) => {
+              const chg = !!isChanged?.(activeTarget, activePart.id, a.id);
+              return (
+                <Chip
+                  key={a.id}
+                  kind="filter"
+                  pressed={a.id === activeAttr?.id}
+                  className={chg ? 'mx-changed' : undefined}
+                  aria-label={chg ? t('common.mixer.changed_name', { name: a.label }) : undefined}
+                  data-fk={`${fkBase}-a-${a.id}`}
+                  onClick={() => updateSel({ target: activeTarget, part: activePart.id, attr: a.id })}
+                >
+                  {a.label}
+                </Chip>
+              );
+            })}
+          </div>
+        ) : null}
+
+        <div className="mx-editor">{editor}</div>
+
+        {reset && (partChanged || targetChanged) ? (
+          <div className="mx-resets">
+            {partChanged && activePart ? (
+              <PlainLink
+                data-fk={`${fkBase}-reset-part`}
+                onClick={() => reset(activeTarget, activePart.id)}
+              >
+                {t('common.mixer.reset_one', { name: activePart.label })}
+              </PlainLink>
+            ) : null}
+            {targetChanged ? (
+              <PlainLink
+                data-fk={`${fkBase}-reset-target`}
+                onClick={() => reset(activeTarget)}
+              >
+                {t('common.mixer.reset_one', { name: targetObj?.name || targetObj?.label || label })}
+              </PlainLink>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}

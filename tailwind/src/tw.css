@@ -15,6 +15,7 @@
 
 @import "tailwindcss/theme.css" prefix(tw);
 @import "tailwindcss/utilities.css" prefix(tw) source("../../static");
+@source "../../web/src";
 
 @theme inline {
   --color-*: initial;

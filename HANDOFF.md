@@ -2,6 +2,51 @@
 
 The handoff as it stood before this tidy, with the full detail of every batch and its defaults worth vetoing, is `git show 75f0fe6:HANDOFF.md`. Decisions are in `docs/decisions.md` and each version is in `docs/version-history.md`.
 
+## Plan T: XOR foundation, component library, offline retirement and routine type colour (2.159.0 to 2.162.0, D-111 to D-117), 2026-12-03
+
+- State: built and committed on branch `xor-foundation` in worktree `/home/pj/projects/xo-xor`. Not merged to `ink-bridge-build`, not pushed, not deployed (`make up` stays a PJ to-do).
+- Commits per step:
+  - A0: already present in HEAD `1670bca` (nine routine types and `ROUTINE_ICONS`).
+  - T0 `814308c`: `make test-one` target.
+  - A2a `7b010df`, A2b `b5158b8`, A3 `acf6ae7` (2.159.0, D-111), lint fix `d1d5866`: routine type colours in Settings, Lists, tinted at fixed lightness on Today and Routine.
+  - H1 `ea820ef`, H2 `71e6156`, H3 `2df1fe4` (2.160.0, D-112): retired offline caching in `sw.js` and offline mode in `app.js`/`today.js`/`store.js`.
+  - R0a `364ba12`, R0b `1cd7747`, R0c `546be9c`, R0d `0d65046`, R0e `eb8a671` (2.161.0, D-113 to D-116): `core.js`, `web/` Bun/TypeScript project built into `/r`, shared store/look hooks, XOR shell, Settings link and `tests/e2e_r.py`.
+  - R1a `df771fa`, R1b `6ea6a79`, R1c `aa28135`, R1d `ebddba6`, R1e `9bba932`, R1f `f672160`, R1g `d7da3a9`, R1h `7959766`, R1i `caa9bf6`, R1j (this commit, 2.162.0, D-117): XOR component library, `/r/#/gallery`, stack buttons, `sx` engine, `Mixer` and `GlyphMixer`, `docs/components.md`.
+- Next batch: **R2** (Appearance in XOR, replacing Colourful mode, Popovers/dialogs/Glass, Messages, Figures and Colours accordions with `Mixer`, plus `GlyphMixer`).
+
+### Defaults worth vetoing
+
+1. Everything after A0 is built on worktree `/home/pj/projects/xo-xor` (branch `xor-foundation`) and left for merge-back.
+2. Nothing is deployed: `make up` is on the PJ to-do, so XOR is not visible at `/r` until you run it.
+3. XOR does not sign in; with no session it sends the reader to `/`.
+4. XOR's brand text reads "XOR", not the owner's wordmark title.
+5. The link to XOR sits in Settings, My data.
+6. A failed tick goes back with a message; there is no advance "no connection" notice any more.
+7. Routine type colours keep hue and strength; lightness is fixed per scheme.
+8. Duty, task block and check-in get their own default glyphs (diamond, hollow rounded square, ring) in the sx registry; routine and appointment keep today's look.
+9. "All line glyphs" (a family change) overrides each kind's built-in default.
+10. Toasts in XOR do not join the notice history yet.
+11. Four version bumps, one per batch (2.159.0 to 2.162.0).
+12. Logic modules stay plain JavaScript, shared by both apps, until cut-over.
+13. daisy and Web Awesome remain in the current app until cut-over; XOR draws them as xo.
+14. Browser tests for XOR stay in the Python Playwright harness (`tests/e2e_r.py`).
+
+### Not verified by eye in a browser
+
+- How XOR looks at phone and desktop width, light and dark, in xo and Ribbon (tests check structure and behaviour, not appearance).
+- The stack buttons against the Ribbon 2 design boards.
+- Glyph effects (glow, inner shadow, halo, pulse) by eye.
+- That old devices drop their offline copy after one reload.
+
+### PJ to-do
+
+1. Merge the branch when ready: `cd /home/pj/projects/xo && git merge --no-ff xor-foundation`
+2. Deploy when ready: `cd /home/pj/projects/xo && make db-backup && make up && make health`
+3. Open `https://xo.tifunction.com/r/` and `https://xo.tifunction.com/r/#/gallery`.
+4. Reload XO once on each device so the new service worker clears the old offline copy.
+5. Optional: clear the demo data that doubles Breakfast, Water and Lunch on Today: `make seed-demo-remove` (it also removes the demo Curfew).
+6. Read section 9 of Plan T and mark anything to change before R2 (Appearance in XOR) is planned.
+
 ## Appearance batch: fold gap, greeting default, kept place, button dials (2.157.2 to 2.158.0, D-108 to D-110), 2026-12-02
 
 - Fold gap (2.157.2, 259609f and d8fca8a): in the Ribbon kit, folds in a row keep a gap of `calc(1.25rem * var(--d))`, 13 px at the default size.
@@ -32,7 +77,8 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 
 ### PJ to-do
 
-1. Rule 5: the default greeting name Peej is in `static/js/boot.js`. Remove it before production.
+1. Reload XO once on each device so the new service worker clears the old copy.
+2. Rule 5: the default greeting name Peej is in `static/js/boot.js`. Remove it before production.
 2. Once the other session's files are committed, run the full suite: `cd /home/pj/projects/xo && make lint && make test-api && make test-e2e`.
 3. In the app: change a dial, a switch and the greeting in the pane and on the phone. Check that focus and place stay.
 4. Deploy when happy: `make up`, then `make health`.
