@@ -8,7 +8,7 @@
 // scripts/build_icons.py (make icons) writes those files.
 // Exports for buttons: iconButton(value, label, attrs), setIcon(button, value), setLabel(button, label).
 import { CORE, TABLER_CORE } from './icon-core.js';
-import { h } from './util.js';
+import { h } from './core.js';
 
 // The default icon for each screen and for the phone's More tab.
 export const DEFAULT_ICONS = {
@@ -109,6 +109,9 @@ function markup(value) {
   const body = core || maps[p.set]?.[p.name];
   return svg(p, body);
 }
+
+/** The svg markup for an icon value, or '' while its set has not loaded (XOR draws it). */
+export const iconMarkup = (value) => markup(value);
 
 // Draws an icon into el (a span.ico), now if its set is loaded, otherwise once it arrives.
 export function paintIcon(el, value) {

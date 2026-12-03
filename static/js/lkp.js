@@ -5,7 +5,7 @@
 import * as store from './store.js';
 import { text } from './text.js';
 import { AREA_ICONS, CONTEXT_ICONS, PLACE_ICONS, TAG_ICONS } from './taskicons.js';
-import { uid } from './util.js';
+import { uid } from './core.js';
 
 const ROUTINE_ICONS = {
   meal: 'tabler/tools-kitchen-2', water: 'tabler/droplet', meds: 'tabler/pill', health: 'tabler/heartbeat', sleep: 'tabler/moon',

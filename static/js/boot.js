@@ -627,7 +627,8 @@
     root.dataset.hero = look.hero;
     root.dataset.dayline = look.dayline;
     root.dataset.line = look.line;
-    root.dataset.kit = look.kit;
+    // XOR (html data-app="r") draws the xo markup only: there daisy and wa fall back to xo. The stored look is not changed.
+    root.dataset.kit = root.dataset.app === 'r' && (look.kit === 'daisy' || look.kit === 'wa') ? 'xo' : look.kit;
     root.dataset.formAt = look.formAt;
     root.dataset.layout2 = look.layout2;
     root.dataset.phoneTop = look.phoneTop;

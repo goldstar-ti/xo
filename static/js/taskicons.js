@@ -1,6 +1,6 @@
 // Icons for task categories, places and focus levels. Names not listed here (the owner's own categories) get a generic icon.
 import { icon } from './icons.js';
-import { h } from './util.js';
+import { h } from './core.js';
 export const TAG_ICONS = { home: 'tabler/home', money: 'tabler/coin', health: 'tabler/heartbeat', admin: 'tabler/briefcase', people: 'tabler/users' };
 export const PLACE_ICONS = { home: 'tabler/home', out: 'tabler/walk', phone: 'tabler/phone', computer: 'tabler/device-laptop' };
 export const CONTEXT_ICONS = {

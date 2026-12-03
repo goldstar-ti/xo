@@ -1,10 +1,17 @@
 // Talks to the server and works out reminder times for each kind of item.
 import { DEFAULT_SETTINGS } from './content.js';
 import { t } from './text.js';
-import { addDays, addMinutes, toDate, today } from './util.js';
+import { addDays, addMinutes, toDate, today } from './core.js';
 
 const items = new Map(); // id -> { id, kind, day, data }
 const listeners = new Set();
+// XOR's view of the items: a revision that goes up on every change to the map (silent saves and loads too),
+// and listeners told each time. onChange and emit, which the current screens use, are unchanged.
+let rev = 0;
+const watchers = new Set();
+export const version = () => rev;
+export const watch = (fn) => { watchers.add(fn); return () => watchers.delete(fn); };
+const bump = () => { rev += 1; watchers.forEach((fn) => fn()); };
 
 export async function api(method, path, body) {
   let res;
@@ -35,6 +42,7 @@ export async function load() {
   // Ticks and check-ins older than five weeks are left on the server.
   const rows = await api('GET', `/api/items?from_day=${addDays(today(), -35)}`);
   for (const row of rows) items.set(row.id, { id: row.id, kind: row.kind, day: row.day, data: row.payload || {} });
+  bump();
 }
 
 export const get = (id) => items.get(id);
@@ -55,6 +63,7 @@ export async function save(kind, id, data, { day = null, silent = false } = {}) 
   const run = (saving.get(id) || Promise.resolve()).catch(() => {}).then(async () => {
     await api('PUT', `/api/items/${encodeURIComponent(id)}`, body);
     items.set(id, { id, kind, day, data });
+    bump();
     if (!silent) emit();
   });
   saving.set(id, run);
@@ -77,6 +86,7 @@ export async function resyncReminders(kinds) {
 export async function remove(id) {
   await api('DELETE', `/api/items/${encodeURIComponent(id)}`);
   items.delete(id);
+  bump();
   emit();
 }
 
@@ -88,6 +98,7 @@ export async function removeMany(ids) {
     deleted += (await api('POST', '/api/items/bulk-delete', { ids: part })).deleted;
     part.forEach((id) => items.delete(id));
   }
+  bump();
   emit();
   return deleted;
 }
@@ -100,9 +111,11 @@ export async function setTick(ref, on, day = today()) {
   if (on) {
     await api('PUT', `/api/items/${id}`, { kind: 'tick', day, payload: null });
     items.set(id, { id, kind: 'tick', day, data: {} });
+    bump();
   } else {
     await api('DELETE', `/api/items/${id}`);
     items.delete(id);
+    bump();
   }
   emit();
 }
