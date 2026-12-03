@@ -170,6 +170,10 @@ lists:
     screen_menu: More for tasks
     manage_note: Removing one takes its label off every task.
     manage_icon: 'Icon for {name}'
+    r:
+      add: Add task
+      delete_title: Delete this task
+      delete_body: '{title} and its subtasks will be deleted. This cannot be undone.'
   routine:
     heading: Routine
     add: Add item

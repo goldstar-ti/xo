@@ -8,7 +8,7 @@ import os
 import sys
 from urllib.parse import urlparse
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from wording import wording
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"
@@ -83,6 +83,64 @@ with sync_playwright() as p:
     want = pg.evaluate("import('/js/core.js').then((c) => c.addDays(c.today(), 2))")
     assert pg.evaluate(TASK, spawned)["due"] == want, "the next repeat is two days on"
     pg.evaluate(f"import('/js/store.js').then((s) => s.remove('{spawned}'))")
+    pg.evaluate(CLEAN)
+
+    # R5c: the Tasks screen opens, and the task form adds, edits and deletes a task.
+    pg.goto(BASE + "/r/#/tasks")
+    pg.wait_for_selector(".tasks-screen", timeout=20000)
+    expect(pg.locator(".tasks-screen header.page-head h1")).to_be_visible()
+    pg.click('[data-fk="tasks-add"]')
+    form = pg.locator('form[data-fk="task-form"]')
+    expect(form).to_be_visible()
+    expect(pg.locator('[data-tab="task"]')).to_have_attribute("aria-selected", "true")
+    pg.click('[data-fk="form-save"]')
+    expect(pg.locator(".form-error")).to_have_text(W("forms.required", name=W("forms.task.labels.title")))
+    pg.fill("#tf-title", "R5 form")
+    pg.click('[data-fk="tf-priority:high"]')  # wording-ok
+    pg.click('[data-tab="steps"]')
+    pg.click('[data-fk="tf-subtask-add"]')
+    pg.locator('[data-fk="tf-subtask-title"]').first.fill("R5 sub")
+    pg.click('[data-tab="when"]')
+    pg.select_option("#tf-repeat-every", "after")  # wording-ok
+    expect(pg.locator("#tf-repeat-n")).to_be_visible()
+    pg.click('[data-tab="links"]')
+    pg.fill("#tf-project", "R5 proj")
+    expect(pg.locator('[data-fk="tf-add-project"]')).to_be_visible()
+    pg.click('[data-tab="notes"]')
+    pg.fill("#tf-notes", "R5 notes")
+    pg.click('[data-fk="form-save"]')
+    expect(form).to_have_count(0)
+    find = (
+        "async () => (await import('/js/store.js')).all()"
+        ".find((i) => i.kind === 'task' && i.data.title === 'R5 form') || null"
+    )
+    until(pg, find)
+    got = pg.evaluate(
+        "async () => { const i = (await import('/js/store.js')).all()"
+        ".find((x) => x.kind === 'task' && x.data.title === 'R5 form'); return { id: i.id, data: i.data }; }"
+    )
+    d = got["data"]
+    assert d["priority"] == "high", d  # wording-ok
+    assert [s["title"] for s in d["subtasks"]] == ["R5 sub"], d
+    assert d["repeat"]["every"] == "after", d  # wording-ok
+    assert d["due"] == day, d
+    assert d["project"] == "R5 proj", d
+    assert d["notes"] == "R5 notes", d
+    assert d["created"] and d["touched"], d
+    assert pg.evaluate(
+        "import('/js/lkp.js').then((l) => l.rows('task_project', { all: true }).some((r) => r.name === 'R5 proj'))"
+    ), "the project joined the list"
+    pg.goto(BASE + "/r/#/tasks/edit/" + got["id"])
+    expect(pg.locator("#tf-title")).to_have_value("R5 form")
+    pg.click('[data-fk="form-delete"]')
+    pg.click('[data-fk="form-delete"]')
+    until(pg, "async (id) => !(await import('/js/store.js')).get(id)", got["id"])
+    pg.goto(BASE + "/r/#/tasks/edit/r5-none")
+    until(pg, "() => location.hash === '#/tasks'")
+    pg.evaluate(
+        "import('/js/lkp.js').then((l) => l.saveRows('task_project',"
+        " l.rows('task_project', { all: true }).filter((r) => r.name !== 'R5 proj')))"
+    )
     pg.evaluate(CLEAN)
 
     b.close()

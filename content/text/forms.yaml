@@ -120,6 +120,9 @@ forms:
     limit_tomorrow: Three is the limit for tomorrow. Unpick one first.
     next_added: 'Done. The next one is due {day}.'
     now_ready: 'Ready now: {title}'
+    r:
+      add_project: 'Add {name} to the project list'
+      not_found: That task is not there any more.
   routine:
     heading_edit: Edit routine item
     heading_add: Add routine item
