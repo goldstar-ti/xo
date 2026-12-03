@@ -40,3 +40,4 @@ export { Popover, type PopoverProps } from './Popover';
 export { Toasts, notify, dismissToast, type ToastAction, type ToastEntry, type ToastKind } from './Toasts';
 export { Tips } from './Tips';
 export { StackButton, StackGroup, type StackButtonProps, type StackGroupProps, type StackOption } from './Stack';
+export { Mixer, type ChangeOpts, type MixAttr, type MixerProps, type MixPart, type MixTarget } from './Mixer';

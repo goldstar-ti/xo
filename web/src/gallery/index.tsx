@@ -7,6 +7,7 @@ import { FoldsSection } from './Folds';
 import { OverlaysSection } from './Overlays';
 import { StackSection } from './Stack';
 import { SxDemoSection } from './SxDemo';
+import { MixerDemoSection } from './MixerDemo';
 
 /** Live catalogue of every XOR component, following the active look. */
 export default function Gallery() {
@@ -24,6 +25,7 @@ export default function Gallery() {
       <OverlaysSection />
       <StackSection />
       <SxDemoSection />
+      <MixerDemoSection />
     </>
   );
 }

@@ -487,6 +487,42 @@ with sync_playwright() as p:
     assert art.evaluate("(e) => getComputedStyle(e).animationName") == "none"
     pg.evaluate("XOLook.change((s, l) => { l.sx = {}; l.motion = 'system'; }, { quiet: true })")
 
+    # R1i: mixer and GlyphMixer.
+    mx = pg.locator('[data-gal="mixer"] [data-mixer="sx-day"]')
+    mx.locator('[data-fk="mx-sx-day-s-line:routine"]').click()
+    expect(mx.locator('[data-fk="mx-sx-day-t-line:routine"]')).to_have_attribute("aria-pressed", "true")
+    expect(mx.locator(".mx-stage .mx-on")).to_have_count(1)
+    mx.locator('[data-fk="mx-sx-day-p-shape"]').click()
+    mx.locator('[data-fk="mx-sx-day-a-kind"]').click()
+    mx.locator('[data-fk="mx-sx-day-v:star"]').click()
+    pg.wait_for_function("(XOLook.active().look.sx['line:routine'] || {}).shape?.kind === 'star'")
+    assert (
+        mx.locator('.mx-stage .sx[data-sx="line:routine"] path.sx-shape').get_attribute("d").startswith("M12 0.5L15.5")
+    )
+    expect(mx.locator('[data-fk="mx-sx-day-t-line:routine"]')).to_have_class(re.compile("mx-changed"))
+    mx.locator('[data-fk="mx-sx-day-p-stroke"]').click()
+    mx.locator('[data-fk="mx-sx-day-a-weight"]').click()
+    before = pg.evaluate("JSON.stringify(XOLook.active().look.sx)")
+    box = mx.locator('div.xo-range:has([data-fk="mx-sx-day-v"]) .xo-range-num input')
+    box.fill("4")
+    box.blur()
+    pg.wait_for_function("XOLook.active().look.sx['line:routine'].stroke.weight === 4")
+    pg.evaluate("XOLook.undo()")  # one undo step
+    assert pg.evaluate("JSON.stringify(XOLook.active().look.sx)") == before
+    mx.locator('[data-fk="mx-sx-day-p-fill"]').click()
+    mx.locator('[data-fk="mx-sx-day-v"] input.xo-hex').fill("#102030")
+    mx.locator('[data-fk="mx-sx-day-v"] input.xo-hex').press("Enter")
+    pg.wait_for_function("XOLook.active().look.sx['line:routine'].fill.colour === '#102030'")
+    mx.locator('[data-fk="mx-sx-day-reset-target"]').click()
+    pg.wait_for_function("!XOLook.active().look.sx['line:routine']")
+    pg.goto(BASE + "/r/#/more")
+    pg.goto(BASE + "/r/#/gallery")  # the selection survives leaving the screen
+    expect(mx.locator('[data-fk="mx-sx-day-t-line:routine"]')).to_have_attribute("aria-pressed", "true")
+    assert pg.evaluate(
+        "[...document.querySelectorAll('[data-mixer] .mx-side button, [data-mixer] .mx-side input')]"
+        ".every((e) => e.dataset.fk || e.closest('[data-fk]'))"
+    )
+
     b.close()
 
 assert not errors, errors
