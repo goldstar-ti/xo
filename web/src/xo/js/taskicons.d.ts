@@ -1,0 +1,14 @@
+type IconRow = { id: string; icon?: string };
+export declare const TAG_ICONS: Record<string, string>;
+export declare const PLACE_ICONS: Record<string, string>;
+export declare const CONTEXT_ICONS: Record<string, string>;
+export declare const AREA_ICONS: Record<string, string>;
+export declare const FOCUS_ICONS: Record<string, string>;
+export declare const PRIO_ICONS: Record<string, string>;
+export declare const ALL_ICON: string;
+export declare function tagIcon(id: string, list?: IconRow[]): string;
+export declare function placeIcon(id: string, list?: IconRow[]): string;
+export declare function contextIcon(id: string, list?: IconRow[]): string;
+export declare function areaIcon(id: string, list?: IconRow[]): string;
+export declare function focusIcon(v?: string): string;
+export declare function prioIcon(p: string): string;

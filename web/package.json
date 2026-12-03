@@ -7,10 +7,15 @@
     "build": "NODE_ENV=production bun run build.ts"
   },
   "dependencies": {
+    "@dnd-kit/core": "6.3.1",
+    "@dnd-kit/sortable": "10.0.0",
+    "@dnd-kit/utilities": "3.2.2",
+    "@tanstack/react-table": "8.21.3",
     "json-logic-js": "2.0.5",
     "motion": "12.15.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-querybuilder": "8.29.0"
   },
   "devDependencies": {
     "typescript": "7.0.2",

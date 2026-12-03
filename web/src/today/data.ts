@@ -6,6 +6,7 @@ import * as store from '/js/store.js';
 import { isActionable, normaliseTask, pace } from '/js/tasks.js';
 import { t } from '../xo/text';
 import { cutoffText, ruleOf, type Rule } from '../routine/rules';
+import { toggleTask } from '../tasks/actions';
 
 export type SxKindKey = 'routine' | 'duty' | 'appt' | 'task' | 'checkin' | 'cue' | 'limit' | 'cutoff';
 
@@ -357,15 +358,7 @@ export function dayGradientAngle(now = new Date()): number {
 
 /** Toggles a task item's done state in the shared store. */
 export async function toggleTaskItem(item: any): Promise<void> {
-  const done = !item.data.done;
-  const status = done ? 'done' : item.data.status === 'done' ? 'todo' : item.data.status || 'todo';
-  await store.save('task', item.id, {
-    ...item.data,
-    done,
-    status,
-    done_at: done ? new Date().toISOString() : null,
-    touched: new Date().toISOString(),
-  });
+  await toggleTask(item);
 }
 
 /** Toggles whether an appointment sends reminders. */
