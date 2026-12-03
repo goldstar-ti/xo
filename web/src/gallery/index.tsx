@@ -1,0 +1,15 @@
+import { t } from '../xo/text';
+import { ButtonsSection } from './Buttons';
+
+/** Live catalogue of every XOR component, following the active look. */
+export default function Gallery() {
+  return (
+    <>
+      <header className="page-head">
+        <h1>{t('gallery.title')}</h1>
+      </header>
+      <p className="note">{t('gallery.intro')}</p>
+      <ButtonsSection />
+    </>
+  );
+}

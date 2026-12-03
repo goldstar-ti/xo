@@ -1,1 +1,3 @@
 /* Styles for components that exist only in XOR. Tokens and dials only, as in app.css; new class names only. Everything the current app also has is styled by /app.css and /kit-ribbon.css, unchanged. Ribbon rules go under :root[data-kit="ribbon"]. */
+.gal-sec { margin-block: calc(1.5rem * var(--d, 0.8)); }
+.gal-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: calc(1rem * var(--d, 0.8)); }

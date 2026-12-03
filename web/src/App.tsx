@@ -16,7 +16,9 @@ const More = lazy(() => import('./screens/More'));
 const NotBuilt = lazy(() => import('./screens/NotBuilt'));
 
 /** Registry of screens rebuilt in XOR; later steps add gallery, appearance, etc. */
-export const BUILT: Record<string, () => Promise<{ default: ComponentType<any> }>> = {};
+export const BUILT: Record<string, () => Promise<{ default: ComponentType<any> }>> = {
+  gallery: () => import('./gallery'),
+};
 
 const lazyCache = new Map<string, ComponentType<any>>();
 function getBuilt(name: string): ComponentType<any> | null {

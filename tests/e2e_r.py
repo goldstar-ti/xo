@@ -4,6 +4,7 @@ Uses the account tests/e2e.py made. Fails on any console error or off-site reque
 python tests/e2e_r.py [base_url]
 """
 
+import json
 import os
 import sys
 from urllib.parse import urlparse
@@ -16,6 +17,24 @@ W = wording(BASE)
 ORIGIN = urlparse(BASE).netloc
 errors = []
 offsite = []
+
+PARITY = """async ([sel, expr]) => {
+  const ui = await import('/js/ui.js');
+  const icons = await import('/js/icons.js');
+  const want = (new Function('ui', 'icons', 'return ' + expr))(ui, icons);
+  const sig = (el) => [
+    el.localName, [...el.classList].sort().join('.'), el.getAttribute('role'), el.getAttribute('type'),
+    ['aria-pressed', 'aria-checked', 'aria-selected', 'aria-expanded'].map((a) => el.getAttribute(a)).join('|'),
+    el.localName === 'svg' ? [] : [...el.children].map(sig),
+  ];
+  return [JSON.stringify(sig(want)), JSON.stringify(sig(document.querySelector(sel)))];
+}"""
+
+
+def parity(pg, example, expr):
+    """Compare a gallery example's DOM signature with the matching ui.js or icons.js builder."""
+    want, got = pg.evaluate(PARITY, [f'[data-gal-example="{example}"] > *', expr])
+    assert want == got, f"{example}: React markup differs from ui.js\n want {want}\n got  {got}"
 
 
 def settings_node(pg, key):
@@ -113,6 +132,47 @@ with sync_playwright() as p:
     ap.goto(BASE + "/r/")
     expect(ap.get_by_role("link", name=W("app.r.go_sign_in"))).to_have_attribute("href", "/")
     anon.close()
+
+    # R1a: gallery and first controls (buttons, chips, tags).
+    pg.evaluate("XOLook.change((s, l) => { l.kit = 'xo'; })")
+    pg.goto(BASE + "/r/#/gallery")
+    pg.wait_for_selector('[data-gal="buttons"]', timeout=20000)
+    parity(
+        pg, "button-primary", f"ui.button({json.dumps(W('appearance.preview.samples.save'))}, {{ variant: 'primary' }})"
+    )
+    parity(
+        pg, "button-ghost", f"ui.button({json.dumps(W('appearance.preview.samples.cancel'))}, {{ variant: 'ghost' }})"
+    )
+    parity(
+        pg, "button-danger", f"ui.button({json.dumps(W('appearance.preview.samples.delete'))}, {{ variant: 'danger' }})"
+    )
+    parity(
+        pg,
+        "icon-button",
+        f"icons.iconButton('tabler/settings', {json.dumps(W('appearance.preview.samples.icon_button'))})",
+    )
+    parity(
+        pg, "plain-link", f"ui.plainLink({json.dumps(W('appearance.preview.samples.save'))}, {{ href: '#/gallery' }})"
+    )
+    day_js = json.dumps(W("appearance.preview.samples.day"))
+    parity(pg, "chip", f"ui.chip({day_js}, {{ kind: 'filter', icon: 'tabler/star', count: 3 }})")
+    parity(pg, "tag", f"ui.tag({json.dumps(W('appearance.preview.samples.tag_due'))}, 'warning')")
+    parity(pg, "badge", "ui.badge('3', 'accent')")
+    parity(pg, "keycaps", "ui.keyCaps('Ctrl+K')")
+    parity(
+        pg,
+        "play-ring",
+        f"ui.playRing({{ label: {json.dumps(W('appearance.preview.samples.play'))}, progress: 0.4 }})",
+    )
+    pg.locator('[data-gal-example="button-primary"] button').click()
+    expect(pg.locator("[data-gal-clicks]")).to_have_text("1")
+    chip_el = pg.locator('[data-gal-example="chip"] button')
+    expect(chip_el).to_have_attribute("aria-pressed", "false")
+    chip_el.click()
+    expect(chip_el).to_have_attribute("aria-pressed", "true")
+    rem = pg.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)")
+    assert chip_el.bounding_box()["height"] >= 2.5 * rem - 0.5
+    assert pg.locator('[data-gal-example="icon-button"] button').bounding_box()["height"] >= 2.5 * rem - 0.5
 
     b.close()
 
