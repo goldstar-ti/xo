@@ -403,6 +403,53 @@ with sync_playwright() as p:
     pg.evaluate(DROP, [f"checkin:morning:{d20}"])
     pg.evaluate(CLEAN)
 
+    # R7f: My plan: choose a version, write a box, the card, the phone views.
+    pg.evaluate(SAVE, ["plan", "plan", {"variant": "", "answers": {}}])
+    pg.goto(BASE + "/r/#/plan")
+    pg.locator('[data-fk="plan-variant:online"]').click()  # wording-ok
+    expect(pg.locator("section.plan-sec")).to_have_count(13)
+    expect(pg.locator("p.nudge")).to_contain_text(W("plan.sections.online.0.boxes.0.q"))
+    pg.locator("#box-good_matters").click()
+    pg.keyboard.type("R7 matters")
+    saved_head = W("plan.status_saved").split("{time}")[0].strip()
+    expect(pg.locator(".page-head [role=status]")).to_contain_text(saved_head, timeout=5000)
+    until(
+        pg,
+        "async () => String((await import('/js/store.js')).plan().answers.good_matters || '').includes('R7 matters')",
+    )
+    pg.locator('[data-fk="plan-card"]').click()
+    until(pg, "() => location.hash === '#/plan/card'")
+    expect(pg.get_by_role("dialog")).to_contain_text("R7 matters")
+    pg.keyboard.press("Escape")
+    until(pg, "() => location.hash === '#/plan'")
+
+    # Tiled phone: the card view, the numbers to call, then the edit view.
+    plan_card = {"variant": "online", "answers": {"good_matters": "R7 matters", "team": "R7 friend 0400 000 000"}}
+    pg.evaluate(SAVE, ["plan", "plan", plan_card])  # wording-ok
+    pg.evaluate("localStorage.removeItem('xo-plan-view')")
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.goto(BASE + "/r/#/plan")
+    expect(pg.locator(".plan-progress-card")).to_be_visible()
+    expect(pg.locator('#plan-card-people a.plan-call[href="tel:0400000000"]')).to_be_attached()
+    pg.locator('[data-fk="plan-view:edit"]').click()  # wording-ok
+    expect(pg.locator("details.plan-fold")).to_have_count(13)
+
+    # Phone, plain layout: the lead.
+    pg.evaluate("XOLook.change((s, l) => { l.layout2 = 'off'; })")
+    pg.goto(BASE + "/r/#/plan")
+    expect(pg.locator("section.plan-lead")).to_be_visible()
+    pg.evaluate("XOLook.change((s, l) => { l.layout2 = 'on'; })")
+    pg.set_viewport_size({"width": 1280, "height": 900})
+
+    # Switch the version.
+    pg.goto(BASE + "/r/#/plan")
+    pg.locator('[data-fk="plan-switch"]').click()
+    expect(pg.locator('[data-fk="plan-variant:contact"]')).to_be_visible()  # wording-ok
+
+    pg.evaluate(SAVE, ["plan", "plan", plan0 or {"variant": "", "answers": {}}])
+    pg.evaluate("localStorage.removeItem('xo-plan-view')")
+    pg.evaluate(CLEAN)
+
     pg.evaluate(SAVE, ["plan", "plan", plan0 or {"variant": "", "answers": {}}])
     pg.evaluate(SAVE, ["settings", "settings", settings0 or {}])
     pg.evaluate(CLEAN)
