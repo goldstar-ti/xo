@@ -646,6 +646,16 @@ with sync_playwright() as p:
                 arg=first_id,
             )
 
+    # R4c: Form with show-if in the gallery.
+    pg.goto(BASE + "/r/#/gallery")
+    pg.wait_for_selector('[data-gal-example="form-showif"]', timeout=20000)
+    fx = pg.locator('[data-gal-example="form-showif"]')
+    expect(fx.locator('[data-field="time"]')).to_have_count(0)
+    fx.locator('[data-fk="gal-form-kind:timed"]').click()
+    expect(fx.locator("#gf-time")).to_be_visible()
+    fx.locator('[data-fk="gal-form-kind:plain"]').click()
+    expect(fx.locator('[data-field="time"]')).to_have_count(0)
+
     b.close()
 
 assert not errors, errors

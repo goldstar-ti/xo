@@ -7,6 +7,7 @@
     "build": "NODE_ENV=production bun run build.ts"
   },
   "dependencies": {
+    "json-logic-js": "2.0.5",
     "motion": "12.15.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
