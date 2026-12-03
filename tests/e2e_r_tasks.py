@@ -364,6 +364,24 @@ with sync_playwright() as p:
     expect(pg.locator('li[data-task-id="r5-b"]')).to_be_visible()
     pg.evaluate(CLEAN)
 
+    # R5i: the phone shows cards in xo and C3 in Ribbon, with the Right now sheet.
+    pg.evaluate(CLEAN)
+    pg.evaluate(SAVE, ["r5-a", {"title": "R5 a", "status": "todo", "priority": "high"}])  # wording-ok
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.goto(BASE + "/r/#/tasks/list")
+    expect(pg.locator('.task-card-list article.task-card[data-task-id="r5-a"]')).to_be_visible()
+    expect(pg.locator('[data-fk="tasks-view:board"]')).to_be_visible()
+    pg.evaluate("XOLook.change((s, l) => { l.kit = 'ribbon'; })")
+    expect(pg.locator(".tasks-c3")).to_be_visible()
+    expect(pg.locator(".do-now")).to_be_visible()
+    pg.click('[data-fk="tf-summary"]')
+    pg.click('[data-fk="rn-focus:low"]')
+    pg.click('[data-fk="rn-show"]')
+    until(pg, "() => JSON.parse(localStorage.getItem('xo-tasks-r')).focus === 'low'")
+    pg.evaluate("XOLook.change((s, l) => { l.kit = 'wa'; })")
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    pg.evaluate(CLEAN)
+
     b.close()
 
 assert not errors, errors

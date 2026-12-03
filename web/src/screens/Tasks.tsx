@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { today } from '/js/core.js';
 import { screenName } from '/js/names.js';
 import * as store from '/js/store.js';
-import { Button, ConfirmDialog, FoldAllButton, Menu, Segmented, notify } from '../ui';
+import { Button, ConfirmDialog, FoldAllButton, Menu, Segmented, StackGroup, notify } from '../ui';
 import { t } from '../xo/text';
+import { useLook } from '../xo/look';
 import { useStore } from '../xo/store';
 import type { Task } from '../tasks/actions';
 import { Board } from '../tasks/Board';
@@ -11,11 +12,13 @@ import { FilterBar } from '../tasks/FilterBar';
 import { ListView } from '../tasks/ListView';
 import { Manage } from '../tasks/Manage';
 import { InboxView, ProjectsView, SomedayView, WaitingView } from '../tasks/OtherViews';
+import { C3List, PhoneCards, usePhone } from '../tasks/PhoneList';
 import { QuickAdd } from '../tasks/QuickAdd';
+import { RightNow } from '../tasks/RightNow';
 import { TaskForm } from '../tasks/TaskForm';
 import { TaskTable } from '../tasks/TaskTable';
 import { TaskScreen } from '../tasks/TaskRow';
-import { anyFilter, baseFor, filtersOf, gather, listParts, matches, usePrefs, viewsOn } from '../tasks/model';
+import { anyFilter, baseFor, filtersOf, gather, listParts, matches, usePrefs, viewsOn, VIEW_ICONS, type TaskView } from '../tasks/model';
 
 const fail = (err: unknown) => notify(err instanceof Error ? err.message : String(err), { kind: 'bad' });
 
@@ -27,6 +30,10 @@ export default function Tasks({ params }: { params: string[] }) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const [deleting, setDeleting] = useState<Task | null>(null);
   const [manage, setManage] = useState(false);
+  const [rightNow, setRightNow] = useState(false);
+  useLook();
+  const phone = usePhone();
+  const ribbon = document.documentElement.dataset.kit === 'ribbon';
   const views = viewsOn();
   const sub = params[0] || '';
   const fromHash = (views as string[]).includes(sub) ? sub : '';
@@ -63,18 +70,32 @@ export default function Tasks({ params }: { params: string[] }) {
           <h1>{screenName('tasks')}</h1>
           <div className="actions" ref={actionsRef}>
             {views.length > 1 ? (
-              <Segmented
-                label={t('lists.tasks.view_aria')}
-                options={views.map((v) => [v, t(`lists.tasks.views.${v}`)])}
-                value={mode}
-                fk="tasks-view"
-                onChange={(v) => {
-                  setP({ view: v as typeof p.view });
-                  location.hash = `#/tasks/${v}`;
-                }}
-              />
+              phone ? (
+                <StackGroup
+                  size="sm"
+                  fk="tasks-view"
+                  label={t('lists.tasks.view_aria')}
+                  options={views.map((v) => ({ value: v, label: t(`lists.tasks.views.${v}`), icon: VIEW_ICONS[v as TaskView] }))}
+                  value={mode}
+                  onChange={(v) => {
+                    setP({ view: v as typeof p.view });
+                    location.hash = `#/tasks/${v}`;
+                  }}
+                />
+              ) : (
+                <Segmented
+                  label={t('lists.tasks.view_aria')}
+                  options={views.map((v) => [v, t(`lists.tasks.views.${v}`)])}
+                  value={mode}
+                  fk="tasks-view"
+                  onChange={(v) => {
+                    setP({ view: v as typeof p.view });
+                    location.hash = `#/tasks/${v}`;
+                  }}
+                />
+              )
             ) : null}
-            {mode === 'list' ? (
+            {mode === 'list' && !phone ? (
               <Segmented
                 label={t('lists.tasks.style')}
                 options={[
@@ -91,7 +112,7 @@ export default function Tasks({ params }: { params: string[] }) {
               label={t('lists.tasks.screen_menu')}
               items={[{ label: t('lists.tasks.manage'), icon: 'tabler/tags', run: () => setManage(true) }]}
             />
-            <FoldAllButton scopeRef={bodyRef} />
+            {phone ? null : <FoldAllButton scopeRef={bodyRef} />}
             <Button
               variant="primary"
               data-fk="tasks-add"
@@ -104,7 +125,15 @@ export default function Tasks({ params }: { params: string[] }) {
           </div>
         </header>
         <QuickAdd />
-        {mode !== 'inbox' ? <FilterBar p={filtersOf(p)} ctx={ctx} set={setP} /> : null}
+        {mode !== 'inbox' ? (
+          <FilterBar
+            p={filtersOf(p)}
+            ctx={ctx}
+            set={setP}
+            variant={phone ? (ribbon ? 'c3' : 'phone') : 'desktop'}
+            onSummary={() => setRightNow(true)}
+          />
+        ) : null}
         {mode !== 'inbox' && anyFilter(p) && hidden > 0 ? (
           <p className="note" data-fk="tasks-hidden">
             {t('lists.tasks.filter.hidden', { count: hidden })}
@@ -124,9 +153,26 @@ export default function Tasks({ params }: { params: string[] }) {
           ) : mode === 'table' ? (
             <TaskTable visible={visible} ctx={ctx} day={day} p={p} set={setP} />
           ) : (
+phone ? (
+            ribbon ? (
+              <C3List parts={listParts(visible, ctx, day)} ctx={ctx} day={day} />
+            ) : (
+              <PhoneCards parts={listParts(visible, ctx, day)} ctx={ctx} />
+            )
+          ) : (
             <ListView parts={listParts(visible, ctx, day)} ctx={ctx} style={p.listStyle} />
+          )
           )}
         </div>
+        <RightNow
+          open={rightNow}
+          p={filtersOf(p)}
+          ctx={ctx}
+          base={base}
+          anchorRef={actionsRef}
+          set={setP}
+          onClose={() => setRightNow(false)}
+        />
         <Manage open={manage} anchorRef={actionsRef} onClose={() => setManage(false)} />
         {sub === 'new' ? <TaskForm anchorRef={actionsRef} onClose={close} /> : null}
         {editing && editing.kind === 'task' ? (

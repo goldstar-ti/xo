@@ -9,15 +9,29 @@ import { TaskCard, TaskRow } from './TaskRow';
 const fail = (err: unknown) => notify(err instanceof Error ? err.message : String(err), { kind: 'bad' });
 
 /** What a section adds to each of its rows: no pick chip for review and archived, and their own actions. */
-function RowFor({ part, task, ctx, card }: { part: Part; task: Task; ctx: Ctx; card: boolean }) {
+export function RowFor({
+  part,
+  task,
+  ctx,
+  card,
+  tagChips = false,
+}: {
+  part: Part;
+  task: Task;
+  ctx: Ctx;
+  card: boolean;
+  tagChips?: boolean;
+}) {
   const d = task.data;
   const Item = card ? TaskCard : TaskRow;
+  const extra = card ? { tagChips } : {};
   if (part.id === 'stale') {
     return (
       <Item
         task={task}
         ctx={ctx}
         showPick={false}
+        {...extra}
         actions={
           <Menu
             label={t('lists.tasks.row_menu', { title: d.title })}
@@ -41,6 +55,7 @@ function RowFor({ part, task, ctx, card }: { part: Part; task: Task; ctx: Ctx; c
         task={task}
         ctx={ctx}
         showPick={false}
+        {...extra}
         actions={
           <PlainLink data-fk="task-restore" onClick={() => void saveTask(task.id, { ...d, archived: '' }).catch(fail)}>
             {t('lists.tasks.restore')}
@@ -49,7 +64,7 @@ function RowFor({ part, task, ctx, card }: { part: Part; task: Task; ctx: Ctx; c
       />
     );
   }
-  return <Item task={task} ctx={ctx} />;
+  return <Item task={task} ctx={ctx} {...extra} />;
 }
 
 /** The sections as cards. Done and Archived sit behind one link at the end. */

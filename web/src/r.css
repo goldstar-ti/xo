@@ -241,3 +241,7 @@
 .ruleGroup .ruleGroup { background: var(--surface); }
 .ruleGroup-header, .rule { display: flex; flex-wrap: wrap; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); }
 .ruleGroup-body { display: grid; gap: calc(0.5rem * var(--d, 0.8)); }
+
+/* Tasks on a phone (R5i): the Do this now pill turns ochre when the task is overdue, and the stack groups fill the row. */
+:root[data-kit="ribbon"] .do-now[data-late] .xo-lead-pill { background: var(--ochre-soft); color: var(--ink); }
+.tf-phone-row .xo-stack-group { width: 100%; }
