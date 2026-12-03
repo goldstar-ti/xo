@@ -68,7 +68,7 @@ async def security_headers(request: Request, call_next):
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
     path = request.url.path
     if path == "/api/text":
-        response.headers["Cache-Control"] = "no-cache"  # the service worker keeps a copy for offline use
+        response.headers["Cache-Control"] = "no-cache"  # always revalidate the wording
     elif path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     elif path.startswith("/fonts/") or path.startswith("/icons/") or path.startswith("/vendor/fonts/"):
