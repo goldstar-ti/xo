@@ -6,6 +6,7 @@ export const SCREENS: Record<string, () => Promise<{ default: ComponentType<any>
   appearance: () => import('./Appearance'),
   today: () => import('./Today'),
   inbox: () => import('./Inbox'),
+  settings: () => import('./Settings'),
   routine: () => import('./Routine'),
   tasks: () => import('./Tasks'),
   diary: () => import('./Diary'),
