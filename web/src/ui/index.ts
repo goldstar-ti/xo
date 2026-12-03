@@ -17,3 +17,8 @@ export { TickBox, type TickBoxProps } from './TickBox';
 export { Segmented, type SegmentedProps } from './Segmented';
 export { OptionCards, type OptionCardItem, type OptionCardsProps } from './OptionCards';
 export { SearchBox, type SearchBoxProps } from './SearchBox';
+export { RangeDial, type RangeDialProps } from './RangeDial';
+export { NumStep, type NumStepProps } from './NumStep';
+export { StepScale, type StepItem, type StepScaleProps } from './StepScale';
+export { ColourField, type ColourFieldProps } from './ColourField';
+export { ColourOrTheme, type ColourOrThemeProps } from './ColourOrTheme';

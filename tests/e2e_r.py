@@ -236,6 +236,60 @@ with sync_playwright() as p:
     pg.locator('[data-gal-example="search-box"] .xo-search-x').click()
     expect(pg.locator('[data-gal-example="search-box"] input')).to_have_value("")
 
+    # R1c: dials and colour fields.
+    pg.wait_for_selector('[data-gal="dials"]', timeout=20000)
+    sc_lbl = json.dumps(W("appearance.preview.samples.scale"))
+    st_lbl = json.dumps(W("appearance.preview.samples.stepper"))
+    nm_lbl = json.dumps(W("appearance.preview.samples.name"))
+    parity(
+        pg,
+        "range-dial",
+        f"ui.rangeDial({{ id: 'gal-range', label: {sc_lbl}, min: 50, max: 150, "
+        "step: 5, value: 100, def: 100, unit: '%' }).node",
+    )
+    parity(
+        pg,
+        "num-step",
+        f"ui.numStep({{ label: {st_lbl}, value: 400, min: 100, max: 900, step: 100, inherited: true }})",
+    )
+    parity(pg, "step-scale", f"ui.stepScale({{ label: {sc_lbl}, steps: 4, value: 2 }})")
+    parity(pg, "colour-field", f"ui.colourField({{ value: '#336699', label: {nm_lbl} }})")
+
+    rd = pg.locator('[data-gal-example="range-dial"]')
+    rd.locator('[data-fk="gal-range-plus"]').click()
+    expect(rd.locator(".xo-range-num input")).to_have_value("105")
+    rd.locator(".xo-range-num input").fill("120")
+    rd.locator(".xo-range-num input").blur()
+    expect(rd.locator("input[type='range']")).to_have_value("120")
+    rd.locator(".xo-range-num input").fill("")
+    rd.locator(".xo-range-num input").blur()
+    expect(rd.locator(".xo-range-num input")).to_have_value("120")
+    rd.locator('[data-fk="gal-range-reset"]').click()
+    expect(rd.locator("input[type='range']")).to_have_value("100")
+
+    ns = pg.locator('[data-gal-example="num-step"]')
+    ns.locator("button.xo-num-btn").last.click()
+    expect(ns.locator("input.xo-num-in")).to_have_value("500")
+    ns.locator("input.xo-num-in").fill("9999")
+    ns.locator("input.xo-num-in").blur()
+    expect(ns.locator("input.xo-num-in")).to_have_value("900")
+
+    cf = pg.locator('[data-gal-example="colour-field"] input.xo-hex')
+    cf.fill("#112233")
+    cf.press("Enter")
+    expect(pg.locator("[data-gal-hex]")).to_have_text("#112233")
+
+    cot = pg.locator('[data-gal-example="colour-or-theme"]')
+    expect(cot.locator("small.colour-mode")).to_be_visible()
+    expect(cot.locator("button.dial-btn")).to_be_hidden()
+    cot.locator("input.xo-hex").fill("#224466")
+    cot.locator("input.xo-hex").press("Enter")
+    expect(cot.locator("button.dial-btn")).to_be_visible()
+    expect(cot.locator("small.colour-mode")).to_have_count(0)
+    cot.locator("button.dial-btn").click()
+    expect(cot.locator("small.colour-mode")).to_be_visible()
+    expect(cot.locator("button.dial-btn")).to_be_hidden()
+
     b.close()
 
 assert not errors, errors

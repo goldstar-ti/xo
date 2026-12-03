@@ -1,6 +1,7 @@
 import { t } from '../xo/text';
 import { ButtonsSection } from './Buttons';
 import { FieldsSection } from './Fields';
+import { DialsSection } from './Dials';
 
 /** Live catalogue of every XOR component, following the active look. */
 export default function Gallery() {
@@ -12,6 +13,7 @@ export default function Gallery() {
       <p className="note">{t('gallery.intro')}</p>
       <ButtonsSection />
       <FieldsSection />
+      <DialsSection />
     </>
   );
 }
