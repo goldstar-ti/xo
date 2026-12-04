@@ -419,3 +419,10 @@ body[data-view="checkin"] #view:has(> .checkin-landing) { max-width: none; }
 /* Bridge widgets (R8j): the day line fades or hides what is past, as the Dayline option asks. */
 .cw-body[data-past="fade"] .entry.past { opacity: 0.45; }
 .cw-body[data-past="hide"] .entry.past { display: none; }
+/* A4: Routine's folds sit one --sp-5 apart (the kits add their own margin between folds), and Tasks' phone view switch fits the width. */
+.screen > .xo-disc + .xo-disc,
+:root[data-kit] .screen > :is(details, wa-details).xo-disc + :is(details, wa-details).xo-disc { margin-top: 0; }
+.tasks-screen .page-head { flex-wrap: wrap; }
+.tasks-screen .page-head .actions { min-width: 0; max-width: 100%; }
+.tasks-screen .xo-stack-group.sm { width: 100%; grid-template-columns: repeat(var(--stack-cols, 4), minmax(0, 1fr)); }
+.tasks-screen .xo-stack-group.sm .xo-stack { min-width: 0; padding-inline: var(--sp-1); }

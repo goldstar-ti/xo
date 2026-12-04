@@ -257,6 +257,23 @@ with sync_playwright() as p:
     # Put the look back so nothing after this pass is affected.
     set_look(page, *saved)
     set_look(pane_page, *saved)
+    # --- XOR (/r): the main routes in the xo and ribbon kits, full page
+    xor_routes = ["today", "diary", "tasks", "obligations", "bills", "routine", "checkin", "settings"]
+    xor_routes.append("checkin/morning")
+    for kit in ("xo", "ribbon"):
+        page.evaluate("k => window.XOLook.change((s, look) => { look.kit = k; })", kit)
+        for width in ("360", "1280", "1920"):
+            page.set_viewport_size(SIZES[width])
+            for route in xor_routes:
+                page.goto(f"{BASE}/r/#/{route}")
+                page.wait_for_selector(".page-head, #view h1", timeout=20000)
+                page.wait_for_timeout(300)
+                page.evaluate("document.fonts.ready")
+                name = route.replace("/", "-")
+                path = OUT / f"r-{kit}-{name}-{width}.png"
+                page.screenshot(path=path, full_page=True)
+                written.append(path.name)
+    page.evaluate("k => window.XOLook.change((s, look) => { look.kit = k; })", "xo")
     browser.close()
 
 print("files written:", len(written))

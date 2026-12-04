@@ -1,0 +1,250 @@
+"""Layout guard for XOR (/r): no sideways scroll, aligned right edges, even gaps, full-width screens.
+
+Uses the account tests/e2e.py made. Every check collects into one list, asserted once at the end.
+python tests/e2e_r_layout.py [base_url]
+"""
+
+# ruff: noqa: E501
+import os
+import sys
+from urllib.parse import urlparse
+
+from playwright.sync_api import sync_playwright
+from wording import wording
+
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"
+W = wording(BASE)
+ORIGIN = urlparse(BASE).netloc
+errors = []
+offsite = []
+fails = []
+
+KITS = ("xo", "ribbon")
+SIZES = ((390, 800), (1280, 900), (1920, 1080))
+ROUTES = ("today", "diary", "tasks", "obligations", "bills", "routine", "checkin", "settings")
+
+SAVE = "async ([kind, id, data]) => (await import('/js/store.js')).save(kind, id, data, { day: data.date || data.due || null })"
+CLEAN = """async () => {
+  const s = await import('/js/store.js');
+  await s.removeMany(s.all().filter((i) => i.id.startsWith('lay-')).map((i) => i.id));
+}"""
+
+# Each helper runs in the page and returns a list of plain failure strings.
+OVERFLOW = """() => {
+  const w = innerWidth;
+  // Content inside a box that scrolls sideways on purpose (the phone filter chips) is not a page overflow.
+  const inScroller = (e) => {
+    for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+      const ox = getComputedStyle(a).overflowX;
+      if (ox === 'auto' || ox === 'scroll' || ox === 'hidden' || ox === 'clip') return true;
+    }
+    return false;
+  };
+  const bad = [...document.querySelectorAll('body *')].filter((e) => {
+    const r = e.getBoundingClientRect();
+    return !inScroller(e) && r.width > 0 && r.height > 0 && r.right > w + 1 && getComputedStyle(e).position !== 'fixed';
+  }).slice(0, 8).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 40)} right=${Math.round(e.getBoundingClientRect().right)}`);
+  return { scroll: document.documentElement.scrollWidth, w, bad };
+}"""
+
+SCREEN = r"""() => {
+  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const s = document.querySelector('.screen');
+  if (!s) return null;
+  const sr = s.getBoundingClientRect();
+  const kids = [...s.children].filter(vis);
+  const out = { b: [], c: [], d: [] };
+  // Rule L3: plain text may cap at --measure and a content-sized row of buttons is not a box.
+  const isBox = (k) => {
+    if (k.matches('p, .note, .xo-stack-group, .xo-seg')) return false;
+    if (k.matches('ul, ol, section, details, wa-details, .xo-disc, .empty, .nudge, .guard, .list')) return true;
+    const cs = getComputedStyle(k);
+    return parseFloat(cs.borderTopWidth) > 0 || !/rgba?\(.*,\s*0\)$|^transparent$/.test(cs.backgroundColor);
+  };
+  for (const k of kids) {
+    if (!isBox(k)) continue;
+    const r = k.getBoundingClientRect();
+    if (Math.abs(r.right - sr.right) > 1) out.b.push(`${k.tagName.toLowerCase()}.${String(k.className).slice(0, 30)} right=${r.right.toFixed(1)} screen=${sr.right.toFixed(1)}`);
+  }
+  for (const h of s.querySelectorAll('.sec-head')) {
+    const n = h.nextElementSibling;
+    if (!vis(h) || !n || !n.matches('.empty, .list, .xo-disc') || !vis(n)) continue;
+    const a = h.getBoundingClientRect().right, b = n.getBoundingClientRect().right;
+    if (Math.abs(a - b) > 1) out.c.push(`sec-head right=${a.toFixed(1)} next(${n.className.slice(0, 20)}) right=${b.toFixed(1)}`);
+  }
+  const gaps = [];
+  for (let i = 1; i < kids.length; i++) {
+    if (kids[i - 1].matches('.greet')) continue;
+    gaps.push([kids[i - 1].getBoundingClientRect().bottom, kids[i].getBoundingClientRect().top]);
+  }
+  const g = gaps.map(([a, b]) => b - a);
+  if (g.length && Math.max(...g) - Math.min(...g) > 1) out.d.push(`gaps ${g.map((x) => x.toFixed(1)).join(',')}`);
+  return out;
+}"""
+
+SEGS = """() => [...document.querySelectorAll('.page-head .xo-seg > button')]
+  .filter((b) => b.scrollWidth > b.clientWidth + 1)
+  .map((b) => `${(b.textContent || '').trim().slice(0, 20)} sw=${b.scrollWidth} cw=${b.clientWidth}`)"""
+
+TODAY = """() => {
+  const out = [];
+  const left = (e) => e.getBoundingClientRect().left;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  for (const li of document.querySelectorAll('.dayline li.day-card')) {
+    // The tile sits before the text inside .what, so measure from the tile's right edge.
+    const t = li.querySelector('.entry-text'), w = li.querySelector('.what'), tile = li.querySelector('.day-card-tile');
+    const from = tile ? tile.getBoundingClientRect().right : left(w);
+    if (t && w && left(t) - from >= 3 * rem) out.push(`entry-text offset ${(left(t) - from).toFixed(1)}px`);
+  }
+  for (const li of document.querySelectorAll('.dayline li.now')) {
+    const r = li.querySelector('.now-rule'), g = li.querySelector('.day-card-gutter');
+    if (r && g && left(r) < g.getBoundingClientRect().right - 1) out.push(`now-rule left ${left(r).toFixed(1)} gutter right ${g.getBoundingClientRect().right.toFixed(1)}`);
+  }
+  // The time is left-aligned in its gutter, so its widths differ; the left edges line up.
+  const lefts = [...document.querySelectorAll('.dayline li .t')].filter((e) => e.getBoundingClientRect().width > 0)
+    .map((e) => e.getBoundingClientRect().left);
+  if (lefts.length && Math.max(...lefts) - Math.min(...lefts) > 1) out.push(`time left edges ${Math.min(...lefts).toFixed(1)}..${Math.max(...lefts).toFixed(1)}`);
+  return out;
+}"""
+
+DIARY = """() => {
+  const lefts = [...document.querySelectorAll('.diary-day')].filter((e) => e.getBoundingClientRect().width > 0)
+    .map((e) => Math.round(e.getBoundingClientRect().left));
+  return { n: lefts.length, distinct: new Set(lefts).size };
+}"""
+
+CHECKIN = """() => {
+  const out = [];
+  const view = document.querySelector('#view');
+  const cs = getComputedStyle(view);
+  const vw = view.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const weeks = [...document.querySelectorAll('section.checkin-week')];
+  if (!weeks.length) out.push('no section.checkin-week');
+  for (const wk of weeks) {
+    const h = wk.querySelector(':scope > h2'), d = wk.querySelector('.checkin-days');
+    if (!h || !d) { out.push('week missing h2 or .checkin-days'); continue; }
+    if (h.getBoundingClientRect().bottom > d.getBoundingClientRect().top + 0.5) out.push('week heading overlaps days');
+    const dw = d.getBoundingClientRect().width;
+    if (dw < 0.9 * vw) out.push(`checkin-days width ${dw.toFixed(0)} < 90% of ${vw.toFixed(0)}`);
+  }
+  return out;
+}"""
+
+PANE = """() => {
+  const p = document.querySelector('.pane:not([hidden])');
+  return p ? { right: p.getBoundingClientRect().right, w: innerWidth } : null;
+}"""
+
+
+def fail(route, kit, width, msg):
+    fails.append(f"{route} kit={kit} w={width}: {msg}")
+
+
+def watch(pg):
+    pg.set_default_timeout(15000)
+    pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and "401" not in m.text else None)
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.on(
+        "request",
+        lambda r: (
+            offsite.append(r.url)
+            if urlparse(r.url).netloc not in (ORIGIN, "") and not r.url.startswith("data:")
+            else None
+        ),
+    )
+
+
+def sign_in(pg):
+    pg.goto(BASE)
+    pg.fill("#a-name", "tester")
+    pg.fill("#a-pass", "orbit-walnut-ferry-linen-42")
+    pg.get_by_role("button", name=W("common.sign_in")).click()
+    pg.wait_for_selector(".dayline", timeout=20000)
+
+
+with sync_playwright() as p:
+    chrome = os.environ.get("XO_CHROME", "/usr/bin/google-chrome")
+    b = p.chromium.launch(executable_path=chrome or None, args=["--no-sandbox"])
+    ctx = b.new_context(viewport={"width": 1280, "height": 900}, timezone_id="Australia/Perth", locale="en-AU")
+    ctx.add_init_script("localStorage.setItem('xo-pane', JSON.stringify({ off: true }))")
+    pg = ctx.new_page()
+    watch(pg)
+    sign_in(pg)
+    pg.goto(BASE + "/r/#/today")
+    pg.wait_for_selector(".today-screen", timeout=20000)
+    today = pg.evaluate("import('/js/core.js').then((c) => c.today())")
+    pg.evaluate(CLEAN)
+    for n in (1, 3, 6):
+        day = pg.evaluate("([d, n]) => import('/js/core.js').then((c) => c.addDays(d, n))", [today, n])
+        appt = {"title": f"Layout appt {n}", "date": day, "time": "09:30", "travel": 10, "prep": 10}
+        pg.evaluate(SAVE, ["appointment", f"lay-ap{n}", appt])
+    pg.evaluate(SAVE, ["task", "lay-task", {"title": "Layout task", "status": "todo", "due": today}])
+
+    for kit in KITS:
+        pg.evaluate("(k) => window.XOLook.change((s, look) => { look.kit = k; })", kit)
+        for width, height in SIZES:
+            pg.set_viewport_size({"width": width, "height": height})
+            for route in ROUTES:
+                pg.goto(f"{BASE}/r/#/{route}")
+                pg.wait_for_selector(".page-head", timeout=20000)
+                pg.wait_for_timeout(300)
+                o = pg.evaluate(OVERFLOW)
+                if o["scroll"] > o["w"] + 1:
+                    fail(route, kit, width, f"A scrollWidth {o['scroll']} > {o['w']}; past edge: {o['bad']}")
+                s = pg.evaluate(SCREEN)
+                if s:
+                    for k, label in (("b", "B"), ("c", "C"), ("d", "D")):
+                        for m in s[k]:
+                            fail(route, kit, width, f"{label} {m}")
+                if width >= 1280:
+                    for m in pg.evaluate(SEGS):
+                        fail(route, kit, width, f"E seg button clipped {m}")
+                if route == "today":
+                    for m in pg.evaluate(TODAY):
+                        fail(route, kit, width, f"Today {m}")
+                if route == "checkin" and width == 1920:
+                    for m in pg.evaluate(CHECKIN):
+                        fail(route, kit, width, f"Check-ins {m}")
+            if width == 1920:
+                pg.goto(f"{BASE}/r/#/diary/agenda")
+                pg.wait_for_selector(".diary-day", timeout=20000)
+                pg.wait_for_timeout(300)
+                dd = pg.evaluate(DIARY)
+                if dd["n"] < 2 or dd["distinct"] < 2:
+                    fail(
+                        "diary/agenda",
+                        kit,
+                        width,
+                        f"Diary days {dd['n']}, distinct lefts {dd['distinct']}, want columns",
+                    )
+
+    pg.evaluate(CLEAN)
+
+    # The side pane at 1920 stays inside the window.
+    pctx = b.new_context(viewport={"width": 1920, "height": 1080}, timezone_id="Australia/Perth", locale="en-AU")
+    pp = pctx.new_page()
+    watch(pp)
+    pp.goto(BASE + "/r/")
+    pp.fill("#a-name", "tester")
+    pp.fill("#a-pass", "orbit-walnut-ferry-linen-42")
+    pp.get_by_role("button", name=W("common.sign_in")).click()
+    pp.wait_for_selector(".today-screen", timeout=20000)
+    pp.goto(BASE + "/r/#/appearance")
+    pp.wait_for_selector(".pane:not([hidden])", timeout=20000)
+    pp.wait_for_timeout(400)
+    pane = pp.evaluate(PANE)
+    if not pane:
+        fail("appearance pane", "xo", 1920, "pane not open")
+    elif pane["right"] > pane["w"] + 1:
+        fail("appearance pane", "xo", 1920, f"pane right {pane['right']:.1f} > {pane['w']}")
+    b.close()
+
+print("console errors:", errors or "none")
+print("off-site requests:", offsite or "none")
+print("layout failures:", len(fails))
+for f in fails:
+    print("  FAIL", f)
+assert not errors, errors
+assert not offsite, offsite
+assert not fails, f"{len(fails)} layout failures"
+print("LAYOUT OK")
