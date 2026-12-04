@@ -181,6 +181,9 @@ canvas:
     focus: focus
     move_canvas: moving a widget to another canvas
     to_pane: opening a widget in a side tab
+    phone_move: moving a widget on the phone
+    phone_hide: hiding a widget on the phone
+    phone_show: showing a widget on the phone
     options: changing a widget's options
     shortcuts: editing shortcuts
     clock_rows: editing clock lines

@@ -2,11 +2,12 @@ import { Component, useLayoutEffect, useMemo, useRef, useState, type ErrorInfo, 
 import { createPortal } from 'react-dom';
 import { Icon, IconButton } from '../ui';
 import { t } from '../xo/text';
+import { WidgetOptions } from './Options';
 import { WIDGETS, WLOOK_CHOICES, cleanWidgetLook, typeOf, widgetIcon, type WidgetTool } from './registry';
 import type { CanvasApi } from './useCanvas';
 
 /** Catches a widget that throws, so one widget cannot break the board. */
-class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
+export class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   componentDidCatch(err: Error, info: ErrorInfo) { console.error('widget failed', err, info.componentStack); }
@@ -102,6 +103,15 @@ export function WidgetCard({ id, api }: { id: string; api: CanvasApi }) {
   const sectionRef = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const [optsAnchor, setOptsAnchor] = useState<HTMLElement | null>(null);
+  const [optsOpen, setOptsOpen] = useState(false);
+  const optsRef = useMemo(() => ({ current: optsAnchor }), [optsAnchor]);
+  /** Opens Options beside the button that asked, or beside More when that button is hidden or the menu asked. */
+  const openOptions = (opener?: HTMLElement) => {
+    const el = opener && opener.isConnected && !opener.hidden ? opener : sectionRef.current?.querySelector<HTMLElement>('.xo-w-more') ?? null;
+    setOptsAnchor(el);
+    setOptsOpen(true);
+  };
 
   useLayoutEffect(() => { if (sectionRef.current) paintLook(sectionRef.current, raw?.look); }, [optsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
@@ -120,11 +130,21 @@ export function WidgetCard({ id, api }: { id: string; api: CanvasApi }) {
       return [];
     }
   }, [ctx]); // eslint-disable-line react-hooks/exhaustive-deps
+  const zoomed = api.zoomed === id;
+  const focused = api.focusId === id;
   const tools: WidgetTool[] = [
     { key: 'refresh', ico: 'arrow-clockwise', label: t('canvas.m_refresh'), run: () => setAgain((n) => n + 1) },
+    zoomed
+      ? { key: 'zoom', ico: 'magnifying-glass-plus', label: t('canvas.leave_zoom'), run: () => api.unzoom() }
+      : { key: 'zoom', ico: 'magnifying-glass-plus', label: t('canvas.m_zoom'), run: () => api.zoom(id) },
+    focused
+      ? { key: 'focus', ico: 'eye-closed', label: t('canvas.leave_focus'), run: () => { void api.unfocus(); }, pressed: true }
+      : { key: 'focus', ico: 'eye-closed', label: t('canvas.m_focus'), run: () => { void api.focusOn(id); } },
     { key: 'fit', ico: 'arrows-out-line-vertical', label: t('canvas.m_fit'), run: () => { void api.fitWidget(id); } },
     { key: 'reset', ico: 'arrow-counter-clockwise', label: t('canvas.m_reset_size'), run: () => { void api.resetSize(id); } },
+    { key: 'options', ico: 'tabler/adjustments', label: t('canvas.m_options'), run: (a) => openOptions(a) },
     ...own,
+    { key: 'pane', ico: 'sidebar-simple', label: t('canvas.m_to_pane'), run: () => { void api.toPane(id); } },
   ];
 
   const openMenu = (opener: HTMLElement) => {
@@ -139,7 +159,7 @@ export function WidgetCard({ id, api }: { id: string; api: CanvasApi }) {
     const sec = sectionRef.current;
     const allGone = gone('.xo-w-tools');
     const hidden = new Set(allGone ? tools.map((d) => d.key) : [...(sec?.querySelectorAll<HTMLElement>('.xo-w-tools > [hidden]') || [])].map((b) => b.dataset.tool));
-    const always = new Set(['refresh', 'reset', ...own.map((d) => d.key)]);
+    const always = new Set(['refresh', 'reset', 'options', ...own.map((d) => d.key), 'pane']);
     const entry = (d: WidgetTool): MenuEntry => ({ label: d.label, ico: d.ico, run: () => d.run() });
     const first = [
       ...tools.filter((d) => always.has(d.key)).map(entry),
@@ -193,6 +213,7 @@ export function WidgetCard({ id, api }: { id: string; api: CanvasApi }) {
           <def.Body ctx={ctx} />
         </Guard>
       </div>
+      {optsOpen ? <WidgetOptions id={id} api={api} anchorRef={optsRef} onClose={() => setOptsOpen(false)} /> : null}
       {menu ? <MoreMenu opener={menu} name={name} groups={menuGroups()} onClose={(refocus) => { setMenu(null); if (refocus) focusMore(); }} /> : null}
     </section>
   );

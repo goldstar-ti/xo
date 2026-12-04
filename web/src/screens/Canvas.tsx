@@ -1,13 +1,13 @@
 import { useEffect } from 'react';
-import { matchKey } from '/js/keymap.js';
 import { moduleOfWidget } from '/js/modules.js';
 import { CanvasBar } from '../canvas/CanvasBar';
 import { GridBoard } from '../canvas/GridBoard';
+import { useCanvasKeys } from '../canvas/keys';
 import { PhoneList } from '../canvas/PhoneList';
+import { SidePane } from '../canvas/SidePane';
 import { WidgetCard } from '../canvas/WidgetCard';
 import { typeOf } from '../canvas/registry';
 import { useCanvas } from '../canvas/useCanvas';
-import { useScreenKeys } from '../shell/keys';
 import { useLook } from '../xo/look';
 import { t } from '../xo/text';
 
@@ -25,21 +25,18 @@ export default function Canvas() {
     if (active.look.bg) el.style.setProperty('--cv-bg', active.look.bg); else el.style.removeProperty('--cv-bg');
   }, [active.look.bg, active.look.pattern, phone, api.activeId]);
 
-  // Ctrl+Z undoes and Ctrl+Shift+Z or Ctrl+Y redoes, unless the focus is in a field.
-  useScreenKeys('canvas', (e) => {
-    if ((e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable], dialog[open]')) return false;
-    const act = matchKey('canvas', e);
-    if (act === 'canvas.undo' && api.canUndo) { void api.undo(); return true; }
-    if ((act === 'canvas.redo' || act === 'canvas.redo_alt') && api.canRedo) { void api.redo(); return true; }
-    if (act === 'canvas.reset') { void api.resetLayout(); return true; }
-    if (act === 'canvas.fit') { void api.fitAll(); return true; }
-    return false;
-  }, !phone);
+  useCanvasKeys(api);
 
   const margin = Math.round(((look.wGap as number | undefined) ?? 8) / 2);
+  const hasPane = !phone && api.paneShown.length > 0;
+  // The widget last clicked or focused is the one Focus shows.
+  const noteLast = (e: React.SyntheticEvent) => {
+    const id = (e.target as HTMLElement).closest?.<HTMLElement>('[data-widget]')?.dataset.widget;
+    if (id) api.noteLast(id);
+  };
   return (
-    <div className="xo-canvas">
-      <div className="xo-canvas-main">
+    <div className={['xo-canvas', api.zoomed && 'xo-zoom', hasPane && 'xo-has-pane'].filter(Boolean).join(' ')}>
+      <div className="xo-canvas-main" onPointerDownCapture={noteLast} onFocusCapture={noteLast}>
         <CanvasBar api={api} />
         {ids.length ? null : <p className="xo-canvas-empty empty">{t('canvas.empty')}</p>}
         {phone ? (
@@ -56,11 +53,12 @@ export default function Canvas() {
             renderItem={(id) => <WidgetCard id={id} api={api} />}
             itemProps={(id) => ({
               'data-module': moduleOfWidget(typeOf(id)) || undefined,
-              class: active.rolled[id] ? 'xo-w-rolled' : undefined,
+              class: [active.rolled[id] && 'xo-w-rolled', api.zoomed === id && 'xo-w-zoomed'].filter(Boolean).join(' ') || undefined,
             })}
           />
         )}
       </div>
+      <SidePane api={api} />
     </div>
   );
 }

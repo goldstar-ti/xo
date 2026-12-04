@@ -125,6 +125,93 @@ with sync_playwright() as p:
     assert pg.locator(".grid-stack").count() == 0
     pg.set_viewport_size({"width": 1280, "height": 900})
 
+    # R8i: layouts and codes, Focus, options, side tab, keys, Arrange.
+    pg.evaluate(
+        "async ([c]) => { await (await import('/js/store.js')).save('canvas', 'canvas:r8-a', c); "
+        "localStorage.setItem('xo-canvas', 'canvas:r8-a'); localStorage.removeItem('xo-canvas-pane'); }",
+        [CANVAS],
+    )
+    pg.reload()
+    pg.wait_for_selector(".xo-canvas-bar")
+    tools = pg.locator(".xo-canvas-tools")
+    expect(pg.locator('.grid-stack-item[data-widget="tasks"]')).to_be_visible()
+
+    # Layouts: save this canvas, then make a new canvas from the layout.
+    tools.locator('[data-bar="layouts"]').click()
+    pg.locator('[data-fk="layout-save"]').click()
+    form = pg.locator("dialog.xo-pop[data-form]")
+    form.locator("#ly-name").fill("R8 layout")
+    form.get_by_role("button", name=W("canvas.layout_save")).click()
+    until(
+        pg,
+        "async () => (await import('/js/store.js')).all()"
+        ".some((i) => i.kind === 'layout' && i.data.name === 'R8 layout')",
+    )
+    if not pg.locator(".xo-layouts").count():
+        tools.locator('[data-bar="layouts"]').click()
+    pg.locator(".xo-layout-row[data-layout]", has_text="R8 layout").locator('[data-fk="layout-new"]').click()
+    until(
+        pg,
+        "async () => (await import('/js/store.js')).all()"
+        ".filter((i) => i.kind === 'canvas' && String(i.data.title).startsWith('R8 ')).length === 2",
+    )
+    ACTIVE = "async () => (await import('/js/store.js')).get(JSON.parse(localStorage.getItem('xo-canvas')))?.data"
+    tasks = pg.locator('.grid-stack-item[data-widget="tasks"]')
+    expect(tasks).to_be_visible()
+
+    # Options: the More menu always lists them.
+    tasks.locator(".xo-w-more").click()
+    pg.get_by_role("menuitem", name=W("canvas.m_options")).click()
+    opts = pg.locator("dialog.xo-pop[data-form]")
+    opts.locator("#wo-title").fill("R8 named")
+    opts.get_by_role("button", name=W("canvas.opt_save")).click()
+    until(pg, f"async () => ((await ({ACTIVE})())?.opts || {{}}).tasks?.title === 'R8 named'")
+    expect(tasks.locator(".xo-w-title")).to_have_text("R8 named")
+
+    # Keys: Ctrl+Z puts the title back.
+    pg.evaluate("document.activeElement && document.activeElement.blur()")
+    pg.keyboard.press("Control+z")
+    until(pg, f"async () => ((await ({ACTIVE})())?.opts || {{}}).tasks?.title === undefined")
+
+    # Focus mode shows one widget alone; Board brings the rest back.
+    tools.get_by_role("radio", name=W("canvas.mode_focus")).click()
+    until(pg, "() => JSON.parse(localStorage.getItem('xo-canvas-mode')) === 'focus'")
+    expect(pg.locator(".xo-canvas.xo-zoom")).to_be_attached()
+    expect(tools.locator('[data-bar="leave"]')).to_be_visible()
+    tools.get_by_role("radio", name=W("canvas.mode_board")).click()
+    until(pg, "() => JSON.parse(localStorage.getItem('xo-canvas-mode')) === 'board'")
+    expect(pg.locator(".xo-canvas.xo-zoom")).to_have_count(0)
+
+    # Open in a side tab and back to the canvas.
+    pane_tool = tasks.locator('[data-tool="pane"]')
+    if pane_tool.is_visible():
+        pane_tool.click()
+    else:
+        tasks.locator(".xo-w-more").click()
+        pg.get_by_role("menuitem", name=W("canvas.m_to_pane")).click()
+    expect(pg.locator("aside.xo-pane")).to_be_visible()
+    expect(pg.locator('.xo-board .grid-stack-item[data-widget="tasks"]')).to_have_count(0)
+    until(pg, "() => (JSON.parse(localStorage.getItem('xo-canvas-pane') || '[]')).includes('tasks')")
+    pg.locator('[data-fk="pane-back"]').click()
+    expect(pg.locator("aside.xo-pane")).to_have_count(0)
+    expect(pg.locator('.xo-board .grid-stack-item[data-widget="tasks"]')).to_be_visible()
+
+    # Canvas settings carry the layout code.
+    tools.locator('[data-bar="rename"]').click()
+    assert pg.locator('[data-fk="layout-code"]').input_value().startswith("XC1-")
+    pg.keyboard.press("Escape")
+
+    # Arrange on a phone: hide a widget, then show it again.
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.reload()
+    pg.wait_for_selector(".xo-canvas-bar")
+    pg.locator('[data-bar="arrange"]').click()
+    pg.locator('.xo-board [data-widget="tasks"] [data-arr="hide"]').click()
+    until(pg, f"async () => ((await ({ACTIVE})())?.phone?.hidden || []).includes('tasks')")
+    pg.locator('.xo-arr-row[data-hidden-widget="tasks"] button').click()
+    until(pg, f"async () => !((await ({ACTIVE})())?.phone?.hidden || []).includes('tasks')")
+    pg.set_viewport_size({"width": 1280, "height": 900})
+
     pg.evaluate(CLEAN)
     b.close()
 
