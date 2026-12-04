@@ -610,7 +610,6 @@ export function useAppearanceRegistry() {
     'sx',
     t('appearance.sx.heading'),
     <div className="opt">
-      <p className="hint">{t('appearance.sx.hint')}</p>
       <GlyphMixer />
     </div>,
     { changed: Object.keys(look.sx || {}).length > 0 },

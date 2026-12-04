@@ -58,6 +58,12 @@ export function GlyphMixer() {
     return { id, label: kindLabel, name: t('appearance.sx.pick', { family: group, kind: kindLabel }), group };
   });
 
+  const stepText = (k: 'target' | 'part' | 'attr' | 'value') => ({
+    title: t(`appearance.sx.steps.${k}.title`),
+    hint: t(`appearance.sx.steps.${k}.hint`),
+    tip: t(`appearance.sx.steps.${k}.tip`),
+  });
+
   const parts = (target: string | null): MixPart[] => {
     const id = target || L.SX_IDS[0];
     const inh = L.sxInherited(id);
@@ -65,13 +71,14 @@ export function GlyphMixer() {
       const attrs: MixAttr[] = Object.entries(L.SX_ATTRS[p]).map(([a, rule]) => {
         const label = t(`appearance.sx.attrs.${p}.${a}`);
         const key = `${p}.${a}`;
+        const tip = t(`appearance.sx.attr_tips.${p}.${a}`);
         if (rule.n) {
           const [min, max, step] = rule.n;
           const defVal = inh[p][a] ?? look.icoStroke;
-          return { id: a, label, type: 'range', min, max, step, unit: UNIT[key] || '', def: Number(defVal) };
+          return { id: a, label, type: 'range', min, max, step, unit: UNIT[key] || '', def: Number(defVal), tip };
         }
         if (rule.hex) {
-          return { id: a, label, type: 'colour' };
+          return { id: a, label, type: 'colour', tip };
         }
         const ns = CHOICE_NS[key] || 'shapes';
         const options: [string, string, string?][] = (rule.c || []).map((v) => [
@@ -79,9 +86,9 @@ export function GlyphMixer() {
           t(`appearance.sx.${ns}.${v}`),
           key === 'shape.kind' ? SHAPE_ICONS[v] : undefined,
         ]);
-        return { id: a, label, type: 'choice', options };
+        return { id: a, label, type: 'choice', options, tip };
       });
-      return { id: p, label: t(`appearance.sx.parts.${p}`), attrs };
+      return { id: p, label: t(`appearance.sx.parts.${p}`), attrs, tip: t(`appearance.sx.part_tips.${p}`) };
     });
   };
 
@@ -128,40 +135,74 @@ export function GlyphMixer() {
       set={set}
       isChanged={isChanged}
       reset={reset}
+      guide={{
+        intro: t('appearance.sx.steps.intro'),
+        steps: {
+          target: stepText('target'),
+          part: stepText('part'),
+          attr: stepText('attr'),
+          value: stepText('value'),
+        },
+        legend: t('appearance.sx.legend'),
+        targetChips: false,
+      }}
       stage={() => (
         <div className="mx-glyphs">
           <span />
-          <Chip kind="filter" data-mx-target="line" data-fk="mx-sx-day-s-line">
-            {t('appearance.sx.all_line')}
-          </Chip>
-          <Chip kind="filter" data-mx-target="tile" data-fk="mx-sx-day-s-tile">
-            {t('appearance.sx.all_tile')}
-          </Chip>
+          <span
+            className="mx-col-head"
+            data-tip-title={t('appearance.sx.groups.line')}
+            data-tip={t('appearance.sx.family_tips.line')}
+          >
+            {t('appearance.sx.groups.line')}
+          </span>
+          <span
+            className="mx-col-head"
+            data-tip-title={t('appearance.sx.groups.tile')}
+            data-tip={t('appearance.sx.family_tips.tile')}
+          >
+            {t('appearance.sx.groups.tile')}
+          </span>
+          <span>{t('appearance.sx.all')}</span>
+          {(['line', 'tile'] as const).map((f) => (
+            <Chip
+              key={f}
+              kind="filter"
+              className={sx[f] ? 'mx-changed' : undefined}
+              aria-label={sx[f] ? t('common.mixer.changed_name', { name: t(`appearance.sx.all_${f}`) }) : undefined}
+              data-tip-title={t(`appearance.sx.all_${f}`)}
+              data-tip={t('appearance.sx.all_tip')}
+              data-mx-target={f}
+              data-fk={`mx-sx-day-s-${f}`}
+            >
+              {t('appearance.sx.all')}
+            </Chip>
+          ))}
           {Object.entries(L.SX_KINDS).map(([k, spec]) => {
             const kindLabel = t(`appearance.sx.kinds.${k}`);
-            const lineLabel = t('appearance.sx.pick', { family: t('appearance.sx.groups.line'), kind: kindLabel });
-            const tileLabel = t('appearance.sx.pick', { family: t('appearance.sx.groups.tile'), kind: kindLabel });
+            const kindTip = t(`appearance.sx.kind_tips.${k}`);
+            const pickLabel = (f: 'line' | 'tile') => t('appearance.sx.pick', { family: t(`appearance.sx.groups.${f}`), kind: kindLabel });
+            const pickAttrs = (f: 'line' | 'tile') => {
+              const label = pickLabel(f);
+              const chg = !!sx[`${f}:${k}`];
+              return {
+                className: chg ? 'mx-pick mx-changed' : 'mx-pick',
+                'aria-label': chg ? t('common.mixer.changed_name', { name: label }) : label,
+                'data-tip-title': label,
+                'data-tip': kindTip,
+                'data-mx-target': `${f}:${k}`,
+                'data-fk': `mx-sx-day-s-${f}:${k}`,
+              };
+            };
             return (
               <Fragment key={k}>
-                <span>{kindLabel}</span>
-                <button
-                  type="button"
-                  className="mx-pick"
-                  data-mx-target={`line:${k}`}
-                  data-fk={`mx-sx-day-s-line:${k}`}
-                  aria-label={lineLabel}
-                >
+                <span className="mx-kind" data-tip-title={kindLabel} data-tip={kindTip}>{kindLabel}</span>
+                <button type="button" {...pickAttrs('line')}>
                   <Sx target={`line:${k}`} />
                 </button>
                 {spec.tile !== false ? (
                   <span data-module={spec.mod}>
-                    <button
-                      type="button"
-                      className="mx-pick"
-                      data-mx-target={`tile:${k}`}
-                      data-fk={`mx-sx-day-s-tile:${k}`}
-                      aria-label={tileLabel}
-                    >
+                    <button type="button" {...pickAttrs('tile')}>
                       <Sx target={`tile:${k}`} icon={spec.icon[1]} />
                     </button>
                   </span>

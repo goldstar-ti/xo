@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } fr
 import { t } from '../xo/text';
 import { Chip } from './Chip';
 import { ColourOrTheme } from './ColourOrTheme';
+import { IconButton } from './IconButton';
 import { PlainLink } from './PlainLink';
 import { RangeDial } from './RangeDial';
 import { Segmented } from './Segmented';
@@ -21,10 +22,19 @@ export type MixAttr = {
   options?: [value: string, label: string, icon?: string][];
   fallback?: string;
   render?: (p: { value: unknown; label: string; fk: string; set: (v: unknown) => void }) => ReactNode;
+  tip?: string;
 };
 
-export type MixPart = { id: string; label: string; group?: string; groupLabel?: string; attrs: MixAttr[] };
-export type MixTarget = { id: string; label: string; name?: string; icon?: string; group?: string };
+export type MixPart = { id: string; label: string; group?: string; groupLabel?: string; attrs: MixAttr[]; tip?: string };
+export type MixTarget = { id: string; label: string; name?: string; icon?: string; group?: string; tip?: string };
+export type MixStep = { title: string; hint: string; tip: string };
+export type MixGuide = {
+  intro: string;
+  steps: { target: MixStep; part: MixStep; attr: MixStep; value: MixStep };
+  legend: string;
+  /** Show the target chip rows in step 1 (default true); false when the stage is the picker. */
+  targetChips?: boolean;
+};
 export type ChangeOpts = { quiet?: boolean; sameStep?: boolean; inPlace?: boolean };
 
 export type MixerProps = {
@@ -37,6 +47,8 @@ export type MixerProps = {
   isChanged?: (target: string | null, part?: string, attr?: string) => boolean;
   reset?: (target: string | null, part?: string) => void;
   stage?: (p: { target: string | null; part: string | null; select: (target?: string, part?: string) => void }) => ReactNode;
+  /** Opt in to numbered steps, hints, info buttons and a changed legend. */
+  guide?: MixGuide;
 };
 
 interface SavedSel {
@@ -48,10 +60,11 @@ interface SavedSel {
 const remembered = new Map<string, SavedSel>();
 
 /** Compact "pick target, pick part, pick attribute, edit one value" control with live clickable stage. */
-export function Mixer({ id, label, targets, parts, get, set, isChanged, reset, stage }: MixerProps) {
+export function Mixer({ id, label, targets, parts, get, set, isChanged, reset, stage, guide }: MixerProps) {
   const [sel, setSel] = useState<SavedSel>(() => remembered.get(id) ?? { target: null, part: null, attr: null });
   const stageRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
+  const [openStep, setOpenStep] = useState<number | null>(null);
 
   const updateSel = (next: SavedSel) => {
     remembered.set(id, next);
@@ -119,6 +132,8 @@ export function Mixer({ id, label, targets, parts, get, set, isChanged, reset, s
       else targetGroups.push([g, [tg]]);
     }
   }
+
+  const tipAttrs = (title: string, tip?: string) => (tip ? { 'data-tip-title': title, 'data-tip': tip } : {});
 
   const fkBase = `mx-${id}`;
   const editorFk = `${fkBase}-v`;
@@ -214,129 +229,195 @@ export function Mixer({ id, label, targets, parts, get, set, isChanged, reset, s
     }
   }
 
-  return (
-    <div className="xo-mixer" data-mixer={id} role="group" aria-label={label}>
-      {stage ? (
-        <div ref={stageRef} className="mx-stage" aria-label={t('common.mixer.stage')} onClick={onStageClick}>
-          {stage({ target: activeTarget, part: activePart?.id ?? null, select: selectFromStage })}
+  const stageNode = stage ? (
+    <div ref={stageRef} className="mx-stage" aria-label={t('common.mixer.stage')} onClick={onStageClick}>
+      {stage({ target: activeTarget, part: activePart?.id ?? null, select: selectFromStage })}
+    </div>
+  ) : null;
+  const targetsNode = targetGroups.length > 0 ? (
+    <div className="mx-targets" role="group" aria-label={t('common.mixer.targets')}>
+      {targetGroups.map(([grp, list]) => (
+        <div key={grp} className="mx-row">
+          {grp ? <span className="mx-row-label">{grp}</span> : null}
+          {list.map((tg) => {
+            const chg = !!isChanged?.(tg.id);
+            return (
+              <Chip
+                key={tg.id}
+                kind="filter"
+                pressed={tg.id === activeTarget}
+                icon={tg.icon}
+                className={chg ? 'mx-changed' : undefined}
+                aria-label={chg ? t('common.mixer.changed_name', { name: tg.name || tg.label }) : tg.name}
+                {...tipAttrs(tg.name || tg.label, tg.tip)}
+                data-fk={`${fkBase}-t-${tg.id}`}
+                onClick={() => selectFromStage(tg.id, undefined)}
+              >
+                {tg.label}
+              </Chip>
+            );
+          })}
         </div>
+      ))}
+    </div>
+  ) : null;
+  const groupsNode = hasPartGroups && partGroups.length > 1 ? (
+    <div className="mx-row mx-part-groups" role="group" aria-label={t('common.mixer.groups')}>
+      {partGroups.map((g) => {
+        const chg = g.parts.some((p) => !!isChanged?.(activeTarget, p.id));
+        return (
+          <Chip
+            key={g.id}
+            kind="filter"
+            pressed={g.id === activePartGroup}
+            className={chg ? 'mx-changed' : undefined}
+            aria-label={chg ? t('common.mixer.changed_name', { name: g.label }) : undefined}
+            data-fk={`${fkBase}-g-${g.id}`}
+            onClick={() => {
+              const first = g.parts[0];
+              if (first) selectFromStage(undefined, first.id);
+            }}
+          >
+            {g.label}
+          </Chip>
+        );
+      })}
+    </div>
+  ) : null;
+  const partsNode = visibleParts.length > (guide ? 0 : 1) ? (
+    <div className="mx-row mx-parts" role="group" aria-label={t('common.mixer.parts')}>
+      {visibleParts.map((p) => {
+        const chg = !!isChanged?.(activeTarget, p.id);
+        return (
+          <Chip
+            key={p.id}
+            kind="filter"
+            pressed={p.id === activePart?.id}
+            className={chg ? 'mx-changed' : undefined}
+            aria-label={chg ? t('common.mixer.changed_name', { name: p.label }) : undefined}
+            {...tipAttrs(p.label, p.tip)}
+            data-fk={`${fkBase}-p-${p.id}`}
+            onClick={() => selectFromStage(undefined, p.id)}
+          >
+            {p.label}
+          </Chip>
+        );
+      })}
+    </div>
+  ) : null;
+  const attrsNode = attrList.length > (guide ? 0 : 1) && activePart ? (
+    <div className="mx-row mx-attrs" role="group" aria-label={t('common.mixer.attrs')}>
+      {attrList.map((a) => {
+        const chg = !!isChanged?.(activeTarget, activePart.id, a.id);
+        return (
+          <Chip
+            key={a.id}
+            kind="filter"
+            pressed={a.id === activeAttr?.id}
+            className={chg ? 'mx-changed' : undefined}
+            aria-label={chg ? t('common.mixer.changed_name', { name: a.label }) : undefined}
+            {...tipAttrs(a.label, a.tip)}
+            data-fk={`${fkBase}-a-${a.id}`}
+            onClick={() => updateSel({ target: activeTarget, part: activePart.id, attr: a.id })}
+          >
+            {a.label}
+          </Chip>
+        );
+      })}
+    </div>
+  ) : null;
+  const resetsNode = reset && (partChanged || targetChanged) ? (
+    <div className="mx-resets">
+      {partChanged && activePart ? (
+        <PlainLink
+          data-fk={`${fkBase}-reset-part`}
+          onClick={() => reset(activeTarget, activePart.id)}
+        >
+          {t('common.mixer.reset_one', { name: activePart.label })}
+        </PlainLink>
       ) : null}
+      {targetChanged ? (
+        <PlainLink
+          data-fk={`${fkBase}-reset-target`}
+          onClick={() => reset(activeTarget)}
+        >
+          {t('common.mixer.reset_one', { name: targetObj?.name || targetObj?.label || label })}
+        </PlainLink>
+      ) : null}
+    </div>
+  ) : null;
+
+  const nowNode =
+    guide && activePart && activeAttr ? (
+      <p className="mx-now">
+        {t('common.mixer.now', {
+          target: targetObj ? targetObj.name || targetObj.label : label,
+          part: activePart.label,
+          attr: activeAttr.label,
+        })}
+      </p>
+    ) : null;
+
+  if (!guide) {
+    return (
+      <div className="xo-mixer" data-mixer={id} role="group" aria-label={label}>
+        {stageNode}
+        <div className="mx-side">
+          {targetsNode}
+          {groupsNode}
+          {partsNode}
+          {attrsNode}
+          <div className="mx-editor">{editor}</div>
+          {resetsNode}
+        </div>
+      </div>
+    );
+  }
+
+  const stepHead = (n: number, step: MixStep) => (
+    <>
+      <div className="mx-step-head">
+        <span className="mx-step-n" aria-hidden="true">{n}</span>
+        <h4 id={`${fkBase}-h${n}`}>{step.title}</h4>
+        <IconButton
+          icon="tabler/info-circle"
+          label={t('common.mixer.more', { step: step.title })}
+          tip={step.tip}
+          aria-expanded={openStep === n}
+          data-fk={`${fkBase}-i${n}`}
+          onClick={() => setOpenStep(openStep === n ? null : n)}
+        />
+      </div>
+      <p className="mx-step-hint">{step.hint}</p>
+      {openStep === n ? <p className="mx-step-more">{step.tip}</p> : null}
+    </>
+  );
+
+  return (
+    <div className="xo-mixer mx-guided" data-mixer={id} role="group" aria-label={label}>
+      <p className="mx-intro">{guide.intro}</p>
+      <section className="mx-step" data-step="1" aria-labelledby={`${fkBase}-h1`}>
+        {stepHead(1, guide.steps.target)}
+        {stageNode}
+        {guide.targetChips !== false ? targetsNode : null}
+      </section>
       <div className="mx-side">
-        {targetGroups.length > 0 ? (
-          <div className="mx-targets" role="group" aria-label={t('common.mixer.targets')}>
-            {targetGroups.map(([grp, list]) => (
-              <div key={grp} className="mx-row">
-                {grp ? <span className="mx-row-label">{grp}</span> : null}
-                {list.map((tg) => {
-                  const chg = !!isChanged?.(tg.id);
-                  return (
-                    <Chip
-                      key={tg.id}
-                      kind="filter"
-                      pressed={tg.id === activeTarget}
-                      icon={tg.icon}
-                      className={chg ? 'mx-changed' : undefined}
-                      aria-label={chg ? t('common.mixer.changed_name', { name: tg.name || tg.label }) : tg.name}
-                      data-fk={`${fkBase}-t-${tg.id}`}
-                      onClick={() => selectFromStage(tg.id, undefined)}
-                    >
-                      {tg.label}
-                    </Chip>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        ) : null}
-
-        {hasPartGroups && partGroups.length > 1 ? (
-          <div className="mx-row mx-part-groups" role="group" aria-label={t('common.mixer.groups')}>
-            {partGroups.map((g) => {
-              const chg = g.parts.some((p) => !!isChanged?.(activeTarget, p.id));
-              return (
-                <Chip
-                  key={g.id}
-                  kind="filter"
-                  pressed={g.id === activePartGroup}
-                  className={chg ? 'mx-changed' : undefined}
-                  aria-label={chg ? t('common.mixer.changed_name', { name: g.label }) : undefined}
-                  data-fk={`${fkBase}-g-${g.id}`}
-                  onClick={() => {
-                    const first = g.parts[0];
-                    if (first) selectFromStage(undefined, first.id);
-                  }}
-                >
-                  {g.label}
-                </Chip>
-              );
-            })}
-          </div>
-        ) : null}
-
-        {visibleParts.length > 1 ? (
-          <div className="mx-row mx-parts" role="group" aria-label={t('common.mixer.parts')}>
-            {visibleParts.map((p) => {
-              const chg = !!isChanged?.(activeTarget, p.id);
-              return (
-                <Chip
-                  key={p.id}
-                  kind="filter"
-                  pressed={p.id === activePart?.id}
-                  className={chg ? 'mx-changed' : undefined}
-                  aria-label={chg ? t('common.mixer.changed_name', { name: p.label }) : undefined}
-                  data-fk={`${fkBase}-p-${p.id}`}
-                  onClick={() => selectFromStage(undefined, p.id)}
-                >
-                  {p.label}
-                </Chip>
-              );
-            })}
-          </div>
-        ) : null}
-
-        {attrList.length > 1 && activePart ? (
-          <div className="mx-row mx-attrs" role="group" aria-label={t('common.mixer.attrs')}>
-            {attrList.map((a) => {
-              const chg = !!isChanged?.(activeTarget, activePart.id, a.id);
-              return (
-                <Chip
-                  key={a.id}
-                  kind="filter"
-                  pressed={a.id === activeAttr?.id}
-                  className={chg ? 'mx-changed' : undefined}
-                  aria-label={chg ? t('common.mixer.changed_name', { name: a.label }) : undefined}
-                  data-fk={`${fkBase}-a-${a.id}`}
-                  onClick={() => updateSel({ target: activeTarget, part: activePart.id, attr: a.id })}
-                >
-                  {a.label}
-                </Chip>
-              );
-            })}
-          </div>
-        ) : null}
-
-        <div className="mx-editor">{editor}</div>
-
-        {reset && (partChanged || targetChanged) ? (
-          <div className="mx-resets">
-            {partChanged && activePart ? (
-              <PlainLink
-                data-fk={`${fkBase}-reset-part`}
-                onClick={() => reset(activeTarget, activePart.id)}
-              >
-                {t('common.mixer.reset_one', { name: activePart.label })}
-              </PlainLink>
-            ) : null}
-            {targetChanged ? (
-              <PlainLink
-                data-fk={`${fkBase}-reset-target`}
-                onClick={() => reset(activeTarget)}
-              >
-                {t('common.mixer.reset_one', { name: targetObj?.name || targetObj?.label || label })}
-              </PlainLink>
-            ) : null}
-          </div>
-        ) : null}
+        <section className="mx-step" data-step="2" aria-labelledby={`${fkBase}-h2`}>
+          {stepHead(2, guide.steps.part)}
+          {groupsNode}
+          {partsNode}
+        </section>
+        <section className="mx-step" data-step="3" aria-labelledby={`${fkBase}-h3`}>
+          {stepHead(3, guide.steps.attr)}
+          {attrsNode}
+        </section>
+        <section className="mx-step" data-step="4" aria-labelledby={`${fkBase}-h4`}>
+          {stepHead(4, guide.steps.value)}
+          {nowNode}
+          <div className="mx-editor">{editor}</div>
+          {resetsNode}
+        </section>
+        <p className="mx-legend">{guide.legend}</p>
       </div>
     </div>
   );

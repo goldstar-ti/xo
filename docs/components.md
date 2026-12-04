@@ -58,8 +58,8 @@ The gallery groups examples into cards, one per section; each example sits in a 
 | `Tips` | `web/src/ui/Tips.tsx` | Rich tooltips driven by `title`, `data-tip-title`, `data-tip` and `aria-keyshortcuts` |
 | `StackButton`, `StackGroup` | `web/src/ui/Stack.tsx` | Ribbon 2 icon-above-label buttons, standalone or as single/multi groups |
 | `Sx` | `web/src/sx/Sx.tsx` | Small graphics drawn from a `look.sx` style spec (`line:*`, `tile:*`) |
-| `Mixer` | `web/src/ui/Mixer.tsx` | Pick target, pick part, pick attribute and edit one value beside a live stage |
-| `GlyphMixer` | `web/src/sx/GlyphMixer.tsx` | Editing day line glyphs and icon tiles through `Mixer` and `look.sx` |
+| `Mixer` | `web/src/ui/Mixer.tsx` | Pick target, pick part, pick attribute and edit one value beside a live stage. `guide` turns on numbered steps, hints, info buttons and the changed legend; `tip` on targets, parts and attrs adds rich tooltips |
+| `GlyphMixer` | `web/src/sx/GlyphMixer.tsx` | Editing day line glyphs and icon tiles through `Mixer` and `look.sx`, as four numbered steps with rich tooltips |
 | `Form` | `web/src/ui/Form.tsx` | An add or edit form. Fields show or hide by a JsonLogic rule over the values (`showIf`); `formOutput` drops hidden fields on save. Types text, time, number, date, textarea, select, checkbox, stack and custom (a render function); optional tabs with the current app's tab markup. |
 | `MdEditor` | `web/src/editor/MdEditor.tsx` | Any box for the owner's own words. Tiptap with Markdown in and out (single newlines kept), a full or compact toolbar, a Markdown text view, / for blocks, [[ for note links, dictation. |
 | `Markdown`, `PhoneText` | `web/src/editor/Markdown.tsx` | Showing saved Markdown as formatted text (marked, the current app's settings), or text with tel: links. |

@@ -586,3 +586,7 @@ Why: Plan T section 9 (R8 row) and section 5, and the orchestrator's R8 scope.
 ## D-125 (2026-12-04): XOR gallery as cards of captioned tiles
 
 XOR gallery follows the Components gallery, Ribbon artboard. Section folding is a button with `hidden`, not `<details>`, so the FoldAllButton sample and its test count only the sample's own disclosures. Search, chips and folding are not saved.
+
+## D-126 (2026-12-04): Guided mixer steps
+
+`Mixer` takes an optional `guide` (intro, four steps with a hint and an info tip, a changed legend) and `tip` on targets, parts and attributes. GlyphMixer uses it, drops its target chip rows because the sample picks the same targets, and renames the Shape setting to Form. Why: the mixer read as unlabelled chip rows with the same target picker twice; the steps give it a reading order and the tooltips say what each layer and setting does. The other five mixers can opt in later.

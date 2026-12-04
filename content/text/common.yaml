@@ -103,3 +103,5 @@ common:
     reset_one: 'Reset {name}'
     theme: The theme
     use_theme: Use the theme colour
+    now: 'Changing: {target}, {part}, {attr}'
+    more: 'About {step}'

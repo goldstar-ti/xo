@@ -957,7 +957,6 @@ appearance:
     reset_cancel: Cancel
   sx:
     heading: Day line glyphs
-    hint: Tap a glyph or an icon tile in the sample, then choose a part and what to change. Each kind of entry keeps its own look.
     all: All
     all_line: All line glyphs
     all_tile: All icon tiles
@@ -966,7 +965,7 @@ appearance:
     kinds: {routine: Routine, duty: Duty, appt: Appointment, task: Task block, checkin: Check-in, now: Now, cue: Cue, limit: Limit, cutoff: Cut-off}
     parts: {shape: Shape, content: Icon, fill: Fill, stroke: Outline, bg: Halo, fx: Effect}
     attrs:
-      shape: {kind: Shape, size: Size, corner: Corner rounding}
+      shape: {kind: Form, size: Size, corner: Corner rounding}
       content: {show: Icon shown, colour: Colour, opacity: Opacity, weight: Line weight, scale: Icon size}
       fill: {colour: Colour, opacity: Opacity}
       stroke: {colour: Colour, opacity: Opacity, weight: Weight, dash: Line style}
@@ -976,6 +975,77 @@ appearance:
     show: {none: None, kind: Kind icon, own: Its own icon}
     dash: {solid: Solid, dashed: Dashed, dotted: Dotted}
     fx: {none: None, glow: Glow, drop: Drop shadow, inner: Inner shadow, halo: Halo, pulse: Pulse}
+    all_tip: Sets every kind in this column at once. A change made on one kind wins over All.
+    legend: A dot marks something you changed.
+    steps:
+      intro: Style the marks on the day line and the icon tiles on Today, in four steps. The sample and every screen change as you go, and Undo takes a change back.
+      target:
+        title: Pick what to style
+        hint: Tap a glyph or a tile in the sample. All styles every kind in its column.
+        tip: Start with All to set a look for every kind, then pick single kinds to adjust them. A change made on one kind wins over All. Reset on a kind sends it back to All.
+      part:
+        title: Pick a part
+        hint: Each glyph is built in layers.
+        tip: 'Shape is the form, Icon the symbol inside it, Fill the colour inside the shape, Outline the line around it, Halo a soft disc behind it, and Effect a glow, shadow or pulse. Hover a part to read more.'
+      attr:
+        title: Pick a setting
+        hint: Each part has its own settings.
+        tip: Hover a setting to see what it does. A dot marks a setting you have changed.
+      value:
+        title: Set it
+        hint: The sample updates as you change the value.
+        tip: The line above the control names what you are changing. Reset clears your change to this part, or to the whole glyph, so it goes back to All or the default.
+    family_tips:
+      line: The small mark at the start of each entry on the Today day line. Done and missed entries recolour it on their own.
+      tile: The icon square beside an entry on Today, such as on the Up next card and in the day folds. It takes the colour of the entry's module.
+    kind_tips:
+      routine: A routine step.
+      duty: A duty due today.
+      appt: An appointment from the diary.
+      task: A task block planned into the day.
+      checkin: A morning or evening check-in.
+      cue: A routine with the Cue rule.
+      limit: A routine with the Limit rule, counted by taps.
+      cutoff: A routine with the Cut-off rule, a time to stop by.
+      now: The marker for the current time. It has no icon tile.
+    part_tips:
+      shape: The form the glyph is drawn in, its size and how round its corners are.
+      content: The symbol inside the shape, its colour, size and line weight.
+      fill: The colour inside the shape.
+      stroke: The line around the shape.
+      bg: A soft disc of colour behind the shape.
+      fx: A glow, shadow or pulse around the shape. Pulse moves only when motion is on.
+    attr_tips:
+      shape:
+        kind: Which form to draw. None hides the shape and leaves the icon.
+        size: How big the glyph is, in rem. 1 rem is the size of body text.
+        corner: How round the corners of a rounded square are. Other forms ignore it.
+      content:
+        show: None hides the icon. Kind icon shows the icon for this kind of entry. Its own icon shows the icon chosen on the entry.
+        colour: The icon's colour. Use the theme colour to follow the theme.
+        opacity: How solid the icon is.
+        weight: How thick the icon's lines are.
+        scale: How big the icon is inside the shape.
+      fill:
+        colour: The colour inside the shape. Use the theme colour to follow the theme.
+        opacity: How solid the fill is. 0% leaves only the outline.
+      stroke:
+        colour: The outline's colour.
+        opacity: How solid the outline is.
+        weight: How thick the outline is. 0 hides it.
+        dash: A solid, dashed or dotted outline.
+      bg:
+        colour: The halo's colour.
+        opacity: How strong the halo is. 0% hides it.
+        blur: How soft the halo's edge is.
+        size: How far the halo reaches past the shape.
+      fx:
+        kind: Which effect to draw. None turns effects off.
+        colour: The effect's colour.
+        opacity: How strong the effect is.
+        blur: How soft the effect is.
+        'x': Moves a drop or inner shadow to the right. A negative value moves it left. Other effects ignore it.
+        'y': Moves a drop or inner shadow down. A negative value moves it up. Other effects ignore it.
   mixers:
     colours_heading: Colours
     pg_popover: Popover

@@ -486,16 +486,41 @@ with sync_playwright() as p:
     # R1i: mixer and GlyphMixer.
     mx = pg.locator('[data-gal="mixer"] [data-mixer="sx-day"]')
     mx.locator('[data-fk="mx-sx-day-s-line:routine"]').click()
-    expect(mx.locator('[data-fk="mx-sx-day-t-line:routine"]')).to_have_attribute("aria-pressed", "true")
+    expect(mx.locator('[data-fk="mx-sx-day-s-line:routine"]')).to_have_attribute("aria-pressed", "true")
     expect(mx.locator(".mx-stage .mx-on")).to_have_count(1)
+    expect(mx.locator(".mx-step")).to_have_count(4)
+    expect(mx.locator('[data-fk^="mx-sx-day-t-"]')).to_have_count(0)
+    assert mx.locator('[data-fk="mx-sx-day-p-shape"]').get_attribute("data-tip") == W("appearance.sx.part_tips.shape")
+    assert mx.locator('[data-fk="mx-sx-day-s-line:routine"]').get_attribute("data-tip") == W(
+        "appearance.sx.kind_tips.routine"
+    )
+    mx.locator('[data-fk="mx-sx-day-i1"]').click()
+    expect(mx.locator(".mx-step-more")).to_have_text(W("appearance.sx.steps.target.tip"))
+    mx.locator('[data-fk="mx-sx-day-i1"]').click()
+    expect(mx.locator(".mx-step-more")).to_have_count(0)
     mx.locator('[data-fk="mx-sx-day-p-shape"]').click()
     mx.locator('[data-fk="mx-sx-day-a-kind"]').click()
+    expect(mx.locator(".mx-now")).to_have_text(
+        W(
+            "common.mixer.now",
+            target=W(
+                "appearance.sx.pick",
+                family=W("appearance.sx.groups.line"),
+                kind=W("appearance.sx.kinds.routine"),
+            ),
+            part=W("appearance.sx.parts.shape"),
+            attr=W("appearance.sx.attrs.shape.kind"),
+        )
+    )
+    mx.locator('[data-fk="mx-sx-day-p-fill"]').hover()
+    expect(pg.locator("#xo-tip.on")).to_contain_text(W("appearance.sx.part_tips.fill"))
+    mx.locator('[data-fk="mx-sx-day-p-shape"]').click()
     mx.locator('[data-fk="mx-sx-day-v:star"]').click()
     pg.wait_for_function("(XOLook.active().look.sx['line:routine'] || {}).shape?.kind === 'star'")
     assert (
         mx.locator('.mx-stage .sx[data-sx="line:routine"] path.sx-shape').get_attribute("d").startswith("M12 0.5L15.5")
     )
-    expect(mx.locator('[data-fk="mx-sx-day-t-line:routine"]')).to_have_class(re.compile("mx-changed"))
+    expect(mx.locator('[data-fk="mx-sx-day-s-line:routine"]')).to_have_class(re.compile("mx-changed"))
     mx.locator('[data-fk="mx-sx-day-p-stroke"]').click()
     mx.locator('[data-fk="mx-sx-day-a-weight"]').click()
     before = pg.evaluate("JSON.stringify(XOLook.active().look.sx)")
@@ -513,7 +538,7 @@ with sync_playwright() as p:
     pg.wait_for_function("!XOLook.active().look.sx['line:routine']")
     pg.goto(BASE + "/r/#/more")
     pg.goto(BASE + "/r/#/gallery")  # the selection survives leaving the screen
-    expect(mx.locator('[data-fk="mx-sx-day-t-line:routine"]')).to_have_attribute("aria-pressed", "true")
+    expect(mx.locator('[data-fk="mx-sx-day-s-line:routine"]')).to_have_attribute("aria-pressed", "true")
     assert pg.evaluate(
         "[...document.querySelectorAll('[data-mixer] .mx-side button, [data-mixer] .mx-side input')]"
         ".every((e) => e.dataset.fk || e.closest('[data-fk]'))"

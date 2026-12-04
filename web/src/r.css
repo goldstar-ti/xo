@@ -114,6 +114,20 @@ body[data-view="checkin"] #view:has(> .checkin-landing) { max-width: none; }
 .mx-stage .mx-on { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: var(--radius); }
 .mx-pick { display: inline-grid; place-items: center; min-width: 2.5rem; min-height: 2.5rem; padding: 0; border: 0; background: none; border-radius: var(--radius); }
 .mx-glyphs { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 0.25rem 0.75rem; }
+.xo-mixer.mx-guided { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+.mx-intro { grid-column: 1 / -1; margin: 0; color: var(--muted); }
+.mx-step { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(0.4rem * var(--d, 0.8)); min-width: 0; }
+.mx-side .mx-step + .mx-step { padding-top: calc(0.6rem * var(--d, 0.8)); border-top: var(--rule) solid var(--line); }
+.mx-step-head { display: flex; align-items: center; gap: 0.5rem; }
+.mx-step-head h4 { margin: 0; font: inherit; font-weight: var(--fw-semibold, 600); flex: 1; min-width: 0; }
+.mx-step-n { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--leaf); color: var(--leaf-ink); font-family: var(--font-num); font-size: var(--fs-small, 0.75rem); }
+.mx-step-hint, .mx-step-more, .mx-now, .mx-legend { margin: 0; font-size: var(--fs-small, 0.75rem); color: var(--muted); }
+.mx-now { color: var(--ink); }
+.mx-step-more { padding: 0.5rem; background: var(--surface); border-radius: var(--radius); }
+.mx-legend::before { content: ""; display: inline-block; width: 0.4rem; height: 0.4rem; margin-inline-end: 0.4rem; border-radius: 50%; background: var(--ochre); vertical-align: 0.1em; }
+.mx-col-head { font-size: var(--fs-small, 0.75rem); color: var(--muted); text-align: center; }
+.mx-pick.mx-changed { position: relative; }
+.mx-pick.mx-changed::after { content: ""; position: absolute; top: 0.2rem; right: 0.2rem; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--ochre); }
 
 /* Batch R2: Appearance mixer stages and part-group row (tokens and dials only) */
 .mx-part-groups { padding-bottom: 0.25rem; border-bottom: 1px solid var(--line); }
