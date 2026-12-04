@@ -24,7 +24,8 @@ The handoff as it stood before this tidy, with the full detail of every batch an
 - Tests:
   - Baseline before R8: Plan X's final SUITE (test-api 30 passed; test-e2e 23 passed, 1 flaky; lint fails only on the two pre-existing issues, `tests/e2e_pane.py:200` E501 and the format flag on `tests/e2e.py:116`).
   - Per step, passed: each step's own browser test, run after its last change (R8a to R8m); CHECK (`make web-check`) on every step that touched `web/`; PYCHECK on every step that touched `tests/`.
-  - Final SUITE: pending (orchestrator fills in)
+  - Final SUITE (at 199a10c): API 30 passed; e2e 27 passed, 1 flaky (`e2e_r_canvas.py`: a roll right after load was lost once, passed on retry); lint only the pre-existing `tests/e2e_pane.py:200` E501 and `tests/e2e.py:116` format; wording check and `make web-check` clean.
+  - Flake fix 32b1996: `useCanvas.ts` now starts every write from the newest copy (open draft, save in flight, stored, last render), so a layout pass during a roll's save no longer drops `rolled`. After it: `web-check`, `e2e_r_canvas.py`, `e2e_r_shell.py` and a 20-try roll loop passed (not reproduced before the fix).
 - No escalations. One stall: R8l ended its turn while its own debug job ran; the orchestrator messaged it once and it finished.
 - Next: R8-cut when PJ says so (Plan Y section 5, R8-cut), then R9 (Rules).
 
