@@ -497,3 +497,15 @@ body[data-view="notes"] #view:has(> .screen-fit),
 body[data-view="notes"] .md-rich .ProseMirror { min-height: max(18rem, calc(100dvh - 16rem)); }
 .look-screen .look-bar .xo-search, .look-screen .look-bar wa-input { max-width: none; flex-grow: 1; }
 .more-screen .more-group + .more-group { margin-top: 0; }
+
+/* L11: rows of controls wrap; they do not scroll sideways. */
+:root .xo-tabs, :root .look-cols > .xo-tabs, :root .family-picker .xo-tabs { flex-wrap: wrap; overflow-x: visible; }
+:root .ribbon { flex-wrap: wrap; overflow-x: visible; }
+:root .ribbon > * { white-space: normal; }
+:root .gal-nav { flex-wrap: wrap; overflow-x: visible; contain: none; }
+:root .tf-scroll { overflow-x: visible; max-width: 100%; margin-inline: 0; padding-inline: 0; }
+:root .tf-scroll .chips { flex-wrap: wrap; width: auto; }
+:root .tf-scroll .chips > * { white-space: normal; }
+.side-foot { flex-wrap: wrap; }
+.side-foot .xo-link { white-space: nowrap; }
+:root .xo-tabs:not(.xo-tabs-v) .xo-tablist { flex-wrap: wrap; }

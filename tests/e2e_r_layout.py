@@ -164,6 +164,22 @@ CLIP = """() => {
     .map((e) => `${(e.textContent || '').trim().slice(0, 24)} sw=${e.scrollWidth} cw=${e.clientWidth}`);
 }"""
 
+SCROLLROW = """() => {
+  const ALLOW = '.task-table, .tr-scroll, .wk-grid, .xo-pane, .pane, .pane-tabs, .side, .tf-phone-row, [data-virtual], .virtual-list, .ProseMirror, .md-rich, .grid-stack, .canvas, [inert]';
+  const CTL = 'button, [role="tab"], [role="radio"], .chip, a';
+  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  return [...document.querySelectorAll('#view *, .side *, .pane *, .look-preview-body *')]
+    .filter((e) => {
+      if (!e.offsetParent || e.closest(ALLOW) || e.matches(ALLOW)) return false;
+      const ox = getComputedStyle(e).overflowX;
+      if (!['auto', 'scroll', 'hidden', 'clip'].includes(ox)) return false;
+      if (e.scrollWidth <= e.clientWidth + 1) return false;
+      return [...e.querySelectorAll(CTL)].some(vis);
+    })
+    .slice(0, 5)
+    .map((e) => `${e.tagName.toLowerCase()}.${String(e.className).trim().split(/\\s+/).join('.')} ${e.scrollWidth} ${e.clientWidth}`);
+}"""
+
 TODAY = """() => {
   const out = [];
   const left = (e) => e.getBoundingClientRect().left;
@@ -291,6 +307,9 @@ with sync_playwright() as p:
                 clipped = pg.evaluate(CLIP)
                 if clipped:
                     fail(route, kit, width, f"K clipped labels: {clipped}")
+                rows = pg.evaluate(SCROLLROW)
+                if rows:
+                    fail(route, kit, width, f"S control rows scroll sideways (tag.class sw cw): {rows}")
                 if width == 1920 and route in GRID_ROUTES:
                     ratio = pg.evaluate(FULLWIDTH)
                     if ratio is None or ratio < 0.9:

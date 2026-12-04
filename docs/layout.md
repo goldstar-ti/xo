@@ -12,7 +12,7 @@ These rules cover every XOR screen (`web/`). Styles live in `web/src/r.css`, nev
 8. **L8: Times in a list share one gutter width, including the Now row.** Why: the eye follows the times down a single column.
 9. **L9: Only tokens that exist.** `tests/e2e_r_layout.py` measures these rules; run it after any layout change. Why: an unknown variable fails silently.
 10. **L10: Screens are grids of cards** (`web/src/screen/ScreenGrid.tsx`): no chrome, Arrange to move and resize, heights fit content unless pinned, layout per device, phone and narrow windows stack the cards.
-11. **L11: Labels never clip.** A button, chip, tab, segmented option or field label shows its whole text. It grows to fit, and its row wraps to a new line. Ellipsis is allowed only for the owner's own content in dense rows (task table cells, week-grid appointments, the Next up line, pane tabs, side bar labels), and that element carries a `title` with the full text. Why: a clipped label hides what the control does.
+11. **L11: Labels never clip.** A button, chip, tab, segmented option or field label shows its whole text. It grows to fit, and its row wraps to a new line. Ellipsis is allowed only for the owner's own content in dense rows (task table cells, week-grid appointments, the Next up line, pane tabs, side bar labels), and that element carries a `title` with the full text. Why: a clipped label hides what the control does. Rows of controls wrap; they do not scroll sideways, except the allow-listed tables, grids and panes (task table, week grid, shell pane, side bar, virtual lists, editors).
 
 ## Checking by eye
 
