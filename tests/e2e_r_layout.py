@@ -108,6 +108,12 @@ GALLERY = """() => {
     out.tops = [2, 3, 4].map((n) => { const e = m.querySelector(`[data-step="${n}"]`); return e ? e.getBoundingClientRect().top : null; });
     out.lefts = [1, 2, 3, 4].map((n) => { const e = m.querySelector(`[data-step="${n}"]`); return e ? e.getBoundingClientRect().left : null; });
   }
+  const body = m && m.closest('.gal-body');
+  const s4 = m && m.querySelector('[data-step="4"]');
+  if (body && s4) { out.s4Right = s4.getBoundingClientRect().right; out.bodyRight = body.getBoundingClientRect().right; out.bodyW = body.getBoundingClientRect().width; }
+  const rows = {};
+  [...g.querySelectorAll(':scope > .gal-card')].forEach((c) => { const r = c.getBoundingClientRect(); const k = Math.round(r.top); rows[k] = (rows[k] || 0) + r.width; });
+  out.rows = Object.values(rows);
   return out;
 }"""
 
@@ -265,12 +271,16 @@ with sync_playwright() as p:
             else:
                 if width >= 1920 and abs(gl["gridRight"] - gl["viewRight"]) > 2:
                     fail("gallery", kit, width, f"grid right {gl['gridRight']:.0f} vs content right {gl['viewRight']:.0f}")
+                if width >= 1920:
+                    for rw in gl["rows"]:
+                        if rw < 0.5 * gl["gridW"]:
+                            fail("gallery", kit, width, f"gallery row fills {rw:.0f} of {gl['gridW']:.0f}")
                 if "tops" in gl:
                     if width >= 1920:
                         if None in gl["tops"] or max(gl["tops"]) - min(gl["tops"]) > 4:
                             fail("gallery", kit, width, f"mixer steps 2-4 not side by side: tops {gl['tops']}")
-                        if width >= 5120 and gl["mixW"] < 0.8 * gl["gridW"]:
-                            fail("gallery", kit, width, f"mixer {gl['mixW']:.0f} is under 80% of grid {gl['gridW']:.0f}")
+                        if "s4Right" in gl and gl["s4Right"] < gl["bodyRight"] - 0.03 * gl["bodyW"]:
+                            fail("gallery", kit, width, f"mixer step 4 right {gl['s4Right']:.0f} short of card body right {gl['bodyRight']:.0f}")
                     elif width <= 412 and None not in gl["lefts"] and max(gl["lefts"]) - min(gl["lefts"]) > 2:
                         fail("gallery", kit, width, f"mixer steps not stacked: lefts {gl['lefts']}")
             if width == 1920:
