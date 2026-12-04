@@ -582,3 +582,7 @@ XOR has every route the current app has. Routes:
 - **Deviations:** the pane store from R8m is `web/src/shell/panestore.ts`, not `pane.ts` (Bun resolved `./pane` to `Pane.tsx`). The canvas side pane (`aside.xo-pane`) and the shell pane (`aside.pane`) stay separate components.
 
 Why: Plan T section 9 (R8 row) and section 5, and the orchestrator's R8 scope.
+
+## D-125 (2026-12-04): XOR gallery as cards of captioned tiles
+
+XOR gallery follows the Components gallery, Ribbon artboard. Section folding is a button with `hidden`, not `<details>`, so the FoldAllButton sample and its test count only the sample's own disclosures. Search, chips and folding are not saved.

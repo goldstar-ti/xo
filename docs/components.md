@@ -2,6 +2,8 @@
 
 The live catalogue is the gallery at `/r/#/gallery`. Every component follows the active look (`xo` and `ribbon` kits, light and dark).
 
+The gallery groups examples into cards, one per section; each example sits in a tile captioned with its component name (`gallery.specs` in `content/text/gallery.yaml`). A new example is a `Spec` in its section file plus its caption there.
+
 ## Rules
 
 - Emit the same DOM and class names as the `xo` kit so `static/app.css` and `static/kit-ribbon.css` style each control unchanged.
