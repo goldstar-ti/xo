@@ -26,3 +26,6 @@ screen:
     diary_upcoming: Upcoming appointments
     diary_past: Past appointments
     diary_week: The week
+    tasks_quick: Quick add
+    tasks_filters: Filters
+    tasks_view: Tasks

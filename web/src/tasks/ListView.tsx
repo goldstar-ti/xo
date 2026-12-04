@@ -105,6 +105,31 @@ export function CardSections({ parts, ctx, gridClass = 'task-card-grid' }: { par
   );
 }
 
+/** True when a rows-style part draws anything worth a card of its own. */
+export function partShows(s: Part): boolean {
+  return !!(s.fold || s.list.length || s.empty);
+}
+
+/** One rows-style section: a fold or a heading with its rows. */
+export function PartSection({ part: s, ctx }: { part: Part; ctx: Ctx }) {
+  const rows = s.list.map((i) => <RowFor key={i.id} part={s} task={i} ctx={ctx} card={false} />);
+  if (s.fold) {
+    return (
+      <details data-part={s.id}>
+        <summary>{s.title}</summary>
+        {s.note ? <p className="note">{s.note}</p> : null}
+        <ul className="list">{rows}</ul>
+      </details>
+    );
+  }
+  return (
+    <section data-part={s.id}>
+      <h2>{s.title}</h2>
+      {s.list.length ? <ul className="list">{rows}</ul> : s.empty ? <p className="empty">{s.empty}</p> : null}
+    </section>
+  );
+}
+
 /** The list as rows (default) or cards. */
 export function ListView({ parts, ctx, style }: { parts: Part[]; ctx: Ctx; style: 'rows' | 'cards' }) {
   if (style === 'cards') {
@@ -116,24 +141,9 @@ export function ListView({ parts, ctx, style }: { parts: Part[]; ctx: Ctx; style
   }
   return (
     <div className="flow tasks-list">
-      {parts.map((s) => {
-        const rows = s.list.map((i) => <RowFor key={i.id} part={s} task={i} ctx={ctx} card={false} />);
-        if (s.fold) {
-          return (
-            <details key={s.id} data-part={s.id}>
-              <summary>{s.title}</summary>
-              {s.note ? <p className="note">{s.note}</p> : null}
-              <ul className="list">{rows}</ul>
-            </details>
-          );
-        }
-        return (
-          <section key={s.id} data-part={s.id}>
-            <h2>{s.title}</h2>
-            {s.list.length ? <ul className="list">{rows}</ul> : s.empty ? <p className="empty">{s.empty}</p> : null}
-          </section>
-        );
-      })}
+      {parts.map((s) => (
+        <PartSection key={s.id} part={s} ctx={ctx} />
+      ))}
     </div>
   );
 }

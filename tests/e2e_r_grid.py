@@ -143,6 +143,50 @@ def diary_grid(pg):
     pg.set_viewport_size({"width": 1920, "height": 1080})
 
 
+def tasks_grid(pg):
+    """Tasks on the grid: quick, filters and part cards at 1920, a move survives a reload, the phone gets a stack."""
+    pg.set_viewport_size({"width": 1920, "height": 1080})
+    tasks = [
+        ("grd-t1", {"title": "Grid doing", "status": "doing"}),
+        ("grd-t2", {"title": "Grid todo a", "status": "todo", "priority": "high"}),
+        ("grd-t3", {"title": "Grid todo b", "status": "todo"}),
+    ]
+    for tid, d in tasks:
+        pg.evaluate(SAVE, ["task", tid, d])
+    clear_layout = "localStorage.removeItem('xo-screen-grid')"
+    pg.evaluate(clear_layout)
+    pg.evaluate("localStorage.removeItem('xo-tasks-r')")
+    fresh(pg, "tasks-screen", "tasks/list")
+    for cid in ("quick", "filters"):
+        expect(pg.locator(f'[data-card="{cid}"]').first).to_be_visible()
+    parts = pg.locator('.screen-grid [data-card^="part:"]')
+    assert parts.count() >= 2, parts.count()
+    first = parts.first.get_attribute("data-card")
+    second = parts.nth(1).get_attribute("data-card")
+    expect(pg.locator(".screen-card-tools")).to_have_count(0)
+    arrange_on(pg, "tasks")
+    a0, b0 = box(pg, first), box(pg, second)
+    drag_card(pg, second, 0, 260)
+    after = box(pg, second)
+    s1 = saved(pg, "tasks")
+    assert s1 is not None and abs(after["y"] - b0["y"]) > 10, (b0, after, s1)
+    arrange_off(pg)
+    pg.reload()
+    pg.wait_for_selector(".screen-grid .grid-stack-item[gs-id]", timeout=20000)
+    pg.wait_for_timeout(1200)
+    assert saved(pg, "tasks") == s1, (saved(pg, "tasks"), s1)
+    assert abs(box(pg, second)["y"] - b0["y"]) > 10, (box(pg, second), b0)
+    pg.evaluate(clear_layout)
+    pg.evaluate("async () => { const s = await import('/js/store.js'); await s.removeMany(['grd-t1','grd-t2','grd-t3']); }")
+    pg.set_viewport_size({"width": 390, "height": 800})
+    pg.goto(BASE + "/r/#/tasks/list")
+    pg.reload()
+    pg.wait_for_selector(".tasks-screen", timeout=20000)
+    expect(pg.locator(".screen-grid")).to_have_count(0)
+    expect(pg.get_by_role("button", name=W("screen.arrange"))).to_have_count(0)
+    pg.set_viewport_size({"width": 1920, "height": 1080})
+
+
 with sync_playwright() as p:
     chrome = os.environ.get("XO_CHROME", "/usr/bin/google-chrome")
     b = p.chromium.launch(executable_path=chrome or None, args=["--no-sandbox"])
@@ -300,6 +344,7 @@ with sync_playwright() as p:
 
     pg.set_viewport_size({"width": 1920, "height": 1080})
     diary_grid(pg)
+    tasks_grid(pg)
 
     clear_grid(pg)
     b.close()

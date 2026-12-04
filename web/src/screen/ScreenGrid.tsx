@@ -210,7 +210,7 @@ export function ScreenGrid({ screen, cards, hidden, onHide, onShow }: ScreenGrid
     const run = (left: number) =>
       requestAnimationFrame(() => {
         const grid = gridRef.current;
-        if (!grid) return;
+        if (!grid?.engine) return;
         const nodes: any[] = grid.engine.nodes;
         const placed = nodes.every((n) => n.w >= MIN_W) && latest.current.visible.every((c) => nodes.some((n) => n.id === c.id && n.h >= ROLLED_H));
         if (!placed && left > 0) return run(left - 1);

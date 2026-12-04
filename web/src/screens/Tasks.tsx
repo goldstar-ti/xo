@@ -9,7 +9,8 @@ import { useStore } from '../xo/store';
 import type { Task } from '../tasks/actions';
 import { Board } from '../tasks/Board';
 import { FilterBar } from '../tasks/FilterBar';
-import { ListView } from '../tasks/ListView';
+import { ArrangeButton, ScreenGrid, type CardDef } from '../screen/ScreenGrid';
+import { ListView, PartSection, partShows } from '../tasks/ListView';
 import { Manage } from '../tasks/Manage';
 import { InboxView, ProjectsView, SomedayView, WaitingView } from '../tasks/OtherViews';
 import { C3List, PhoneCards, usePhone } from '../tasks/PhoneList';
@@ -66,6 +67,82 @@ export default function Tasks({ params }: { params: string[] }) {
   const visible = base.filter((i) => matches(i.data, p, ctx));
   const hidden = base.length - visible.length;
 
+  const parts = mode === 'list' ? listParts(visible, ctx, day) : [];
+  const quickNode = <QuickAdd />;
+  const filterNode =
+    mode !== 'inbox' ? (
+      <FilterBar
+        p={filtersOf(p)}
+        ctx={ctx}
+        set={setP}
+        variant={phone ? (ribbon ? 'c3' : 'phone') : 'desktop'}
+        onSummary={() => setRightNow(true)}
+      />
+    ) : null;
+  const hiddenNode =
+    mode !== 'inbox' && anyFilter(p) && hidden > 0 ? (
+      <p className="note" data-fk="tasks-hidden">
+        {t('lists.tasks.filter.hidden', { count: hidden })}
+      </p>
+    ) : null;
+  const viewNode =
+    mode === 'projects' ? (
+      <ProjectsView visible={visible} ctx={ctx} />
+    ) : mode === 'inbox' ? (
+      <InboxView />
+    ) : mode === 'waiting' ? (
+      <WaitingView visible={visible} ctx={ctx} day={day} />
+    ) : mode === 'someday' ? (
+      <SomedayView visible={visible} ctx={ctx} />
+    ) : mode === 'board' ? (
+      <Board visible={visible} ctx={ctx} day={day} />
+    ) : mode === 'table' ? (
+      <TaskTable visible={visible} ctx={ctx} day={day} p={p} set={setP} />
+    ) : null;
+  const phoneBody = (
+    <div ref={bodyRef} className={mode === 'list' ? undefined : `tasks-${mode}`}>
+      {viewNode ??
+        (ribbon ? (
+          <C3List parts={parts} ctx={ctx} day={day} />
+        ) : (
+          <PhoneCards parts={parts} ctx={ctx} />
+        ))}
+    </div>
+  );
+  const cards: CardDef[] = [
+    { id: 'quick', label: t('screen.cards.tasks_quick'), node: quickNode, geo: { x: 0, y: 0, w: 24 } },
+    ...(filterNode
+      ? [
+          {
+            id: 'filters',
+            label: t('screen.cards.tasks_filters'),
+            node: (
+              <>
+                {filterNode}
+                {hiddenNode}
+              </>
+            ),
+            geo: { x: 0, y: 1, w: 24 },
+          },
+        ]
+      : []),
+    ...(viewNode || p.listStyle === 'cards'
+      ? [
+          {
+            id: 'view',
+            label: t('screen.cards.tasks_view'),
+            node: viewNode ?? <ListView parts={parts} ctx={ctx} style="cards" />,
+            geo: { x: 0, y: 2, w: 24 },
+          },
+        ]
+      : parts.filter(partShows).map((s, i) => ({
+          id: `part:${s.id}`,
+          label: s.title,
+          node: <PartSection part={s} ctx={ctx} />,
+          geo: { x: (i % 2) * 12, y: 2 + Math.floor(i / 2), w: 12 },
+        }))),
+  ];
+
   return (
     <TaskScreen.Provider value={{ askDelete: setDeleting }}>
       <div className="screen screen-fit tasks-screen" ref={screenRef} data-tasks-screen="" data-mode={mode}>
@@ -116,6 +193,7 @@ export default function Tasks({ params }: { params: string[] }) {
               items={[{ label: t('lists.tasks.manage'), icon: 'tabler/tags', run: () => setManage(true) }]}
             />
             {phone ? null : <FoldAllButton scopeRef={bodyRef} />}
+            {phone ? null : <ArrangeButton screen="tasks" />}
             <Button
               variant="primary"
               data-fk="tasks-add"
@@ -127,46 +205,18 @@ export default function Tasks({ params }: { params: string[] }) {
             </Button>
           </div>
         </header>
-        <QuickAdd />
-        {mode !== 'inbox' ? (
-          <FilterBar
-            p={filtersOf(p)}
-            ctx={ctx}
-            set={setP}
-            variant={phone ? (ribbon ? 'c3' : 'phone') : 'desktop'}
-            onSummary={() => setRightNow(true)}
-          />
-        ) : null}
-        {mode !== 'inbox' && anyFilter(p) && hidden > 0 ? (
-          <p className="note" data-fk="tasks-hidden">
-            {t('lists.tasks.filter.hidden', { count: hidden })}
-          </p>
-        ) : null}
-        <div ref={bodyRef} className={mode === 'list' ? undefined : `tasks-${mode}`}>
-          {mode === 'projects' ? (
-            <ProjectsView visible={visible} ctx={ctx} />
-          ) : mode === 'inbox' ? (
-            <InboxView />
-          ) : mode === 'waiting' ? (
-            <WaitingView visible={visible} ctx={ctx} day={day} />
-          ) : mode === 'someday' ? (
-            <SomedayView visible={visible} ctx={ctx} />
-          ) : mode === 'board' ? (
-            <Board visible={visible} ctx={ctx} day={day} />
-          ) : mode === 'table' ? (
-            <TaskTable visible={visible} ctx={ctx} day={day} p={p} set={setP} />
-          ) : (
-phone ? (
-            ribbon ? (
-              <C3List parts={listParts(visible, ctx, day)} ctx={ctx} day={day} />
-            ) : (
-              <PhoneCards parts={listParts(visible, ctx, day)} ctx={ctx} />
-            )
-          ) : (
-            <ListView parts={listParts(visible, ctx, day)} ctx={ctx} style={p.listStyle} />
-          )
-          )}
-        </div>
+        {phone ? (
+          <>
+            {quickNode}
+            {filterNode}
+            {hiddenNode}
+            {phoneBody}
+          </>
+        ) : (
+          <div ref={bodyRef} className={mode === 'list' ? undefined : `tasks-${mode}`}>
+            <ScreenGrid screen="tasks" cards={cards} />
+          </div>
+        )}
         <RightNow
           open={rightNow}
           p={filtersOf(p)}
