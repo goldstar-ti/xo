@@ -21,7 +21,24 @@ fails = []
 
 KITS = ("xo", "ribbon")
 SIZES = ((412, 915), (1920, 1080), (5120, 2160))
-ROUTES = ("today", "diary", "tasks", "obligations", "bills", "routine", "checkin", "settings", "gallery", "appearance", "notes", "inbox", "plan", "workbook", "more", "tracker")
+ROUTES = (
+    "today",
+    "diary",
+    "tasks",
+    "obligations",
+    "bills",
+    "routine",
+    "checkin",
+    "settings",
+    "gallery",
+    "appearance",
+    "notes",
+    "inbox",
+    "plan",
+    "workbook",
+    "more",
+    "tracker",
+)
 # Routes whose width caps a plan step has not lifted yet; they skip the screen checks. Empty since D3.
 PENDING = set()
 WIDE_ROUTES = ("settings", "appearance", "notes", "tracker", "plan", "more", "inbox", "workbook")
@@ -299,7 +316,12 @@ with sync_playwright() as p:
                 fail("gallery", kit, width, "no .gal-grid")
             else:
                 if width >= 1920 and abs(gl["gridRight"] - gl["viewRight"]) > 2:
-                    fail("gallery", kit, width, f"grid right {gl['gridRight']:.0f} vs content right {gl['viewRight']:.0f}")
+                    fail(
+                        "gallery",
+                        kit,
+                        width,
+                        f"grid right {gl['gridRight']:.0f} vs content right {gl['viewRight']:.0f}",
+                    )
                 if width >= 1920:
                     for rw in gl["rows"]:
                         if rw < 0.5 * gl["gridW"]:
@@ -309,7 +331,12 @@ with sync_playwright() as p:
                         if None in gl["tops"] or max(gl["tops"]) - min(gl["tops"]) > 4:
                             fail("gallery", kit, width, f"mixer steps 2-4 not side by side: tops {gl['tops']}")
                         if "s4Right" in gl and gl["s4Right"] < gl["bodyRight"] - 0.03 * gl["bodyW"]:
-                            fail("gallery", kit, width, f"mixer step 4 right {gl['s4Right']:.0f} short of card body right {gl['bodyRight']:.0f}")
+                            fail(
+                                "gallery",
+                                kit,
+                                width,
+                                f"mixer step 4 right {gl['s4Right']:.0f} short of card body right {gl['bodyRight']:.0f}",
+                            )
                     elif width <= 412 and None not in gl["lefts"] and max(gl["lefts"]) - min(gl["lefts"]) > 2:
                         fail("gallery", kit, width, f"mixer steps not stacked: lefts {gl['lefts']}")
             if width == 1920:
