@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { t } from '../xo/text';
+import { GalSection, Spec } from './Shell';
 import { ColourField, ColourOrTheme, NumStep, RangeDial, StepScale } from '../ui';
 
 /** Gallery section for dials, steppers, scales and colour fields. */
@@ -11,9 +12,8 @@ export function DialsSection() {
   const [themeCol, setThemeCol] = useState('');
 
   return (
-    <section className="gal-sec" data-gal="dials">
-      <h2>{t('gallery.sections.dials')}</h2>
-      <div className="gal-row">
+    <GalSection id="dials" icon="tabler/adjustments-horizontal">
+      <Spec name="range_dial" full>
         <div data-gal-example="range-dial">
           <RangeDial
             id="gal-range"
@@ -28,6 +28,8 @@ export function DialsSection() {
             onChange={setRange}
           />
         </div>
+      </Spec>
+      <Spec name="num_step">
         <div data-gal-example="num-step">
           <NumStep
             label={t('appearance.preview.samples.stepper')}
@@ -39,6 +41,8 @@ export function DialsSection() {
             onChange={setNum}
           />
         </div>
+      </Spec>
+      <Spec name="step_scale">
         <div data-gal-example="step-scale">
           <StepScale
             label={t('appearance.preview.samples.scale')}
@@ -47,6 +51,8 @@ export function DialsSection() {
             onChange={setScale}
           />
         </div>
+      </Spec>
+      <Spec name="colour_field">
         <div data-gal-example="colour-field">
           <ColourField
             value={hex}
@@ -57,6 +63,8 @@ export function DialsSection() {
         <span className="meta" data-gal-hex="">
           {hex}
         </span>
+      </Spec>
+      <Spec name="colour_or_theme">
         <div data-gal-example="colour-or-theme">
           <ColourOrTheme
             label={t('appearance.preview.samples.name')}
@@ -69,7 +77,7 @@ export function DialsSection() {
             note={t('appearance.preview.samples.day')}
           />
         </div>
-      </div>
-    </section>
+      </Spec>
+    </GalSection>
   );
 }

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { t } from '../xo/text';
+import { GalSection, Spec } from './Shell';
 import { Disclosure, FoldAllButton, TabStrip, Tree } from '../ui';
 
 /** Gallery section for disclosures, fold-all button, tab strip and tree. */
@@ -9,22 +10,28 @@ export function FoldsSection() {
   const [sel, setSel] = useState('a');
 
   return (
-    <section className="gal-sec" data-gal="folds">
-      <h2>{t('gallery.sections.folds')}</h2>
-      <div ref={scopeRef} className="gal-row">
-        <div data-gal-example="fold-all">
-          <FoldAllButton scopeRef={scopeRef} />
+    <GalSection id="folds" icon="tabler/fold">
+      <Spec name="disclosure" full>
+        <div
+          ref={scopeRef}
+          style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: '0.5rem', width: '100%' }}
+        >
+          <div data-gal-example="fold-all">
+            <FoldAllButton scopeRef={scopeRef} />
         </div>
-        <div data-gal-example="disclosure">
-          <Disclosure title={t('appearance.preview.samples.tab_one')} icon="tabler/calendar-due" count={4}>
-            <p>{t('appearance.preview.samples.notice')}</p>
-          </Disclosure>
+          <div data-gal-example="disclosure">
+            <Disclosure title={t('appearance.preview.samples.tab_one')} icon="tabler/calendar-due" count={4}>
+              <p>{t('appearance.preview.samples.notice')}</p>
+            </Disclosure>
         </div>
-        <div data-gal-example="disclosure-two">
-          <Disclosure title={t('appearance.preview.samples.tab_two')}>
-            <p>{t('appearance.preview.samples.callout')}</p>
-          </Disclosure>
+          <div data-gal-example="disclosure-two">
+            <Disclosure title={t('appearance.preview.samples.tab_two')}>
+              <p>{t('appearance.preview.samples.callout')}</p>
+            </Disclosure>
         </div>
+        </div>
+      </Spec>
+      <Spec name="tab_strip" wide>
         <div data-gal-example="tab-strip">
           <TabStrip
             label={t('appearance.preview.samples.tabs_label')}
@@ -36,6 +43,8 @@ export function FoldsSection() {
             ]}
           />
         </div>
+      </Spec>
+      <Spec name="tree" wide>
         <div data-gal-example="tree">
           <Tree
             label={t('appearance.preview.samples.tabs_label')}
@@ -54,7 +63,7 @@ export function FoldsSection() {
             ]}
           />
         </div>
-      </div>
-    </section>
+      </Spec>
+    </GalSection>
   );
 }

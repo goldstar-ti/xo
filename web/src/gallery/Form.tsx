@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { t } from '../xo/text';
+import { GalSection, Spec } from './Shell';
 import { Chip, Form, formOutput, type FormFieldDef, type FormValues } from '../ui';
 
 /** Gallery section for Form with a show-if field. */
@@ -50,9 +51,8 @@ export function FormSection() {
   ];
 
   return (
-    <section className="gal-sec" data-gal="form">
-      <h2>{t('gallery.sections.form')}</h2>
-      <div className="gal-row">
+    <GalSection id="form" icon="tabler/checklist">
+      <Spec name="form_showif" wide>
         <div data-gal-example="form-showif">
           <Form
             fields={fields}
@@ -64,6 +64,8 @@ export function FormSection() {
           />
           {saved ? <p className="note" data-fk="gal-form-out">{saved}</p> : null}
         </div>
+      </Spec>
+      <Spec name="form_tabs" wide>
         <div data-gal-example="form-tabs">
           <Form
             fields={tabFields}
@@ -79,7 +81,7 @@ export function FormSection() {
           />
           {tabSaved ? <p className="note" data-fk="gal-tabs-out">{tabSaved}</p> : null}
         </div>
-      </div>
-    </section>
+      </Spec>
+    </GalSection>
   );
 }

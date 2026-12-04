@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { t } from '../xo/text';
+import { GalSection, Spec } from './Shell';
 import { Button, Callout, LeadCard, LinkRow, Pager, Progress, SortList, Stat } from '../ui';
 
 /** Gallery section for callouts, progress, stats, link rows, lead cards, sort lists and pagers. */
@@ -8,28 +9,8 @@ export function DisplaySection() {
   const pageItems = ['One', 'Two', 'Three', 'Four', 'Five'];
 
   return (
-    <section className="gal-sec" data-gal="display">
-      <h2>{t('gallery.sections.display')}</h2>
-      <div className="gal-row">
-        <div data-gal-example="callout">
-          <Callout kind="warning" icon="tabler/info-circle">
-            {t('appearance.preview.samples.callout')}
-          </Callout>
-        </div>
-        <div data-gal-example="progress">
-          <Progress value={0.4} label={t('appearance.preview.samples.progress')} />
-        </div>
-        <div data-gal-example="stat">
-          <Stat label={t('appearance.preview.samples.figure_label')} value="12" />
-        </div>
-        <div data-gal-example="link-row">
-          <LinkRow
-            icon="tabler/calendar"
-            title={t('appearance.preview.samples.link_title')}
-            sub={t('appearance.preview.samples.link_sub')}
-            href="#/gallery"
-          />
-        </div>
+    <GalSection id="display" icon="tabler/layout-rows">
+      <Spec name="lead_card" wide>
         <div data-gal-example="lead-card">
           <LeadCard
             icon="tabler/clock-play"
@@ -46,6 +27,35 @@ export function DisplaySection() {
             module="today"
           />
         </div>
+      </Spec>
+      <Spec name="callout" wide>
+        <div data-gal-example="callout">
+          <Callout kind="warning" icon="tabler/info-circle">
+            {t('appearance.preview.samples.callout')}
+          </Callout>
+        </div>
+      </Spec>
+      <Spec name="stat">
+        <div data-gal-example="stat">
+          <Stat label={t('appearance.preview.samples.figure_label')} value="12" />
+        </div>
+      </Spec>
+      <Spec name="progress">
+        <div data-gal-example="progress">
+          <Progress value={0.4} label={t('appearance.preview.samples.progress')} />
+        </div>
+      </Spec>
+      <Spec name="link_row" wide>
+        <div data-gal-example="link-row">
+          <LinkRow
+            icon="tabler/calendar"
+            title={t('appearance.preview.samples.link_title')}
+            sub={t('appearance.preview.samples.link_sub')}
+            href="#/gallery"
+          />
+        </div>
+      </Spec>
+      <Spec name="sort_list" wide>
         <div data-gal-example="sort-list">
           <SortList
             items={order}
@@ -53,6 +63,8 @@ export function DisplaySection() {
             onMove={(_f, _t, next) => setOrder(next)}
           />
         </div>
+      </Spec>
+      <Spec name="pager" wide>
         <div data-gal-example="pager">
           <Pager
             items={pageItems}
@@ -61,7 +73,7 @@ export function DisplaySection() {
             render={(item) => <li key={item}>{item}</li>}
           />
         </div>
-      </div>
-    </section>
+      </Spec>
+    </GalSection>
   );
 }

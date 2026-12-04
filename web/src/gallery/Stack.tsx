@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { t } from '../xo/text';
+import { GalSection, Spec } from './Shell';
 import { StackButton, StackGroup } from '../ui';
 
 /** Gallery section for icon-over-label stack buttons and stack choice groups. */
@@ -23,9 +24,8 @@ export function StackSection() {
   ];
 
   return (
-    <section className="gal-sec" data-gal="stack">
-      <h2>{t('gallery.sections.stack')}</h2>
-      <div className="gal-row">
+    <GalSection id="stack" icon="tabler/layout-grid">
+      <Spec name="stack_where" wide>
         <div data-gal-example="stack-where">
           <StackGroup
             label={t('gallery.samples.where')}
@@ -36,6 +36,13 @@ export function StackSection() {
             fk="g-where"
           />
         </div>
+      </Spec>
+      <Spec name="stack_one">
+        <div data-gal-example="stack-one">
+          <StackButton label={t('gallery.samples.home')} icon="tabler/home" count={4} />
+        </div>
+      </Spec>
+      <Spec name="stack_focus" full>
         <div data-gal-example="stack-focus">
           <StackGroup
             label={t('gallery.samples.focus')}
@@ -45,6 +52,8 @@ export function StackSection() {
             size="sm"
           />
         </div>
+      </Spec>
+      <Spec name="stack_multi" wide>
         <div data-gal-example="stack-multi">
           <StackGroup
             label={t('gallery.samples.where')}
@@ -55,10 +64,7 @@ export function StackSection() {
             multi
           />
         </div>
-        <div data-gal-example="stack-one">
-          <StackButton label={t('gallery.samples.home')} icon="tabler/home" count={4} />
-        </div>
-      </div>
-    </section>
+      </Spec>
+    </GalSection>
   );
 }
