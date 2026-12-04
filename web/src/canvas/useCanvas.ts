@@ -87,6 +87,22 @@ export function useCanvas() {
   const live = useRef({ shown, activeId });
   live.current = { shown, activeId };
   const dataOf = (id: string) => live.current.shown.find((e) => e.id === id)?.data;
+  /** Copies written but not yet confirmed by the store (store.save only updates its items after the server replies). */
+  const pending = useRef(new Map<string, Canvas>());
+  /** The newest copy of a canvas: the open drag, then a save in flight, then the stored item, then the last render. */
+  const fresh = (id: string): Canvas | undefined => {
+    const d = draftRef.current;
+    if (d && d.id === id) return d.data;
+    const p = pending.current.get(id);
+    if (p) return p;
+    const it = store.get(id);
+    return it ? clean(it.data) : dataOf(id);
+  };
+  /** Saves a copy, keeping it as the freshest one until the store has it. */
+  const write = async (id: string, next: Canvas) => {
+    pending.current.set(id, next);
+    try { await store.save('canvas', id, next, { silent: true }); } finally { if (pending.current.get(id) === next) pending.current.delete(id); }
+  };
 
   const ids = useMemo(() => Object.keys(active.items).filter((id) => defOf(id) && widgetOn(typeOf(id))).sort((a, b) => {
     const ga = active.items[a];
@@ -102,7 +118,7 @@ export function useCanvas() {
     draftRef.current = null;
     try {
       if (!store.get(d.id)) await store.save('canvas', d.id, d.before, { silent: true });
-      await store.save('canvas', d.id, d.data, { silent: true });
+      await write(d.id, d.data);
       record('canvas', t(`canvas.change.${d.label}`), [{ id: d.id, kind: 'canvas', day: null, before: d.before, after: d.data }]);
     } catch (err) { fail(err as Error); }
   }, []);
@@ -119,7 +135,7 @@ export function useCanvas() {
     const copies = new Map<string, Canvas>();
     const before = new Map<string, unknown>();
     for (const id of canvasIds) {
-      const cur = live.current.shown.find((e) => e.id === id)?.data;
+      const cur = fresh(id);
       if (!cur) continue;
       copies.set(id, copy(cur));
       before.set(id, snapshot(id)?.data ?? copy(cur));
@@ -129,7 +145,7 @@ export function useCanvas() {
       const changes = [];
       for (const [id, next] of copies) {
         if (!store.get(id)) await store.save('canvas', id, before.get(id), { silent: true });
-        await store.save('canvas', id, next, { silent: true });
+        await write(id, next);
         changes.push({ id, kind: 'canvas', day: null, before: before.get(id), after: next });
       }
       record('canvas', t(`canvas.change.${label}`), changes);
@@ -153,7 +169,7 @@ export function useCanvas() {
 
   /** Called by the board after a drag, a resize or a layout pass: merges into the open step and saves after a pause. */
   const setGeometry = (next: Record<string, Geo>) => {
-    const cur = draftRef.current?.data ?? dataOf(activeId);
+    const cur = fresh(activeId);
     if (!cur || phone) return;
     let moved = false;
     let resized = false;
