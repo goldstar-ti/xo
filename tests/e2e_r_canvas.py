@@ -240,6 +240,38 @@ with sync_playwright() as p:
         expect(body).to_be_attached()
     expect(pg.locator(".xo-w-body .empty", has_text=W("canvas.r.widget_failed"))).to_have_count(0)
 
+    # R8k: every widget in WIDGET_META draws.
+    ids = pg.evaluate("import('/js/widget-meta.js').then((m) => m.WIDGET_META.map((w) => w.id))")
+    more = [wid for wid in ids if wid not in bridge]
+    more_canvas = {
+        "title": "R8 more",
+        "icon": "",
+        "order": 97,
+        "items": {wid: {"x": (i % 4) * 6, "y": (i // 4) * 12, "w": 6, "h": 12} for i, wid in enumerate(more)},
+        "closed": {},
+        "rolled": {},
+        "opts": {},
+    }
+    pg.evaluate(
+        "async ([c]) => { await (await import('/js/store.js')).save('canvas', 'canvas:r8-c', c); "
+        "localStorage.setItem('xo-canvas', 'canvas:r8-c'); }",
+        [more_canvas],
+    )
+    pg.reload()
+    pg.wait_for_selector(".xo-canvas-bar")
+    for wid in more:
+        body = pg.locator(f'.grid-stack-item[data-widget="{wid}"] .xo-w-body > *').first
+        expect(body).to_be_attached()
+    expect(pg.locator(".xo-w-body .empty", has_text=W("canvas.r.widget_failed"))).to_have_count(0)
+    tools = pg.locator(".xo-canvas-tools")
+    tools.get_by_role("button", name=W("canvas.widgets_btn")).click()
+    rows = pg.locator('.xo-widgets [role="treeitem"]:not([data-key^="group:"])')
+    expect(rows).to_have_count(len(ids))
+    # The fold-all button shuts every group.
+    pg.locator(".xo-widgets .xo-fold").click()
+    expect(pg.locator('.xo-widgets [role="treeitem"][aria-expanded="true"]')).to_have_count(0)
+    pg.keyboard.press("Escape")
+
     pg.evaluate(CLEAN)
     b.close()
 
