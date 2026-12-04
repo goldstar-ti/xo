@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../xo/text';
+import { detailColumn, detailFits } from '../shell/detail';
 import { IconButton } from './IconButton';
 
 const GAP = 6;
@@ -17,14 +18,24 @@ export interface PopoverProps {
   children?: ReactNode;
 }
 
-/** Non-modal popover beside an anchor (or modal sheet on a phone) matching openPopover() in popover.js. */
+// The form open in the detail column now; a new one closes it first, as openDetail() does in detail.js.
+let detailCurrent: (() => void) | null = null;
+
+/**
+ * Non-modal popover beside an anchor (or modal sheet on a phone) matching openPopover() in popover.js. A form (`form`) opens
+ * in the page's detail column instead when the window and the screen are wide enough (detailFits), as openDetail() does.
+ */
 export function Popover({ open, title, anchorRef, form = true, wide = false, onClose, children }: PopoverProps) {
   const dlgRef = useRef<HTMLDialogElement>(null);
   const phone = typeof window !== 'undefined' && window.matchMedia(PHONE).matches;
+  // Decided once when the popover opens, so a form does not jump between the column and a popover while it is open.
+  const inColumn = useMemo(() => open && form && !phone && detailFits(), [open, form, phone]);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   const place = useCallback(() => {
     const dlg = dlgRef.current;
-    if (!dlg || phone) return;
+    if (!dlg || phone || inColumn) return;
     const anchor = anchorRef?.current;
     const vw = document.documentElement.clientWidth;
     const vh = window.innerHeight;
@@ -45,7 +56,7 @@ export function Popover({ open, title, anchorRef, form = true, wide = false, onC
     const hgt = Math.min(dlg.offsetHeight, room);
     dlg.style.left = `${Math.min(Math.max(a.left, EDGE), Math.max(vw - w - EDGE, EDGE))}px`;
     dlg.style.top = `${flip ? Math.max(a.top - GAP - hgt, EDGE) : a.bottom + GAP}px`;
-  }, [anchorRef, phone]);
+  }, [anchorRef, phone, inColumn]);
 
   useLayoutEffect(() => {
     const dlg = dlgRef.current;
@@ -61,10 +72,33 @@ export function Popover({ open, title, anchorRef, form = true, wide = false, onC
     }
   }, [open, phone, place]);
 
+  // The detail column: one form at a time, the page marked while it is open, focus into the form and back to the opener after.
+  useLayoutEffect(() => {
+    if (!open || !inColumn) return;
+    const dlg = dlgRef.current;
+    const opener = document.activeElement && document.activeElement !== document.body ? (document.activeElement as HTMLElement) : null;
+    const mine = () => closeRef.current();
+    detailCurrent?.();
+    detailCurrent = mine;
+    document.documentElement.dataset.detail = '';
+    dlg?.querySelector<HTMLElement>('input:not([type="hidden"]), select, textarea')?.focus();
+    return () => {
+      if (detailCurrent === mine) {
+        detailCurrent = null;
+        document.documentElement.removeAttribute('data-detail');
+      }
+      const now = document.activeElement;
+      if (opener?.isConnected && (!now || now === document.body || dlg?.contains(now))) opener.focus();
+    };
+  }, [open, inColumn]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // A form in the column closes on Escape even when the focus is outside it, unless another dialog has the focus.
+        const host = document.activeElement?.closest?.('dialog');
+        if (inColumn && host && host !== dlgRef.current) return;
         e.preventDefault();
         onClose();
       }
@@ -85,9 +119,32 @@ export function Popover({ open, title, anchorRef, form = true, wide = false, onC
       document.removeEventListener('pointerdown', onOutside, true);
       window.removeEventListener('resize', place);
     };
-  }, [open, form, anchorRef, onClose, place]);
+  }, [open, form, anchorRef, onClose, place, inColumn]);
 
   if (!open) return null;
+
+  const column = inColumn ? detailColumn() : null;
+  if (column) {
+    return createPortal(
+      <dialog
+        ref={dlgRef}
+        className="xo-detail"
+        data-form=""
+        open
+        onCancel={(e) => {
+          e.preventDefault();
+          onClose();
+        }}
+      >
+        <div className="xo-detail-head">
+          <h2>{title}</h2>
+          <IconButton icon="x" label={t('common.close')} onClick={onClose} />
+        </div>
+        {children}
+      </dialog>,
+      column,
+    );
+  }
 
   const cls = ['xo-pop', wide && 'wide', phone && 'sheet'].filter(Boolean).join(' ');
 

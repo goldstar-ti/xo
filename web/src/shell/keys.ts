@@ -5,6 +5,7 @@ import { t } from '../xo/text';
 import { notify } from '../ui';
 import { dictate, voiceEnabled } from '../xo/voice';
 import { toggleAllSource } from '../editor/sources';
+import { closeActiveTab, cycleTab, paneOn, toggleMax, togglePane } from './panestore';
 
 type Run = (e: KeyboardEvent) => boolean | void;
 const globals = new Map<string, Run>();
@@ -117,7 +118,7 @@ export function toggleColourful(): void {
   notify(t((L.active().look as any).colourful ? 'keys.colourful_on' : 'keys.colourful_off'));
 }
 
-/** Registers the global actions the shell owns: palette, shortcut list, dictation, Markdown view, theme, zoom and Colourful. */
+/** Registers the global actions the shell owns: palette, shortcut list, dictation, Markdown view, theme, zoom, Colourful and the side pane. */
 export function useShellKeys(): void {
   useEffect(() => {
     const L = () => window.XOLook;
@@ -146,6 +147,12 @@ export function useShellKeys(): void {
         }),
       ),
       registerGlobal('global.colourful', () => toggleColourful()),
+      // The side pane's keys do nothing when the pane is off, so the key is left to the page.
+      registerGlobal('global.pane_toggle', () => (paneOn() ? (togglePane(), true) : false)),
+      registerGlobal('global.pane_max', () => (paneOn() ? (toggleMax(), true) : false)),
+      registerGlobal('global.pane_close', () => (paneOn() ? (closeActiveTab(), true) : false)),
+      registerGlobal('global.tab_prev', () => (paneOn() ? (cycleTab(-1), true) : false)),
+      registerGlobal('global.tab_next', () => (paneOn() ? (cycleTab(1), true) : false)),
     ];
     return () => offs.forEach((off) => off());
   }, []);

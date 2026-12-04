@@ -21,6 +21,9 @@ import { Palette } from './shell/Palette';
 import { Shortcuts } from './shell/Shortcuts';
 import { signOut } from './shell/session';
 import { resolve } from './shell/start';
+import { Pane, openInPane, paneTarget } from './shell/Pane';
+import { usePane } from './shell/panestore';
+import { setDetailColumn } from './shell/detail';
 
 export type Boot = 'ready' | 'signed-out' | 'failed';
 
@@ -64,7 +67,13 @@ export function App({
   const [notice, setNotice] = useState(message);
   const hash = useHash();
   const { prefs, L } = useLook();
-  const current = resolve(hash, prefs);
+  const pane = usePane();
+  // On a wide window Settings, Appearance and a check-in open as tabs in the side pane, and the address goes back to the
+  // main screen's hash, so the screen behind is never left. The first draw of such an address shows Today behind the pane.
+  const mainHash = useRef('#/today');
+  const routed = resolve(hash, prefs);
+  const toPane = boot === 'ready' && pane.on && !!paneTarget(routed.name, routed.params);
+  const current = toPane ? resolve(mainHash.current, prefs) : routed;
   const date = useMarkDate();
   const shown = useRef('');
   const hiddenAt = useRef(0);
@@ -109,6 +118,17 @@ export function App({
       window.removeEventListener('xo:sign-out', onSignOut);
     };
   }, []);
+
+  useEffect(() => {
+    if (boot !== 'ready') return;
+    if (toPane) {
+      openInPane(routed.name, routed.params);
+      history.replaceState(null, '', mainHash.current);
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    } else {
+      mainHash.current = hash || `#/${routed.name}`;
+    }
+  }, [boot, hash, toPane]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // An unknown or switched-off screen, or an empty address, shows the screen drawn in the address bar.
   useEffect(() => {
@@ -206,7 +226,9 @@ export function App({
         <main id="view" tabIndex={-1}>
           <Suspense fallback={<p className="loading">Opening&hellip;</p>}>{screen}</Suspense>
         </main>
+        <aside id="detail" className="detail-col" aria-label={t('common.details')} ref={setDetailColumn} />
       </div>
+      <Pane />
       <PlanFloat />
       <BottomTabs current={current.name} />
       <Palette />

@@ -7,6 +7,7 @@ import {
   subscribe, unmute, unreadCount, type MuteRule, type Notice,
 } from '../xo/notices';
 import { Badge, Button, Field, Icon, IconButton, Input, Menu, Popover, Segmented } from '../ui';
+import { openTab, paneOn } from './panestore';
 
 const SNOOZES: [string, number | 'tomorrow' | null][] = [
   ['snooze_15', 15], ['snooze_60', 60], ['snooze_tomorrow', 'tomorrow'], ['snooze_always', null],
@@ -181,6 +182,17 @@ export function NoticeList({ limit = 0, header = true, tools = false, cat = '' }
   );
 }
 
+/** The messages as a tab in the side pane; opening them marks all read. */
+export function openNoticesTab(): void {
+  const node = (
+    <div className="notice-pop">
+      <NoticeList tools />
+    </div>
+  );
+  openTab({ key: 'notices', title: t('notices.open'), kind: 'page', icon: 'tabler/bell', render: () => node });
+  void markAllRead();
+}
+
 /** The header's messages button: a dot while some are unread, and the history in a popover. */
 export function BellButton() {
   const [open, setOpen] = useState(false);
@@ -189,6 +201,11 @@ export function BellButton() {
   const load = useCallback(() => { void unreadCount().then(setUnread); }, []);
   useChanges(load);
   const show = useCallback(() => {
+    // On a wide window the history opens as a pane tab (the pane's launcher and the bell share it).
+    if (paneOn()) {
+      openNoticesTab();
+      return;
+    }
     setOpen(true);
     void markAllRead();
   }, []);

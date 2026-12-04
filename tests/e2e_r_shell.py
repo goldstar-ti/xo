@@ -245,6 +245,70 @@ with sync_playwright() as p:
     pg.get_by_role("button", name=W("common.sign_in")).click()
     pg.wait_for_selector(".today-screen", timeout=20000)
 
+    # R8m: the pane with Settings, pins, the dock and the detail column.
+    pctx = b.new_context(viewport={"width": 1600, "height": 900}, timezone_id="Australia/Perth", locale="en-AU")
+    pp = pctx.new_page()
+    pp.set_default_timeout(15000)
+    pp.on("console", lambda m: errors.append(m.text) if m.type == "error" and "401" not in m.text else None)
+    pp.on("pageerror", lambda e: errors.append(str(e)))
+    pp.on(
+        "request",
+        lambda r: (
+            offsite.append(r.url)
+            if urlparse(r.url).netloc not in (ORIGIN, "") and not r.url.startswith("data:")
+            else None
+        ),
+    )
+    pp.goto(BASE + "/r/")
+    pp.fill("#a-name", "tester")
+    pp.fill("#a-pass", "orbit-walnut-ferry-linen-42")
+    pp.get_by_role("button", name=W("common.sign_in")).click()
+    pp.wait_for_selector(".today-screen", timeout=20000)
+    dock0 = pp.evaluate(GET, "dock")
+
+    # Settings opens as a pane tab and the address goes back to Today.
+    pp.goto(BASE + "/r/#/settings")
+    until(pp, "() => location.hash === '#/today'")
+    tab = pp.locator(".pane .pane-tab-wrap", has_text=W("app.nav.settings"))
+    expect(tab).to_be_visible()
+    expect(pp.locator("aside.pane .settings-body")).to_be_visible()
+
+    # Pin and close.
+    pin = tab.locator(".pane-tab-pin")
+    was = pin.get_attribute("aria-pressed")
+    pin.click()
+    expect(pin).to_have_attribute("aria-pressed", "false" if was == "true" else "true")
+    pin.click()
+    expect(pin).to_have_attribute("aria-pressed", was)
+    tab.locator(".pane-tab-close").click()
+    expect(pp.locator(".pane-dock")).to_be_visible()
+
+    # The dock: add a widget, undo it with Ctrl+Z inside the dock, redo it.
+    pp.locator(".pane-dock .dock-add").click()
+    pp.get_by_role("treeitem", name=W("canvas.widgets.clock"), exact=True).click()
+    has_clock = "async () => !!(await import('/js/store.js')).get('dock')?.data?.items?.clock"
+    until(pp, has_clock)
+    expect(pp.locator(".pane-dock .grid-stack-item[data-widget='clock']")).to_be_visible()
+    pp.locator(".pane-dock .dock-add").focus()
+    pp.keyboard.press("Control+z")
+    until(pp, "async () => !(await import('/js/store.js')).get('dock')?.data?.items?.clock")
+    pp.keyboard.press("Control+Shift+z")
+    until(pp, has_clock)
+
+    # A form opens in the detail column when the screen is wide.
+    pp.set_viewport_size({"width": 2600, "height": 1200})
+    pp.goto(BASE + "/r/#/routine/new")
+    expect(pp.locator("#detail dialog.xo-detail")).to_be_visible()
+    pp.keyboard.press("Escape")
+    expect(pp.locator("#detail dialog.xo-detail")).to_have_count(0)
+
+    if dock0 is not None:
+        pp.evaluate(SAVE, ["dock", "dock", dock0])
+    else:
+        pp.evaluate(DROP, ["dock"])
+    pp.evaluate("() => localStorage.removeItem('xo-r-undo')")
+    pctx.close()
+
     b.close()
 
 assert not errors, errors

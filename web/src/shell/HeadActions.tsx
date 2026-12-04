@@ -5,9 +5,17 @@ import { t } from '../xo/text';
 import { IconButton, Popover } from '../ui';
 import { CaptureButton } from '../inbox/Capture';
 import { LookPanel } from './LookPanel';
+import { PlanCardBody } from '../plan/PlanCard';
 import { BellButton } from './Notices';
+import { openTab, paneOn } from './panestore';
 
-const openPlanCard = () => {
+/** The plan card: a tab in the side pane on a wide window, else the card over My plan. */
+export const openPlanCard = (): void => {
+  if (paneOn()) {
+    const node = <PlanCardBody />;
+    openTab({ key: 'plan-card', title: t('plan.card.title'), kind: 'form', icon: 'tabler/lifebuoy', render: () => node });
+    return;
+  }
   location.hash = '#/plan/card';
 };
 

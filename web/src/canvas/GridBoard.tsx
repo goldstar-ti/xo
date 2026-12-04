@@ -22,12 +22,14 @@ export interface GridBoardProps {
   /** `xo-board` or `dock-grid`. */
   className: string;
   label?: string;
+  /** Columns across the board (the canvas has 24; the dock has 6). Read once, when the board starts. */
+  columns?: number;
 }
 
 const geoKey = (g: Partial<Geo>) => `${g.x ?? ''},${g.y ?? ''},${g.w ?? ''},${g.h ?? ''}`;
 
 /** The board: React draws each .grid-stack-item; GridStack only positions them. */
-export function GridBoard({ ids, geo, margin, float, onChange, renderItem, itemProps, className, label }: GridBoardProps) {
+export function GridBoard({ ids, geo, margin, float, onChange, renderItem, itemProps, className, label, columns = COLUMNS }: GridBoardProps) {
   const boardRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<any>(null);
   const [ready, setReady] = useState(false);
@@ -36,8 +38,8 @@ export function GridBoard({ ids, geo, margin, float, onChange, renderItem, itemP
   const applied = useRef(new WeakMap<HTMLElement, string[]>());
   const syncing = useRef(false);
   const busy = useRef(false);
-  const latest = useRef({ onChange, margin, float });
-  latest.current = { onChange, margin, float };
+  const latest = useRef({ onChange, margin, float, columns });
+  latest.current = { onChange, margin, float, columns };
 
   // One stable ref callback per id: a new function each render would detach and re-add every item.
   const refFor = useCallback((id: string) => {
@@ -64,7 +66,7 @@ export function GridBoard({ ids, geo, margin, float, onChange, renderItem, itemP
       const board = boardRef.current;
       if (dead || !board) return;
       grid = GridStack.init({
-        column: COLUMNS,
+        column: latest.current.columns,
         cellHeight: CELL_PX,
         margin: latest.current.margin,
         float: latest.current.float,

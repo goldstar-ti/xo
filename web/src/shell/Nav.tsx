@@ -6,9 +6,13 @@ import { useLook } from '../xo/look';
 import { useStore } from '../xo/store';
 import { IconPicker } from '../appearance/IconPicker';
 import { Icon, MenuList, type MenuItem } from '../ui';
+import { openInPane } from './Pane';
+import { usePane } from './panestore';
 import { tabKeys, visibleNav } from './start';
 
 const LONG_PRESS_MS = 550;
+/** Screens that open in the side pane on a wide window. */
+const PANE_NAV = ['appearance', 'settings'];
 
 const conceptVar = (k: string): CSSProperties =>
   k === 'more' ? {} : ({ '--concept': `var(--concept-${k === 'inbox' ? 'tasks' : k})` } as CSSProperties);
@@ -24,9 +28,13 @@ export function NavLink({ k, current, side }: { k: string; current: string; side
   const on = k === current || (k === 'more' && !tabKeys(prefs).includes(current));
   const label = k === 'more' ? t('app.more') : screenName(k);
   const collapsed = side && prefs.side === 'icons';
+  const paneState = usePane();
+  const inPane = PANE_NAV.includes(k) && paneState.on;
+  const tip = [collapsed ? label : '', inPane ? t('canvas.rail_pane') : ''].filter(Boolean).join('. ');
 
   const items: MenuItem[] = [
     { id: 'open', label: t('common.menu.open'), icon: 'tabler/external-link', run: () => { location.hash = `#/${k}`; } },
+    ...(inPane ? [{ id: 'pane', label: t('common.menu.pane'), icon: 'tabler/layout-sidebar-right', run: () => { openInPane(k); } }] : []),
     { id: 'icon', label: t('common.menu.icon'), icon: 'tabler/icons', run: () => setPicking(true) },
     ...(k !== 'appearance' && k !== 'more'
       ? [{
@@ -63,10 +71,10 @@ export function NavLink({ k, current, side }: { k: string; current: string; side
         ref={ref}
         href={`#/${k}`}
         data-nav={k}
-        style={conceptVar(k)}
         className={on ? 'on' : undefined}
         aria-current={on ? 'page' : undefined}
-        title={collapsed ? label : undefined}
+        title={tip || undefined}
+        style={inPane ? { ...conceptVar(k), position: 'relative' } : conceptVar(k)}
         onContextMenu={onContext}
         onPointerDown={onDown}
         onPointerUp={stop}
@@ -81,6 +89,13 @@ export function NavLink({ k, current, side }: { k: string; current: string; side
       >
         <Icon value={screenIcon(k)} />
         <span className="nav-label">{label}</span>
+        {inPane ? (
+          <span
+            className="nav-dot"
+            aria-hidden="true"
+            style={{ position: 'absolute', top: '0.4rem', right: '0.5rem', width: '0.5rem', height: '0.5rem', borderRadius: '50%', background: 'var(--leaf)' }}
+          />
+        ) : null}
         {k === 'inbox' ? (
           <span
             className="nav-count tw:ml-auto tw:text-xs tw:rounded-pill tw:bg-leaf-soft tw:text-leaf-ink tw:px-2"
