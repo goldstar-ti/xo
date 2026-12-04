@@ -58,7 +58,7 @@ export function FieldsSection() {
           <TickBox label={t('appearance.preview.samples.tick')} checked={tickOn} onChange={setTickOn} />
         </div>
       </Spec>
-      <Spec name="segmented">
+      <Spec name="segmented" wide>
         <div data-gal-example="segmented">
           <Segmented
             label={t('appearance.preview.samples.seg_label')}

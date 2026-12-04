@@ -52,7 +52,7 @@ export function DialsSection() {
           />
         </div>
       </Spec>
-      <Spec name="colour_field">
+      <Spec name="colour_field" wide>
         <div data-gal-example="colour-field">
           <ColourField
             value={hex}
@@ -64,7 +64,7 @@ export function DialsSection() {
           {hex}
         </span>
       </Spec>
-      <Spec name="colour_or_theme">
+      <Spec name="colour_or_theme" wide>
         <div data-gal-example="colour-or-theme">
           <ColourOrTheme
             label={t('appearance.preview.samples.name')}

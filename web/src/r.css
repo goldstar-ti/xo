@@ -6,7 +6,10 @@
 .gal-head-text h1, .gal-head-text .note { margin: 0; }
 .gal-head-text .note { max-width: 62ch; }
 .gal-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-.gal-tools .xo-search { width: min(17.5rem, 100%); }
+.gal-tools .xo-search { width: min(15rem, 100%); }
+.gal-tools > * { flex: none; white-space: nowrap; }
+.gal-tools > .xo-search, .gal-tools > :has(.xo-search) { flex: 0 1 auto; }
+@media (min-width: 64rem) { .gal-tools { flex-wrap: nowrap; } }
 .gal-nav { display: flex; flex-wrap: nowrap; gap: 0.5rem; overflow-x: auto; min-width: 0; max-width: 100%; contain: inline-size; scrollbar-width: none; padding-block: 0.125rem; margin-block: calc(1.25rem * var(--d, 0.8)); }
 .gal-nav > .chip { flex: none; }
 .gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr)); align-items: start; gap: calc(1.25rem * var(--d, 0.8)); }
@@ -23,6 +26,8 @@
 .gal-full { grid-column: 1 / -1; }
 @container (max-width: 23rem) { .gal-wide { grid-column: 1 / -1; } }
 .gal-stage { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; min-height: 3.5rem; }
+.gal-stage > [data-gal-example="progress"] { flex: 1 1 100%; min-width: 8rem; }
+.gal-stage :is(.seg, .xo-seg, [role="radiogroup"]) > * { white-space: nowrap; overflow: visible; text-overflow: clip; }
 .gal-full > .gal-stage > *, .gal-stage > [data-gal-example="virtual-list"] { flex: 1 1 100%; min-width: 0; }
 /* The gallery has no module colour (--m), so the concept-nav primary fill (app.css:1244) would be invalid there. */
 .gal-card { --m: var(--leaf); --m-soft: var(--leaf-soft); }
