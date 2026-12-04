@@ -267,7 +267,7 @@ body[data-view="checkin"] #view:has(> .checkin-landing) { max-width: none; }
   color: var(--ink);
 }
 
-.day-folds { display: grid; gap: var(--sp-3); }
+.day-folds { display: grid; gap: var(--sp-3); container: dayrows / inline-size; }
 .day-limits { margin-bottom: var(--sp-3); }
 .day-limits .limits { margin: 0; padding: 0; list-style: none; display: grid; gap: calc(0.5rem * var(--d, 0.8)); }
 .limit-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); }
@@ -296,6 +296,15 @@ body[data-view="checkin"] #view:has(> .checkin-landing) { max-width: none; }
 .dayline li.now { padding-inline: calc(var(--day-pad-x) + var(--rule, 1px)); }
 .dayline li.now .now-rule { grid-column: 2 / -1; }
 .dayline .day-card .what { flex-direction: row; justify-content: flex-start; align-items: center; }
+/* On a narrow list the gutter holds the time only, so the names keep their room (one gutter for every row, Now included). */
+@container dayrows (max-width: 26rem) {
+  .dayline { --day-pad-x: var(--sp-2); --day-gutter: 4.25rem; }
+  .dayline :is(li.day-card, li.now) { column-gap: var(--sp-2); }
+  .dayline .day-card .day-card-gutter .sx { display: none; }
+  .dayline .t { padding-right: 0; font-size: var(--fs-small); }
+  .dayline .day-card .what { padding-left: var(--sp-2); gap: var(--sp-2); }
+  .dayline .day-card .entry-text { overflow-wrap: anywhere; }
+}
 
 .routine-screen > .note, .routine-screen > .empty { margin: 0; }
 .routine-screen .xo-disc-body > .list.timed { margin: 0; padding: 0; list-style: none; }

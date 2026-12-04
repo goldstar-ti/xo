@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.172.2 | 2026-12-04 | XOR Today: on a phone, The day's tick button no longer covers the entry name and names get room for one or two lines. |
 | 2.172.1 | 2026-12-04 | XOR screen grids open in their default order (notes and quick add first) and Today and Duties use the full width. |
 | 2.172.0 | 2026-12-04 | XOR screens follow written layout rules and a spacing scale, which fixes the Diary split, the Check-ins week cards and wrapped quick action labels. Today, Diary, Tasks, Duties, Bills, Check-ins and Routine are grids of cards on a desktop: Arrange (Alt+A) moves and resizes them, heights fit their content unless pinned, layouts stay on this device, and phones stack the cards (D-127, D-128). |
 | 2.171.0 | 2026-12-04 | XOR Day line glyphs mixer as four numbered steps (pick what to style, a part, a setting, then set it), with a hint and an info button per step and a rich tooltip on every glyph, part and setting. The sample is the only picker; the Shape setting is now Form (D-126). |

@@ -107,6 +107,20 @@ TODAY = """() => {
     const from = tile ? tile.getBoundingClientRect().right : left(w);
     if (t && w && left(t) - from >= 3 * rem) out.push(`entry-text offset ${(left(t) - from).toFixed(1)}px`);
   }
+  for (const li of document.querySelectorAll('.dayline li.day-card')) {
+    const t = li.querySelector('.entry-text'), act = li.querySelector('.day-card-act > *');
+    const lr = li.getBoundingClientRect();
+    if (lr.width === 0 || !t) continue;
+    const tr = t.getBoundingClientRect();
+    if (act) {
+      const ar = act.getBoundingClientRect();
+      if (ar.width > 0 && ar.left < tr.right - 1 && ar.right > tr.left + 1 && ar.top < tr.bottom && ar.bottom > tr.top) out.push(`action overlaps text in ${(t.textContent || '').slice(0, 20)}`);
+    }
+    // Short names shrink their own box, so measure the room the name column leaves after the tile.
+    const wh = li.querySelector('.what'), tl = li.querySelector('.day-card-tile');
+    const room = wh ? wh.getBoundingClientRect().width - (tl ? tl.getBoundingClientRect().width : 0) : tr.width;
+    if (window.innerWidth <= 400 && room < lr.width * 0.4) out.push(`name room ${room.toFixed(0)}px of row ${lr.width.toFixed(0)}px, want 40%`);
+  }
   for (const li of document.querySelectorAll('.dayline li.now')) {
     const r = li.querySelector('.now-rule'), g = li.querySelector('.day-card-gutter');
     if (r && g && left(r) < g.getBoundingClientRect().right - 1) out.push(`now-rule left ${left(r).toFixed(1)} gutter right ${g.getBoundingClientRect().right.toFixed(1)}`);
