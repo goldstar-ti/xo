@@ -24,12 +24,18 @@ export interface GridBoardProps {
   label?: string;
   /** Columns across the board (the canvas has 24; the dock has 6). Read once, when the board starts. */
   columns?: number;
+  /** CSS selector of the drag handle inside each item. Default `.xo-w-head`. */
+  handle?: string;
+  /** When true the board is static: nothing can be dragged or resized. */
+  still?: boolean;
+  /** Called once with the GridStack instance after it starts. */
+  onReady?: (grid: any) => void;
 }
 
 const geoKey = (g: Partial<Geo>) => `${g.x ?? ''},${g.y ?? ''},${g.w ?? ''},${g.h ?? ''}`;
 
 /** The board: React draws each .grid-stack-item; GridStack only positions them. */
-export function GridBoard({ ids, geo, margin, float, onChange, renderItem, itemProps, className, label, columns = COLUMNS }: GridBoardProps) {
+export function GridBoard({ ids, geo, margin, float, onChange, renderItem, itemProps, className, label, columns = COLUMNS, handle = '.xo-w-head', still = false, onReady }: GridBoardProps) {
   const boardRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<any>(null);
   const [ready, setReady] = useState(false);
@@ -38,8 +44,8 @@ export function GridBoard({ ids, geo, margin, float, onChange, renderItem, itemP
   const applied = useRef(new WeakMap<HTMLElement, string[]>());
   const syncing = useRef(false);
   const busy = useRef(false);
-  const latest = useRef({ onChange, margin, float, columns });
-  latest.current = { onChange, margin, float, columns };
+  const latest = useRef({ onChange, margin, float, columns, handle, still, onReady });
+  latest.current = { onChange, margin, float, columns, handle, still, onReady };
 
   // One stable ref callback per id: a new function each render would detach and re-add every item.
   const refFor = useCallback((id: string) => {
@@ -71,7 +77,7 @@ export function GridBoard({ ids, geo, margin, float, onChange, renderItem, itemP
         margin: latest.current.margin,
         float: latest.current.float,
         animate: !motionStill(),
-        handle: '.xo-w-head',
+        handle: latest.current.handle,
         resizable: { handles: 'e, se, s, sw, w' },
       }, board);
       const read = () => {
@@ -83,8 +89,10 @@ export function GridBoard({ ids, geo, margin, float, onChange, renderItem, itemP
       grid.on('change', read);
       grid.on('dragstart resizestart', () => { busy.current = true; });
       grid.on('dragstop resizestop', () => { busy.current = false; read(); });
+      if (latest.current.still) grid.setStatic(true);
       gridRef.current = grid;
       setReady(true);
+      latest.current.onReady?.(grid);
     });
     return () => {
       dead = true;
@@ -102,6 +110,12 @@ export function GridBoard({ ids, geo, margin, float, onChange, renderItem, itemP
     if (!ready || !grid) return;
     grid.mode(float ? 'float' : 'top');
   }, [ready, float]);
+
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!ready || !grid) return;
+    grid.setStatic(still);
+  }, [ready, still]);
 
   const key = ids.map((id) => `${id}:${geoKey(geo(id))}`).join('|');
   const extra = ids.map((id) => itemProps?.(id)?.class || '').join('|');

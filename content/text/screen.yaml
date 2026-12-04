@@ -1,0 +1,24 @@
+# Screen: the Arrange bar and card tools on screens laid out as grids of cards.
+#
+# How to edit this file
+# - Save the file and reload the page. There is no build and no restart.
+# - Change the words after a colon. Keep the keys (the words before a colon) as they are:
+#   the app looks the text up by key, and a missing key shows the key itself.
+# - Keep the indentation. It uses two spaces and never tabs.
+# - Put quote marks around any text that starts with a special character.
+
+screen:
+  arrange: Arrange
+  grid_label: Cards on this screen
+  hint: Drag a card to move it. Drag an edge to resize it. Drag the bottom edge to fix its height.
+  move: Move {name}
+  card_menu: Options for {name}
+  fit: Fit to content
+  hide: Hide this card
+  undo: Undo
+  tidy: Close the gaps
+  reset: Reset layout
+  hidden: Hidden cards
+  show: Show {name}
+  none_hidden: No hidden cards
+  done: Done

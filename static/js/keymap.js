@@ -18,6 +18,7 @@ const ACTIONS = [
   { id: 'global.palette_alt', scope: 'global', key: '/' },
   { id: 'global.shortcuts', scope: 'global', key: '?' },
   { id: 'global.voice', scope: 'global', key: 'Alt+v' },
+  { id: 'screen.arrange', scope: 'global', key: 'Alt+a' },
   { id: 'global.zoom_in', scope: 'global', key: '.' },
   { id: 'global.zoom_out', scope: 'global', key: ',' },
   { id: 'global.zoom_reset', scope: 'global', key: 'm' },
