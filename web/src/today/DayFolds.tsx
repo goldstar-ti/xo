@@ -121,7 +121,12 @@ export function DayFolds({ entries, now, limits }: DayFoldsProps) {
     leftCount > 0 ? t('today.day.left', { n: leftCount }) : t('today.day.heading');
 
   return (
-    <section className="col-day" id="today-day" data-ident-mod="diary">
+    <section
+      className="col-day"
+      id="today-day"
+      data-ident-mod="diary"
+      style={{ '--ib': 'var(--concept-diary)' } as CSSProperties}
+    >
       <div className="sec-head">
         <h2>{t('today.day.heading')}</h2>
         {isOn('routine') ? <PlainLink href="#/routine">{t('today.day.edit_routine')}</PlainLink> : null}

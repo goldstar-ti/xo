@@ -149,8 +149,8 @@ body[data-view="obligations"] #view:has(> .duties-screen) { display: block; }
 .upnext-card {
   position: relative;
   display: grid;
-  gap: 0.75rem;
-  padding: 1rem 1.1rem;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
   border-radius: var(--radius);
   border: 1px solid color-mix(in oklch, var(--concept, var(--leaf)) 28%, var(--line));
   background: linear-gradient(
@@ -169,7 +169,7 @@ body[data-view="obligations"] #view:has(> .duties-screen) { display: block; }
     var(--surface)
   );
 }
-.upnext-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.upnext-top { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); }
 .upnext-eyebrow {
   display: inline-flex;
   align-items: center;
@@ -180,8 +180,8 @@ body[data-view="obligations"] #view:has(> .duties-screen) { display: block; }
 }
 .upnext-nav { display: inline-flex; align-items: center; gap: 0.25rem; }
 .upnext-pos { font-size: var(--fs-small); color: var(--muted); font-variant-numeric: tabular-nums; }
-.upnext-stage { display: grid; gap: 0.75rem; }
-.upnext-main { display: flex; align-items: center; gap: 0.9rem; }
+.upnext-stage { display: grid; gap: var(--sp-3); }
+.upnext-main { display: flex; align-items: center; gap: var(--sp-3); }
 .upnext-ring { position: relative; width: 56px; height: 56px; flex: none; display: grid; place-items: center; }
 .upnext-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 .upnext-ring-track { fill: none; stroke: color-mix(in oklch, var(--ink) 14%, transparent); stroke-width: 4; }
@@ -199,14 +199,14 @@ body[data-view="obligations"] #view:has(> .duties-screen) { display: block; }
 .upnext-title { margin: 0; font-size: var(--fs-section); font-weight: 700; color: var(--ink); }
 .upnext-sub { margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: var(--fs-small); color: var(--muted); }
 .upnext-meta { display: inline-flex; align-items: center; gap: 0.25rem; }
-.upnext-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.upnext-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .upnext-beneath {
   list-style: none;
   margin: 0;
-  padding: 0.5rem 0 0;
+  padding: var(--sp-2) 0 0;
   border-top: 1px solid color-mix(in oklch, var(--line) 80%, transparent);
   display: grid;
-  gap: 0.25rem;
+  gap: var(--sp-1);
 }
 .upnext-next-row {
   width: 100%;
@@ -228,8 +228,8 @@ body[data-view="obligations"] #view:has(> .duties-screen) { display: block; }
 
 .today-stack-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: var(--sp-2);
 }
 .today-stack-btn {
   border-color: color-mix(in oklch, var(--concept, var(--leaf)) 32%, var(--line));
@@ -241,19 +241,20 @@ body[data-view="obligations"] #view:has(> .duties-screen) { display: block; }
   color: var(--ink);
 }
 
-.day-folds { display: grid; gap: 0.75rem; }
-.day-limits { margin-bottom: 0.75rem; }
+.day-folds { display: grid; gap: var(--sp-3); }
+.day-limits { margin-bottom: var(--sp-3); }
 .day-limits .limits { margin: 0; padding: 0; list-style: none; display: grid; gap: calc(0.5rem * var(--d, 0.8)); }
 .limit-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: calc(0.5rem * var(--d, 0.8)); }
 .limit-count { display: inline-flex; align-items: center; justify-content: center; gap: calc(0.25rem * var(--d, 0.8)); }
 .limit-n { min-width: 6.5rem; text-align: center; font-family: var(--font-num); color: var(--ink); }
-.dayline-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.dayline-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
 .day-card {
+.today-stack-btn .xo-stack-label { white-space: normal; text-overflow: clip; text-wrap: balance; text-align: center; }
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0.55rem 0.75rem;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--day-pad-x);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
@@ -279,6 +280,11 @@ body[data-view="obligations"] #view:has(> .duties-screen) { display: block; }
 .task-card-dragging { opacity: 0.4; }
 .task-card-ghost { box-shadow: 0 0.5rem 1.5rem color-mix(in oklch, var(--ink) 20%, transparent); cursor: grabbing; }
 .task-board section[data-over] { background: var(--leaf-soft); }
+.dayline { --day-pad-x: var(--sp-3); --day-gutter: calc(var(--time-col) + 1.75rem); }
+.dayline :is(li.day-card, li.now) { grid-template-columns: var(--day-gutter) minmax(0, 1fr) auto; column-gap: var(--sp-3); }
+.dayline li.now { padding-inline: calc(var(--day-pad-x) + var(--rule, 1px)); }
+.dayline li.now .now-rule { grid-column: 2 / -1; }
+.dayline .day-card .what { flex-direction: row; justify-content: flex-start; align-items: center; }
 
 /* Tasks table (TanStack). */
 .task-table[data-r] { table-layout: fixed; }
