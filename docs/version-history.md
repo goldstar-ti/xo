@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.170.1 | 2026-12-04 | A gap between a screen's heading buttons and the coloured rule under the heading, on every screen. Gallery tiles show Segmented labels, the Progress bar, the kit tag and the colour pin in full. |
 | 2.170.0 | 2026-12-04 | XOR component gallery redrawn to the canvas design: each section is a card with an icon, a count and a fold button, examples sit in captioned tiles, and a search box, section chips and Fold all sit at the top. At 390 wide the Mixer no longer pushes the page sideways (D-125). |
 | 2.169.1 | 2026-12-04 | XOR Appearance: catalogue fonts now show in the font picker (by family, in their category), and a font's variation axes (width, optical size, slant and its own) show as sliders and are kept per font, as in XO, so they reach the page. |
 | 2.169.0 | 2026-12-04 | XOR reaches parity: the Inbox, Settings, the Tracker and the Canvas with every widget at /r, the full shell (side bar tools, header buttons, sign-in, opening screen, keyboard shortcuts, the command palette, the message history, the side pane, the dock and the detail column), undo for the Canvas, dock, Inbox and Tracker that survives a reload, and long lists with no 300-row cap (TanStack Virtual) (D-124). |

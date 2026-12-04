@@ -1828,7 +1828,7 @@ wa-tag[data-prio][aria-pressed="true"]::part(base) { background: var(--prio-c); 
 .page-head h1[style*="--mc"] { text-decoration: underline 0.2em var(--mc); text-underline-offset: 0.3em; }
 
 /* Identity colours (Appearance, Screens): each screen's colour on its heading rule, Today blocks and widget title bars. */
-:root[data-ident-head="on"] .page-head { border-bottom: calc(var(--rule) * 2) solid var(--m, var(--line)); }
+:root[data-ident-head="on"] .page-head { border-bottom: calc(var(--rule) * 2) solid var(--m, var(--line)); padding-bottom: calc(0.5rem * var(--d, 0.8)); }
 :root[data-ident-blocks="on"] [data-ident-mod] { border-left: calc(var(--rule) * 4) solid var(--ib, var(--line)); padding-inline-start: calc(0.6rem * var(--d, 0.8)); }
 
 /* Today on the phone: icon tiles on the day's rows and the daily line under the lead card. */
