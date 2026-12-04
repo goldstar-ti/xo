@@ -1,2 +1,6 @@
-// Importing this file fills WIDGETS. R8j and R8k add their widget files below.
+// Importing this file fills WIDGETS. R8k adds its widget files below.
 import './screens';
+import './time';
+import './day';
+import './lists';
+import './checkins';

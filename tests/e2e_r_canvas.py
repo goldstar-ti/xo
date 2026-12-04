@@ -114,7 +114,7 @@ with sync_playwright() as p:
 
     # The Widgets list adds a widget.
     tools.get_by_role("button", name=W("canvas.widgets_btn")).click()
-    pg.get_by_role("treeitem", name=W("canvas.widgets.bills")).click()
+    pg.get_by_role("treeitem", name=W("canvas.widgets.bills"), exact=True).click()
     until(pg, HAS, ["items", "bills"])
     pg.keyboard.press("Escape")
 
@@ -211,6 +211,34 @@ with sync_playwright() as p:
     pg.locator('.xo-arr-row[data-hidden-widget="tasks"] button').click()
     until(pg, f"async () => !((await ({ACTIVE})())?.phone?.hidden || []).includes('tasks')")
     pg.set_viewport_size({"width": 1280, "height": 900})
+
+    # R8j: every Bridge widget draws.
+    bridge = [
+        "clock", "datecalc", "week", "month", "countdown", "next", "dayline", "three", "coming", "line",
+        "tasks-list", "quick", "diary-list", "routine-list", "obligations-list", "bills-list", "money",
+        "checkins-week", "history", "body", "plancard", "nudge", "launcher",
+    ]  # fmt: skip
+    bridge_canvas = {
+        "title": "R8 bridge",
+        "icon": "",
+        "order": 98,
+        "items": {wid: {"x": (i % 4) * 6, "y": (i // 4) * 12, "w": 6, "h": 12} for i, wid in enumerate(bridge)},
+        "closed": {},
+        "rolled": {},
+        "opts": {},
+    }
+    pg.evaluate(
+        "async ([c]) => { await (await import('/js/store.js')).save('canvas', 'canvas:r8-b', c); "
+        "localStorage.setItem('xo-canvas', 'canvas:r8-b'); }",
+        [bridge_canvas],
+    )
+    pg.goto(BASE + "/r/#/canvas")
+    pg.reload()
+    pg.wait_for_selector(".xo-canvas-bar")
+    for wid in bridge:
+        body = pg.locator(f'.grid-stack-item[data-widget="{wid}"] .xo-w-body > *').first
+        expect(body).to_be_attached()
+    expect(pg.locator(".xo-w-body .empty", has_text=W("canvas.r.widget_failed"))).to_have_count(0)
 
     pg.evaluate(CLEAN)
     b.close()

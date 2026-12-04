@@ -344,3 +344,7 @@
 .xo-icon-pick { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; padding-inline: 0.75rem; border: var(--rule, 1px) solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); cursor: pointer; }
 .xo-icon-pick:hover { background: var(--leaf-soft); }
 .xo-w-screen { min-width: 0; }
+
+/* Bridge widgets (R8j): the day line fades or hides what is past, as the Dayline option asks. */
+.cw-body[data-past="fade"] .entry.past { opacity: 0.45; }
+.cw-body[data-past="hide"] .entry.past { display: none; }
