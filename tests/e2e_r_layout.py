@@ -23,6 +23,17 @@ KITS = ("xo", "ribbon")
 SIZES = ((390, 800), (1280, 900), (1920, 1080))
 ROUTES = ("today", "diary", "tasks", "obligations", "bills", "routine", "checkin", "settings")
 
+GRID_ROUTES = ("today", "diary", "tasks", "obligations", "bills", "routine", "checkin")
+# The share of .main's content box the screen takes (rule L7: screens made of blocks use the full width).
+FULLWIDTH = """() => {
+  const m = document.querySelector('.main');
+  const s = document.querySelector('.screen-grid') || document.querySelector('.screen');
+  if (!m || !s) return null;
+  const cs = getComputedStyle(m);
+  const inner = m.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  return Math.round((s.getBoundingClientRect().width / inner) * 100) / 100;
+}"""
+
 SAVE = "async ([kind, id, data]) => (await import('/js/store.js')).save(kind, id, data, { day: data.date || data.due || null })"
 CLEAN = """async () => {
   const s = await import('/js/store.js');
@@ -199,6 +210,10 @@ with sync_playwright() as p:
                 if width >= 1280:
                     for m in pg.evaluate(SEGS):
                         fail(route, kit, width, f"E seg button clipped {m}")
+                if width == 1920 and route in GRID_ROUTES:
+                    ratio = pg.evaluate(FULLWIDTH)
+                    if ratio is None or ratio < 0.9:
+                        fail(route, kit, width, f"F screen is {ratio} of the content width, want at least 0.9")
                 if route == "today":
                     for m in pg.evaluate(TODAY):
                         fail(route, kit, width, f"Today {m}")

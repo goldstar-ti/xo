@@ -111,6 +111,31 @@ def overlap(a, b):
     )
 
 
+def dom_cards(pg):
+    """Card ids in the order the screen gave them (the DOM order of the grid)."""
+    return pg.evaluate("[...document.querySelectorAll('.screen-grid [data-card]')].map((e) => e.dataset.card)")
+
+
+def assert_default_order(pg, ids_in_default_order):
+    """The cards sit in their default order and none overlap.
+
+    A card that shares columns with an earlier one (by default order) must start below it. Cards in other columns
+    may sit higher, as in any packed grid. Ids not on the page are skipped.
+    """
+    present = set(dom_cards(pg))
+    ids = [i for i in ids_in_default_order if i in present]
+    assert len(ids) >= 2, ids
+    boxes = {i: box(pg, i) for i in ids}
+    for n, a in enumerate(ids):
+        for c in ids[n + 1 :]:
+            ba, bc = boxes[a], boxes[c]
+            assert not overlap(ba, bc), f"{a} overlaps {c}: {ba} {bc}"
+            shared = ba["x"] < bc["x"] + bc["width"] - 2 and bc["x"] < ba["x"] + ba["width"] - 2
+            assert not shared or bc["y"] >= ba["y"] + ba["height"] - 2, f"{c} should sit below {a}: {ba} {bc}"
+    first = min(ids, key=lambda i: (round(boxes[i]["y"] / 2), boxes[i]["x"]))
+    assert first == ids[0], f"{first} sits first, want {ids[0]}: {boxes}"
+
+
 def fresh(pg, screen_class, route):
     """Open a route and wait for its screen and a settled grid."""
     pg.goto(f"{BASE}/r/#/{route}")
@@ -132,6 +157,7 @@ def diary_grid(pg):
     fresh(pg, "diary-screen", "diary/agenda")
     for cid in ("upcoming", "past"):
         expect(pg.locator(f'[data-card="{cid}"]').first).to_be_visible()
+    assert_default_order(pg, ["upcoming", "past"])
     expect(pg.locator(".screen-card-tools")).to_have_count(0)
     arrange_on(pg, "diary")
     u0, p0 = box(pg, "upcoming"), box(pg, "past")
@@ -173,6 +199,7 @@ def tasks_grid(pg):
         expect(pg.locator(f'[data-card="{cid}"]').first).to_be_visible()
     parts = pg.locator('.screen-grid [data-card^="part:"]')
     assert parts.count() >= 2, parts.count()
+    assert_default_order(pg, ["quick", "filters", *[c for c in dom_cards(pg) if c.startswith("part:")]])
     second = parts.nth(1).get_attribute("data-card")
     expect(pg.locator(".screen-card-tools")).to_have_count(0)
     arrange_on(pg, "tasks")
@@ -212,6 +239,7 @@ def duties_grid(pg):
     fresh(pg, "duties-screen", "obligations")
     for cid in ("note", "court", "tasks", "conditions", "reports"):
         expect(pg.locator(f'[data-card="{cid}"]').first).to_be_visible()
+    assert_default_order(pg, ["note", "court", "tasks", "conditions", "reports"])
     expect(pg.locator(".screen-card-tools")).to_have_count(0)
     arrange_on(pg, "duties")
     c0 = box(pg, "conditions")
@@ -248,6 +276,7 @@ def bills_grid(pg):
     fresh(pg, "bills-screen", "bills")
     for cid in ("total", "list"):
         expect(pg.locator(f'[data-card="{cid}"]').first).to_be_visible()
+    assert_default_order(pg, ["total", "list"])
     expect(pg.locator(".screen-card-tools")).to_have_count(0)
     arrange_on(pg, "bills")
     t0 = box(pg, "total")
@@ -284,6 +313,7 @@ def checkin_grid(pg):
     fresh(pg, "checkin-landing", "checkin")
     for cid in ("start", "history"):
         expect(pg.locator(f'[data-card="{cid}"]').first).to_be_visible()
+    assert_default_order(pg, ["start", "history"])
     expect(pg.locator(".screen-card-tools")).to_have_count(0)
     arrange_on(pg, "checkin")
     c0 = box(pg, "history")
@@ -317,6 +347,7 @@ def routine_grid(pg):
     fresh(pg, "routine-screen", "routine")
     for cid in ("note", "routine-morning", "routine-anytime"):
         expect(pg.locator(f'[data-card="{cid}"]').first).to_be_visible()
+    assert_default_order(pg, dom_cards(pg))
     expect(pg.locator(".screen-card-tools")).to_have_count(0)
     arrange_on(pg, "routine")
     c0 = box(pg, "routine-anytime")
@@ -376,7 +407,10 @@ with sync_playwright() as p:
     fresh(pg, "today-screen", "today")
     for cid in ("kpis", "next", "day", "three", "coming"):
         expect(pg.locator(f'[data-card="{cid}"]').first).to_be_visible()
+    today_order = ["line", "kpis", "next", "launch", "day", "three", "coming", "plan"]
+    assert_default_order(pg, today_order)
     expect(pg.locator(".screen-card-tools")).to_have_count(0)
+    centre(pg, "day")  # Scrolls it into view first.
     before = box(pg, "day")
     drag_card(pg, "day", 200, 150)
     after = box(pg, "day")
@@ -401,6 +435,8 @@ with sync_playwright() as p:
 
     # Move: drag Coming up to the far left below The day; it holds after a reload.
     arrange_on(pg, "today")
+    centre(pg, "day")
+    centre(pg, "coming")
     d = box(pg, "day")
     c = box(pg, "coming")
     drag_card(pg, "coming", d["x"] - c["x"] - 150, d["y"] + d["height"] + 40 - c["y"])
@@ -422,14 +458,17 @@ with sync_playwright() as p:
 
     # Undo reverts the last move.
     arrange_on(pg, "today")
+    centre(pg, "three")
     pre = box(pg, "three")
+    pre_top = pre["y"] + pg.evaluate("scrollY")
     drag_card(pg, "three", -300, 120)
     moved = box(pg, "three")
     assert abs(moved["x"] - pre["x"]) > 20 or abs(moved["y"] - pre["y"]) > 20, (pre, moved)
     pg.get_by_role("button", name=W("screen.undo"), exact=True).click()
     pg.wait_for_timeout(500)
     back = box(pg, "three")
-    assert abs(back["x"] - pre["x"]) <= 2 and abs(back["y"] - pre["y"]) <= 2, (pre, back)
+    back_top = back["y"] + pg.evaluate("scrollY")  # Clicking Undo may scroll the page.
+    assert abs(back["x"] - pre["x"]) <= 2 and abs(back_top - pre_top) <= 2, (pre, back)
 
     # Resize: the right edge changes the width and it survives a reload.
     w0 = box(pg, "next")["width"]
@@ -472,6 +511,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(900)
     assert saved(pg, "today") is None, saved(pg, "today")
     assert box(pg, "day")["x"] < box(pg, "three")["x"] - 20, (box(pg, "day"), box(pg, "three"))
+    assert_default_order(pg, today_order)
     arrange_off(pg)
     expect(pg.locator(".screen-card-tools")).to_have_count(0)
 

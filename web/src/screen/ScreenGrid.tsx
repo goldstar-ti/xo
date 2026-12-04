@@ -108,6 +108,8 @@ interface ScreenGridProps {
 }
 
 const DEFAULT_H = 4;
+// A default card's y is its ordinal row, not a grid row. Spread by this stride so default cards never overlap (GridStack would push them into the wrong order); the first compaction closes the gaps and keeps the order.
+const STRIDE = 1000;
 
 /** The cards of a screen: a GridStack grid on a wide desktop, a plain stack otherwise. */
 export function ScreenGrid({ screen, cards, hidden, onHide, onShow }: ScreenGridProps) {
@@ -176,7 +178,7 @@ export function ScreenGrid({ screen, cards, hidden, onHide, onShow }: ScreenGrid
     const node = gridRef.current?.engine?.nodes?.find((n: any) => n.id === id);
     // GridStack reads the bare DOM when it starts (every card 1 wide), so the live place is only trusted once the first compaction is done.
     if (node && !saved && compacted.current && node.w >= MIN_W) return { x: node.x, y: node.y, w: node.w, h: node.h };
-    return saved ? { w: def.geo.w, h } : { x: def.geo.x, y: def.geo.y, w: def.geo.w, h };
+    return saved ? { w: def.geo.w, h } : { x: def.geo.x, y: def.geo.y * STRIDE, w: def.geo.w, h };
   };
 
   const persist = useCallback(
@@ -220,7 +222,7 @@ export function ScreenGrid({ screen, cards, hidden, onHide, onShow }: ScreenGrid
           grid.batchUpdate();
           for (const c of latest.current.visible) {
             const el = bodies.current.get(c.id)?.closest('.grid-stack-item');
-            if (el) grid.update(el, { x: c.geo.x, y: c.geo.y, w: c.geo.w, h: fit.current.get(c.id) ?? DEFAULT_H });
+            if (el) grid.update(el, { x: c.geo.x, y: c.geo.y * STRIDE, w: c.geo.w, h: fit.current.get(c.id) ?? DEFAULT_H });
           }
           grid.batchUpdate(false);
         }
@@ -269,6 +271,22 @@ export function ScreenGrid({ screen, cards, hidden, onHide, onShow }: ScreenGrid
   };
   useEffect(() => () => observers.current.forEach((o) => o.disconnect()), []);
 
+  // Puts every card back in its default place and closes the gaps, without saving anything.
+  const relayout = () => {
+    quiet.current = true;
+    compacted.current = false;
+    compactWhenPlaced(true, 30, true);
+  };
+
+  // Cards that come or go on a default layout (a hidden card shown, another view of the screen) put every card back in its default place.
+  const shownKey = visible.map((c) => c.id).join('|');
+  const lastShown = useRef(shownKey);
+  useEffect(() => {
+    if (lastShown.current === shownKey) return;
+    lastShown.current = shownKey;
+    if (gridRef.current?.engine && compacted.current && !Object.keys(latest.current.layout?.items || {}).length) relayout();
+  }, [shownKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const hide = (id: string) => {
     if (onHide) return onHide(id);
     const cur = latest.current.layout;
@@ -305,10 +323,8 @@ export function ScreenGrid({ screen, cards, hidden, onHide, onShow }: ScreenGrid
   const reset = () => {
     undo.current.push(latest.current.layout);
     setUndoCount(undo.current.length);
-    quiet.current = true;
-    compacted.current = false;
     resetLayout(screen);
-    compactWhenPlaced(true, 30, true);
+    relayout();
   };
 
   const gripKeys = (e: KeyboardEvent<HTMLButtonElement>, id: string) => {

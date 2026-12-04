@@ -11,6 +11,8 @@
 .screen > .greet { margin-bottom: calc(var(--sp-1) - var(--sp-5)); }
 :where(.screen > section, .screen .flow > section) > * + * { margin-top: var(--sp-3); }
 #view:has(> .screen-fit) { max-width: none; }
+/* app.css caps Today and Duties at 84rem with a rule that is more specific than the line above; blocks use the full width (L7). */
+body:is([data-view="today"], [data-view="obligations"]) #view:has(> .screen-fit) { max-width: none; }
 body[data-view="today"] #view:has(> .today-screen) { display: block; }
 body[data-view="obligations"] #view:has(> .duties-screen) { display: block; }
 .screen :is(.empty, .nudge, .guard) { max-width: none; }
