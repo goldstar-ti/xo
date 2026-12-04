@@ -104,7 +104,7 @@ export function ApptGroups({
         const divider = m !== month;
         month = m;
         return (
-          <div key={day}>
+          <div key={day} className="diary-day">
             {divider ? <h2 className="month-divider">{MONTH_YEAR.format(toDate(day))}</h2> : null}
             <div className="group" data-day={day} style={{ '--mc': monthVar(day) } as CSSProperties}>
               <h2>

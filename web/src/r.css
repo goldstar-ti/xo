@@ -19,6 +19,16 @@ body[data-view="obligations"] #view:has(> .duties-screen) { display: block; }
 .screen .flow { columns: var(--col-min); column-gap: var(--sp-6); }
 .screen .flow > * { break-inside: avoid; }
 .screen div.flow > * + * { margin-top: var(--sp-5); }
+/* A3: Diary, Tasks and Check-ins on a wide screen. */
+body[data-view="diary"] #view:has(> .diary-screen) { columns: auto; }
+.diary-body { columns: var(--col-min); column-gap: var(--sp-6); }
+.diary-body > :is(.empty, .note, .xo-disc) { column-span: all; }
+.diary-day { break-inside: avoid; }
+.diary-day + .diary-day { margin-top: var(--sp-5); }
+.tasks-screen .task-filters { margin-block: 0; }
+body[data-view="checkin"] #view:has(> .checkin-landing) { max-width: none; }
+.checkin-weeks > section.checkin-week { display: block; margin-top: var(--sp-5); padding: 0; background: none; border-radius: 0; }
+.checkin-weeks > section.checkin-week > h2 { margin: 0 0 var(--sp-3); }
 #view:has(.gal-grid) { max-width: 90rem; min-width: 0; }
 .main:has(> #view .gal-grid) { min-width: 0; }
 .gal-head { align-items: flex-end; gap: calc(1rem * var(--d, 0.8)) calc(1.5rem * var(--d, 0.8)); }

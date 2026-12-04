@@ -84,7 +84,7 @@ function Landing() {
           )}
         </div>
       </header>
-      <div ref={bodyRef}>{!phone ? <LandingDesktop /> : tiled ? <LandingRibbon view={view} /> : <LandingPhone />}</div>
+      <div ref={bodyRef} className={phone ? undefined : 'checkin-landing'}>{!phone ? <LandingDesktop /> : tiled ? <LandingRibbon view={view} /> : <LandingPhone />}</div>
     </>
   );
 }

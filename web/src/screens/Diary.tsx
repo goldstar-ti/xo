@@ -102,7 +102,7 @@ export default function Diary({ params }: { params: string[] }) {
             </Button>
           </div>
         </header>
-        <div ref={bodyRef}>
+        <div ref={bodyRef} className={view === 'agenda' && !phone ? 'diary-body' : undefined}>
           {view === 'week' ? (
             <WeekGrid
               week={week}
