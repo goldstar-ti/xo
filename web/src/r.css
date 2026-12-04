@@ -258,6 +258,7 @@ body[data-view="checkin"] #view:has(> .checkin-landing) { max-width: none; }
   border-color: color-mix(in oklch, var(--concept, var(--leaf)) 32%, var(--line));
   background: color-mix(in oklch, var(--concept, var(--leaf)) 10%, var(--surface));
 }
+.today-stack-btn .xo-stack-label { white-space: normal; text-overflow: clip; text-wrap: balance; text-align: center; }
 .today-stack-btn .xo-stack-ico { color: var(--concept, var(--leaf)); }
 .today-stack-btn .xo-stack-count {
   background: color-mix(in oklch, var(--concept, var(--leaf)) 22%, var(--surface));
@@ -272,7 +273,6 @@ body[data-view="checkin"] #view:has(> .checkin-landing) { max-width: none; }
 .limit-n { min-width: 6.5rem; text-align: center; font-family: var(--font-num); color: var(--ink); }
 .dayline-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
 .day-card {
-.today-stack-btn .xo-stack-label { white-space: normal; text-overflow: clip; text-wrap: balance; text-align: center; }
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
@@ -289,6 +289,11 @@ body[data-view="checkin"] #view:has(> .checkin-landing) { max-width: none; }
 .day-card .entry-text small { color: var(--muted); font-size: var(--fs-small); }
 .day-card.done { opacity: 0.72; }
 .day-card-act { display: inline-flex; align-items: center; }
+.dayline { --day-pad-x: var(--sp-3); --day-gutter: calc(var(--time-col) + 1.75rem); }
+.dayline :is(li.day-card, li.now) { grid-template-columns: var(--day-gutter) minmax(0, 1fr) auto; column-gap: var(--sp-3); }
+.dayline li.now { padding-inline: calc(var(--day-pad-x) + var(--rule, 1px)); }
+.dayline li.now .now-rule { grid-column: 2 / -1; }
+.dayline .day-card .what { flex-direction: row; justify-content: flex-start; align-items: center; }
 
 .routine-screen > .note, .routine-screen > .empty { margin: 0; }
 .routine-screen .xo-disc-body > .list.timed { margin: 0; padding: 0; list-style: none; }
@@ -303,11 +308,6 @@ body[data-view="checkin"] #view:has(> .checkin-landing) { max-width: none; }
 .task-card-dragging { opacity: 0.4; }
 .task-card-ghost { box-shadow: 0 0.5rem 1.5rem color-mix(in oklch, var(--ink) 20%, transparent); cursor: grabbing; }
 .task-board section[data-over] { background: var(--leaf-soft); }
-.dayline { --day-pad-x: var(--sp-3); --day-gutter: calc(var(--time-col) + 1.75rem); }
-.dayline :is(li.day-card, li.now) { grid-template-columns: var(--day-gutter) minmax(0, 1fr) auto; column-gap: var(--sp-3); }
-.dayline li.now { padding-inline: calc(var(--day-pad-x) + var(--rule, 1px)); }
-.dayline li.now .now-rule { grid-column: 2 / -1; }
-.dayline .day-card .what { flex-direction: row; justify-content: flex-start; align-items: center; }
 
 /* Tasks table (TanStack). */
 .task-table[data-r] { table-layout: fixed; }
