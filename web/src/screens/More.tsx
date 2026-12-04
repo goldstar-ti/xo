@@ -97,7 +97,7 @@ export default function More() {
   const shown = visibleNav(prefs).filter((k) => !tabs.includes(k));
   const status = useStore(() => Object.fromEntries(shown.map((k) => [k, moreStatus(k)])), [shown.join(',')]);
   return (
-    <>
+    <div className="screen screen-fit more-screen">
       <header className="page-head">
         <h1>{t('app.more')}</h1>
         <div className="actions">
@@ -127,6 +127,6 @@ export default function More() {
           </section>
         ) : null;
       })}
-    </>
+    </div>
   );
 }

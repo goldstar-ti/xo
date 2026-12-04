@@ -94,7 +94,7 @@ export default function Notes({ params }: { params: string[] }) {
   const shownTags = used.filter((r) => counts.has(r.id));
 
   return (
-    <div className="notes tw:flex tw:flex-col tw:gap-4" data-notes-screen="">
+    <div className="screen screen-fit notes tw:flex tw:flex-col tw:gap-4" data-notes-screen="">
       <header className="page-head">
         <h1>{screenName('notes')}</h1>
         <div className="actions">

@@ -136,7 +136,7 @@ export default function Inbox() {
   }
 
   return (
-    <div className="inbox tw:flex tw:flex-col tw:gap-4">
+    <div className="screen screen-fit inbox tw:flex tw:flex-col tw:gap-4">
       <header className="page-head">
         <h1>{screenName('inbox')}</h1>
         <div className="actions" ref={actionsRef}>

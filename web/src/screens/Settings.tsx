@@ -91,7 +91,7 @@ export default function Settings() {
   });
   // Leaves of a group sit under it in the list; data, notifications and claude stand alone.
   return (
-    <div ref={box} className="screen settings-screen">
+    <div ref={box} className="screen screen-fit settings-screen">
       <header className="page-head">
         <h1>{screenName('settings')}</h1>
         <div className="actions">

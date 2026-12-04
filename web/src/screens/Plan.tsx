@@ -26,7 +26,7 @@ export default function Plan({ params }: { params: string[] }) {
 
   if (!plan.variant) {
     return (
-      <>
+      <div className="screen screen-fit plan-screen">
         <header className="page-head" data-plan="">
           <h1>{screenName('plan')}</h1>
         </header>
@@ -46,7 +46,7 @@ export default function Plan({ params }: { params: string[] }) {
           ))}
         </div>
         {card}
-      </>
+      </div>
     );
   }
 
@@ -74,7 +74,7 @@ export default function Plan({ params }: { params: string[] }) {
     );
   else body = <PlanDesktop key={plan.variant} variant={plan.variant} />;
   return (
-    <>
+    <div className="screen screen-fit plan-screen">
       {body}
       <p>
         <PlainLink href="#/workbook" data-fk="plan-workbook">
@@ -82,6 +82,6 @@ export default function Plan({ params }: { params: string[] }) {
         </PlainLink>
       </p>
       {card}
-    </>
+    </div>
   );
 }

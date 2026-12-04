@@ -28,14 +28,18 @@ export default function Workbook({ params }: { params: string[] }) {
 
   if (error) return <p className="empty">{t(error === 'missing' ? 'workbook.missing' : 'workbook.failed')}</p>;
   if (!book) return <p className="loading">{t('workbook.loading')}</p>;
-  if (!params[0]) return <Contents book={book} />;
+  if (!params[0]) return (
+      <div className="screen screen-fit workbook-screen">
+        <Contents book={book} />
+      </div>
+    );
   if (!unit || !sitting) return null;
   return (
-    <>
+    <div className="screen screen-fit workbook-screen">
       <header className="page-head">
         <h1>{unit.title}</h1>
       </header>
       <SittingView key={`${unit.id}:${sitting.n}:${wbSettings().size}`} book={book} u={unit} s={sitting} />
-    </>
+    </div>
   );
 }

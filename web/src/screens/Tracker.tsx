@@ -43,7 +43,7 @@ export default function Tracker({ params }: { params: string[] }) {
   const close = () => ctx.ask(null);
 
   return (
-    <div className="tr tw:flex tw:flex-col tw:gap-4">
+    <div className="screen screen-fit tr tw:flex tw:flex-col tw:gap-4">
       <header className="page-head">
         <h1>{screenName('tracker')}</h1>
         <div className="actions">

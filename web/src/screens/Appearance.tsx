@@ -218,7 +218,7 @@ export default function Appearance() {
   );
 
   return (
-    <div className="look-screen" data-view={view}>
+    <div className="screen screen-fit look-screen" data-view={view}>
       <header className="page-head">
         <h1>{screenName('appearance')}</h1>
       </header>

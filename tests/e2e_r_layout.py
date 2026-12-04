@@ -22,8 +22,9 @@ fails = []
 KITS = ("xo", "ribbon")
 SIZES = ((412, 915), (1920, 1080), (5120, 2160))
 ROUTES = ("today", "diary", "tasks", "obligations", "bills", "routine", "checkin", "settings", "gallery", "appearance", "notes", "inbox", "plan", "workbook", "more", "tracker")
-# Routes whose width caps D2 and D3 lift; they skip the screen checks until then. D2 and D3 empty this set.
-PENDING = {"appearance", "notes", "inbox", "plan", "workbook", "more", "tracker"}
+# Routes whose width caps a plan step has not lifted yet; they skip the screen checks. Empty since D3.
+PENDING = set()
+WIDE_ROUTES = ("settings", "appearance", "notes", "tracker", "plan", "more", "inbox", "workbook")
 
 GRID_ROUTES = ("today", "diary", "tasks", "obligations", "bills", "routine", "checkin")
 # The share of .main's content box the screen takes (rule L7: screens made of blocks use the full width).
@@ -34,6 +35,27 @@ FULLWIDTH = """() => {
   const cs = getComputedStyle(m);
   const inner = m.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   return Math.round((s.getBoundingClientRect().width / inner) * 100) / 100;
+}"""
+
+# At 5120 a box that is wider than 1500 px must not keep its content in the left tenth. A box showing an empty state is exempt.
+EMPTY = """() => {
+  const s = document.querySelector('.screen');
+  if (!s) return [];
+  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const out = [];
+  for (const k of s.children) {
+    if (!vis(k) || k.matches('.page-head, p, .note') || k.querySelector('.empty')) continue;
+    const r = k.getBoundingClientRect();
+    if (r.width <= 1500) continue;
+    let right = r.left;
+    for (const d of k.querySelectorAll('*')) {
+      if (!vis(d) || d.matches('p, .note') || d.closest('p, .note')) continue;
+      if (d.children.length && getComputedStyle(d).backgroundColor === 'rgba(0, 0, 0, 0)') continue;
+      right = Math.max(right, d.getBoundingClientRect().right);
+    }
+    if ((right - r.left) / r.width < 0.4) out.push(`${k.tagName.toLowerCase()}.${String(k.className).slice(0, 30)} w=${Math.round(r.width)} content ends at ${Math.round(((right - r.left) / r.width) * 100)}%`);
+  }
+  return out;
 }"""
 
 SAVE = "async ([kind, id, data]) => (await import('/js/store.js')).save(kind, id, data, { day: data.date || data.due || null })"
@@ -256,6 +278,13 @@ with sync_playwright() as p:
                     ratio = pg.evaluate(FULLWIDTH)
                     if ratio is None or ratio < 0.9:
                         fail(route, kit, width, f"F screen is {ratio} of the content width, want at least 0.9")
+                if width >= 1920 and route in WIDE_ROUTES:
+                    ratio = pg.evaluate(FULLWIDTH)
+                    if ratio is None or ratio < 0.9:
+                        fail(route, kit, width, f"F screen is {ratio} of the content width, want at least 0.9")
+                if width >= 5120 and route in WIDE_ROUTES:
+                    for m in pg.evaluate(EMPTY):
+                        fail(route, kit, width, f"E mostly empty: {m}")
                 if route == "today":
                     for m in pg.evaluate(TODAY):
                         fail(route, kit, width, f"Today {m}")
