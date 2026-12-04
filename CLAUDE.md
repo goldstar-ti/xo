@@ -149,6 +149,7 @@ XOR is the React and TypeScript rebuild of XO served at `/r` (`web/`). Rules:
 - Every box for the owner's words in XOR is `MdEditor` (`web/src/editor/`, Tiptap with Markdown in and out); multi-step sittings use `Sitting` (`web/src/sitting/Sitting.tsx`) with React Hook Form; Markdown display and dictation come from `web/src/xo/markdown.ts` and `web/src/xo/voice.ts`, never from `/js/markdown.js` or `/js/voice.js`.
 - Emit the same markup and class names as the xo kit so `static/app.css` and `static/kit-ribbon.css` style it unchanged.
 - Put styles for XOR-only components in `web/src/r.css` using tokens and dials only.
+- Spacing and alignment follow `docs/layout.md` (L1 to L10): screens carry `screen`, spacing uses `--sp-1` to `--sp-6`, a screen's desktop body is a `ScreenGrid` of cards (`web/src/screen/`). `tests/e2e_r_layout.py` and `tests/e2e_r_grid.py` guard it.
 - Read all user-facing wording through `t()` from `content/text/`.
 - Forms use `Form` from `web/src/ui/Form.tsx`; a field shows by `showIf`, a JsonLogic rule over the form's values.
 - The component catalogue lives in `docs/components.md` and live at `/r/#/gallery`.

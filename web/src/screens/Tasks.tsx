@@ -68,7 +68,7 @@ export default function Tasks({ params }: { params: string[] }) {
 
   return (
     <TaskScreen.Provider value={{ askDelete: setDeleting }}>
-      <div className="tasks-screen" ref={screenRef} data-tasks-screen="" data-mode={mode}>
+      <div className="screen screen-fit tasks-screen" ref={screenRef} data-tasks-screen="" data-mode={mode}>
         <header className="page-head" data-tasks="">
           <h1>{screenName('tasks')}</h1>
           <div className="actions" ref={actionsRef}>

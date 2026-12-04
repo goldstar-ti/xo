@@ -37,7 +37,7 @@ export default function Bills({ params }: { params: string[] }) {
 
   return (
     <ListScreen.Provider value={{ askDelete }}>
-      <div className="bills-screen" data-bills-screen="">
+      <div className="screen screen-fit bills-screen" data-bills-screen="">
         <header className="page-head" data-bills="">
           <h1>{screenName('bills')}</h1>
           <div className="actions" ref={actionsRef}>

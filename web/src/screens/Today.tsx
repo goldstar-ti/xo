@@ -270,7 +270,7 @@ export default function Today() {
     : ['line', 'kpis', 'next', 'launch', 'three', 'day', 'coming', 'plan'];
 
   return (
-    <div className="today-screen" data-today="">
+    <div className="screen screen-fit today-screen" data-today="">
       {greeting ? <p className="greet">{greeting}</p> : null}
       <header className="page-head">
         <h1 style={{ '--mc': `var(--month-${Number(day.slice(5, 7))})` } as CSSProperties}>{heading}</h1>

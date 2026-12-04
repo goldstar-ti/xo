@@ -111,7 +111,7 @@ export default function Duties({ params }: { params: string[] }) {
   return (
     <ListScreen.Provider value={{ askDelete }}>
       <TaskScreen.Provider value={{ askDelete: (task) => askDelete(task, task.data.title) }}>
-        <div className="duties-screen" id="duties-top" data-duties-screen="">
+        <div className="screen screen-fit duties-screen" id="duties-top" data-duties-screen="">
           <header className="page-head" data-duties="">
             <h1>{screenName('obligations')}</h1>
             <div className="actions" ref={actionsRef}>

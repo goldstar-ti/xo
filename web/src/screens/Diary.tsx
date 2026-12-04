@@ -58,7 +58,7 @@ export default function Diary({ params }: { params: string[] }) {
 
   return (
     <ListScreen.Provider value={{ askDelete }}>
-      <div className="diary-screen" data-diary-screen="" data-view={view}>
+      <div className="screen screen-fit diary-screen" data-diary-screen="" data-view={view}>
         <header className="page-head" data-diary="">
           <h1>{screenName('diary')}</h1>
           <div className="actions" ref={actionsRef}>

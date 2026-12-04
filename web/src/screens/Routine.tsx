@@ -97,7 +97,7 @@ export default function Routine({ params }: { params: string[] }) {
   const groups = PARTS.map(([k, test]) => [k, list.filter((r) => test(r.data.time || ''))] as const).filter(([, items]) => items.length);
 
   return (
-    <div className="routine-screen" data-routine-screen="">
+    <div className="screen routine-screen" data-routine-screen="">
       <header className="page-head" data-routine="">
         <h1>{screenName('routine')}</h1>
         <div className="actions" ref={addRef}>
