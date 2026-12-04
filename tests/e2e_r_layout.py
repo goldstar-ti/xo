@@ -23,7 +23,7 @@ KITS = ("xo", "ribbon")
 SIZES = ((412, 915), (1920, 1080), (5120, 2160))
 ROUTES = ("today", "diary", "tasks", "obligations", "bills", "routine", "checkin", "settings", "gallery", "appearance", "notes", "inbox", "plan", "workbook", "more", "tracker")
 # Routes whose width caps D2 and D3 lift; they skip the screen checks until then. D2 and D3 empty this set.
-PENDING = {"gallery", "appearance", "notes", "inbox", "plan", "workbook", "more", "tracker"}
+PENDING = {"appearance", "notes", "inbox", "plan", "workbook", "more", "tracker"}
 
 GRID_ROUTES = ("today", "diary", "tasks", "obligations", "bills", "routine", "checkin")
 # The share of .main's content box the screen takes (rule L7: screens made of blocks use the full width).
@@ -96,6 +96,21 @@ SCREEN = r"""() => {
 }"""
 
 # Rule L11: a label shows its whole text. Ellipsis is allowed only for the owner's own content in dense rows.
+GALLERY = """() => {
+  const g = document.querySelector('.gal-grid');
+  const v = document.querySelector('#view');
+  const m = document.querySelector('[data-mixer]');
+  if (!g || !v) return null;
+  const cs = getComputedStyle(v);
+  const out = { gridRight: g.getBoundingClientRect().right, viewRight: v.getBoundingClientRect().right - parseFloat(cs.paddingRight), gridW: g.getBoundingClientRect().width };
+  if (m) {
+    out.mixW = m.getBoundingClientRect().width;
+    out.tops = [2, 3, 4].map((n) => { const e = m.querySelector(`[data-step="${n}"]`); return e ? e.getBoundingClientRect().top : null; });
+    out.lefts = [1, 2, 3, 4].map((n) => { const e = m.querySelector(`[data-step="${n}"]`); return e ? e.getBoundingClientRect().left : null; });
+  }
+  return out;
+}"""
+
 CLIP = """() => {
   const ALLOW = '.task-table, .wk-appt, .upnext-next-label, .pane-tab-label, .side, .xo-pane, [inert]';
   return [...document.querySelectorAll('button, [role="radio"], [role="tab"], .chip, label, .xo-ctl-label, .xo-stack-label, h1, h2, h3, h4')]
@@ -241,6 +256,23 @@ with sync_playwright() as p:
                 if route == "checkin" and width == 1920:
                     for m in pg.evaluate(CHECKIN):
                         fail(route, kit, width, f"Check-ins {m}")
+            pg.goto(f"{BASE}/r/#/gallery")
+            pg.wait_for_selector(".gal-grid", timeout=20000)
+            pg.wait_for_timeout(400)
+            gl = pg.evaluate(GALLERY)
+            if not gl:
+                fail("gallery", kit, width, "no .gal-grid")
+            else:
+                if width >= 1920 and abs(gl["gridRight"] - gl["viewRight"]) > 2:
+                    fail("gallery", kit, width, f"grid right {gl['gridRight']:.0f} vs content right {gl['viewRight']:.0f}")
+                if "tops" in gl:
+                    if width >= 1920:
+                        if None in gl["tops"] or max(gl["tops"]) - min(gl["tops"]) > 4:
+                            fail("gallery", kit, width, f"mixer steps 2-4 not side by side: tops {gl['tops']}")
+                        if width >= 5120 and gl["mixW"] < 0.8 * gl["gridW"]:
+                            fail("gallery", kit, width, f"mixer {gl['mixW']:.0f} is under 80% of grid {gl['gridW']:.0f}")
+                    elif width <= 412 and None not in gl["lefts"] and max(gl["lefts"]) - min(gl["lefts"]) > 2:
+                        fail("gallery", kit, width, f"mixer steps not stacked: lefts {gl['lefts']}")
             if width == 1920:
                 pg.goto(f"{BASE}/r/#/diary/agenda")
                 pg.wait_for_selector(".diary-day", timeout=20000)

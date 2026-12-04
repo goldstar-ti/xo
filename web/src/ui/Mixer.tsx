@@ -360,15 +360,17 @@ export function Mixer({ id, label, targets, parts, get, set, isChanged, reset, s
 
   if (!guide) {
     return (
-      <div className="xo-mixer" data-mixer={id} role="group" aria-label={label}>
-        {stageNode}
-        <div className="mx-side">
-          {targetsNode}
-          {groupsNode}
-          {partsNode}
-          {attrsNode}
-          <div className="mx-editor">{editor}</div>
-          {resetsNode}
+      <div className="mx-host">
+        <div className="xo-mixer" data-mixer={id} role="group" aria-label={label}>
+          {stageNode}
+          <div className="mx-side">
+            {targetsNode}
+            {groupsNode}
+            {partsNode}
+            {attrsNode}
+            <div className="mx-editor">{editor}</div>
+            {resetsNode}
+          </div>
         </div>
       </div>
     );
@@ -394,30 +396,32 @@ export function Mixer({ id, label, targets, parts, get, set, isChanged, reset, s
   );
 
   return (
-    <div className="xo-mixer mx-guided" data-mixer={id} role="group" aria-label={label}>
-      <p className="mx-intro">{guide.intro}</p>
-      <section className="mx-step" data-step="1" aria-labelledby={`${fkBase}-h1`}>
-        {stepHead(1, guide.steps.target)}
-        {stageNode}
-        {guide.targetChips !== false ? targetsNode : null}
-      </section>
-      <div className="mx-side">
-        <section className="mx-step" data-step="2" aria-labelledby={`${fkBase}-h2`}>
-          {stepHead(2, guide.steps.part)}
-          {groupsNode}
-          {partsNode}
+    <div className="mx-host">
+      <div className="xo-mixer mx-guided" data-mixer={id} role="group" aria-label={label}>
+        <p className="mx-intro">{guide.intro}</p>
+        <section className="mx-step" data-step="1" aria-labelledby={`${fkBase}-h1`}>
+          {stepHead(1, guide.steps.target)}
+          {stageNode}
+          {guide.targetChips !== false ? targetsNode : null}
         </section>
-        <section className="mx-step" data-step="3" aria-labelledby={`${fkBase}-h3`}>
-          {stepHead(3, guide.steps.attr)}
-          {attrsNode}
-        </section>
-        <section className="mx-step" data-step="4" aria-labelledby={`${fkBase}-h4`}>
-          {stepHead(4, guide.steps.value)}
-          {nowNode}
-          <div className="mx-editor">{editor}</div>
-          {resetsNode}
-        </section>
-        <p className="mx-legend">{guide.legend}</p>
+        <div className="mx-side">
+          <section className="mx-step" data-step="2" aria-labelledby={`${fkBase}-h2`}>
+            {stepHead(2, guide.steps.part)}
+            {groupsNode}
+            {partsNode}
+          </section>
+          <section className="mx-step" data-step="3" aria-labelledby={`${fkBase}-h3`}>
+            {stepHead(3, guide.steps.attr)}
+            {attrsNode}
+          </section>
+          <section className="mx-step" data-step="4" aria-labelledby={`${fkBase}-h4`}>
+            {stepHead(4, guide.steps.value)}
+            {nowNode}
+            <div className="mx-editor">{editor}</div>
+            {resetsNode}
+          </section>
+          <p className="mx-legend">{guide.legend}</p>
+        </div>
       </div>
     </div>
   );
