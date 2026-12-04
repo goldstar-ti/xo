@@ -2,6 +2,15 @@
 
 The handoff as it stood before this tidy, with the full detail of every batch and its defaults worth vetoing, is `git show 75f0fe6:HANDOFF.md`. Decisions are in `docs/decisions.md` and each version is in `docs/version-history.md`.
 
+## XOR gallery redesign to the "Components gallery, Ribbon" artboard (2.170.0, D-125), 2026-12-04
+
+- State: committed on `ink-bridge-build`, not pushed, not deployed (`make up` is a PJ to-do).
+- What exists: `/r/#/gallery` is a grid of section cards (icon tile, count, fold button) holding captioned spec tiles, with a search box, Fold all, a kit tag and section filter chips. Shell in `web/src/gallery/Shell.tsx` (`GalSection`, `Spec`, `GAL_SECTIONS`); captions under `gallery.specs` in `content/text/gallery.yaml`.
+- Commits: fe658c0 shell; 692a5e9 sections; 8c7005f 390 overflow (nav, Mixer); 0cf3667 test R1j and the `.scratch/shots` mount; 64f10d0 version and D-125; e0f1376 two-up width (`#view:has(.gal-grid)` 90rem, card min 28rem), tile overflow, Save fill (`--m` on `.gal-card`).
+- Tests: `make test-e2e` 27 passed, 1 flaky (`e2e_r_canvas.py` roll timing, passed on retry). `make web-check` clean. `make lint` fails only on the pre-existing `tests/e2e_pane.py:200` E501.
+- Known gaps: Segmented labels truncate to "D...", "W..." in a narrow tile; the Progress tile shows no bar; the kit tag wraps under the search box at 1280; the ColourField pin icon touches its tile edge.
+- PJ to-do: `make up` to put 2.170.0 live; look at `.scratch/shots/gallery-*.png`.
+
 ## Plan Y: XOR batch R8, Inbox, Settings, Tracker, Canvas and the shell (2.169.0, D-124), 2026-12-04
 
 - State: built on branch `xor-foundation` (worktree `/home/pj/projects/xo-xor`), started at `0eaa19b` (the R7 merge, 2.168.0, D-123). Not yet merged into `ink-bridge-build` (the orchestrator merges after the final SUITE), not merged to `main`, not deployed (`make up` stays a PJ to-do). R8-cut is planned but not run.
