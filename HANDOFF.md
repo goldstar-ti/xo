@@ -2,6 +2,36 @@
 
 The handoff as it stood before this tidy, with the full detail of every batch and its defaults worth vetoing, is `git show 75f0fe6:HANDOFF.md`. Decisions are in `docs/decisions.md` and each version is in `docs/version-history.md`.
 
+## Plan Z: XOR layout rules and screen grids (2.172.0 to 2.172.3, D-127, D-128), 2026-12-04
+
+- State: committed on `ink-bridge-build` (up to `e074ea8`), not pushed. Deploy: see the PJ to-do below.
+- Next: Plan Z2 (no clipped labels, full-width XOR, D-129) is run by another session: `/home/pj/.claude/plans/xor-has-such-a-functional-scroll-of-f8960ba3-d670-40eb-bac4-62316a90e67b.md`.
+- What exists: `docs/layout.md` holds the layout rules (L1 to L10) and the spacing scale `--sp-1` to `--sp-6`; the XOR screen layer is in `web/src/r.css`. Today, Diary, Tasks, Duties, Bills, Check-ins and Routine are grids of cards on a desktop (`ScreenGrid`, `web/src/screen/`): Arrange (button and Alt+A) moves and resizes cards, heights fit their content unless pinned, layouts are kept per device (localStorage `xo-screen-grid`), and phones, canvas widgets and a main area under 64rem stack the cards.
+- Commits:
+  - 11a409f rules, scale, screen layer (A1). ae2682a The day, quick actions, Next up (A2); 6f4e072 moved two A2 rules back into place.
+  - ae8280c Diary split, Check-ins week cards (A3). 5b6bf58 `tests/e2e_r_layout.py` and XOR screenshots (A4).
+  - ac9e9b7 `ScreenGrid` engine (B1). 441b07f Today (B2). 59371be Diary (B3). d02afe8 Tasks (B4). 96d70b9 Duties and Bills (B5). c1a6a03 Check-ins and Routine (B6).
+  - c19c0eb grid test lint. a0dabfe 2.172.0, D-127, D-128, README, ROADMAP, components.
+  - 0d29b01 2.172.1: default card order (rows spread by `STRIDE`, then compacted) and full width for Today and Duties.
+  - f00d6e2 2.172.2: The day at phone width (`dayrows` container query).
+  - e074ea8 2.172.3: a popover whose anchor is scrolled out of view centres (it was off screen and moving); `still_grid` test.
+- Tests: full `make test-e2e` on a0dabfe: 28 passed, 2 flaky (`e2e_r_canvas.py` roll wait, `e2e_tasks.py` capture list), 0 failed. On f00d6e2: `e2e_r_diary.py` failed twice (form never stable), fixed in e074ea8. That fix passed one targeted run (diary, e2e_r, grid, layout, tasks); the full suite has not run on e074ea8 yet.
+- Known flakes: `e2e_r_tasks.py` board drag rank wait; `e2e_r_grid.py` `resize_card(kpis)` null handle and Diary `past` card after reload.
+- Defaults worth vetoing:
+  1. Under 64rem of main width the cards stack and Arrange hides.
+  2. 24 columns of 28 px rows, as on the canvas.
+  3. Undo while arranging is per session, in memory.
+  4. Today keeps `prefs.hidden` and `prefs.blocks` for show, hide and phone order; desktop position comes from the grid.
+  5. A default layout closes its gaps on every load; a saved layout keeps the owner's gaps ("Close the gaps" tidies).
+  6. Page heads stay above the grid, not cards.
+  7. Under 26rem The day hides the gutter status ring and uses a 4.25rem time gutter.
+  8. Tasks: Projects, Board, Table, Inbox, Waiting for and Someday are one `view` card; only the List rows view splits into part cards.
+- Parked: Settings, Plan, Notes, Inbox, Workbook, More, Appearance and Tracker on the grid; arranging on the phone; syncing layouts; raw rem left in `r.css`; a check for undefined custom properties.
+- PJ to-do:
+  1. After Plan Z2 lands, run the full suite once: `cd /home/pj/projects/xo && make test-e2e`
+  2. Deploy: `cd /home/pj/projects/xo && make up && sleep 15 && make health`
+  3. Try Arrange on Today at `https://xo.tifunction.com/r/#/today` on the laptop, and Today on the phone.
+
 ## XOR gallery redesign to the "Components gallery, Ribbon" artboard (2.170.0, D-125), 2026-12-04
 
 - State: committed on `ink-bridge-build`, not pushed, not deployed (`make up` is a PJ to-do).
