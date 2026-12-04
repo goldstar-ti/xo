@@ -260,10 +260,17 @@ with sync_playwright() as p:
     # --- XOR (/r): the main routes in the xo and ribbon kits, full page
     xor_routes = ["today", "diary", "tasks", "obligations", "bills", "routine", "checkin", "settings"]
     xor_routes.append("checkin/morning")
+    xor_routes += ["gallery", "appearance"]
+    # PJ's phone, laptop and 5K screen.
+    xor_sizes = {
+        "412": {"width": 412, "height": 915},
+        "1920": SIZES["1920"],
+        "5120": SIZES["5120"],
+    }
     for kit in ("xo", "ribbon"):
         page.evaluate("k => window.XOLook.change((s, look) => { look.kit = k; })", kit)
-        for width in ("360", "1280", "1920"):
-            page.set_viewport_size(SIZES[width])
+        for width, size in xor_sizes.items():
+            page.set_viewport_size(size)
             for route in xor_routes:
                 page.goto(f"{BASE}/r/#/{route}")
                 page.wait_for_selector(".page-head, #view h1", timeout=20000)

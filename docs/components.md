@@ -32,6 +32,7 @@ The gallery groups examples into cards, one per section; each example sits in a 
 | `Toggle` | `web/src/ui/Toggle.tsx` | Switching an on/off setting with a visible label |
 | `TickBox` | `web/src/ui/TickBox.tsx` | Round done/not-done checkbox on day line or task rows |
 | `Segmented` | `web/src/ui/Segmented.tsx` | Short mutually exclusive choices in one joined row |
+| | | A row too narrow for its options wraps them onto more lines (sets `data-wrap`, corners become `--radius`) and never clips a label (L11). |
 | `OptionCards` | `web/src/ui/OptionCards.tsx` | Visual choices with title, hint and optional drawn sample |
 | `SearchBox` | `web/src/ui/SearchBox.tsx` | One-line search input with a clear button |
 | `RangeDial` | `web/src/ui/RangeDial.tsx` | Numeric sliders with reset, step buttons and number box |

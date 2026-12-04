@@ -610,3 +610,13 @@ Today, Diary, Tasks, Duties, Bills, Check-ins and Routine in XOR are grids of ca
 - Extras: Reset layout and Hidden cards.
 
 Parked: Settings, Plan, Notes, Inbox, Workbook, More, Appearance and Tracker on the grid; arranging on a phone; syncing layouts.
+
+## D-129 (2026-12-04): XOR labels never clip; every screen uses the full width
+
+Cause: `.xo-seg` used `1fr` columns with ellipsis, so long options were cut, and `#view` carried width caps of 44, 64 and 90rem from `app.css`, which left wide windows mostly empty.
+
+- L11: a label never clips. The ellipsis allow list is the task table cells, week-grid appointments, the Next up line, pane tabs and side bar labels, each with a `title`.
+- Segmented wraps its options onto more lines when the row is too narrow (`data-wrap`) and switches to `--radius` corners.
+- Screens use the full width. Forms flow into columns of 22rem (`--form-col`); running prose is capped at `--measure`.
+- The Notes editor fills the window height.
+- Test sizes are 412, 1920 and 5120 wide, to match the owner's phone, laptop and 5K screen.

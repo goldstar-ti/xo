@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.173.0 | 2026-12-04 | XOR labels never clip (segmented options wrap), and every XOR screen, the gallery and the mixer use the full width at 1920 and 5K. |
 | 2.172.3 | 2026-12-04 | XOR: a form opened from a card low on a long screen now opens in view and stays still, instead of off screen. |
 | 2.172.2 | 2026-12-04 | XOR Today: on a phone, The day's tick button no longer covers the entry name and names get room for one or two lines. |
 | 2.172.1 | 2026-12-04 | XOR screen grids open in their default order (notes and quick add first) and Today and Duties use the full width. |
