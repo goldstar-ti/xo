@@ -26,6 +26,77 @@ gallery:
     form: Forms with show-if fields
     editor: Markdown editor
     virtual: Long lists
+  find: Find a component
+  all: All
+  sections_nav: Sections
+  fold_all: Fold all
+  open_all: Open all
+  fold_section: 'Fold {name}'
+  open_section: 'Open {name}'
+  kit_tag: '{kit} kit'
+  no_match: No component matches that search.
+  short:
+    buttons: Buttons
+    fields: Fields
+    dials: Dials
+    display: Rows and cards
+    folds: Folds and tabs
+    overlays: Overlays
+    stack: Stack
+    sx: Glyphs
+    mixer: Mixer
+    form: Forms
+    editor: Editor
+    virtual: Long lists
+  specs:
+    button: { name: Button, note: 'primary, ghost, danger' }
+    icon_button: { name: IconButton, note: '' }
+    plain_link: { name: PlainLink, note: '' }
+    chip: { name: Chip, note: 'off and on, with icon and count' }
+    tag: { name: Tag, note: warning }
+    badge: { name: Badge, note: '' }
+    keycaps: { name: KeyCaps, note: '' }
+    play_ring: { name: PlayRing, note: '' }
+    field: { name: Field, note: with a label }
+    input: { name: Input, note: '' }
+    textarea: { name: Textarea, note: '' }
+    select: { name: Select, note: '' }
+    checkbox: { name: Checkbox, note: '' }
+    toggle: { name: Toggle, note: '' }
+    tickbox: { name: TickBox, note: '' }
+    segmented: { name: Segmented, note: '' }
+    search_box: { name: SearchBox, note: '' }
+    option_cards: { name: OptionCards, note: '' }
+    range_dial: { name: RangeDial, note: 'with minus, plus, number box and reset' }
+    num_step: { name: NumStep, note: '' }
+    step_scale: { name: StepScale, note: '' }
+    colour_field: { name: ColourField, note: '' }
+    colour_or_theme: { name: ColourOrTheme, note: '' }
+    callout: { name: Callout, note: '' }
+    stat: { name: Stat, note: '' }
+    progress: { name: Progress, note: '' }
+    link_row: { name: LinkRow, note: with an icon }
+    lead_card: { name: LeadCard, note: '' }
+    sort_list: { name: SortList, note: '' }
+    pager: { name: Pager, note: '' }
+    disclosure: { name: Disclosure, note: 'two, under a FoldAllButton' }
+    tab_strip: { name: TabStrip, note: '' }
+    tree: { name: Tree, note: '' }
+    menu: { name: Menu, note: '' }
+    dialog: { name: ConfirmDialog, note: on Dialog }
+    popover: { name: Popover, note: '' }
+    toast: { name: Toasts, note: notify }
+    stack_where: { name: StackGroup, note: single choice }
+    stack_multi: { name: StackGroup, note: several choices }
+    stack_focus: { name: StackGroup, note: small }
+    stack_one: { name: StackButton, note: with a count }
+    sx: { name: Sx, note: '{kind}' }
+    glyph_mixer: { name: GlyphMixer, note: on Mixer }
+    form_showif: { name: Form, note: with show-if fields }
+    form_tabs: { name: Form, note: with tabs }
+    md_editor: { name: MdEditor, note: '' }
+    md_compact: { name: MdEditor, note: compact }
+    virtual_list: { name: VirtualList, note: '' }
   samples:
     virtual_label: A list of 5,000 rows
     virtual_row: 'Row {n}'
