@@ -2,10 +2,24 @@
 
 The handoff as it stood before this tidy, with the full detail of every batch and its defaults worth vetoing, is `git show 75f0fe6:HANDOFF.md`. Decisions are in `docs/decisions.md` and each version is in `docs/version-history.md`.
 
+## Plan Z2: XOR labels never clip, every screen full width (2.173.0, D-129), 2026-12-04
+
+- State: committed on `ink-bridge-build` (up to `ecb57c5`), deployed (`make up`, health OK), not pushed. Plan: `/home/pj/.claude/plans/xor-has-such-a-functional-scroll-of-f8960ba3-d670-40eb-bac4-62316a90e67b.md`.
+- What exists: L11 in `docs/layout.md` (labels never clip; rows of controls wrap, never scroll sideways, apart from an allow list). Segmented wraps its options and sets `data-wrap` (corners become `--radius`). Every XOR screen uses the full width of `.main`; forms flow into `--form-col` (22rem) columns; prose caps at `--measure`. The gallery packs its cards and specs with flex wrap; the mixer sits in a `.mx-host` container and lays steps 2 to 4 side by side.
+- Commits: D1 76d3f53 (Segmented wrap, L11, check K, test sizes 412, 1920, 5120). D2 e5c5c45, 02b3615 (gallery full width and packing, mixer layout). D3 c90e45e (Settings, Appearance, Notes, Inbox, Tracker, Plan, Workbook, More full width). D4 1301f67 (2.173.0, D-129, shots include gallery and appearance), 792015b (format). D5 ecb57c5 (rows wrap, check S, Back to XO on one line).
+- Tests: full `make test-e2e` on 792015b plus 29de65b: 29 passed, 1 flaky (`e2e_r_tasks.py:203`, the Archive menu item redrew mid-click, passed on retry), 0 failed. After D5: `e2e_r_layout.py`, `e2e_r_tasks.py`, `e2e_r.py` passed. `make lint` passes. `tests/e2e_r_layout.py` now checks clipped labels (K), rows scrolling sideways (S) and full width at 1920 and 5120 on 16 routes.
+- What did not work: two sessions sharing the `xo-test` compose project killed each other's runs (`down -v` removes the other's app, `make test-api` drops its tables): connection refused and deadlocks across the whole suite. Run one lane at a time, or give each lane its own `COMPOSE_PROJECT_NAME`.
+- Not verified by eye: Appearance at 5120 after D5, Tracker and Notes with real data, Ribbon rows after D5. At 5K, screens with little content (Settings, Today, Tasks) leave space below; nothing is squeezed.
+- Parked: the mixer repeats a label ("Effect: Effect") when the part and setting share a name (`mx-now` in `web/src/ui/Mixer.tsx`); the remaining screens as ScreenGrid cards; lists filling the window height.
+- PJ to-do:
+  1. Open https://xo.tifunction.com/r/#/gallery on the 5K screen and on the laptop: check the Mixer layout and that no label shows "...".
+  2. Open https://xo.tifunction.com/r/#/tasks on the phone: the categories wrap onto two rows.
+  3. Read D-129 in `docs/decisions.md` and veto any default that is wrong.
+
 ## Plan Z: XOR layout rules and screen grids (2.172.0 to 2.172.3, D-127, D-128), 2026-12-04
 
 - State: committed on `ink-bridge-build` (up to `e074ea8`), not pushed. Deploy: see the PJ to-do below.
-- Next: Plan Z2 (no clipped labels, full-width XOR, D-129) is run by another session: `/home/pj/.claude/plans/xor-has-such-a-functional-scroll-of-f8960ba3-d670-40eb-bac4-62316a90e67b.md`.
+- Next: Plan Z2 (above) is done; its full suite run covered Plan Z's commits.
 - What exists: `docs/layout.md` holds the layout rules (L1 to L10) and the spacing scale `--sp-1` to `--sp-6`; the XOR screen layer is in `web/src/r.css`. Today, Diary, Tasks, Duties, Bills, Check-ins and Routine are grids of cards on a desktop (`ScreenGrid`, `web/src/screen/`): Arrange (button and Alt+A) moves and resizes cards, heights fit their content unless pinned, layouts are kept per device (localStorage `xo-screen-grid`), and phones, canvas widgets and a main area under 64rem stack the cards.
 - Commits:
   - 11a409f rules, scale, screen layer (A1). ae2682a The day, quick actions, Next up (A2); 6f4e072 moved two A2 rules back into place.
