@@ -17,6 +17,8 @@ import { HeadActions, PlanFloat } from './shell/HeadActions';
 import { installKeys, registerGlobal, useShellKeys } from './shell/keys';
 import { captureText } from './inbox/model';
 import { openCapture } from './inbox/Capture';
+import { Palette } from './shell/Palette';
+import { Shortcuts } from './shell/Shortcuts';
 import { signOut } from './shell/session';
 import { resolve } from './shell/start';
 
@@ -207,6 +209,8 @@ export function App({
       </div>
       <PlanFloat />
       <BottomTabs current={current.name} />
+      <Palette />
+      <Shortcuts />
       <Toasts />
       <Tips />
     </>

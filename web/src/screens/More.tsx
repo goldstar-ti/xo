@@ -11,6 +11,7 @@ import { useStore } from '../xo/store';
 import { Icon, IconButton } from '../ui';
 import { openCapture } from '../inbox/Capture';
 import { openNotices } from '../shell/Notices';
+import { openPalette } from '../shell/Palette';
 import { tabKeys, visibleNav } from '../shell/start';
 
 const MORE_GROUPS: [string, string[]][] = [
@@ -100,7 +101,7 @@ export default function More() {
       <header className="page-head">
         <h1>{t('app.more')}</h1>
         <div className="actions">
-          <IconButton icon="tabler/search" label={t('app.more_cards.search')} onClick={() => window.dispatchEvent(new Event('xo:palette'))} />
+          <IconButton icon="tabler/search" label={t('app.more_cards.search')} onClick={openPalette} />
         </div>
       </header>
       {MORE_GROUPS.map(([group, keys]) => {

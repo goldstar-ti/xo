@@ -189,6 +189,48 @@ with sync_playwright() as p:
     pg.set_viewport_size({"width": 1280, "height": 900})
     pg.evaluate(CLEAN)
 
+    # R8l: palette, capture from the palette, the shortcut list and task keys.
+    pg.goto(BASE + "/r/#/today")
+    pg.wait_for_selector(".today-screen", timeout=20000)
+    pg.locator("body").click()
+    pg.keyboard.press("Control+k")
+    expect(pg.locator("#pal-list")).to_be_visible()
+    pg.keyboard.type("R8 palette thought")
+    head = pg.locator("#pal-list li.pal-group", has_text=W("palette.groups.capture"))
+    head.locator("xpath=following-sibling::li[@role='option'][1]").click()
+    until(pg, FIND, ["inbox", "text", "R8 palette thought"])
+
+    pg.locator("body").click()
+    pg.keyboard.press("Control+k")
+    expect(pg.locator("#pal-list")).to_be_visible()
+    pg.keyboard.type(pg.evaluate("import('/js/names.js').then((n) => n.screenName('bills'))"))
+    pg.keyboard.press("Enter")
+    until(pg, "() => location.hash === '#/bills'")
+
+    pg.locator("body").click()
+    pg.keyboard.press("?")
+    expect(pg.get_by_role("dialog")).to_contain_text(W("palette.shortcuts_heading"))
+    pg.keyboard.press("Escape")
+    expect(pg.get_by_role("dialog")).to_have_count(0)
+
+    pg.goto(BASE + "/r/#/more")
+    pg.locator(".page-head .actions button").first.click()
+    expect(pg.locator("#pal-list")).to_be_visible()
+    pg.keyboard.press("Escape")
+    expect(pg.locator("#pal-list")).to_have_count(0)
+
+    pg.evaluate(SAVE, ["task", "r8-key-1", {"title": "R8 key 1", "status": "todo"}])
+    pg.evaluate(SAVE, ["task", "r8-key-2", {"title": "R8 key 2", "status": "todo"}])
+    pg.goto(BASE + "/r/#/tasks")
+    pg.wait_for_selector("[data-task-id]")
+    pg.locator(".page-head h1").click()
+    pg.keyboard.press("j")
+    until(pg, "() => !!document.activeElement?.closest('[data-task-id]')")
+    pg.keyboard.press("n")
+    until(pg, "() => location.hash.startsWith('#/tasks/new')")
+    pg.keyboard.press("Escape")
+    pg.evaluate(CLEAN)
+
     pg.evaluate(SAVE, ["settings", "settings", settings0 or {}])
     pg.evaluate(CLEAN)
 

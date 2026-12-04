@@ -18,6 +18,7 @@ import { RightNow } from '../tasks/RightNow';
 import { TaskForm } from '../tasks/TaskForm';
 import { TaskTable } from '../tasks/TaskTable';
 import { TaskScreen } from '../tasks/TaskRow';
+import { useTaskKeys } from '../tasks/keys';
 import { anyFilter, baseFor, filtersOf, gather, listParts, matches, usePrefs, viewsOn, VIEW_ICONS, type TaskView } from '../tasks/model';
 
 const fail = (err: unknown) => notify(err instanceof Error ? err.message : String(err), { kind: 'bad' });
@@ -36,6 +37,8 @@ export default function Tasks({ params }: { params: string[] }) {
   const ribbon = document.documentElement.dataset.kit === 'ribbon';
   const views = viewsOn();
   const sub = params[0] || '';
+  const screenRef = useRef<HTMLDivElement>(null);
+  useTaskKeys(() => screenRef.current, views);
   const fromHash = (views as string[]).includes(sub) ? sub : '';
   const mode = fromHash || ((views as string[]).includes(p.view) ? p.view : 'list');
 
@@ -65,7 +68,7 @@ export default function Tasks({ params }: { params: string[] }) {
 
   return (
     <TaskScreen.Provider value={{ askDelete: setDeleting }}>
-      <div className="tasks-screen" data-tasks-screen="" data-mode={mode}>
+      <div className="tasks-screen" ref={screenRef} data-tasks-screen="" data-mode={mode}>
         <header className="page-head" data-tasks="">
           <h1>{screenName('tasks')}</h1>
           <div className="actions" ref={actionsRef}>
