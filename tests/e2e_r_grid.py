@@ -1,4 +1,6 @@
-"""Browser test for the screen grid on Today in XOR (/r/#/today): arrange, move, resize, pin, hide, reset, undo, phone stack, fit.
+"""Browser test for the screen grid on Today in XOR (/r/#/today).
+
+Covers arrange, move, resize, pin, hide, reset, undo, phone stack and fit.
 
 Uses the account tests/e2e.py made. Fails on any console error or off-site request.
 python tests/e2e_r_grid.py [base_url]
@@ -21,14 +23,20 @@ ORIGIN = urlparse(BASE).netloc
 errors = []
 offsite = []
 
-SAVE = "async ([kind, id, data]) => (await import('/js/store.js')).save(kind, id, data, { day: data.date || data.due || null })"
+SAVE = (
+    "async ([kind, id, data]) => (await import('/js/store.js'))"
+    ".save(kind, id, data, { day: data.date || data.due || null })"
+)
 CLEAN = """async () => {
   const s = await import('/js/store.js');
   await s.removeMany(s.all().filter((i) => i.id.startsWith('grd-')).map((i) => i.id));
   localStorage.removeItem('xo-screen-grid');
   window.XOLook.change((st) => { st.prefs.hidden = []; });
 }"""
-SAVED = "(screen) => { const d = JSON.parse(localStorage.getItem('xo-screen-grid') || 'null'); return d && d.screens ? d.screens[screen] || null : null; }"
+SAVED = (
+    "(screen) => { const d = JSON.parse(localStorage.getItem('xo-screen-grid') || 'null'); "
+    "return d && d.screens ? d.screens[screen] || null : null; }"
+)
 
 
 def box(pg, cid):
@@ -95,8 +103,12 @@ def clear_grid(pg):
 
 def overlap(a, b):
     """Whether two bounding boxes intersect."""
-    return not (a["x"] + a["width"] <= b["x"] + 1 or b["x"] + b["width"] <= a["x"] + 1
-                or a["y"] + a["height"] <= b["y"] + 1 or b["y"] + b["height"] <= a["y"] + 1)
+    return not (
+        a["x"] + a["width"] <= b["x"] + 1
+        or b["x"] + b["width"] <= a["x"] + 1
+        or a["y"] + a["height"] <= b["y"] + 1
+        or b["y"] + b["height"] <= a["y"] + 1
+    )
 
 
 def fresh(pg, screen_class, route):
@@ -161,11 +173,10 @@ def tasks_grid(pg):
         expect(pg.locator(f'[data-card="{cid}"]').first).to_be_visible()
     parts = pg.locator('.screen-grid [data-card^="part:"]')
     assert parts.count() >= 2, parts.count()
-    first = parts.first.get_attribute("data-card")
     second = parts.nth(1).get_attribute("data-card")
     expect(pg.locator(".screen-card-tools")).to_have_count(0)
     arrange_on(pg, "tasks")
-    a0, b0 = box(pg, first), box(pg, second)
+    b0 = box(pg, second)
     drag_card(pg, second, 0, 260)
     after = box(pg, second)
     s1 = saved(pg, "tasks")
@@ -177,7 +188,9 @@ def tasks_grid(pg):
     assert saved(pg, "tasks") == s1, (saved(pg, "tasks"), s1)
     assert abs(box(pg, second)["y"] - b0["y"]) > 10, (box(pg, second), b0)
     pg.evaluate(clear_layout)
-    pg.evaluate("async () => { const s = await import('/js/store.js'); await s.removeMany(['grd-t1','grd-t2','grd-t3']); }")
+    pg.evaluate(
+        "async () => { const s = await import('/js/store.js'); await s.removeMany(['grd-t1','grd-t2','grd-t3']); }"
+    )
     pg.set_viewport_size({"width": 390, "height": 800})
     pg.goto(BASE + "/r/#/tasks/list")
     pg.reload()
@@ -213,7 +226,9 @@ def duties_grid(pg):
     assert saved(pg, "duties") == s1, (saved(pg, "duties"), s1)
     assert abs(box(pg, "conditions")["y"] - c0["y"]) > 10, (box(pg, "conditions"), c0)
     pg.evaluate(clear_layout)
-    pg.evaluate("async () => { const s = await import('/js/store.js'); await s.removeMany(['grd-c1','grd-o1','grd-r1']); }")
+    pg.evaluate(
+        "async () => { const s = await import('/js/store.js'); await s.removeMany(['grd-c1','grd-o1','grd-r1']); }"
+    )
     pg.set_viewport_size({"width": 390, "height": 800})
     pg.goto(BASE + "/r/#/obligations")
     pg.reload()
@@ -258,7 +273,10 @@ def bills_grid(pg):
 
 
 def checkin_grid(pg):
-    """Check-ins on the grid: the start cards and the weeks at 1920, a move survives a reload, the phone gets no grid."""
+    """Check-ins on the grid.
+
+    The start cards and the weeks at 1920, a move survives a reload, the phone gets no grid.
+    """
     pg.set_viewport_size({"width": 1920, "height": 1080})
 
     clear_layout = "localStorage.removeItem('xo-screen-grid')"
@@ -351,7 +369,8 @@ with sync_playwright() as p:
     today = pg.evaluate("import('/js/core.js').then((c) => c.today())")
     tomorrow = pg.evaluate("import('/js/core.js').then((c) => c.addDays(c.today(), 1))")
     clear_grid(pg)
-    pg.evaluate(SAVE, ["appointment", "grd-ap", {"title": "Grid appt", "date": tomorrow, "time": "09:30", "travel": 10, "prep": 10}])
+    appt = {"title": "Grid appt", "date": tomorrow, "time": "09:30", "travel": 10, "prep": 10}
+    pg.evaluate(SAVE, ["appointment", "grd-ap", appt])
 
     # Not arranging: a card for each shown block, and a drag moves nothing.
     fresh(pg, "today-screen", "today")
@@ -367,7 +386,7 @@ with sync_playwright() as p:
     # The grid is laid out without overlaps at rest.
     ids = pg.evaluate("[...document.querySelectorAll('.screen-grid [data-card]')].map((e) => e.dataset.card)")
     for i, a in enumerate(ids):
-        for c in ids[i + 1:]:
+        for c in ids[i + 1 :]:
             assert not overlap(box(pg, a), box(pg, c)), f"{a} overlaps {c} at rest"
 
     # Arrange on and off with the button, then Alt+a.
@@ -428,13 +447,15 @@ with sync_playwright() as p:
     expect(pg.locator('[data-card="kpis"][data-pinned]')).to_have_count(0)
     resize_card(pg, "kpis", "s", 0, 120)
     expect(pg.locator('[data-card="kpis"][data-pinned]')).to_have_count(1)
-    pg.locator('[data-card="kpis"] .screen-card-tools').get_by_role("button", name=W("screen.card_menu", name=W("appearance.blocks.kpis"))).click()
+    menu_name = W("screen.card_menu", name=W("appearance.blocks.kpis"))
+    pg.locator('[data-card="kpis"] .screen-card-tools').get_by_role("button", name=menu_name).click()
     pg.get_by_role("menuitem", name=W("screen.fit")).click()
     pg.wait_for_timeout(600)
     expect(pg.locator('[data-card="kpis"][data-pinned]')).to_have_count(0)
 
     # Hide Today's three: gone, listed under Hidden cards, and the Appearance list agrees; Show brings it back.
-    pg.locator('[data-card="three"] .screen-card-tools').get_by_role("button", name=W("screen.card_menu", name=W("appearance.blocks.three"))).click()
+    menu_name = W("screen.card_menu", name=W("appearance.blocks.three"))
+    pg.locator('[data-card="three"] .screen-card-tools').get_by_role("button", name=menu_name).click()
     pg.get_by_role("menuitem", name=W("screen.hide")).click()
     pg.wait_for_timeout(500)
     expect(pg.locator('[data-card="three"]')).to_have_count(0)
