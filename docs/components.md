@@ -65,6 +65,15 @@ The live catalogue is the gallery at `/r/#/gallery`. Every component follows the
 | `Sitting` | `web/src/sitting/Sitting.tsx` | A multi-step sitting: all steps at once, or one at a time with Back, Next, progress and tabs (check-ins, workbook). |
 | `CustomFields` | `web/src/lists/CustomFields.tsx` | The owner's custom fields for a kind, on screens that do not use Form. |
 | `Check-in charts` | `web/src/checkin/Charts.tsx` | Past answers drawn plainly with Recharts: one token colour, a table under each. |
+| `GridBoard` | `web/src/canvas/GridBoard.tsx` | The Canvas grid: React draws the items, the vendored GridStack positions them. |
+| `WidgetCard` | `web/src/canvas/WidgetCard.tsx` | One widget's card on the Canvas: title bar, roll up, More menu, close, and a fallback if it throws. |
+| `Helm` | `web/src/canvas/Helm.tsx` | The canvas switcher: one name, arrows, pips and a chooser of plan cards (`PlanSvg`). |
+| `NoticeList` | `web/src/shell/Notices.tsx` | The message history with category filter, mutes and snoozes. |
+| `Palette` | `web/src/shell/Palette.tsx` | The command palette (Ctrl+K, /), built on the current markup. |
+| `Pane` | `web/src/shell/Pane.tsx` | The right split pane with its pinned tabs (state in `panestore.ts`). |
+| `Dock` | `web/src/shell/Dock.tsx` | The side widgets dock shown beside every screen when no tab is open. |
+| `LkpEditor` | `web/src/settings/LkpEditor.tsx` | The editor for one of the owner's lists (Settings, Lists). |
+| `Cleanup` | `web/src/settings/Cleanup.tsx` | The Delete entries list, drawn with virtual rows. |
 
 ## Flows
 

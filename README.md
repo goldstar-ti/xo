@@ -168,7 +168,7 @@ Dockerfile, docker-compose.yml, docker-compose.test.yml, Makefile
 
 ## XOR
 
-XOR is the React and TypeScript rebuild of XO, served beside the current app at `/r`. It shares the same API, session, database, look engine (`boot.js`) and logic modules, while screens move over one at a time.
+XOR is the React and TypeScript rebuild of XO, served beside the current app at `/r`. It shares the same API, session, database, look engine (`boot.js`) and logic modules, while screens move over one at a time. Every screen is now rebuilt there (2.169.0); the cut-over to `/` waits for PJ.
 
 ## Running the tests
 

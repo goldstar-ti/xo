@@ -71,7 +71,7 @@ static/js/taskdata.js      store-bound task actions: taskMeta, saveTask, setStat
 static/js/taskfields.js    task form controls: chipSet, subtaskEditor, blockedEditor, repeatEditor, prioDot(p)
 static/js/taskicons.js     tagIcon(id), placeIcon(id), focusIcon(v), ALL_ICON, TAG_ICONS, PLACE_ICONS, FOCUS_ICONS: fixed icon maps for task categories, places and focus, with tag and map-pin fallbacks
 static/js/palette.js       command palette (Ctrl+K, /), shortcut list (?), setScreenKeys for screen keys
-static/js/keymap.js        shortcut registry, owner's keys from settings, matchKey()
+static/js/keymap.js        shortcut registry, owner's keys from settings, matchKey(); XOR imports it, so it must not import `util.js` or `ui.js` (nor may `tracker/model.js`, which XOR also imports)
 static/js/customfields.js  custom field definitions and values: FIELD_KINDS, defs, formFields, readCustom, customMeta, customEditor
 static/js/markdown.js      renderMarkdown(text), plainText(text): Markdown to a div.md, with marked from static/vendor/marked (raw HTML shown as text, images as links)
 static/js/voice.js         micButton(target), dictateInto(el): dictation through the browser's speech recognition (Settings, Dictation)
@@ -153,6 +153,7 @@ XOR is the React and TypeScript rebuild of XO served at `/r` (`web/`). Rules:
 - Forms use `Form` from `web/src/ui/Form.tsx`; a field shows by `showIf`, a JsonLogic rule over the form's values.
 - The component catalogue lives in `docs/components.md` and live at `/r/#/gallery`.
 - A new kind of day line entry is one entry in `SX_KINDS` in `boot.js` and its name under `appearance.sx.kinds`.
+- Every route is rebuilt in XOR (R2 to R8). Long lists use `VirtualList` or `useVirtualRows` (`web/src/ui/VirtualList.tsx`), never a cap. Undo for the Canvas, dock, Inbox and Tracker goes through `web/src/xo/undo.ts` (`record`, `tracked`), kept per device in `xo-r-undo`. Screen keys use `useScreenKeys(scope, fn)` from `web/src/shell/keys.ts`; global actions use `registerGlobal`. A widget is one `registerWidget()` call in `web/src/canvas/widgets/` plus its id in `static/js/widget-meta.js`.
 - The current app at `/` gets fixes only until cut-over.
 
 ## Code style
