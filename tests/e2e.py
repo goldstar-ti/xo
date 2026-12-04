@@ -113,9 +113,11 @@ with sync_playwright() as p:
     # A refused sign-in logs a 401, and the offline tick check logs ERR_INTERNET_DISCONNECTED; both are expected below.
     page.on(
         "console",
-        lambda m: errors.append(m.text)
-        if m.type == "error" and "401" not in m.text and "ERR_INTERNET_DISCONNECTED" not in m.text
-        else None,
+        lambda m: (
+            errors.append(m.text)
+            if m.type == "error" and "401" not in m.text and "ERR_INTERNET_DISCONNECTED" not in m.text
+            else None
+        ),
     )
     page.on("pageerror", lambda e: errors.append(str(e)))
 

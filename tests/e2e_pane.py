@@ -197,7 +197,8 @@ with sync_playwright() as p:
     expect(dock).to_be_hidden()
     pg.locator(".pane-tab-close").first.click()
     expect(dock).to_be_visible()
-    # Style: every change shows at once (no Save). Colours come from one source: app, XO theme, palette family or the owner's colour.
+    # Style: every change shows at once (no Save).
+    # Colours come from one source: app, XO theme, palette family or the owner's colour.
     pg.get_by_role("button", name=W("pane.dock.style")).click()
     form = pg.locator("dialog[data-form][open]")
     board = pg.locator(".dock-board")
