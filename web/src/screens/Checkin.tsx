@@ -11,6 +11,7 @@ import {
   LandingRibbon,
   setLandingView,
 } from '../checkin/Landing';
+import { ArrangeButton } from '../screen/ScreenGrid';
 import { checkinId, isType } from '../checkin/model';
 import { usePhone } from '../tasks/PhoneList';
 import { Button, FoldAllButton, Icon, IconButton, Segmented } from '../ui';
@@ -57,6 +58,7 @@ function Landing() {
       <header className="page-head" data-checkin-landing="">
         <h1>{screenName('checkin')}</h1>
         <div className="actions">
+          {!phone ? <ArrangeButton screen="checkin" /> : null}
           {phone && tiled ? (
             <Segmented
               bare

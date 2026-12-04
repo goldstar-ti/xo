@@ -6,6 +6,7 @@ import * as store from '/js/store.js';
 import { t } from '../xo/text';
 import { useStore } from '../xo/store';
 import { Button, Disclosure, LinkRow, StackGroup, notify, type StackOption } from '../ui';
+import { ArrangeButton, ScreenGrid, type CardDef } from '../screen/ScreenGrid';
 import { RoutineForm } from '../routine/RoutineForm';
 import { cutoffText, limitText, ruleOf } from '../routine/rules';
 
@@ -96,11 +97,33 @@ export default function Routine({ params }: { params: string[] }) {
 
   const groups = PARTS.map(([k, test]) => [k, list.filter((r) => test(r.data.time || ''))] as const).filter(([, items]) => items.length);
 
+  const cards: CardDef[] = all.length
+    ? [
+        { id: 'note', label: t('screen.cards.routine_note'), node: <p className="note">{t('lists.routine.r.record')}</p>, geo: { x: 0, y: 0, w: 24 } },
+        ...groups.map(([k, items], i) => {
+          const todo = items.filter((r) => ruleOf(r.data) === 'do');
+          const done = todo.filter((r) => store.isTicked(r.id, day)).length;
+          const title = k === 'anytime' ? t('lists.routine.r.any_time') : t(`lists.routine.phone.fold_${k}`);
+          return {
+            id: `routine-${k}`,
+            label: title,
+            node: (
+              <Disclosure id={`routine-${k}`} title={title} count={t('today.phone.n_of', { n: done, total: todo.length })} open>
+                <ul className="list timed">{items.map(row)}</ul>
+              </Disclosure>
+            ),
+            geo: { x: (i % 2) * 12, y: 1 + Math.floor(i / 2), w: 12 },
+          };
+        }),
+      ]
+    : [{ id: 'empty', label: t('screen.cards.routine_empty'), node: <p className="empty">{t('lists.routine.empty')}</p>, geo: { x: 0, y: 1, w: 24 } }];
+
   return (
-    <div className="screen routine-screen" data-routine-screen="">
+    <div className="screen screen-fit routine-screen" data-routine-screen="">
       <header className="page-head" data-routine="">
         <h1>{screenName('routine')}</h1>
         <div className="actions" ref={addRef}>
+          <ArrangeButton screen="routine" />
           <Button
             variant="primary"
             data-fk="routine-add"
@@ -123,26 +146,9 @@ export default function Routine({ params }: { params: string[] }) {
             fk="routine-types"
             data-fk="routine-types"
           />
-          <p className="note">{t('lists.routine.r.record')}</p>
-          {groups.map(([k, items]) => {
-            const todo = items.filter((r) => ruleOf(r.data) === 'do');
-            const done = todo.filter((r) => store.isTicked(r.id, day)).length;
-            return (
-              <Disclosure
-                key={k}
-                id={`routine-${k}`}
-                title={k === 'anytime' ? t('lists.routine.r.any_time') : t(`lists.routine.phone.fold_${k}`)}
-                count={t('today.phone.n_of', { n: done, total: todo.length })}
-                open
-              >
-                <ul className="list timed">{items.map(row)}</ul>
-              </Disclosure>
-            );
-          })}
         </>
-      ) : (
-        <p className="empty">{t('lists.routine.empty')}</p>
-      )}
+      ) : null}
+      <ScreenGrid screen="routine" cards={cards} />
       {params[0] === 'new' ? <RoutineForm anchorRef={addRef} onClose={close} /> : null}
       {editing && editing.kind === 'routine' ? <RoutineForm key={editing.id} item={editing} anchorRef={addRef} onClose={close} /> : null}
     </div>

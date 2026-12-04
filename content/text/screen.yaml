@@ -32,3 +32,7 @@ screen:
     duties_note: About this screen
     bills_total: Due in 30 days
     bills_list: Open bills
+    checkin_start: Start a check-in
+    checkin_history: Past check-ins
+    routine_note: About this screen
+    routine_empty: No routine items

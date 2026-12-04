@@ -257,6 +257,72 @@ def bills_grid(pg):
     pg.set_viewport_size({"width": 1920, "height": 1080})
 
 
+def checkin_grid(pg):
+    """Check-ins on the grid: the start cards and the weeks at 1920, a move survives a reload, the phone gets no grid."""
+    pg.set_viewport_size({"width": 1920, "height": 1080})
+
+    clear_layout = "localStorage.removeItem('xo-screen-grid')"
+    pg.evaluate(clear_layout)
+    fresh(pg, "checkin-landing", "checkin")
+    for cid in ("start", "history"):
+        expect(pg.locator(f'[data-card="{cid}"]').first).to_be_visible()
+    expect(pg.locator(".screen-card-tools")).to_have_count(0)
+    arrange_on(pg, "checkin")
+    c0 = box(pg, "history")
+    drag_card(pg, "history", 0, 300)
+    after = box(pg, "history")
+    s1 = saved(pg, "checkin")
+    assert s1 is not None and abs(after["y"] - c0["y"]) > 10, (c0, after, s1)
+    arrange_off(pg)
+    pg.reload()
+    pg.wait_for_selector(".screen-grid .grid-stack-item[gs-id]", timeout=20000)
+    pg.wait_for_timeout(1200)
+    assert saved(pg, "checkin") == s1, (saved(pg, "checkin"), s1)
+    assert abs(box(pg, "history")["y"] - c0["y"]) > 10, (box(pg, "history"), c0)
+    pg.evaluate(clear_layout)
+    pg.set_viewport_size({"width": 390, "height": 800})
+    pg.goto(BASE + "/r/#/checkin")
+    pg.reload()
+    pg.wait_for_selector("[data-checkin-landing]", timeout=20000)
+    expect(pg.locator(".screen-grid")).to_have_count(0)
+    expect(pg.get_by_role("button", name=W("screen.arrange"))).to_have_count(0)
+    pg.set_viewport_size({"width": 1920, "height": 1080})
+
+
+def routine_grid(pg):
+    """Routine on the grid: a card per part of the day at 1920, a move survives a reload, the phone gets a stack."""
+    pg.set_viewport_size({"width": 1920, "height": 1080})
+    pg.evaluate(SAVE, ["routine", "grd-rt1", {"label": "Grid early", "time": "07:00", "type": "other"}])
+    pg.evaluate(SAVE, ["routine", "grd-rt2", {"label": "Grid anytime", "type": "other"}])
+    clear_layout = "localStorage.removeItem('xo-screen-grid')"
+    pg.evaluate(clear_layout)
+    fresh(pg, "routine-screen", "routine")
+    for cid in ("note", "routine-morning", "routine-anytime"):
+        expect(pg.locator(f'[data-card="{cid}"]').first).to_be_visible()
+    expect(pg.locator(".screen-card-tools")).to_have_count(0)
+    arrange_on(pg, "routine")
+    c0 = box(pg, "routine-anytime")
+    drag_card(pg, "routine-anytime", 0, 300)
+    after = box(pg, "routine-anytime")
+    s1 = saved(pg, "routine")
+    assert s1 is not None and abs(after["y"] - c0["y"]) > 10, (c0, after, s1)
+    arrange_off(pg)
+    pg.reload()
+    pg.wait_for_selector(".screen-grid .grid-stack-item[gs-id]", timeout=20000)
+    pg.wait_for_timeout(1200)
+    assert saved(pg, "routine") == s1, (saved(pg, "routine"), s1)
+    assert abs(box(pg, "routine-anytime")["y"] - c0["y"]) > 10, (box(pg, "routine-anytime"), c0)
+    pg.evaluate(clear_layout)
+    pg.evaluate("async () => { const s = await import('/js/store.js'); await s.removeMany(['grd-rt1','grd-rt2']); }")
+    pg.set_viewport_size({"width": 390, "height": 800})
+    pg.goto(BASE + "/r/#/routine")
+    pg.reload()
+    pg.wait_for_selector(".routine-screen", timeout=20000)
+    expect(pg.locator(".screen-grid")).to_have_count(0)
+    expect(pg.get_by_role("button", name=W("screen.arrange"))).to_have_count(0)
+    pg.set_viewport_size({"width": 1920, "height": 1080})
+
+
 with sync_playwright() as p:
     chrome = os.environ.get("XO_CHROME", "/usr/bin/google-chrome")
     b = p.chromium.launch(executable_path=chrome or None, args=["--no-sandbox"])
@@ -417,6 +483,8 @@ with sync_playwright() as p:
     tasks_grid(pg)
     duties_grid(pg)
     bills_grid(pg)
+    checkin_grid(pg)
+    routine_grid(pg)
 
     clear_grid(pg)
     b.close()

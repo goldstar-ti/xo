@@ -2,6 +2,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { addDays, fmtDay, fmtTime, toDate, today } from '/js/core.js';
 import { kindIconValue } from '/js/icons.js';
 import * as store from '/js/store.js';
+import { ScreenGrid, type CardDef } from '../screen/ScreenGrid';
 import { JumpChips } from '../lists/shared';
 import { Button, Chip, Disclosure, Icon, LeadCard, LinkRow, PlayRing } from '../ui';
 import { plainText } from '../xo/markdown';
@@ -122,16 +123,22 @@ export function HistoryBody({ day }: { day: string }) {
 /** The desktop landing: three start cards, then the weeks. */
 export function LandingDesktop() {
   const day = today();
-  return (
-    <>
-      <div className="checkin-cards">
-        {TYPES.map((k) => (
-          <StartCard key={k} type={k} day={day} />
-        ))}
-      </div>
-      <WeekHistory day={day} />
-    </>
-  );
+  const cards: CardDef[] = [
+    {
+      id: 'start',
+      label: t('screen.cards.checkin_start'),
+      node: (
+        <div className="checkin-cards">
+          {TYPES.map((k) => (
+            <StartCard key={k} type={k} day={day} />
+          ))}
+        </div>
+      ),
+      geo: { x: 0, y: 0, w: 24 },
+    },
+    { id: 'history', label: t('screen.cards.checkin_history'), node: <WeekHistory day={day} />, geo: { x: 0, y: 1, w: 24 } },
+  ];
+  return <ScreenGrid screen="checkin" cards={cards} />;
 }
 
 /** The phone landing: chips, the check-in due now as the lead, the rest folded up. */
