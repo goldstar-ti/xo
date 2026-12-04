@@ -5,7 +5,8 @@ import { isOn } from '/js/modules.js';
 import { fmtWith } from '/js/strftime.js';
 import * as store from '/js/store.js';
 import { isActionable } from '/js/tasks.js';
-import { t } from '../xo/text';
+import { t, text } from '../xo/text';
+import { ArrangeButton, ScreenGrid, type CardDef } from '../screen/ScreenGrid';
 import { useLook } from '../xo/look';
 import { useStore } from '../xo/store';
 import { Icon, LinkRow, PlainLink, StackButton, TickBox, notify } from '../ui';
@@ -264,24 +265,51 @@ export default function Today() {
     ) : null,
   };
 
-  const hidden = new Set<string>(Array.isArray(prefs.hidden) ? prefs.hidden : []);
+  const blockNames: Record<string, string> = text('appearance.blocks') || {};
+  const hiddenList: string[] = Array.isArray(prefs.hidden) ? prefs.hidden : [];
   const order: string[] = Array.isArray(prefs.blocks) && prefs.blocks.length
     ? prefs.blocks
     : ['line', 'kpis', 'next', 'launch', 'three', 'day', 'coming', 'plan'];
+  const GEO: Record<string, { x: number; y: number; w: number }> = {
+    line: { x: 0, y: 0, w: 24 },
+    kpis: { x: 0, y: 1, w: 24 },
+    next: { x: 0, y: 2, w: 14 },
+    launch: { x: 14, y: 2, w: 10 },
+    day: { x: 0, y: 3, w: 14 },
+    three: { x: 14, y: 3, w: 10 },
+    coming: { x: 14, y: 4, w: 10 },
+    plan: { x: 14, y: 5, w: 10 },
+  };
+  const cards: CardDef[] = order
+    .filter((k) => blocks[k])
+    .map((k, i) => ({
+      id: k,
+      label: blockNames[k] || k,
+      node: blocks[k],
+      geo: GEO[k] || { x: 0, y: 10 + i, w: 24 },
+    }));
+  const setHidden = (k: string, hide: boolean) =>
+    window.XOLook.change((s: any) => {
+      const cur: string[] = Array.isArray(s.prefs.hidden) ? s.prefs.hidden : [];
+      s.prefs.hidden = hide ? [...cur.filter((x) => x !== k), k] : cur.filter((x) => x !== k);
+    });
 
   return (
     <div className="screen screen-fit today-screen" data-today="">
       {greeting ? <p className="greet">{greeting}</p> : null}
       <header className="page-head">
         <h1 style={{ '--mc': `var(--month-${Number(day.slice(5, 7))})` } as CSSProperties}>{heading}</h1>
+        <div className="actions">
+          <ArrangeButton screen="today" />
+        </div>
       </header>
-      <div className="today-blocks">
-        {order.filter((k) => !hidden.has(k) && blocks[k]).map((k) => (
-          <div key={k} className="today-block" data-block={k}>
-            {blocks[k]}
-          </div>
-        ))}
-      </div>
+      <ScreenGrid
+        screen="today"
+        cards={cards}
+        hidden={hiddenList}
+        onHide={(k) => setHidden(k, true)}
+        onShow={(k) => setHidden(k, false)}
+      />
     </div>
   );
 }

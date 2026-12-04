@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import { GridBoard } from '../canvas/GridBoard';
 import { useEmbedded } from '../canvas/embed';
-import { CELL_PX, COLUMNS, ROLLED_H, type Geo } from '../canvas/model';
+import { CELL_PX, COLUMNS, MIN_W, ROLLED_H, type Geo } from '../canvas/model';
 import { registerGlobal } from '../shell/keys';
 import { usePhone } from '../tasks/PhoneList';
 import { Button, Icon, IconButton, Menu } from '../ui';
@@ -123,6 +123,8 @@ export function ScreenGrid({ screen, cards, hidden, onHide, onShow }: ScreenGrid
   const bodies = useRef(new Map<string, HTMLElement>());
   const observers = useRef(new Map<string, ResizeObserver>());
   const compacted = useRef(false);
+  const compacting = useRef(false);
+  const quiet = useRef(false);
   const undo = useRef<(ScreenLayout | null)[]>([]);
   const [undoCount, setUndoCount] = useState(0);
   const probe = useRef<HTMLDivElement>(null);
@@ -172,7 +174,8 @@ export function ScreenGrid({ screen, cards, hidden, onHide, onShow }: ScreenGrid
     if (item) return { x: item.x, y: item.y, w: item.w, h };
     if (!def) return { h };
     const node = gridRef.current?.engine?.nodes?.find((n: any) => n.id === id);
-    if (node && !saved) return { x: node.x, y: node.y, w: node.w, h: node.h };
+    // GridStack reads the bare DOM when it starts (every card 1 wide), so the live place is only trusted once the first compaction is done.
+    if (node && !saved && compacted.current && node.w >= MIN_W) return { x: node.x, y: node.y, w: node.w, h: node.h };
     return saved ? { w: def.geo.w, h } : { x: def.geo.x, y: def.geo.y, w: def.geo.w, h };
   };
 
@@ -186,7 +189,7 @@ export function ScreenGrid({ screen, cards, hidden, onHide, onShow }: ScreenGrid
   );
 
   const onChange = (all: Record<string, Geo>) => {
-    if (!latest.current.on) return;
+    if (!latest.current.on || quiet.current) return;
     const cur = latest.current.layout;
     const items = { ...(cur?.items || {}) };
     const pinned = { ...(cur?.pinned || {}) };
@@ -199,6 +202,34 @@ export function ScreenGrid({ screen, cards, hidden, onHide, onShow }: ScreenGrid
     persist({ items, pinned, hidden: cur?.hidden || [] });
   };
 
+  // Closes the gaps once every card has taken its default place (GridStack starts with each card 1 wide).
+  const compactWhenPlaced = (again: boolean, tries = 30, defaults = false) => {
+    if (again) compacted.current = false;
+    else if (compacted.current || compacting.current) return;
+    compacting.current = true;
+    const run = (left: number) =>
+      requestAnimationFrame(() => {
+        const grid = gridRef.current;
+        if (!grid) return;
+        const nodes: any[] = grid.engine.nodes;
+        const placed = nodes.every((n) => n.w >= MIN_W) && latest.current.visible.every((c) => nodes.some((n) => n.id === c.id && n.h >= ROLLED_H));
+        if (!placed && left > 0) return run(left - 1);
+        compacting.current = false;
+        compacted.current = true;
+        if (defaults) {
+          grid.batchUpdate();
+          for (const c of latest.current.visible) {
+            const el = bodies.current.get(c.id)?.closest('.grid-stack-item');
+            if (el) grid.update(el, { x: c.geo.x, y: c.geo.y, w: c.geo.w, h: fit.current.get(c.id) ?? DEFAULT_H });
+          }
+          grid.batchUpdate(false);
+        }
+        grid.compact();
+        if (defaults) requestAnimationFrame(() => { quiet.current = false; });
+      });
+    run(tries);
+  };
+
   // The fit pass: a card whose height is not pinned is as tall as its content.
   const fitCard = (id: string, body: HTMLElement) => {
     const grid = gridRef.current;
@@ -208,8 +239,7 @@ export function ScreenGrid({ screen, cards, hidden, onHide, onShow }: ScreenGrid
     const el = body.closest('.grid-stack-item') as (HTMLElement & { gridstackNode?: any }) | null;
     if (el?.gridstackNode && el.gridstackNode.h !== rows) grid.update(el, { h: rows });
     if (!compacted.current && !latest.current.layout && latest.current.visible.every((c) => fit.current.has(c.id))) {
-      compacted.current = true;
-      requestAnimationFrame(() => gridRef.current?.compact());
+      compactWhenPlaced(false);
     }
   };
 
@@ -275,8 +305,10 @@ export function ScreenGrid({ screen, cards, hidden, onHide, onShow }: ScreenGrid
   const reset = () => {
     undo.current.push(latest.current.layout);
     setUndoCount(undo.current.length);
+    quiet.current = true;
+    compacted.current = false;
     resetLayout(screen);
-    requestAnimationFrame(() => gridRef.current?.compact());
+    compactWhenPlaced(true, 30, true);
   };
 
   const gripKeys = (e: KeyboardEvent<HTMLButtonElement>, id: string) => {
@@ -303,11 +335,14 @@ export function ScreenGrid({ screen, cards, hidden, onHide, onShow }: ScreenGrid
   const hiddenCards = cards.filter((c) => hiddenIds.includes(c.id));
 
   if (!gridMode) {
-    const order = [...visible].sort((a, b) => {
-      const ga = saved?.items[a.id] || a.geo;
-      const gb = saved?.items[b.id] || b.geo;
-      return ga.y - gb.y || ga.x - gb.x;
-    });
+    // Without a saved layout the stack keeps the order the screen gave; an arranged layout reads top to bottom.
+    const order = saved
+      ? [...visible].sort((a, b) => {
+          const ga = saved.items[a.id] || a.geo;
+          const gb = saved.items[b.id] || b.geo;
+          return ga.y - gb.y || ga.x - gb.x;
+        })
+      : visible;
     return (
       <div className="screen-stack">
         {order.map((c) => (

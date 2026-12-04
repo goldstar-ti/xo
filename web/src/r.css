@@ -169,7 +169,6 @@ body[data-view="checkin"] #view:has(> .checkin-landing) { max-width: none; }
 .pv-bar { justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
 
 /* Batch R3: Today in XOR (Ribbon 2 boards, tokens and dials only) */
-.today-blocks { display: grid; gap: var(--sp-5); }
 .upnext-card {
   position: relative;
   display: grid;
