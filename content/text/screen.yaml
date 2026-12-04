@@ -29,3 +29,6 @@ screen:
     tasks_quick: Quick add
     tasks_filters: Filters
     tasks_view: Tasks
+    duties_note: About this screen
+    bills_total: Due in 30 days
+    bills_list: Open bills

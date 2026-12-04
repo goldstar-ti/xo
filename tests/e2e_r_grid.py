@@ -187,6 +187,76 @@ def tasks_grid(pg):
     pg.set_viewport_size({"width": 1920, "height": 1080})
 
 
+def duties_grid(pg):
+    """Duties on the grid: the note and a card per section at 1920, a move survives a reload, the phone gets a stack."""
+    pg.set_viewport_size({"width": 1920, "height": 1080})
+    day = pg.evaluate("import('/js/core.js').then((c) => c.addDays(c.today(), 5))")
+    pg.evaluate(SAVE, ["appointment", "grd-c1", {"title": "Grid court", "date": day, "time": "10:00", "court": True}])
+    pg.evaluate(SAVE, ["obligation", "grd-o1", {"title": "Grid condition"}])
+    pg.evaluate(SAVE, ["report", "grd-r1", {"what": "Grid report", "date": day}])
+    clear_layout = "localStorage.removeItem('xo-screen-grid')"
+    pg.evaluate(clear_layout)
+    fresh(pg, "duties-screen", "obligations")
+    for cid in ("note", "court", "tasks", "conditions", "reports"):
+        expect(pg.locator(f'[data-card="{cid}"]').first).to_be_visible()
+    expect(pg.locator(".screen-card-tools")).to_have_count(0)
+    arrange_on(pg, "duties")
+    c0 = box(pg, "conditions")
+    drag_card(pg, "conditions", 0, 300)
+    after = box(pg, "conditions")
+    s1 = saved(pg, "duties")
+    assert s1 is not None and abs(after["y"] - c0["y"]) > 10, (c0, after, s1)
+    arrange_off(pg)
+    pg.reload()
+    pg.wait_for_selector(".screen-grid .grid-stack-item[gs-id]", timeout=20000)
+    pg.wait_for_timeout(1200)
+    assert saved(pg, "duties") == s1, (saved(pg, "duties"), s1)
+    assert abs(box(pg, "conditions")["y"] - c0["y"]) > 10, (box(pg, "conditions"), c0)
+    pg.evaluate(clear_layout)
+    pg.evaluate("async () => { const s = await import('/js/store.js'); await s.removeMany(['grd-c1','grd-o1','grd-r1']); }")
+    pg.set_viewport_size({"width": 390, "height": 800})
+    pg.goto(BASE + "/r/#/obligations")
+    pg.reload()
+    pg.wait_for_selector(".duties-screen", timeout=20000)
+    expect(pg.locator(".screen-grid")).to_have_count(0)
+    expect(pg.get_by_role("button", name=W("screen.arrange"))).to_have_count(0)
+    pg.set_viewport_size({"width": 1920, "height": 1080})
+
+
+def bills_grid(pg):
+    """Bills on the grid: the figure and the list at 1920, a move survives a reload, the phone gets no grid."""
+    pg.set_viewport_size({"width": 1920, "height": 1080})
+    day = pg.evaluate("import('/js/core.js').then((c) => c.addDays(c.today(), 5))")
+    pg.evaluate(SAVE, ["bill", "grd-b1", {"name": "Grid bill", "amount": 10, "due": day, "repeat": "monthly"}])
+    clear_layout = "localStorage.removeItem('xo-screen-grid')"
+    pg.evaluate(clear_layout)
+    fresh(pg, "bills-screen", "bills")
+    for cid in ("total", "list"):
+        expect(pg.locator(f'[data-card="{cid}"]').first).to_be_visible()
+    expect(pg.locator(".screen-card-tools")).to_have_count(0)
+    arrange_on(pg, "bills")
+    t0 = box(pg, "total")
+    drag_card(pg, "total", 0, 300)
+    after = box(pg, "total")
+    s1 = saved(pg, "bills")
+    assert s1 is not None and abs(after["y"] - t0["y"]) > 10, (t0, after, s1)
+    arrange_off(pg)
+    pg.reload()
+    pg.wait_for_selector(".screen-grid .grid-stack-item[gs-id]", timeout=20000)
+    pg.wait_for_timeout(1200)
+    assert saved(pg, "bills") == s1, (saved(pg, "bills"), s1)
+    assert abs(box(pg, "total")["y"] - t0["y"]) > 10, (box(pg, "total"), t0)
+    pg.evaluate(clear_layout)
+    pg.evaluate("async () => { const s = await import('/js/store.js'); await s.removeMany(['grd-b1']); }")
+    pg.set_viewport_size({"width": 390, "height": 800})
+    pg.goto(BASE + "/r/#/bills")
+    pg.reload()
+    pg.wait_for_selector(".bills-screen", timeout=20000)
+    expect(pg.locator(".screen-grid")).to_have_count(0)
+    expect(pg.get_by_role("button", name=W("screen.arrange"))).to_have_count(0)
+    pg.set_viewport_size({"width": 1920, "height": 1080})
+
+
 with sync_playwright() as p:
     chrome = os.environ.get("XO_CHROME", "/usr/bin/google-chrome")
     b = p.chromium.launch(executable_path=chrome or None, args=["--no-sandbox"])
@@ -345,6 +415,8 @@ with sync_playwright() as p:
     pg.set_viewport_size({"width": 1920, "height": 1080})
     diary_grid(pg)
     tasks_grid(pg)
+    duties_grid(pg)
+    bills_grid(pg)
 
     clear_grid(pg)
     b.close()

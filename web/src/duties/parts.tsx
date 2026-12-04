@@ -127,8 +127,11 @@ export function dutyBodies(tiled: boolean) {
   };
 }
 
-/** The four sections for the desktop: each with a heading and, for three of them, an add button. */
-export function DutySections({ tiled, onAdd }: { tiled: boolean; onAdd: (kind: 'court' | 'condition' | 'report') => void }) {
+/** The four desktop sections as separate nodes, each with a heading and, for three of them, an add button. */
+export function dutySectionList(
+  tiled: boolean,
+  onAdd: (kind: 'court' | 'condition' | 'report') => void,
+): { key: 'court' | 'tasks' | 'conditions' | 'reports'; node: ReactNode }[] {
   const bodies = dutyBodies(tiled);
   const section = (key: keyof typeof bodies, add?: 'court' | 'condition' | 'report'): ReactNode => (
     <section key={key} data-duty-part={key}>
@@ -144,14 +147,17 @@ export function DutySections({ tiled, onAdd }: { tiled: boolean; onAdd: (kind: '
       {bodies[key]}
     </section>
   );
-  return (
-    <>
-      {section('court', 'court')}
-      {section('tasks')}
-      {section('conditions', 'condition')}
-      {section('reports', 'report')}
-    </>
-  );
+  return [
+    { key: 'court', node: section('court', 'court') },
+    { key: 'tasks', node: section('tasks') },
+    { key: 'conditions', node: section('conditions', 'condition') },
+    { key: 'reports', node: section('reports', 'report') },
+  ];
+}
+
+/** The four sections for the desktop, in one fragment. */
+export function DutySections({ tiled, onAdd }: { tiled: boolean; onAdd: (kind: 'court' | 'condition' | 'report') => void }) {
+  return <>{dutySectionList(tiled, onAdd).map((s) => s.node)}</>;
 }
 
 /** The next court date as the phone lead, with the later court dates under it. */

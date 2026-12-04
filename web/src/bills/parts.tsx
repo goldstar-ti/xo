@@ -1,5 +1,5 @@
 // Bills screen parts: rows, the desktop list, the two phone layouts, the lead card and the totals popover.
-import { useState, type RefObject } from 'react';
+import { useState, type ReactNode, type RefObject } from 'react';
 import { addDays, daysBetween, fmtDay, fmtMoney, today, uid } from '/js/core.js';
 import { SECTION_ICONS, screenIcon } from '/js/icons.js';
 import * as store from '/js/store.js';
@@ -95,27 +95,37 @@ export function PaidRow({ item, tiled = false }: { item: Item; tiled?: boolean }
   );
 }
 
-/** Desktop: the 30 day figure, then every open bill. */
-export function BillsDesktop() {
+/** Desktop: the 30 day figure (null when no bill is open) and the list of open bills. */
+export function billsDesktopParts(): { total: ReactNode; list: ReactNode } {
   const day = today();
   const open = openBills(day);
   const total = sumOf(open.filter((b) => b.data.due <= addDays(day, 30)));
-  return (
-    <>
-      {open.length > 0 ? (
+  return {
+    total:
+      open.length > 0 ? (
         <p className="figure">
           <strong>{fmtMoney(total)}</strong> {t('lists.bills.due_next_30')}
         </p>
-      ) : null}
-      {open.length ? (
-        <ul className="list bills flow">
-          {open.map((b) => (
-            <BillRow key={b.id} item={b} day={day} />
-          ))}
-        </ul>
-      ) : (
-        <p className="empty">{t('lists.bills.empty')}</p>
-      )}
+      ) : null,
+    list: open.length ? (
+      <ul className="list bills flow">
+        {open.map((b) => (
+          <BillRow key={b.id} item={b} day={day} />
+        ))}
+      </ul>
+    ) : (
+      <p className="empty">{t('lists.bills.empty')}</p>
+    ),
+  };
+}
+
+/** Desktop: the 30 day figure, then every open bill. */
+export function BillsDesktop() {
+  const { total, list } = billsDesktopParts();
+  return (
+    <>
+      {total}
+      {list}
     </>
   );
 }

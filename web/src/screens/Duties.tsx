@@ -6,7 +6,8 @@ import * as store from '/js/store.js';
 import { AppointmentForm } from '../diary/AppointmentForm';
 import { ConditionForm, ReportForm } from '../duties/DutyForms';
 import { COURT_PRESET, conditions, courtAppts, courtTasks, reports } from '../duties/model';
-import { CourtLead, DutySections, dutyBodies } from '../duties/parts';
+import { CourtLead, dutyBodies, dutySectionList } from '../duties/parts';
+import { ArrangeButton, ScreenGrid, type CardDef } from '../screen/ScreenGrid';
 import { JumpChips, ListScreen, useDeleteConfirm } from '../lists/shared';
 import { usePhone } from '../tasks/PhoneList';
 import { editHash } from '../tasks/model';
@@ -62,6 +63,18 @@ export default function Duties({ params }: { params: string[] }) {
       {t('lists.obligations.note')}
     </Callout>
   );
+
+  const cards: CardDef[] = phone
+    ? []
+    : [
+        { id: 'note', label: t('screen.cards.duties_note'), node: note, geo: { x: 0, y: 0, w: 24 } },
+        ...dutySectionList(tiled, add).map((sec, i) => ({
+          id: sec.key,
+          label: t(`lists.obligations.${sec.key}_heading`),
+          node: sec.node,
+          geo: { x: (i % 2) * 12, y: 1 + Math.floor(i / 2), w: 12 },
+        })),
+      ];
 
   const chips = tiled
     ? [
@@ -129,7 +142,9 @@ export default function Duties({ params }: { params: string[] }) {
                     ]}
                   />
                 </>
-              ) : null}
+              ) : (
+                <ArrangeButton screen="duties" />
+              )}
             </div>
           </header>
           <div ref={bodyRef}>
@@ -150,10 +165,7 @@ export default function Duties({ params }: { params: string[] }) {
                 {tiled ? note : null}
               </>
             ) : (
-              <>
-                {note}
-                <DutySections tiled={tiled} onAdd={add} />
-              </>
+              <ScreenGrid screen="duties" cards={cards} />
             )}
           </div>
           {sub === 'new' && params[1] === 'court' ? (
