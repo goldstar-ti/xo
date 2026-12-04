@@ -82,6 +82,8 @@ services:
       DATABASE_URL: postgresql://xo_test:xo_test@db:5432/xo_test
     volumes:
       - ./tests:/work/tests:ro
+      # The gallery test writes its screenshots here.
+      - ./.scratch/shots:/work/.scratch/shots
     # The image carries the browsers but not the Python package; pin it to the image's version.
     # tests/run_e2e.sh runs every file, retries a failed file once from a clean start and prints a summary.
     command:

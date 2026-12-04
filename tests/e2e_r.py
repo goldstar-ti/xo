@@ -519,6 +519,76 @@ with sync_playwright() as p:
         ".every((e) => e.dataset.fk || e.closest('[data-fk]'))"
     )
 
+    # R1j: gallery layout: cards, counts, search, filter chips and fold.
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    pg.goto(BASE + "/r/#/gallery")
+    pg.wait_for_selector('[data-gal="virtual"]', timeout=20000)
+    ids = "buttons fields dials display folds overlays stack sx mixer form editor virtual".split()
+    expect(pg.locator(".gal-card")).to_have_count(12)
+    counts = pg.evaluate(
+        "[...document.querySelectorAll('.gal-card')].map((c) => "
+        "[c.querySelector('.gal-card-head .badge').textContent.trim(), c.querySelectorAll('.gal-spec').length])"
+    )
+    for badge, n in counts:
+        assert badge == str(n), counts
+    find = pg.get_by_role("searchbox", name=W("gallery.find"))
+    find.fill("ColourField")  # wording-ok
+    expect(pg.locator('[data-gal="dials"]')).to_be_visible()
+    expect(pg.locator('[data-gal="buttons"]')).to_be_hidden()
+    expect(pg.locator('[data-gal-spec="colour_field"]')).to_be_visible()
+    expect(pg.locator('[data-gal-spec="num_step"]')).to_be_hidden()
+    find.fill("")
+    expect(pg.locator('[data-gal="buttons"]')).to_be_visible()
+    pg.locator('[data-gal-pick="fields"]').click()
+    for i in ids:
+        if i == "fields":
+            expect(pg.locator(f'[data-gal="{i}"]')).to_be_visible()
+        else:
+            expect(pg.locator(f'[data-gal="{i}"]')).to_be_hidden()
+    pg.locator('[data-gal-pick="all"]').click()
+    for i in ids:
+        expect(pg.locator(f'[data-gal="{i}"]')).to_be_visible()
+    fold_all = pg.locator("[data-gal-fold-all]")
+    fold_all.click()
+    expect(pg.locator(".gal-body:visible")).to_have_count(0)
+    expect(fold_all).to_have_text(W("gallery.open_all"))
+    fold_all.click()
+    expect(pg.locator(".gal-body:visible")).to_have_count(12)
+    pg.locator('[data-gal-fold="fields"]').click()
+    expect(pg.locator('[data-gal="fields"] .gal-body')).to_be_hidden()
+    expect(pg.locator('[data-gal-fold="fields"]')).to_have_attribute("aria-expanded", "false")
+    pg.locator('[data-gal-fold="fields"]').click()
+    expect(pg.locator('[data-gal="fields"] .gal-body')).to_be_visible()
+    expect(pg.locator('[data-gal-fold="fields"]')).to_have_attribute("aria-expanded", "true")
+
+    shots = ".scratch/shots"
+    os.makedirs(shots, exist_ok=True)
+    no_scroll = "document.documentElement.scrollWidth <= window.innerWidth + 1"
+
+    def gal_shot(name, width):
+        pg.set_viewport_size({"width": width, "height": 900})
+        pg.wait_for_timeout(300)
+        if width == 390:
+            wide = pg.evaluate(
+                "[...document.querySelectorAll('body *')]"
+                ".filter((e) => !e.closest('.gal-nav') && e.getBoundingClientRect().right > innerWidth + 1)"
+                ".slice(0, 8).map((e) => e.className)"
+            )
+            assert pg.evaluate(no_scroll), (name, wide)
+        pg.screenshot(path=f"{shots}/{name}.png", full_page=True)
+
+    gal_shot("gallery-xo-1280", 1280)
+    gal_shot("gallery-xo-390", 390)
+    pg.evaluate("XOLook.change((s, l) => { l.kit = 'ribbon'; })")
+    pg.reload()
+    pg.wait_for_selector('[data-gal="virtual"]', timeout=20000)
+    gal_shot("gallery-ribbon-1280", 1280)
+    gal_shot("gallery-ribbon-390", 390)
+    pg.evaluate("XOLook.change((s, l) => { l.mode = 'dark'; })")
+    gal_shot("gallery-ribbon-dark-1280", 1280)
+    pg.evaluate("XOLook.change((s, l) => { l.kit = 'xo'; l.mode = 'auto'; })")
+    pg.set_viewport_size({"width": 1280, "height": 900})
+
     # R2: Appearance screen in XOR (/r/#/appearance).
     pg.set_viewport_size({"width": 1280, "height": 800})
     pg.goto(BASE + "/r/#/appearance")
