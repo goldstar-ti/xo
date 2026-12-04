@@ -509,7 +509,7 @@ with sync_playwright() as p:
     assert pg.evaluate(keep) == []
     pg.set_viewport_size({"width": 390, "height": 844})
     pg.goto(BASE + "/r/#/more")
-    expect(pg.locator('[data-more="workbook"]')).to_be_visible()
+    expect(pg.locator('.more-card[data-module="workbook"]')).to_be_visible()
     pg.set_viewport_size({"width": 1280, "height": 900})
     pg.evaluate(SAVE, ["plan", "plan", plan0 or {"variant": "", "answers": {}}])
     pg.evaluate(SAVE, ["settings", "settings", settings0 or {}])

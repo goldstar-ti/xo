@@ -323,3 +323,28 @@
 .wb-eg { padding: calc(0.5rem * var(--d, 0.8)) calc(0.75rem * var(--d, 0.8)); border-inline-start: 0.25rem solid var(--line); background: var(--surface); }
 .wb-eg-label { font-weight: var(--fw-semibold, 600); margin: 0; }
 .wb-checks-final { margin-top: calc(1.25rem * var(--d, 0.8)); }
+
+/* Long lists that draw only the rows near the view. */
+.vlist { overscroll-behavior: contain; }
+.vlist > ul.list > li { box-sizing: border-box; }
+
+/* The icon picker draws rows of eight through useVirtualRows (R8e): no cap on the list. */
+.ip-grid[data-virtual] { display: block; }
+.ip-grid[data-virtual] .ip-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: calc(0.25rem * var(--d, 0.8)); padding-block-end: calc(0.25rem * var(--d, 0.8)); }
+
+/* Delete entries (R8e): the table scrolls in its own box and draws only the rows near the view. */
+.cleanup-scroll { overscroll-behavior: contain; }
+.cleanup-table td.text { overflow-wrap: anywhere; }
+
+/* Tracker (R8f): the list scrolls in its own box and draws only the rows near the view. */
+.tr-scroll { overscroll-behavior: contain; }
+.tr-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+
+/* Canvas (R8h): the New and Rename icon field, and a screen drawn inside a widget. */
+.xo-icon-pick { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; padding-inline: 0.75rem; border: var(--rule, 1px) solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); cursor: pointer; }
+.xo-icon-pick:hover { background: var(--leaf-soft); }
+.xo-w-screen { min-width: 0; }
+
+/* Bridge widgets (R8j): the day line fades or hides what is past, as the Dayline option asks. */
+.cw-body[data-past="fade"] .entry.past { opacity: 0.45; }
+.cw-body[data-past="hide"] .entry.past { display: none; }

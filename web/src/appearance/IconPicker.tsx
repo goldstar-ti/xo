@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { PHOSPHOR_WEIGHTS, iconValue, loadCatalogue, loadSet, parseIcon } from '/js/icons.js';
 import { t } from '../xo/text';
-import { Button, Icon, Popover, SearchBox, Segmented, Select } from '../ui';
+import { Button, Icon, Popover, SearchBox, Segmented, Select, useVirtualRows } from '../ui';
 
-const MAX_SHOWN = 300;
+const PER_ROW = 8;
 const formatName = (name: string) => name.replace(/-/g, ' ');
 
 export interface IconPickerProps {
@@ -74,29 +74,33 @@ export function IconPicker({ value, def, title, open, anchor, onPick, onClose }:
     return names;
   }, [iconMap, cat, cats, query, tags]);
 
-  const shown = filtered.slice(0, MAX_SHOWN);
   const currentVal = value || def;
+  const rowCount = Math.ceil(filtered.length / PER_ROW);
+  const v = useVirtualRows(rowCount, gridRef, 48);
+  const firstOn = filtered.includes(parsed.name) ? -1 : 0;
 
+  // Arrow keys move by one cell or one row; a cell outside the drawn rows is reached by scrolling to its row first.
   const onGridKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const grid = gridRef.current;
     if (!grid) return;
-    const cells = Array.from(grid.querySelectorAll<HTMLButtonElement>('.ip-cell'));
-    const idx = cells.indexOf(document.activeElement as HTMLButtonElement);
-    if (idx < 0) return;
-    const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+    const at = Number((document.activeElement as HTMLElement | null)?.dataset?.i);
+    if (!Number.isFinite(at)) return;
     const deltas: Record<string, number> = {
       ArrowRight: 1,
       ArrowLeft: -1,
-      ArrowDown: cols,
-      ArrowUp: -cols,
-      Home: -idx,
-      End: cells.length - 1 - idx,
+      ArrowDown: PER_ROW,
+      ArrowUp: -PER_ROW,
+      Home: -at,
+      End: filtered.length - 1 - at,
     };
     const delta = deltas[e.key];
     if (delta === undefined) return;
     e.preventDefault();
-    const next = cells[Math.max(0, Math.min(cells.length - 1, idx + delta))];
-    next?.focus();
+    const to = Math.max(0, Math.min(filtered.length - 1, at + delta));
+    const focusTo = () => grid.querySelector<HTMLButtonElement>(`.ip-cell[data-i="${to}"]`)?.focus();
+    if (grid.querySelector(`.ip-cell[data-i="${to}"]`)) { focusTo(); return; }
+    grid.scrollTop = Math.floor(to / PER_ROW) * 48;
+    requestAnimationFrame(() => requestAnimationFrame(focusTo));
   };
 
   const weightOpts = tabler ? ['regular', 'fill'] : PHOSPHOR_WEIGHTS;
@@ -114,9 +118,7 @@ export function IconPicker({ value, def, title, open, anchor, onPick, onClose }:
       ? t('icons.offline')
       : filtered.length === 0
         ? t('icons.none')
-        : filtered.length > MAX_SHOWN
-          ? t('icons.showing', { n: MAX_SHOWN.toLocaleString('en-AU'), total: filtered.length.toLocaleString('en-AU') })
-          : t('icons.count', { n: filtered.length.toLocaleString('en-AU') });
+        : t('icons.r.count', { n: filtered.length.toLocaleString('en-AU') });
 
   const anchorRef = useRef<HTMLElement | null>(anchor);
   anchorRef.current = anchor;
@@ -207,28 +209,37 @@ export function IconPicker({ value, def, title, open, anchor, onPick, onClose }:
           role="listbox"
           aria-label={t('icons.grid_aria')}
           data-set={setKey}
+          data-virtual=""
           onKeyDown={onGridKeyDown}
         >
-          {shown.map((name, i) => {
-            const val = iconValue(tabler, name, weight === 'regular' ? '' : weight, stroke);
-            const on = name === parsed.name;
-            return (
-              <button
-                key={name}
-                type="button"
-                className="ip-cell"
-                role="option"
-                data-name={name}
-                aria-selected={on}
-                aria-label={formatName(name)}
-                title={formatName(name)}
-                tabIndex={on || (i === 0 && !shown.includes(parsed.name)) ? 0 : -1}
-                onClick={() => onPick(val)}
-              >
-                <Icon value={val} />
-              </button>
-            );
-          })}
+          {v.top > 0 ? <div aria-hidden="true" style={{ height: v.top }} /> : null}
+          {v.items.map((row) => (
+            <div key={row.key} className="ip-row" role="presentation" data-index={row.index} ref={v.measure}>
+              {filtered.slice(row.index * PER_ROW, row.index * PER_ROW + PER_ROW).map((name, k) => {
+                const i = row.index * PER_ROW + k;
+                const val = iconValue(tabler, name, weight === 'regular' ? '' : weight, stroke);
+                const on = name === parsed.name;
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    className="ip-cell"
+                    role="option"
+                    data-name={name}
+                    data-i={i}
+                    aria-selected={on}
+                    aria-label={formatName(name)}
+                    title={formatName(name)}
+                    tabIndex={on || i === firstOn ? 0 : -1}
+                    onClick={() => onPick(val)}
+                  >
+                    <Icon value={val} />
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+          {v.bottom > 0 ? <div aria-hidden="true" style={{ height: v.bottom }} /> : null}
         </div>
 
         <p className="hint ip-status" aria-live="polite">{statusText}</p>

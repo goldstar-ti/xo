@@ -65,6 +65,15 @@ The live catalogue is the gallery at `/r/#/gallery`. Every component follows the
 | `Sitting` | `web/src/sitting/Sitting.tsx` | A multi-step sitting: all steps at once, or one at a time with Back, Next, progress and tabs (check-ins, workbook). |
 | `CustomFields` | `web/src/lists/CustomFields.tsx` | The owner's custom fields for a kind, on screens that do not use Form. |
 | `Check-in charts` | `web/src/checkin/Charts.tsx` | Past answers drawn plainly with Recharts: one token colour, a table under each. |
+| `GridBoard` | `web/src/canvas/GridBoard.tsx` | The Canvas grid: React draws the items, the vendored GridStack positions them. |
+| `WidgetCard` | `web/src/canvas/WidgetCard.tsx` | One widget's card on the Canvas: title bar, roll up, More menu, close, and a fallback if it throws. |
+| `Helm` | `web/src/canvas/Helm.tsx` | The canvas switcher: one name, arrows, pips and a chooser of plan cards (`PlanSvg`). |
+| `NoticeList` | `web/src/shell/Notices.tsx` | The message history with category filter, mutes and snoozes. |
+| `Palette` | `web/src/shell/Palette.tsx` | The command palette (Ctrl+K, /), built on the current markup. |
+| `Pane` | `web/src/shell/Pane.tsx` | The right split pane with its pinned tabs (state in `panestore.ts`). |
+| `Dock` | `web/src/shell/Dock.tsx` | The side widgets dock shown beside every screen when no tab is open. |
+| `LkpEditor` | `web/src/settings/LkpEditor.tsx` | The editor for one of the owner's lists (Settings, Lists). |
+| `Cleanup` | `web/src/settings/Cleanup.tsx` | The Delete entries list, drawn with virtual rows. |
 
 ## Flows
 
@@ -72,3 +81,5 @@ The live catalogue is the gallery at `/r/#/gallery`. Every component follows the
 - **Secondary actions menu:** render `Menu` with an `items` list; keyboard focus, Escape and outside press are handled automatically.
 - **Anchored panel:** render `Popover` with `anchorRef` and `open` state; it positions beside the button on desktop and opens as a modal sheet on phones.
 - **Style a graphic or component:** pass a live stage with `data-mx-target` / `data-mx-part` hooks into `Mixer`, backed by `useLook()` and `L.change()` (as `GlyphMixer` does for `look.sx`).
+| `VirtualList` | `web/src/ui/VirtualList.tsx` | A long list that draws only the rows near the view (TanStack Virtual); `useVirtualRows` does the same for a table. |
+| `Undo journal` | `web/src/xo/undo.ts` | Undo and Redo per scope, kept on the device for 14 days, so they work after a reload. |

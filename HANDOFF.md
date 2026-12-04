@@ -2,6 +2,96 @@
 
 The handoff as it stood before this tidy, with the full detail of every batch and its defaults worth vetoing, is `git show 75f0fe6:HANDOFF.md`. Decisions are in `docs/decisions.md` and each version is in `docs/version-history.md`.
 
+## Plan Y: XOR batch R8, Inbox, Settings, Tracker, Canvas and the shell (2.169.0, D-124), 2026-12-04
+
+- State: built on branch `xor-foundation` (worktree `/home/pj/projects/xo-xor`), started at `0eaa19b` (the R7 merge, 2.168.0, D-123). Not yet merged into `ink-bridge-build` (the orchestrator merges after the final SUITE), not merged to `main`, not deployed (`make up` stays a PJ to-do). R8-cut is planned but not run.
+- What exists: XOR at `/r` has every route the current app has: the Inbox (`#/inbox`, including share and capture), More with groups and status lines, Settings (tree, push, lists, keys, fields, data, Claude), the Tracker (`#/tracker`, `#/tracker/<REF>`, list, board, detail, reports, NOBBIE read-only), and the Canvas (`#/canvas`) with all 62 widgets, Layouts, Arrange, focus, zoom and the side pane. The shell has the side bar's collapse, resize and right-click menu, the header buttons (Capture, Messages, Look, My plan card), sign-in, the opening screen, every shortcut in `keymap.js`, the command palette (Ctrl+K) and shortcut list (`?`), the message history with mutes and snoozes, the right split pane with pinned tabs, the dock and the detail column. Undo for the Canvas, dock, Inbox and Tracker survives a reload (`xo-r-undo`). Long lists have no 300-row cap. The current app at `/` is unchanged apart from two import fixes (`keymap.js`, `tracker/model.js`).
+- Commits per step:
+  - R8a `446e541`: libraries (`@tanstack/react-virtual` 3.14.32), undo journal, `kv`, `VirtualList`, declarations for the shared modules.
+  - R8b `f819814`: shell: screen registry, side bar, bottom bar, header buttons, look panel, keys, sign-in, session.
+  - R8c `944b414`: Inbox, More, message history and mutes, capture.
+  - R8d `5e04eed`: Settings: tree, general, voice, notifications, lists.
+  - R8e `6cecf76`: Settings: data, cleanup, keys, fields, Claude.
+  - R8f `6bc45fd`: Tracker: list, board, detail, NOBBIE banner.
+  - R8g `559edc7`: Tracker: projects, reports, keys, menus.
+  - R8h `f25e044`: Canvas: model, GridBoard, widget card, helm, bar, Widgets popover, phone list.
+  - R8i `d3451f2`: Canvas: layouts, options, zoom, focus, Arrange, side pane, keys.
+  - R8j `3deeae5`: Bridge widgets (clock, date calculator, screen widgets and more).
+  - R8k `6177a7b`: remaining widgets, Tracker widgets, Widgets popover fold-all.
+  - R8l `bf674c7`: command palette, shortcut list, screen keys.
+  - R8m `7336bbe`: side pane, dock, detail column.
+  - R8n (this commit, 2.169.0, D-124): version, decision, CLAUDE.md, ROADMAP, components, README, this section.
+- Tests:
+  - Baseline before R8: Plan X's final SUITE (test-api 30 passed; test-e2e 23 passed, 1 flaky; lint fails only on the two pre-existing issues, `tests/e2e_pane.py:200` E501 and the format flag on `tests/e2e.py:116`).
+  - Per step, passed: each step's own browser test, run after its last change (R8a to R8m); CHECK (`make web-check`) on every step that touched `web/`; PYCHECK on every step that touched `tests/`.
+  - Final SUITE (at 199a10c): API 30 passed; e2e 27 passed, 1 flaky (`e2e_r_canvas.py`: a roll right after load was lost once, passed on retry); lint only the pre-existing `tests/e2e_pane.py:200` E501 and `tests/e2e.py:116` format; wording check and `make web-check` clean.
+  - Flake fix 32b1996: `useCanvas.ts` now starts every write from the newest copy (open draft, save in flight, stored, last render), so a layout pass during a roll's save no longer drops `rolled`. After it: `web-check`, `e2e_r_canvas.py`, `e2e_r_shell.py` and a 20-try roll loop passed (not reproduced before the fix).
+- No escalations. One stall: R8l ended its turn while its own debug job ran; the orchestrator messaged it once and it finished.
+- Next: R8-cut when PJ says so (Plan Y section 5, R8-cut), then R9 (Rules).
+
+### Deviations
+
+- R8b: the header Plan card button routes to `#/plan/card` (R7's PlanCard is a route dialog, not a popover); screen rename stays in Appearance (XOR's IconPicker has no rename field); NavLink adds a 550 ms long-press menu (untested); an empty hash resolves to the opening screen with `replaceState`; unused `app.r.home*` wording dropped.
+- R8c: TaskForm gained `preset` and `onSaved`, AppointmentForm `onSaved`; the mute form is drawn inside the messages popover (no nested popover); deleting an Inbox row is undoable (the current app deletes silently); the Inbox uses VirtualList past 100 entries; tasks and appointments filed from the Inbox are not undoable.
+- R8d: Settings text, time and number fields save on blur or Enter, not per keystroke; Settings tree groups start open.
+- R8e: the cleanup list and icon picker use virtual rows (no 300 cap); `icons.showing` and `settings.cleanup.showing` wording is now unused but kept.
+- R8f: Tracker bulk pick lists apply on change (as the current app); opening an item uses `location.replace` (no history entry); board keyboard drag starts on Space only; new labels ask "add to the list" ticked by default.
+- R8g: Pass moves an item to `verified` (or the first closing status), Fail to `in progress` (or the first status); Close (Shift+D) has no undo; project dialogs are Dialogs with Form; the Pivot rows and columns choice is not saved.
+- R8h: widget files load through `canvas/widgets/index.ts` (import cycle); GridStack uses `mode('float'|'top')` (no `float()` in the vendored build); minimum widget height 2 (rolled height); geometry drags merge into one undo step per 500 ms; Rename, New and canvas order are not undoable (as the current app); a never-saved first canvas starts empty until widgets are registered (now all are).
+- R8i: leaving focus is an undo step (the current app saved silently); "Open in side tab" is always in the widget More menu; canvas keys ignore keys while any dialog or menu is open; zoom state is not saved; added wording `canvas.change.phone_move`, `phone_hide`, `phone_show`.
+- R8j: widgets open forms by route link; the Tasks list widget ignores the Tasks screen's saved filters; the Bills list widget has no phone view; the Routine list widget is flat (no type chips or folds); the clock ticks per second only when seconds show.
+- R8k: Timer state is kept per widget id in memory (lost on reload); fold-all remounts the tree (single-group toggles do not update its label); the Tracker board widget shows closed items (as the current app); the Widgets popover fold-all was moved here from R8i.
+- R8l: the palette opens centred (Popover has no top placement); `n` on Tasks opens `#/tasks/new` (the current app focuses quick-add); fixed `tests/e2e_r_notes.py`'s More selector, broken by R8c.
+- R8m: `shell/pane.ts` is named `panestore.ts` (Bun resolved `./pane` to `Pane.tsx`); the canvas side pane (`aside.xo-pane`) and the shell pane (`aside.pane`) stay separate; the dock uses a light DockCard and a 6-column GridBoard; `PlanCardBody` was extracted so the plan card opens in a pane tab; a check-in saved in a pane tab closes the tab; on first load a pane route shows Today behind; dock undo reuses `pane.dock.*` labels; dock saves are debounced 400 ms.
+
+### Defaults worth vetoing
+
+1. Cut-over waits for you: R8-cut is fully written but not run. Until then XOR stays at `/r` and the current app at `/`.
+2. After cut-over the old app lives at `/classic/` (fixes only), `/r` redirects to `/` keeping the route, and the side bar's link reads "Open the old XO".
+3. Undo is per device, kept in the browser for 14 days and 30 steps per area (Canvas, dock, Inbox, Tracker). It is not synced: Undo on the phone cannot take back a change made on the desktop.
+4. Undo refuses a step when any entry in it has changed since (for example on another device) and says so; it never overwrites newer work.
+5. Undo covers canvas and dock layouts, Inbox filing and binning, Tracker bulk changes and Tracker deletes. Settings, the Delete entries list and the forms of other screens are not in the journal. Tracker Close (Shift+D) and tasks or appointments filed from the Inbox have no undo either.
+6. Settings text, time and number fields save on blur or Enter, not per keystroke (R8d).
+7. Deleting an Inbox row is undoable in XOR; the current app deletes silently (R8c).
+8. The command palette is built by hand on the current markup, not with cmdk; it opens centred because Popover has no top placement.
+9. Long lists draw only the rows on screen with TanStack Virtual 3.14.32: the Delete entries list, the icon picker, the Tracker list and History, and the Inbox past 100 entries. The Tracker still keeps the newest 300 history events per item (a stored limit, unchanged).
+10. Two one-line import fixes in the current app (`keymap.js`, `tracker/model.js`) let XOR use the same key registry and tracker model. Behaviour is unchanged.
+11. The Canvas keeps using the vendored GridStack 14.1.0 through `/js/grid.js`, with React drawing the widget cards; no npm GridStack.
+12. Screen widgets draw the XOR screen itself and open forms by route link. Choosing a note or a task inside a screen widget opens that screen, except the Tracker widget, which opens the item inside the widget as now.
+13. A widget that throws shows "This widget could not be drawn" in its card; the rest of the canvas keeps working.
+14. `#/home` is gone; an empty address opens Today, or the Canvas on a window 120rem or wider once a canvas exists. An unknown address shows the first screen and replaces the address.
+15. XOR registers the same service worker (`/sw.js`) and writes the same `details` and `clock24` flags, so notifications behave the same from either app.
+16. XOR's toasts write to the shared message history and honour mutes, so the bell shows the same list in both apps.
+17. Inbox filing (Project, Note, Someday, Waiting for, Show again on, Bin) shows a toast with an Undo button; Task and Appointment open the form and file when it saves.
+18. Tracker label questions ("Add to the list?") become an "Add {name} to the label list" tick beside the field, ticked by default.
+19. Timer widget state is kept in memory per widget id and is lost on reload; Rename, New and canvas order are not undoable.
+20. One version bump for R8a to R8n: 2.169.0, D-124. R8-cut is 2.170.0, D-125.
+
+### Not verified by eye in a browser
+
+- Every R8 screen at 360 px, in the dark scheme and in other themes: only Playwright at 1280 and 390 wide ran.
+- The Canvas at real widths (1920, 2560, 3840, 5120) with real widgets, drag and resize by mouse and touch, and the Bridge starter.
+- Touch drag on the Canvas, Board and dock; pane grip drag, minimise and maximise.
+- Every widget by eye in xo and Ribbon, light and dark (the test checks only that each draws); Timer, Scratch pad and Tracker widgets with real data.
+- The side pane and dock on a wide screen, pinned tabs after a reload, and the detail column at the widths where it switches.
+- The NOBBIE banner and read-only detail (the test stack has no NOBBIE) and NOBBIE's read-only project against the live NOBBIE.
+- Push notifications from XOR (the test cannot grant permission), subscribing on the phone, and a notification tap opening XOR.
+- Notes keys and dictation; the long-press menu on side bar links.
+- Undo after a reload on the real phone and desktop, and its refusal after an edit on the other device.
+- The palette and keys with a screen reader; the virtual lists with a screen reader (row counts read out).
+- The sign-in form on the phone with a password manager.
+- After R8-cut: the installed PWA on Android picking up XOR at `/`, the share target, and the app shortcuts.
+
+### PJ to-do
+
+1. Deploy when ready: `cd /home/pj/projects/xo && make db-backup && make up && make health`
+2. Try XOR at `https://xo.tifunction.com/r/` for a day as your main app: the Inbox, Settings, the Tracker and the Canvas, with Ctrl+K, `?` and the pane.
+3. On the Canvas, change a layout, reload, and press Undo. On the phone, file an Inbox entry and use the toast's Undo.
+4. Turn notifications on from XOR's Settings on the phone and check a reminder arrives.
+5. Read Defaults worth vetoing above and mark anything to change, especially 1, 2, 3 and 10.
+6. When you are happy, say "cut over" and start R8-cut with: `Orchestrate Plan Y step R8-cut only: /home/pj/.claude/plans/xor-r8-shell.md`. After it: `cd /home/pj/projects/xo && make db-backup && make up && make health`
+7. Still open from Plan T: merging `ink-bridge-build` to `main` is yours to decide.
+
 ## Plan X: XOR batch R7, Notes, Check-ins, My plan and the workbook (2.168.0, D-123), 2026-12-04
 
 - State: built on branch `xor-foundation` (worktree `/home/pj/projects/xo-xor`), started at `f26e72b` ("Merge XOR Diary, Duties and Bills (2.167.0, D-122)"). Merged into `ink-bridge-build` ("Merge XOR Notes, Check-ins, My plan and the workbook (2.168.0, D-123)"). Not merged to `main`, not deployed (`make up` stays a PJ to-do).

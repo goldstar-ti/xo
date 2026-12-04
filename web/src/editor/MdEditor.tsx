@@ -1,4 +1,4 @@
-import { useCallback, useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
+import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import type { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
@@ -12,6 +12,9 @@ import { Button, Field, IconButton, Input, Popover, Textarea } from '../ui';
 import { MicButton } from './MicButton';
 import { Suggest, type SuggestState } from './suggest';
 import { SuggestMenu } from './SuggestMenu';
+import { registerSource } from './sources';
+
+export { toggleAllSource } from './sources';
 
 /** What a parent can do with an editor through its ref. */
 export interface MdEditorHandle {
@@ -106,6 +109,8 @@ export function MdEditor({
   const [linkOpen, setLinkOpen] = useState(false);
   const [url, setUrl] = useState('');
   const toolsRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<() => void>(() => {});
+  useEffect(() => registerSource(() => toggleRef.current()), []);
 
   const extensions = useMemo(
     () => [
@@ -195,6 +200,7 @@ export function MdEditor({
       setSource(false);
     }
   };
+  toggleRef.current = toggleSource;
   const openLinkPopover = () => {
     setUrl(String(editor.getAttributes('link').href || ''));
     setLinkOpen(true);

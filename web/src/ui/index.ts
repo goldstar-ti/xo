@@ -42,3 +42,4 @@ export { Tips } from './Tips';
 export { StackButton, StackGroup, type StackButtonProps, type StackGroupProps, type StackOption } from './Stack';
 export { Mixer, type ChangeOpts, type MixAttr, type MixerProps, type MixPart, type MixTarget } from './Mixer';
 export { Form, fieldShown, formOutput, type FormFieldDef, type FormProps, type FormValues, type ShowIf } from './Form';
+export { VirtualList, useVirtualRows, type VirtualListProps } from './VirtualList';

@@ -3,6 +3,9 @@ import * as lkp from '/js/lkp.js';
 import { screenName } from '/js/names.js';
 import * as store from '/js/store.js';
 import { ALL_ICON, tagIcon } from '/js/taskicons.js';
+import { matchKey } from '/js/keymap.js';
+import { toggleAllSource } from '../editor/sources';
+import { useScreenKeys } from '../shell/keys';
 import { NoteEditor } from '../notes/NoteEditor';
 import { NoteList } from '../notes/NoteList';
 import { allNotes, createNote, loadTagFilter, noteHref, renameFolder, saveTagFilter, TAGS } from '../notes/model';
@@ -63,6 +66,16 @@ export default function Notes({ params }: { params: string[] }) {
   const select = useCallback((id: string) => {
     location.hash = noteHref(id);
   }, []);
+
+  useScreenKeys('notes', (e) => {
+    if (document.querySelector('.xo-menu')) return false;
+    const action = matchKey('notes', e);
+    if (action === 'notes.new') newNote();
+    else if (action === 'notes.search') document.querySelector<HTMLElement>('[data-focus="notes-search"]')?.focus();
+    else if (action === 'notes.preview') return toggleAllSource();
+    else return false;
+    return true;
+  });
 
   const toggleTag = (id: string) => {
     const next = new Set(tags);

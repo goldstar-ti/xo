@@ -4,6 +4,7 @@ import { Sitting } from '../sitting/Sitting';
 import { Button, notify } from '../ui';
 import { useStore } from '../xo/store';
 import { t } from '../xo/text';
+import { closeTab, tabOf } from '../shell/panestore';
 import { checkinId, emptyValues, saveCheckin, type CheckinType } from './model';
 import { stepsFor } from './questions';
 
@@ -22,10 +23,13 @@ export function CheckinForm({ type, day }: { type: CheckinType; day: string }) {
   });
   const save = () =>
     form.handleSubmit(async (values) => {
+      // In the side pane the tab holding this check-in closes; on its own screen it hands over to Today.
+      const tab = tabOf(document.activeElement);
       try {
         await saveCheckin(type, day, values);
         notify(t('checkin.saved_toast'), { kind: 'done' });
-        location.hash = '#/today';
+        if (tab) closeTab(tab.key);
+        else location.hash = '#/today';
       } catch (err) {
         fail(err as Error);
       }

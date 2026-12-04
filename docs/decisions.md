@@ -549,3 +549,36 @@ XOR has Notes, Check-ins, My plan and the workbook. Routes:
 - **Left out:** the workbook's Today block, daily reminder, sittings per day and canvas widget; Notes keyboard shortcuts (R8); dragging a note onto a folder (the folder box moves it); the Edit tags button in a note; the canvas widgets that embed Notes, check-ins or the plan (R8); dragging a task onto a time slot in Plan the day.
 
 Why: Plan T section 9 (R7 row), ROADMAP section 1, and the orchestrator's R7 scope.
+
+## D-124 (2026-12-04): XOR parity: Inbox, Settings, Tracker, Canvas and the shell (Batch R8)
+
+XOR has every route the current app has. Routes:
+
+| Route | Moved in batch |
+|---|---|
+| `#/appearance` | R2 (2.163.0) |
+| `#/today` | R3 (2.164.0) |
+| `#/routine` | R4 (2.165.0) |
+| `#/tasks` (list, board, table, projects, inbox, waiting, someday, new, edit) | R5 (2.166.0) |
+| `#/diary`, `#/obligations`, `#/bills` | R6 (2.167.0) |
+| `#/notes`, `#/checkin`, `#/plan`, `#/workbook` (new) | R7 (2.168.0) |
+| `#/inbox` (incl. `?share=` and `?capture=1`) | R8c |
+| `#/more` (groups, status lines, plan card, capture, messages) | R8c |
+| `#/settings` | R8d, R8e |
+| `#/tracker`, `#/tracker/<REF>` | R8f, R8g |
+| `#/canvas` and the 62 widgets in `WIDGET_META` | R8h to R8k |
+| `#/gallery` | R1 (XOR only, kept) |
+| `#/home` | R0; removed in R8b (an empty hash opens the start screen, as in the current app) |
+| Pane pages (`page:settings`, `page:appearance`, `page:checkin:<type>`, `notices`), the dock, the detail column | R8m |
+
+- **Long lists:** `@tanstack/react-virtual` 3.14.32 draws only the rows on screen: the cleanup list, the icon picker, the Tracker list and History, and the Inbox past 100 entries. No 300-row cap remains. The Tracker still keeps the newest 300 history events per item (a stored limit, unchanged).
+- **Undo journal:** per device, never synced, in `localStorage` `xo-r-undo` with scopes `canvas`, `dock`, `inbox` and `tracker`. 30 steps per scope; steps older than 14 days are dropped when the journal is read; past 1,000,000 characters the oldest steps go first; a new step empties that scope's Redo list. Undo writes every `before` and Redo every `after` only when every item in the step still equals the other side (compared with sorted keys, because the database reorders JSON keys); otherwise the step is dropped and the toast says so. Signing out removes the key. The look keeps its own in-memory undo in `boot.js`.
+- **GridStack:** the vendored 14.1.0 through `/js/grid.js` under React: React draws the items, GridStack positions them.
+- **Current-app changes:** two behaviour-neutral import fixes (`static/js/keymap.js`, `static/js/tracker/model.js`) so XOR imports one copy of the key registry and the tracker model.
+- **Ports in TypeScript:** `notices.js` storage, `kv`, `exporthtml.js`, `lkpeditor.js`, `cleanup.js`, `palette.js`, `pane.js`, `dock.js`, `detail.js`, `helm.js`, the canvas model and every widget.
+- **Palette:** built by hand, not cmdk, to keep the current markup.
+- **Screen widgets:** render the XOR screen with `EmbedContext`.
+- **No new kind, server field or settings key.**
+- **Deviations:** the pane store from R8m is `web/src/shell/panestore.ts`, not `pane.ts` (Bun resolved `./pane` to `Pane.tsx`). The canvas side pane (`aside.xo-pane`) and the shell pane (`aside.pane`) stay separate components.
+
+Why: Plan T section 9 (R8 row) and section 5, and the orchestrator's R8 scope.

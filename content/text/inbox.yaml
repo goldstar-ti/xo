@@ -41,3 +41,10 @@ inbox:
   text_label: Entry
   list_aria: Inbox entries
   moved_project: Added to your projects
+  r:
+    binned: The entry is gone from the inbox.
+    filed_project: Added to your projects.
+    filed_note: Filed as a note.
+    filed_someday: Filed under Someday.
+    filed_waiting: Filed under Waiting for.
+    filed_tickler: 'Filed to show again on {day}.'

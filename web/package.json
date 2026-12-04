@@ -12,6 +12,7 @@
     "@dnd-kit/utilities": "3.2.2",
     "@floating-ui/dom": "1.8.0",
     "@tanstack/react-table": "8.21.3",
+    "@tanstack/react-virtual": "3.14.32",
     "@tiptap/core": "3.35.1",
     "@tiptap/extension-hard-break": "3.35.1",
     "@tiptap/extension-list": "3.35.1",
