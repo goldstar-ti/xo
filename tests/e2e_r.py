@@ -571,6 +571,24 @@ with sync_playwright() as p:
     pg.locator('[data-fk="mx-figures-v:center"]').click()
     pg.wait_for_function("XOLook.active().look.fig.align === 'center'")
 
+    # Text tab: a catalogue font shows its variation axes, kept per font slug as in XO, and reaches --fvs-body.
+    pg.locator('ul.xo-tree li[data-key="text"] > .tree-row').click()
+    pg.locator("#acc-fonts > summary").click()
+    body_fp = pg.locator('[data-fk="font-body"]')
+    body_fp.locator('[data-fk="font-cat-body:all"]').click()
+    body_fp.locator("#font-q-body").fill("fraunces")  # wording-ok
+    body_fp.locator('[data-fk="font-body:g:fraunces|Fraunces"]').click()  # wording-ok
+    pg.wait_for_function("XOLook.active().look.body === 'g:fraunces|Fraunces'")  # wording-ok
+    expect(body_fp.locator('[data-fk="axis-body-opsz"]')).to_be_visible()
+    body_fp.locator('[data-fk="axis-body-opsz-plus"]').click()
+    pg.wait_for_function("(XOLook.active().look.axes.fraunces || {}).opsz > 9")
+    assert pg.evaluate("!XOLook.active().look.axes.body"), "axes are keyed by font slug, not by role"
+    fvs = pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--fvs-body')")
+    assert '"opsz"' in fvs, fvs
+    body_fp.locator('[data-fk="axis-body-opsz-reset"]').click()
+    pg.wait_for_function("!XOLook.active().look.axes.fraunces")
+    pg.evaluate("XOLook.change((s, l) => { l.body = XOLook.defaultLook().body; })")
+
     # Screens tab: Kit shows only XO and Ribbon.
     pg.locator('ul.xo-tree li[data-key="screens"] > .tree-row').click()
     expect(pg.locator('[data-fk="kit:xo"]')).to_be_visible()
