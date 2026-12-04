@@ -197,6 +197,7 @@ Full guide: `docs/voice.md`. Read it before writing any text the user sees. The 
 Everything runs in containers (the host has no Python dependencies, Node or Bun). From the project folder:
 
 ```bash
+make up && sleep 15 && make health   # deploy: always run all three, at the end of every batch of work
 make up            # build (Tailwind included) and start xo-app and xo-db
 make logs          # follow the app
 make health        # /api/health directly and through nobbie-nginx
