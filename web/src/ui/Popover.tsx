@@ -39,13 +39,16 @@ export function Popover({ open, title, anchorRef, form = true, wide = false, onC
     const anchor = anchorRef?.current;
     const vw = document.documentElement.clientWidth;
     const vh = window.innerHeight;
-    if (!anchor || !anchor.isConnected) {
+    const a0 = anchor?.isConnected ? anchor.getBoundingClientRect() : null;
+    // An anchor scrolled out of the window (a long grid screen) would put the popover off screen, so it centres instead.
+    if (!anchor || !a0 || a0.bottom < 0 || a0.top > vh) {
+      if (!dlg.style.height) dlg.style.maxHeight = `${vh - 2 * EDGE}px`;
       const w = dlg.offsetWidth;
       dlg.style.left = `${Math.max((vw - w) / 2, EDGE)}px`;
       dlg.style.top = `${Math.max((vh - dlg.offsetHeight) / 3, EDGE)}px`;
       return;
     }
-    const a = anchor.getBoundingClientRect();
+    const a = a0;
     dlg.style.maxHeight = '';
     const w = dlg.offsetWidth;
     const below = vh - a.bottom - GAP - EDGE;

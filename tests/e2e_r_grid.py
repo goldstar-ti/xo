@@ -266,6 +266,65 @@ def duties_grid(pg):
     pg.set_viewport_size({"width": 1920, "height": 1080})
 
 
+GRID_SCREENS = [
+    ("today-screen", "today"),
+    ("diary-screen", "diary/agenda"),
+    ("tasks-screen", "tasks/list"),
+    ("duties-screen", "obligations"),
+    ("bills-screen", "bills"),
+    ("checkin-landing", "checkin"),
+    ("routine-screen", "routine"),
+]
+CARD_BOXES = (
+    "() => [...document.querySelectorAll('.screen-card')].map((e) => {"
+    " const r = e.getBoundingClientRect(); return [e.dataset.card, r.x, r.y, r.width, r.height]; })"
+)
+
+
+def same_boxes(a, b):
+    """Whether two lists of [id, x, y, w, h] match within 1px."""
+    if len(a) != len(b):
+        return False
+    for p, q in zip(a, b, strict=True):
+        if p[0] != q[0] or any(abs(u - v) > 1 for u, v in zip(p[1:], q[1:], strict=True)):
+            return False
+    return True
+
+
+def still_grid(pg):
+    """Every grid screen settles at 1280 and 1920, and a form opened low on a long screen stays put and in view."""
+    for width, height in ((1280, 900), (1920, 1080)):
+        pg.set_viewport_size({"width": width, "height": height})
+        for cls, route in GRID_SCREENS:
+            fresh(pg, cls, route)
+            pg.wait_for_timeout(1000)
+            first = pg.evaluate(CARD_BOXES)
+            pg.wait_for_timeout(500)
+            second = pg.evaluate(CARD_BOXES)
+            assert first and same_boxes(first, second), (width, route, first, second)
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    for n in range(8):
+        pg.evaluate(SAVE, ["report", f"grd-st{n}", {"what": f"Grid still {n}", "date": "2026-01-0" + str(n + 1)}])
+    fresh(pg, "duties-screen", "obligations")
+    pg.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+    pg.locator('[data-fk="duty-add-report"]').click()
+    save = pg.locator('form[data-fk="report-form"] button[type="submit"]')
+    expect(save).to_be_visible()
+    pg.wait_for_timeout(300)
+    s1 = save.bounding_box()
+    pg.wait_for_timeout(500)
+    s2 = save.bounding_box()
+    assert all(abs(s1[k] - s2[k]) <= 1 for k in ("x", "y", "width", "height")), (s1, s2)
+    assert 0 <= s1["y"] and s1["y"] + s1["height"] <= 900, s1
+    pg.locator('[data-fk="form-cancel"]').click()
+    expect(save).to_have_count(0)
+    pg.evaluate(
+        "async () => { const s = await import('/js/store.js');"
+        " await s.removeMany(s.all().filter((i) => i.id.startsWith('grd-st')).map((i) => i.id)); }"
+    )
+    pg.set_viewport_size({"width": 1920, "height": 1080})
+
+
 def bills_grid(pg):
     """Bills on the grid: the figure and the list at 1920, a move survives a reload, the phone gets no grid."""
     pg.set_viewport_size({"width": 1920, "height": 1080})
@@ -546,6 +605,7 @@ with sync_playwright() as p:
     bills_grid(pg)
     checkin_grid(pg)
     routine_grid(pg)
+    still_grid(pg)
 
     clear_grid(pg)
     b.close()
