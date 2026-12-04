@@ -20,8 +20,10 @@ offsite = []
 fails = []
 
 KITS = ("xo", "ribbon")
-SIZES = ((390, 800), (1280, 900), (1920, 1080))
-ROUTES = ("today", "diary", "tasks", "obligations", "bills", "routine", "checkin", "settings")
+SIZES = ((412, 915), (1920, 1080), (5120, 2160))
+ROUTES = ("today", "diary", "tasks", "obligations", "bills", "routine", "checkin", "settings", "gallery", "appearance", "notes", "inbox", "plan", "workbook", "more", "tracker")
+# Routes whose width caps D2 and D3 lift; they skip the screen checks until then. D2 and D3 empty this set.
+PENDING = {"gallery", "appearance", "notes", "inbox", "plan", "workbook", "more", "tracker"}
 
 GRID_ROUTES = ("today", "diary", "tasks", "obligations", "bills", "routine", "checkin")
 # The share of .main's content box the screen takes (rule L7: screens made of blocks use the full width).
@@ -93,9 +95,14 @@ SCREEN = r"""() => {
   return out;
 }"""
 
-SEGS = """() => [...document.querySelectorAll('.page-head .xo-seg > button')]
-  .filter((b) => b.scrollWidth > b.clientWidth + 1)
-  .map((b) => `${(b.textContent || '').trim().slice(0, 20)} sw=${b.scrollWidth} cw=${b.clientWidth}`)"""
+# Rule L11: a label shows its whole text. Ellipsis is allowed only for the owner's own content in dense rows.
+CLIP = """() => {
+  const ALLOW = '.task-table, .wk-appt, .upnext-next-label, .pane-tab-label, .side, .xo-pane, [inert]';
+  return [...document.querySelectorAll('button, [role="radio"], [role="tab"], .chip, label, .xo-ctl-label, .xo-stack-label, h1, h2, h3, h4')]
+    .filter((e) => e.offsetParent && !e.closest(ALLOW) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible')
+    .slice(0, 8)
+    .map((e) => `${(e.textContent || '').trim().slice(0, 24)} sw=${e.scrollWidth} cw=${e.clientWidth}`);
+}"""
 
 TODAY = """() => {
   const out = [];
@@ -211,19 +218,19 @@ with sync_playwright() as p:
             pg.set_viewport_size({"width": width, "height": height})
             for route in ROUTES:
                 pg.goto(f"{BASE}/r/#/{route}")
-                pg.wait_for_selector(".page-head", timeout=20000)
+                pg.wait_for_selector("#view > *", timeout=20000)
                 pg.wait_for_timeout(300)
                 o = pg.evaluate(OVERFLOW)
                 if o["scroll"] > o["w"] + 1:
                     fail(route, kit, width, f"A scrollWidth {o['scroll']} > {o['w']}; past edge: {o['bad']}")
                 s = pg.evaluate(SCREEN)
-                if s:
+                if s and route not in PENDING:
                     for k, label in (("b", "B"), ("c", "C"), ("d", "D")):
                         for m in s[k]:
                             fail(route, kit, width, f"{label} {m}")
-                if width >= 1280:
-                    for m in pg.evaluate(SEGS):
-                        fail(route, kit, width, f"E seg button clipped {m}")
+                clipped = pg.evaluate(CLIP)
+                if clipped:
+                    fail(route, kit, width, f"K clipped labels: {clipped}")
                 if width == 1920 and route in GRID_ROUTES:
                     ratio = pg.evaluate(FULLWIDTH)
                     if ratio is None or ratio < 0.9:

@@ -1,4 +1,4 @@
-import { useRef, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 
 export interface SegmentedProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
   label: string;
@@ -23,6 +23,21 @@ export function Segmented({
   ...rest
 }: SegmentedProps) {
   const groupRef = useRef<HTMLDivElement>(null);
+
+  // Flag a wrapped row on the element itself so there is no re-render loop (L11).
+  useLayoutEffect(() => {
+    const el = groupRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const check = () => {
+      const kids = Array.from(el.children) as HTMLElement[];
+      const wrapped = kids.length > 1 && kids[kids.length - 1].offsetTop > kids[0].offsetTop;
+      el.toggleAttribute('data-wrap', wrapped);
+    };
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    check();
+    return () => ro.disconnect();
+  }, [options.length]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const btns = Array.from(groupRef.current?.querySelectorAll<HTMLButtonElement>('button[role="radio"]') || []);
