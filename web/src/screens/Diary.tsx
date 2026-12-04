@@ -2,11 +2,12 @@ import { useEffect, useRef } from 'react';
 import { hashQuery, today } from '/js/core.js';
 import { screenName } from '/js/names.js';
 import * as store from '/js/store.js';
-import { Agenda } from '../diary/Agenda';
+import { AgendaPast, AgendaUpcoming } from '../diary/Agenda';
+import { ArrangeButton, ScreenGrid, type CardDef } from '../screen/ScreenGrid';
 import { PhoneAgenda } from '../diary/PhoneAgenda';
 import { AppointmentForm } from '../diary/AppointmentForm';
 import { WeekGrid } from '../diary/WeekGrid';
-import { isDay, readDiaryView, weekOf, writeDiaryView, type DiaryView } from '../diary/model';
+import { allAppts, isDay, readDiaryView, weekOf, writeDiaryView, type DiaryView } from '../diary/model';
 import { ListScreen, useDeleteConfirm } from '../lists/shared';
 import { usePhone } from '../tasks/PhoneList';
 import { Button, FoldAllButton, Segmented, StackGroup, notify } from '../ui';
@@ -56,6 +57,21 @@ export default function Diary({ params }: { params: string[] }) {
     if (q.get('court') === '1') preset.court = true;
   }
 
+  const goWeek = (w: string) => {
+    location.hash = `#/diary/week/${w}`;
+  };
+  const day = today();
+  const hasPast = allAppts().some((a) => a.data.date < day);
+  const cards: CardDef[] =
+    view === 'week'
+      ? [{ id: 'week', label: t('screen.cards.diary_week'), node: <WeekGrid week={week} onWeek={goWeek} />, geo: { x: 0, y: 0, w: 24 } }]
+      : [
+          { id: 'upcoming', label: t('screen.cards.diary_upcoming'), node: <AgendaUpcoming />, geo: { x: 0, y: 0, w: 24 } },
+          ...(hasPast
+            ? [{ id: 'past', label: t('screen.cards.diary_past'), node: <AgendaPast />, geo: { x: 0, y: 1, w: 24 } }]
+            : []),
+        ];
+
   return (
     <ListScreen.Provider value={{ askDelete }}>
       <div className="screen screen-fit diary-screen" data-diary-screen="" data-view={view}>
@@ -91,6 +107,7 @@ export default function Diary({ params }: { params: string[] }) {
               />
             )}
             {view === 'agenda' ? <FoldAllButton scopeRef={bodyRef} /> : null}
+            {phone ? null : <ArrangeButton screen="diary" />}
             <Button
               variant="primary"
               data-fk="diary-add"
@@ -102,16 +119,15 @@ export default function Diary({ params }: { params: string[] }) {
             </Button>
           </div>
         </header>
-        <div ref={bodyRef} className={view === 'agenda' && !phone ? 'diary-body' : undefined}>
-          {view === 'week' ? (
-            <WeekGrid
-              week={week}
-              onWeek={(w) => {
-                location.hash = `#/diary/week/${w}`;
-              }}
-            />
+        <div ref={bodyRef}>
+          {phone ? (
+            view === 'week' ? (
+              <WeekGrid week={week} onWeek={goWeek} />
+            ) : (
+              <PhoneAgenda tiled={tiled} />
+            )
           ) : (
-            phone ? <PhoneAgenda tiled={tiled} /> : <Agenda />
+            <ScreenGrid screen="diary" cards={cards} />
           )}
         </div>
         {sub === 'new' ? <AppointmentForm key="new" preset={preset} anchorRef={actionsRef} onClose={close} /> : null}

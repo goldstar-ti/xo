@@ -125,20 +125,35 @@ export function ApptGroups({
   );
 }
 
+/** The upcoming appointments by day, or the empty line; wide enough, the days flow into columns. */
+export function AgendaUpcoming({ tiled = false }: { tiled?: boolean }) {
+  const day = today();
+  const upcoming = allAppts().filter((a) => a.data.date >= day);
+  return (
+    <div className="diary-body">
+      {upcoming.length ? <ApptGroups list={upcoming} tiled={tiled} /> : <p className="empty">{t('lists.diary.empty')}</p>}
+    </div>
+  );
+}
+
+/** The past appointments in a fold, or nothing when there are none. */
+export function AgendaPast({ tiled = false }: { tiled?: boolean }) {
+  const day = today();
+  const past = allAppts().filter((a) => a.data.date < day).reverse().slice(0, 15);
+  if (!past.length) return null;
+  return (
+    <Disclosure id="diary-past" title={t('lists.diary.past', { count: past.length })}>
+      <ApptGroups list={past} tiled={tiled} />
+    </Disclosure>
+  );
+}
+
 /** The agenda: upcoming appointments by day, then the past fold. */
 export function Agenda({ tiled = false }: { tiled?: boolean }) {
-  const day = today();
-  const list = allAppts();
-  const upcoming = list.filter((a) => a.data.date >= day);
-  const past = list.filter((a) => a.data.date < day).reverse().slice(0, 15);
   return (
     <>
-      {upcoming.length ? <ApptGroups list={upcoming} tiled={tiled} /> : <p className="empty">{t('lists.diary.empty')}</p>}
-      {past.length ? (
-        <Disclosure id="diary-past" title={t('lists.diary.past', { count: past.length })}>
-          <ApptGroups list={past} tiled={tiled} />
-        </Disclosure>
-      ) : null}
+      <AgendaUpcoming tiled={tiled} />
+      <AgendaPast tiled={tiled} />
     </>
   );
 }

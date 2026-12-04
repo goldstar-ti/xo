@@ -22,3 +22,7 @@ screen:
   show: Show {name}
   none_hidden: No hidden cards
   done: Done
+  cards:
+    diary_upcoming: Upcoming appointments
+    diary_past: Past appointments
+    diary_week: The week

@@ -108,6 +108,41 @@ def fresh(pg, screen_class, route):
     pg.wait_for_timeout(1200)
 
 
+def diary_grid(pg):
+    """Diary on the grid: cards at 1920, a move survives a reload, the phone gets a stack."""
+    for n in range(1, 13):
+        day = pg.evaluate(f"import('/js/core.js').then((c) => c.addDays(c.today(), {n}))")
+        pg.evaluate(SAVE, ["appointment", f"grd-d{n}", {"title": f"Grid diary {n}", "date": day, "time": "10:00"}])
+    past = pg.evaluate("import('/js/core.js').then((c) => c.addDays(c.today(), -3))")
+    pg.evaluate(SAVE, ["appointment", "grd-dp", {"title": "Grid past", "date": past, "time": "10:00"}])
+    clear_layout = "localStorage.removeItem('xo-screen-grid')"
+    pg.evaluate(clear_layout)
+    fresh(pg, "diary-screen", "diary/agenda")
+    for cid in ("upcoming", "past"):
+        expect(pg.locator(f'[data-card="{cid}"]').first).to_be_visible()
+    expect(pg.locator(".screen-card-tools")).to_have_count(0)
+    arrange_on(pg, "diary")
+    u0, p0 = box(pg, "upcoming"), box(pg, "past")
+    drag_card(pg, "past", 0, -(p0["y"] - u0["y"]) - 20)
+    after = box(pg, "past")
+    s1 = saved(pg, "diary")
+    assert s1 is not None and abs(after["y"] - p0["y"]) > 10, (p0, after, s1)
+    arrange_off(pg)
+    pg.reload()
+    pg.wait_for_selector(".screen-grid .grid-stack-item[gs-id]", timeout=20000)
+    pg.wait_for_timeout(1200)
+    assert saved(pg, "diary") == s1, (saved(pg, "diary"), s1)
+    assert box(pg, "past")["y"] < p0["y"] - 10, (box(pg, "past"), p0)
+    pg.evaluate(clear_layout)
+    pg.set_viewport_size({"width": 390, "height": 800})
+    pg.goto(BASE + "/r/#/diary/agenda")
+    pg.reload()
+    pg.wait_for_selector(".diary-screen", timeout=20000)
+    expect(pg.locator(".screen-grid")).to_have_count(0)
+    expect(pg.get_by_role("button", name=W("screen.arrange"))).to_have_count(0)
+    pg.set_viewport_size({"width": 1920, "height": 1080})
+
+
 with sync_playwright() as p:
     chrome = os.environ.get("XO_CHROME", "/usr/bin/google-chrome")
     b = p.chromium.launch(executable_path=chrome or None, args=["--no-sandbox"])
@@ -262,6 +297,9 @@ with sync_playwright() as p:
     order = pg.evaluate("window.XOLook.state.prefs.blocks")
     want = [k for k in order if k in cards]
     assert cards == want, (cards, want)
+
+    pg.set_viewport_size({"width": 1920, "height": 1080})
+    diary_grid(pg)
 
     clear_grid(pg)
     b.close()
