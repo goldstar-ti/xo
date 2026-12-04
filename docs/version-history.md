@@ -4,6 +4,7 @@
 
 | Version | Date | Change |
 |---|---|---|
+| 2.172.0 | 2026-12-04 | XOR screens follow written layout rules and a spacing scale, which fixes the Diary split, the Check-ins week cards and wrapped quick action labels. Today, Diary, Tasks, Duties, Bills, Check-ins and Routine are grids of cards on a desktop: Arrange (Alt+A) moves and resizes them, heights fit their content unless pinned, layouts stay on this device, and phones stack the cards (D-127, D-128). |
 | 2.171.0 | 2026-12-04 | XOR Day line glyphs mixer as four numbered steps (pick what to style, a part, a setting, then set it), with a hint and an info button per step and a rich tooltip on every glyph, part and setting. The sample is the only picker; the Shape setting is now Form (D-126). |
 | 2.170.1 | 2026-12-04 | A gap between a screen's heading buttons and the coloured rule under the heading, on every screen. Gallery tiles show Segmented labels, the Progress bar, the kit tag and the colour pin in full. |
 | 2.170.0 | 2026-12-04 | XOR component gallery redrawn to the canvas design: each section is a card with an icon, a count and a fold button, examples sit in captioned tiles, and a search box, section chips and Fold all sit at the top. At 390 wide the Mixer no longer pushes the page sideways (D-125). |

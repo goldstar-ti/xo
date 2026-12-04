@@ -590,3 +590,23 @@ XOR gallery follows the Components gallery, Ribbon artboard. Section folding is 
 ## D-126 (2026-12-04): Guided mixer steps
 
 `Mixer` takes an optional `guide` (intro, four steps with a hint and an info tip, a changed legend) and `tip` on targets, parts and attributes. GlyphMixer uses it, drops its target chip rows because the sample picks the same targets, and renames the Shape setting to Form. Why: the mixer read as unlabelled chip rows with the same target picker twice; the steps give it a reading order and the tooltips say what each layer and setting does. The other five mixers can opt in later.
+
+## D-127 (2026-12-04): XOR layout rules and spacing scale
+
+The old app's `#view > X` rules never fire in XOR, which wraps each screen in one element, so screens lost their widths, gaps and splits (the Diary split, narrow Check-ins week cards, wrapped quick action labels). The fix: `docs/layout.md` holds ten layout rules (L1 to L10) and a spacing scale `--sp-1` to `--sp-6`; `web/src/r.css` has a screen layer (`.screen`, `.screen-fit`, one root class per screen); `tests/e2e_r_layout.py` checks the rules in the browser, and `make shots` now includes XOR. Why: one written source of layout truth, so a screen cannot drift from the others.
+
+## D-128 (2026-12-04): Screens as grids of cards
+
+Today, Diary, Tasks, Duties, Bills, Check-ins and Routine in XOR are grids of cards (`ScreenGrid`, `web/src/screen/`). PJ's choices:
+
+- An Arrange button by the page title, and Alt+A, starts and ends arranging.
+- A card's height fits its content; dragging the bottom edge pins it.
+- Layouts are kept per device in `localStorage` (`xo-screen-grid`), not synced.
+- A phone, or a window whose main area is under 64rem, stacks the cards; so do canvas widgets.
+- Undo covers one arrange session and lives in memory, because `undo.ts` only covers store items.
+- Page heads stay above the grid.
+- 24 columns of 28 px rows, as on the canvas.
+- A default layout closes its own gaps; a saved layout keeps the owner's gaps (Close the gaps does it on request).
+- Extras: Reset layout and Hidden cards.
+
+Parked: Settings, Plan, Notes, Inbox, Workbook, More, Appearance and Tracker on the grid; arranging on a phone; syncing layouts.

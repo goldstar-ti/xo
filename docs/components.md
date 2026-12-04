@@ -69,6 +69,8 @@ The gallery groups examples into cards, one per section; each example sits in a 
 | `Check-in charts` | `web/src/checkin/Charts.tsx` | Past answers drawn plainly with Recharts: one token colour, a table under each. |
 | `GridBoard` | `web/src/canvas/GridBoard.tsx` | The Canvas grid: React draws the items, the vendored GridStack positions them. |
 | `WidgetCard` | `web/src/canvas/WidgetCard.tsx` | One widget's card on the Canvas: title bar, roll up, More menu, close, and a fallback if it throws. |
+| `ScreenGrid` | `web/src/screen/ScreenGrid.tsx` | A screen as a grid of cards: `ScreenGrid({ screen, cards, hidden?, onHide?, onShow? })` with `CardDef { id, label, node, geo: { x, y, w } }`. A GridStack grid on a wide desktop (heights fit content unless pinned, layouts in `xo-screen-grid`), a plain stack on a phone, in a canvas widget and when the main area is under 64rem. `useGridMode()` says which. |
+| `ArrangeButton` | `web/src/screen/ScreenGrid.tsx` | The Arrange button (Alt+A) for a grid screen's page head: `ArrangeButton({ screen })`. Renders nothing when the screen is stacked. |
 | `Helm` | `web/src/canvas/Helm.tsx` | The canvas switcher: one name, arrows, pips and a chooser of plan cards (`PlanSvg`). |
 | `NoticeList` | `web/src/shell/Notices.tsx` | The message history with category filter, mutes and snoozes. |
 | `Palette` | `web/src/shell/Palette.tsx` | The command palette (Ctrl+K, /), built on the current markup. |

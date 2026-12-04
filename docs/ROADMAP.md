@@ -679,4 +679,5 @@ XOR is built beside XO at `/r` (D-113 to D-116) and moves screens over in batche
 7. **R6 (built, 2.167.0, D-122):** Diary, Duties, Bills (hour-grid week, drag to move appointment).
 8. **R7 (built, 2.168.0, D-123):** Notes, Check-ins, My plan, workbook (Markdown editor, multi-step sittings, charts).
 9. **R8 (built, 2.169.0, D-124):** Inbox, Settings, Tracker, Canvas with every widget, and the shell (keyboard shortcuts, command palette, message history, side pane, dock, undo that survives a reload, no 300-row caps). Cut-over (R8-cut) is planned in Plan Y and waits for PJ.
+9a. **Screen grids (built, 2.172.0, D-127, D-128):** XOR layout rules and spacing scale; Today, Diary, Tasks, Duties, Bills, Check-ins and Routine as arrangeable grids of cards. Parked: the other screens on the grid, arranging on a phone, syncing layouts.
 10. **R9:** Rules (if this, then that).
